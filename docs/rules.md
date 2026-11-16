@@ -19,6 +19,25 @@ Quy tắc:
 - Kem chống nắng luôn có, không phụ thuộc `routine_size`.
 - Bước tẩy trang chỉ thêm khi `makeup = makeup` hoặc dùng chống nắng chống nước.
 
+## 1b. Trường phái (`style`)
+
+Trường phái quyết định **cách xếp routine** và **ưu tiên loại sản phẩm**, không đổi các luật an toàn ở mục 3 và 4.
+
+| | Âu-Mỹ (`western`) | Hàn (`korean`) |
+|---|---|---|
+| Triết lý | Điều trị đúng vấn đề, ít bước, hoạt chất đã nghiên cứu lâm sàng | Chăm sóc nhiều lớp, cấp ẩm, dịu nhẹ, tích lũy dần ("da căng bóng") |
+| Số bước điển hình | 3–5 | 5–8 |
+| Hoạt chất ưu tiên | Retinoid, BHA/AHA, Vitamin C (L-ascorbic), Benzoyl peroxide, Niacinamide | Niacinamide, Centella, Hyaluronic, Peptide, Snail mucin, Propolis, Rice/Ginseng, Vitamin C dịu (derivative), PHA |
+| Bước ưu tiên thêm | Serum/Treatment đặc trị | Dầu tẩy trang (double cleansing buổi tối), Toner/Essence, Ampoule, Mặt nạ giấy |
+| Kết cấu | Lotion/Cream đơn giản | Nước/gel/essence nhiều lớp mỏng |
+| Rủi ro | Dễ kích ứng hơn nếu dùng sai | Hiệu quả chậm, nhiều bước dễ thừa |
+
+Cách áp dụng:
+- `western`: khi `routine_size` còn chỗ thì ưu tiên thêm **Serum/Treatment** trước, bỏ qua Toner. Nếu người dùng chưa có kinh nghiệm hoạt chất mạnh thì chọn dạng nồng độ thấp (vẫn áp dụng mục 4).
+- `korean`: khi `routine_size` còn chỗ thì ưu tiên thêm **Toner/Essence**; buổi tối dùng **double cleansing** (dầu tẩy trang rồi sữa rửa mặt) nếu có dùng chống nắng/makeup; `full` thêm mặt nạ giấy 1–2 lần/tuần. Treatment mạnh chỉ thêm khi vấn đề da cần.
+- `neutral`: không cộng điểm trường phái, dùng khung ở mục 1.
+- Sản phẩm có thẻ `style = neutral` (dùng được cho cả hai) không bị trừ điểm.
+
 ## 2. Hồ sơ da -> hoạt chất ưu tiên
 
 | Điều kiện | Hoạt chất nên có | Ghi chú |
@@ -70,6 +89,7 @@ score = 3 * (số hoạt chất ưu tiên khớp vấn đề da)
       + 2 * (loại da phù hợp)
       + 1 * (kết cấu phù hợp khí hậu: gel/lotion cho nóng ẩm, cream cho lạnh khô)
       + 1 * (giá nằm đúng mức ngân sách)
+      + 2 * (style sản phẩm khớp trường phái người dùng chọn)
       - 2 * (hoạt chất mạnh nhưng người dùng chưa có kinh nghiệm)
       - 1 * (hương liệu khi da nhạy cảm mức vừa)
 ```
@@ -85,4 +105,5 @@ Kem chống nắng: lọc theo SPF >= 30 và PA+++ trở lên, ưu tiên kết c
 ## Câu cần cậu duyệt
 1. Các bảng 2, 3, 4 có thiếu hoặc sai hoạt chất nào không?
 2. Trọng số chấm điểm ở mục 5 là con số khởi điểm, sẽ chỉnh sau khi thử với dữ liệu thật.
-3. Có muốn thêm mặt nạ/exfoliant hàng tuần vào MVP không, hay để sau?
+3. Bảng 1b có đúng với cách cậu hiểu về hai trường phái không? Cậu thêm bớt giúp tớ.
+4. Có muốn thêm mặt nạ/exfoliant hàng tuần vào MVP không, hay để sau?

@@ -1,7 +1,7 @@
 # Đặc tả Quiz (bản nháp v0.1)
 
 Mục tiêu: thu thập đủ thông tin để tạo **hồ sơ da** (skin profile) cho engine đề xuất.
-Quiz gồm 9 câu, hiển thị từng câu một. Mỗi câu có `id` cố định để backend dùng.
+Quiz gồm 10 câu, hiển thị từng câu một. Mỗi câu có `id` cố định để backend dùng.
 
 ## Danh sách câu hỏi
 
@@ -16,10 +16,14 @@ Quiz gồm 9 câu, hiển thị từng câu một. Mỗi câu có `id` cố đ�
 | 7 | `routine_size` | Bạn muốn routine bao nhiêu bước? | chọn 1 | `minimal` 3 bước (rửa mặt, dưỡng ẩm, chống nắng) · `standard` 4–5 bước (thêm serum/toner) · `full` 6 bước trở lên |
 | 8 | `makeup` | Bạn có trang điểm hoặc dùng kem chống nắng hằng ngày không? | chọn 1 | `none` Không · `sunscreen_only` Chỉ chống nắng · `makeup` Có trang điểm |
 | 9 | `environment` | Bạn thường ở đâu trong ngày? | chọn 1 | `outdoor` Ngoài trời nhiều, nắng nóng ẩm · `indoor_ac` Trong phòng máy lạnh · `mixed` Cả hai |
+| 10 | `style` | Bạn thích trường phái chăm da nào? | chọn 1 | `western` Âu-Mỹ: ít bước, hoạt chất đặc trị, hiệu quả rõ · `korean` Hàn: nhiều lớp, cấp ẩm, dịu nhẹ, da căng bóng · `no_preference` Không quan tâm / chưa biết |
 
 > Quiz **không hỏi về mang thai/cho con bú**. Vấn đề này thuộc tư vấn y khoa, để bác sĩ quyết định. Kết quả luôn có cảnh báo chung (xem `rules.md` mục 6).
 
 ## Quy tắc xử lý đáp án
+- Câu 10 = `no_preference` -> `style = neutral`, engine tự chọn sản phẩm theo điểm, không cộng điểm trường phái.
+- Câu 10 = `western` hoặc `korean` là **ưu tiên mềm** (cộng điểm), không lọc cứng. Nếu thiếu sản phẩm hợp trường phái ở một bước thì lấy sản phẩm `neutral`/trường phái còn lại và ghi chú trong kết quả.
+- Câu 10 không được phép ghi đè các luật an toàn (da nhạy cảm, thành phần cần tránh, xung đột hoạt chất).
 - Câu 1 = `unsure` -> suy ra từ câu 2 (có `oiliness`/`acne`/`blackheads` => `combination`, có `dehydration` => `dry`, còn lại => `normal`) và đánh dấu `skin_type_inferred = true`.
 - Câu 3 = `high` -> bật `sensitive_mode`: ưu tiên không hương liệu/không cồn, bỏ hoạt chất mạnh khỏi routine.
 - Câu 5 không có `retinoid` -> chỉ đề xuất retinoid nồng độ thấp, bắt đầu 2 đêm/tuần.
@@ -37,11 +41,12 @@ Quiz gồm 9 câu, hiển thị từng câu một. Mỗi câu có `id` cố đ�
   "budget_tier": "mid",
   "steps_wanted": 5,
   "needs_cleansing_oil": false,
-  "climate": "humid"
+  "climate": "humid",
+  "style": "korean"
 }
 ```
 
 ## Câu cần cậu duyệt
-1. 9 câu như vậy đủ chưa, có muốn thêm tuổi hoặc giới tính không? (Chúng ảnh hưởng ít tới skincare cơ bản nên mình để ngoài MVP.)
+1. 10 câu như vậy đủ chưa, có muốn thêm tuổi hoặc giới tính không? (Chúng ảnh hưởng ít tới skincare cơ bản nên mình để ngoài MVP.)
 2. Ngân sách tính theo từng sản phẩm hay cho cả routine? Bản nháp đang tính theo từng sản phẩm vì dễ lọc hơn.
 3. Có cần câu về tình trạng sức khỏe/thuốc đang dùng (ví dụ đang uống isotretinoin) không? Mình đề xuất thêm một dòng cảnh báo cuối kết quả thay vì thêm câu.

@@ -12,6 +12,8 @@ Tài liệu này để **đưa cho Antigravity** (hoặc bất kỳ ai thu thậ
 | `category` | enum | ✓ | `oil_cleanser`, `cleanser`, `toner`, `essence`, `serum`, `treatment`, `moisturizer`, `sunscreen`, `mask`, `exfoliant` |
 | `price_vnd` | int | ✓ | Giá bán lẻ tham khảo (VNĐ) |
 | `size_ml` | int |  | Dung tích (ml hoặc g) |
+| `style` | enum | ✓ | Trường phái sản phẩm: `western` (Âu-Mỹ), `korean` (Hàn), `neutral` (dùng tốt cho cả hai / không rõ) |
+| `origin_country` | text |  | Nước xuất xứ/thương hiệu (ví dụ `KR`, `US`, `FR`, `VN`) |
 | `texture` | enum |  | `gel`, `lotion`, `cream`, `oil`, `foam`, `water`, `balm` |
 | `skin_types` | text[] | ✓ | Loại da phù hợp: `oily`, `dry`, `combination`, `normal`, `sensitive` |
 | `concerns` | text[] |  | Vấn đề da sản phẩm hướng tới (cùng giá trị với câu 2 quiz) |
@@ -55,7 +57,8 @@ Tài liệu này để **đưa cho Antigravity** (hoặc bất kỳ ai thu thậ
 2. **`strength`**: `strong` = retinoid, AHA/BHA >= 5%/2%, benzoyl peroxide; `moderate` = Vitamin C L-ascorbic, AHA/BHA thấp; `mild` = niacinamide, azelaic thấp; `none` = còn lại.
 3. Giá theo VNĐ, ghi thời điểm lấy dữ liệu ở cột `source` hoặc thêm `price_updated_at`.
 4. Các giá trị enum phải đúng chính tả như trên (không tự thêm giá trị mới mà không báo).
-5. Mỗi sản phẩm một dòng, không trùng (cùng tên + dung tích).
+5. **`style`**: `korean` nếu thương hiệu/công thức Hàn Quốc (K-beauty); `western` nếu thương hiệu Âu-Mỹ (Mỹ, Pháp, Đức, Anh...); `neutral` cho thương hiệu Việt, Nhật hoặc các hãng khó phân loại. Khi không chắc để `neutral`.
+6. Mỗi sản phẩm một dòng, không trùng (cùng tên + dung tích).
 
 ## Ví dụ một dòng (JSON)
 
@@ -66,6 +69,8 @@ Tài liệu này để **đưa cho Antigravity** (hoặc bất kỳ ai thu thậ
   "category": "cleanser",
   "price_vnd": 180000,
   "size_ml": 150,
+  "style": "korean",
+  "origin_country": "KR",
   "texture": "gel",
   "skin_types": ["oily", "combination"],
   "concerns": ["acne", "oiliness"],
@@ -82,5 +87,6 @@ Tài liệu này để **đưa cho Antigravity** (hoặc bất kỳ ai thu thậ
 
 ## Câu cần cậu duyệt
 1. Antigravity đã làm cấu trúc dữ liệu riêng chưa? Nếu có, cậu gửi cho mình để đối chiếu và chỉnh cho khớp.
-2. Có cần lưu đánh giá/review hay số lượng bán không? Mình để ngoài MVP.
-3. Một sản phẩm có nhiều dung tích/phiên bản thì tách thành nhiều dòng hay gộp? Bản nháp đang tách theo dòng đơn giản.
+2. Thẻ `style` dựa theo xuất xứ thương hiệu có ổn không, hay cậu muốn phân loại theo công thức/triết lý sản phẩm?
+3. Có cần lưu đánh giá/review hay số lượng bán không? Mình để ngoài MVP.
+4. Một sản phẩm có nhiều dung tích/phiên bản thì tách thành nhiều dòng hay gộp? Bản nháp đang tách theo dòng đơn giản.
