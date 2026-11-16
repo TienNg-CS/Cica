@@ -3,6 +3,7 @@
 Chạy từ thư mục gốc dự án:
     python backend/scripts/seed.py            # nạp thật
     python backend/scripts/seed.py --dry-run  # chỉ kiểm tra, không cần database
+    python backend/scripts/seed.py --products data/products.json   # nạp dữ liệu thật (xuất từ validate_products.py)
 """
 import sys
 from pathlib import Path
@@ -13,9 +14,15 @@ sys.path.insert(0, str(ROOT / "backend"))
 from app.catalog import build_name_map, load_json as load, match_ingredients  # noqa: E402
 
 
-def main(dry_run: bool) -> None:
+def main(dry_run: bool, products_path: str | None = None) -> None:
     ingredients = load("sample_ingredients.json")
-    products = load("sample_products.json")
+    if products_path:
+        import json
+        from pathlib import Path
+
+        products = json.loads(Path(products_path).read_text(encoding="utf-8"))
+    else:
+        products = load("sample_products.json")
     name_map = build_name_map(ingredients)
 
     unmatched = set()
@@ -54,4 +61,5 @@ def main(dry_run: bool) -> None:
 
 
 if __name__ == "__main__":
-    main("--dry-run" in sys.argv)
+    path = sys.argv[sys.argv.index("--products") + 1] if "--products" in sys.argv else None
+    main("--dry-run" in sys.argv, path)

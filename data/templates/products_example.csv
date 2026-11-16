@@ -1,0 +1,3 @@
+﻿name,brand,category,price_vnd,size_ml,style,origin_country,texture,skin_types,concerns,has_fragrance,has_drying_alcohol,has_essential_oils,is_comedogenic_risk,spf,pa,sunscreen_type,strength,time_of_day,ingredients_raw,image_url,buy_url,source
+Sữa rửa mặt ví dụ A,Thương hiệu A,cleanser,180000,150,korean,KR,gel,oily|combination,acne|oiliness,FALSE,FALSE,FALSE,FALSE,,,,mild,both,"Water, Glycerin, Cocamidopropyl Betaine, Salicylic Acid, Panthenol",https://example.com/a.jpg,https://example.com/a,https://example.com/a
+Kem chống nắng ví dụ B,Thương hiệu B,sunscreen,320000,50,western,US,cream,dry|normal|sensitive,redness,FALSE,FALSE,FALSE,,50,PA++++,mineral,none,am,"Zinc Oxide, Titanium Dioxide, Water, Squalane",,https://example.com/b,https://example.com/b
