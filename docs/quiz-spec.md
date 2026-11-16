@@ -21,6 +21,7 @@ Quiz gồm 10 câu, hiển thị từng câu một. Mỗi câu có `id` cố đ�
 > Quiz **không hỏi về mang thai/cho con bú**. Vấn đề này thuộc tư vấn y khoa, để bác sĩ quyết định. Kết quả luôn có cảnh báo chung (xem `rules.md` mục 6).
 
 ## Quy tắc xử lý đáp án
+- Câu 6 `budget` là **trần giá mỗi sản phẩm** (`low` ≤ 250.000đ, `mid` ≤ 600.000đ, `high`/`any` không giới hạn). Hết lựa chọn thì engine nới lên một mức và ghi chú trong kết quả.
 - Câu 10 = `no_preference` -> `style = neutral`, engine tự chọn sản phẩm theo điểm, không cộng điểm trường phái.
 - Câu 10 = `western` hoặc `korean` là **ưu tiên mềm** (cộng điểm), không lọc cứng. Nếu thiếu sản phẩm hợp trường phái ở một bước thì lấy sản phẩm `neutral`/trường phái còn lại và ghi chú trong kết quả.
 - Câu 10 không được phép ghi đè các luật an toàn (da nhạy cảm, thành phần cần tránh, xung đột hoạt chất).

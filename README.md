@@ -23,6 +23,15 @@ Chạy test:
 cd backend && PYTHONPATH=. pytest
 ```
 
+## Thử engine đề xuất
+Backend có sẵn `POST /api/routine`. Cách thử nhanh: mở `/docs` (trang thử API của FastAPI), chọn `POST /api/routine`, bấm **Try it out**, dán:
+```json
+{"skin_type": "combination", "concerns": ["acne", "dark_spots"], "budget": "mid",
+ "routine_size": "standard", "style": "korean"}
+```
+Chưa cấu hình Supabase thì engine tự dùng dữ liệu mẫu (kết quả có `"data_source": "sample"`).
+Luật nằm trong `backend/app/engine/config/rules.yaml`, chỉnh file này để đổi hành vi engine.
+
 ## Chạy frontend
 ```bash
 cd frontend

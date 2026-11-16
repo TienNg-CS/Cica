@@ -1,0 +1,100 @@
+# Luật đề xuất routine. Chỉnh file này để đổi hành vi engine (xem docs/rules.md).
+# "token" của sản phẩm = nhóm hoạt chất (bha, aha, retinoid...) + tên INCI viết thường.
+
+# ---- Ngân sách: trần giá mỗi sản phẩm (VNĐ). null = không giới hạn.
+budget_caps: {low: 250000, mid: 600000, high: null, any: null}
+budget_floor: {low: 0, mid: 250000, high: 600000, any: 0}   # trong khoảng này được +điểm giá
+budget_relax_order: [low, mid, high]                         # hết lựa chọn thì nới lên mức kế tiếp
+
+# ---- Vấn đề da -> hoạt chất ưu tiên
+concern_actives:
+  acne: [bha, azelaic, niacinamide, benzoyl_peroxide, retinoid]
+  blackheads: [bha, niacinamide, retinoid]
+  dark_spots: [vitamin_c, niacinamide, azelaic, tranexamic acid, alpha-arbutin]
+  dullness: [vitamin_c, aha, pha, niacinamide]
+  aging: [retinoid, peptide, vitamin_c]
+  redness: [soothing, azelaic]
+  dehydration: [hyaluronic, humectant, ceramide, soothing]
+  oiliness: [niacinamide, bha]
+
+concern_labels:
+  acne: mụn
+  blackheads: mụn đầu đen
+  dark_spots: thâm/nám
+  dullness: da xỉn màu
+  aging: lão hóa
+  redness: đỏ/kích ứng
+  dehydration: thiếu nước
+  oiliness: dầu thừa
+
+skin_type_labels: {oily: da dầu, dry: da khô, combination: da hỗn hợp, normal: da thường, sensitive: da nhạy cảm}
+style_labels: {western: Âu-Mỹ, korean: Hàn}
+step_labels:
+  oil_cleanser: Dầu tẩy trang
+  cleanser: Sữa rửa mặt
+  toner: Toner
+  essence: Essence
+  serum: Serum
+  treatment: Đặc trị
+  exfoliant: Tẩy da chết
+  moisturizer: Kem dưỡng
+  sunscreen: Kem chống nắng
+  mask: Mặt nạ
+step_order: [oil_cleanser, cleanser, toner, essence, serum, treatment, exfoliant, moisturizer, sunscreen, mask]
+
+# ---- Lọc cứng
+avoid_tags: {fragrance: has_fragrance, alcohol: has_drying_alcohol, essential_oils: has_essential_oils}
+avoid_tokens: {silicone: [dimethicone]}
+sensitive_block_tags: [has_fragrance, has_drying_alcohol, has_essential_oils]
+sensitive_block_strength: [moderate, strong]
+min_spf: 30
+min_pa_pluses: 3
+
+# ---- Buổi dùng
+pm_only_tokens: [retinoid, aha, benzoyl_peroxide]   # không dùng buổi sáng
+am_only_tokens: [ascorbic acid]                     # L-ascorbic: không dùng buổi tối
+
+# ---- Xung đột (chỉ áp dụng cho sản phẩm không rửa trôi)
+rinse_off_categories: [cleanser, oil_cleanser]
+conflicts:
+  - [retinoid, aha]
+  - [retinoid, bha]
+  - [retinoid, benzoyl_peroxide]
+  - [ascorbic acid, aha]
+  - [ascorbic acid, bha]
+  - [ascorbic acid, benzoyl_peroxide]
+  - [ascorbic acid, retinoid]
+unique_group_per_period: [aha, bha, retinoid, benzoyl_peroxide]
+
+# ---- Chấm điểm (điểm khởi đầu, chỉnh sau khi thử dữ liệu thật)
+weights:
+  concern: 3
+  skin_type: 2
+  sensitive_tag: 2
+  texture_climate: 1
+  budget: 1
+  style: 2
+  strong_beginner_penalty: -2
+  fragrance_medium_penalty: -1
+  mineral_sensitive: 2
+min_score: {serum: 3, treatment: 3, exfoliant: 3, toner: 2, essence: 2, mask: 2}
+
+humid_textures: [gel, lotion, water, foam]
+dry_textures: [cream, balm, oil]
+
+# ---- Cấu trúc routine
+extras_count: {minimal: 0, standard: 2, full: 5}
+extras_order:
+  western: ["serum:am", "serum:pm", "treatment:pm", "toner:both", "exfoliant:weekly"]
+  korean: ["toner:both", "essence:both", "serum:am", "serum:pm", "mask:weekly"]
+  neutral: ["serum:am", "serum:pm", "toner:both", "treatment:pm", "essence:both"]
+
+notes:
+  strong: Bắt đầu 2 đêm/tuần, tăng dần khi da quen.
+  weekly: Dùng 1–2 lần/tuần vào buổi tối.
+  alternate_night: Dùng vào đêm không dùng sản phẩm hoạt chất mạnh khác.
+
+warnings:
+  - Thử trước ở một vùng nhỏ (patch test) 24–48 giờ trước khi dùng sản phẩm mới.
+  - Đang mang thai, cho con bú, đang dùng thuốc điều trị da (ví dụ isotretinoin) hoặc có bệnh da? Hãy hỏi bác sĩ trước khi dùng sản phẩm mới.
+  - Đây là gợi ý tham khảo, không thay thế tư vấn của bác sĩ da liễu.

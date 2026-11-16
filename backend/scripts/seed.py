@@ -4,39 +4,13 @@ Chạy từ thư mục gốc dự án:
     python backend/scripts/seed.py            # nạp thật
     python backend/scripts/seed.py --dry-run  # chỉ kiểm tra, không cần database
 """
-import json
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
-DATA = ROOT / "data"
-
-
-def load(name: str) -> list[dict]:
-    return json.loads((DATA / name).read_text(encoding="utf-8"))
-
-
-def build_name_map(ingredients: list[dict]) -> dict[str, str]:
-    """tên/alias viết thường -> inci_name"""
-    m = {}
-    for ing in ingredients:
-        m[ing["inci_name"].lower()] = ing["inci_name"]
-        for a in ing.get("aliases", []):
-            m[a.lower()] = ing["inci_name"]
-    return m
-
-
-def match_ingredients(raw: str, name_map: dict[str, str]) -> list[tuple[int, str]]:
-    """Trả về [(position, inci_name)] cho các thành phần nhận diện được."""
-    out, seen = [], set()
-    for i, part in enumerate(raw.split(","), start=1):
-        inci = name_map.get(part.strip().lower())
-        if inci and inci not in seen:
-            seen.add(inci)
-            out.append((i, inci))
-    return out
+from app.catalog import build_name_map, load_json as load, match_ingredients  # noqa: E402
 
 
 def main(dry_run: bool) -> None:

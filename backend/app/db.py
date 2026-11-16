@@ -32,3 +32,22 @@ def get_products(category: str | None = None) -> list[dict]:
     if category:
         query = query.eq("category", category)
     return query.order("price_vnd").execute().data
+
+
+def get_catalog() -> list[dict]:
+    """Toàn bộ sản phẩm kèm danh sách thành phần (dùng cho engine)."""
+    rows = (
+        get_client()
+        .table("products")
+        .select("*, product_ingredients(position, ingredients(inci_name, group))")
+        .execute()
+        .data
+    )
+    for r in rows:
+        links = sorted(r.pop("product_ingredients", []) or [], key=lambda x: x["position"])
+        r["ingredient_list"] = [
+            {"inci_name": l["ingredients"]["inci_name"], "group": l["ingredients"]["group"]}
+            for l in links
+            if l.get("ingredients")
+        ]
+    return rows
