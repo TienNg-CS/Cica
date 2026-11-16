@@ -1,0 +1,875 @@
+[
+  {
+    "name": "[MẪU] Dầu tẩy trang dịu nhẹ",
+    "brand": "DemoKR",
+    "category": "oil_cleanser",
+    "price_vnd": 320000,
+    "size_ml": 200,
+    "texture": "oil",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "oily",
+      "dry",
+      "combination",
+      "normal",
+      "sensitive"
+    ],
+    "concerns": [],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "pm",
+    "ingredients_raw": "Caprylic/Capric Triglyceride, Squalane, Water",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Dầu tẩy trang cho da dầu mụn",
+    "brand": "DemoUS",
+    "category": "oil_cleanser",
+    "price_vnd": 450000,
+    "size_ml": 150,
+    "texture": "oil",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "oily",
+      "combination"
+    ],
+    "concerns": [
+      "blackheads"
+    ],
+    "has_fragrance": true,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "pm",
+    "ingredients_raw": "Caprylic/Capric Triglyceride, Salicylic Acid, Parfum",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Sữa rửa mặt gel BHA",
+    "brand": "DemoUS",
+    "category": "cleanser",
+    "price_vnd": 210000,
+    "size_ml": 150,
+    "texture": "gel",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "oily",
+      "combination"
+    ],
+    "concerns": [
+      "acne",
+      "blackheads",
+      "oiliness"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "mild",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Cocamidopropyl Betaine, Salicylic Acid, Glycerin",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Sữa rửa mặt dịu nhẹ cho da nhạy cảm",
+    "brand": "DemoVN",
+    "category": "cleanser",
+    "price_vnd": 160000,
+    "size_ml": 200,
+    "texture": "foam",
+    "style": "neutral",
+    "origin_country": "VN",
+    "skin_types": [
+      "dry",
+      "sensitive",
+      "normal"
+    ],
+    "concerns": [
+      "redness",
+      "dehydration"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Glycerin, Cocamidopropyl Betaine, Panthenol, Allantoin",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Sữa rửa mặt pH thấp rau má",
+    "brand": "DemoKR",
+    "category": "cleanser",
+    "price_vnd": 240000,
+    "size_ml": 150,
+    "texture": "gel",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "combination",
+      "normal",
+      "sensitive",
+      "oily"
+    ],
+    "concerns": [
+      "redness",
+      "acne"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Glycerin, Centella Asiatica Extract, Cocamidopropyl Betaine, Panthenol",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Sữa rửa mặt tạo bọt hương hoa",
+    "brand": "DemoVN",
+    "category": "cleanser",
+    "price_vnd": 120000,
+    "size_ml": 150,
+    "texture": "foam",
+    "style": "neutral",
+    "origin_country": "VN",
+    "skin_types": [
+      "oily",
+      "normal"
+    ],
+    "concerns": [
+      "oiliness"
+    ],
+    "has_fragrance": true,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Cocamidopropyl Betaine, Glycerin, Parfum",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Toner cấp ẩm HA",
+    "brand": "DemoKR",
+    "category": "toner",
+    "price_vnd": 280000,
+    "size_ml": 200,
+    "texture": "water",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "dry",
+      "normal",
+      "combination",
+      "sensitive"
+    ],
+    "concerns": [
+      "dehydration",
+      "dullness"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Butylene Glycol, Glycerin, Sodium Hyaluronate, Panthenol",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Toner BHA 2% cho da mụn",
+    "brand": "DemoUS",
+    "category": "toner",
+    "price_vnd": 420000,
+    "size_ml": 118,
+    "texture": "water",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "oily",
+      "combination"
+    ],
+    "concerns": [
+      "acne",
+      "blackheads"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "moderate",
+    "time_of_day": "pm",
+    "ingredients_raw": "Water, Butylene Glycol, Salicylic Acid",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Toner làm dịu có cồn",
+    "brand": "DemoVN",
+    "category": "toner",
+    "price_vnd": 90000,
+    "size_ml": 200,
+    "texture": "water",
+    "style": "neutral",
+    "origin_country": "VN",
+    "skin_types": [
+      "oily"
+    ],
+    "concerns": [
+      "oiliness"
+    ],
+    "has_fragrance": true,
+    "has_drying_alcohol": true,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Alcohol Denat., Glycerin, Parfum",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Essence ốc sên phục hồi",
+    "brand": "DemoKR",
+    "category": "essence",
+    "price_vnd": 520000,
+    "size_ml": 100,
+    "texture": "water",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "dry",
+      "normal",
+      "combination",
+      "sensitive"
+    ],
+    "concerns": [
+      "dehydration",
+      "dullness",
+      "redness"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "mild",
+    "time_of_day": "both",
+    "ingredients_raw": "Snail Secretion Filtrate, Water, Butylene Glycol, Sodium Hyaluronate, Panthenol",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Essence gạo sáng da",
+    "brand": "DemoKR",
+    "category": "essence",
+    "price_vnd": 380000,
+    "size_ml": 150,
+    "texture": "water",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "oily",
+      "dry",
+      "combination",
+      "normal",
+      "sensitive"
+    ],
+    "concerns": [
+      "dullness",
+      "dark_spots"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "mild",
+    "time_of_day": "both",
+    "ingredients_raw": "Rice Extract, Water, Niacinamide, Glycerin",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Serum Niacinamide 10%",
+    "brand": "DemoUS",
+    "category": "serum",
+    "price_vnd": 290000,
+    "size_ml": 30,
+    "texture": "gel",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "oily",
+      "combination",
+      "normal"
+    ],
+    "concerns": [
+      "acne",
+      "oiliness",
+      "dark_spots",
+      "blackheads"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "mild",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Niacinamide, Glycerin, Panthenol",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Serum Vitamin C L-ascorbic 15%",
+    "brand": "DemoUS",
+    "category": "serum",
+    "price_vnd": 780000,
+    "size_ml": 30,
+    "texture": "lotion",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "normal",
+      "dry",
+      "combination"
+    ],
+    "concerns": [
+      "dark_spots",
+      "dullness",
+      "aging"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "moderate",
+    "time_of_day": "am",
+    "ingredients_raw": "Water, Ascorbic Acid, Glycerin, Sodium Hyaluronate",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Serum Vitamin C dịu nhẹ",
+    "brand": "DemoKR",
+    "category": "serum",
+    "price_vnd": 460000,
+    "size_ml": 30,
+    "texture": "water",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "oily",
+      "dry",
+      "combination",
+      "normal",
+      "sensitive"
+    ],
+    "concerns": [
+      "dark_spots",
+      "dullness"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "mild",
+    "time_of_day": "am",
+    "ingredients_raw": "Water, Ascorbyl Glucoside, Niacinamide, Panthenol",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Serum Retinol 0.3%",
+    "brand": "DemoUS",
+    "category": "serum",
+    "price_vnd": 620000,
+    "size_ml": 30,
+    "texture": "lotion",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "normal",
+      "dry",
+      "combination"
+    ],
+    "concerns": [
+      "aging",
+      "dark_spots",
+      "blackheads"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "strong",
+    "time_of_day": "pm",
+    "ingredients_raw": "Water, Squalane, Retinol, Glycerin",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Serum Azelaic Acid 10%",
+    "brand": "DemoUS",
+    "category": "serum",
+    "price_vnd": 350000,
+    "size_ml": 30,
+    "texture": "gel",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "oily",
+      "combination",
+      "sensitive",
+      "normal"
+    ],
+    "concerns": [
+      "acne",
+      "redness",
+      "dark_spots"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "mild",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Azelaic Acid, Glycerin, Allantoin",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Serum Hyaluronic cấp ẩm",
+    "brand": "DemoVN",
+    "category": "serum",
+    "price_vnd": 190000,
+    "size_ml": 30,
+    "texture": "gel",
+    "style": "neutral",
+    "origin_country": "VN",
+    "skin_types": [
+      "oily",
+      "dry",
+      "combination",
+      "normal",
+      "sensitive"
+    ],
+    "concerns": [
+      "dehydration"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Sodium Hyaluronate, Glycerin, Panthenol",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Serum Peptide chống lão hóa",
+    "brand": "DemoKR",
+    "category": "serum",
+    "price_vnd": 690000,
+    "size_ml": 40,
+    "texture": "lotion",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "normal",
+      "dry",
+      "combination"
+    ],
+    "concerns": [
+      "aging",
+      "dehydration"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "mild",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Palmitoyl Tripeptide-1, Sodium Hyaluronate, Niacinamide",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Gel trị mụn Benzoyl Peroxide 2.5%",
+    "brand": "DemoUS",
+    "category": "treatment",
+    "price_vnd": 240000,
+    "size_ml": 30,
+    "texture": "gel",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "oily",
+      "combination"
+    ],
+    "concerns": [
+      "acne"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "strong",
+    "time_of_day": "pm",
+    "ingredients_raw": "Water, Benzoyl Peroxide, Glycerin",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Gel Adapalene 0.1%",
+    "brand": "DemoUS",
+    "category": "treatment",
+    "price_vnd": 330000,
+    "size_ml": 15,
+    "texture": "gel",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "oily",
+      "combination",
+      "normal"
+    ],
+    "concerns": [
+      "acne",
+      "blackheads",
+      "aging"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "strong",
+    "time_of_day": "pm",
+    "ingredients_raw": "Water, Adapalene, Glycerin",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Tẩy da chết AHA 7%",
+    "brand": "DemoUS",
+    "category": "exfoliant",
+    "price_vnd": 480000,
+    "size_ml": 100,
+    "texture": "water",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "normal",
+      "combination",
+      "dry"
+    ],
+    "concerns": [
+      "dullness",
+      "dark_spots"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "strong",
+    "time_of_day": "pm",
+    "ingredients_raw": "Water, Glycolic Acid, Lactic Acid, Glycerin",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Mặt nạ giấy rau má",
+    "brand": "DemoKR",
+    "category": "mask",
+    "price_vnd": 35000,
+    "size_ml": 25,
+    "texture": "water",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "sensitive",
+      "normal",
+      "combination",
+      "dry"
+    ],
+    "concerns": [
+      "redness",
+      "dehydration"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Centella Asiatica Extract, Glycerin, Panthenol",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Kem dưỡng gel nhẹ cho da dầu",
+    "brand": "DemoVN",
+    "category": "moisturizer",
+    "price_vnd": 180000,
+    "size_ml": 50,
+    "texture": "gel",
+    "style": "neutral",
+    "origin_country": "VN",
+    "skin_types": [
+      "oily",
+      "combination"
+    ],
+    "concerns": [
+      "oiliness",
+      "dehydration"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Glycerin, Niacinamide, Sodium Hyaluronate",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Kem dưỡng Ceramide phục hồi",
+    "brand": "DemoUS",
+    "category": "moisturizer",
+    "price_vnd": 420000,
+    "size_ml": 50,
+    "texture": "cream",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "dry",
+      "sensitive",
+      "normal"
+    ],
+    "concerns": [
+      "dehydration",
+      "redness"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Glycerin, Ceramide NP, Squalane, Panthenol",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Kem dưỡng rau má làm dịu",
+    "brand": "DemoKR",
+    "category": "moisturizer",
+    "price_vnd": 350000,
+    "size_ml": 50,
+    "texture": "cream",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "sensitive",
+      "normal",
+      "combination",
+      "dry"
+    ],
+    "concerns": [
+      "redness",
+      "dehydration"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "mild",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Centella Asiatica Extract, Panthenol, Squalane, Allantoin",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Kem dưỡng đêm đậm đặc",
+    "brand": "DemoUS",
+    "category": "moisturizer",
+    "price_vnd": 560000,
+    "size_ml": 50,
+    "texture": "balm",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "dry"
+    ],
+    "concerns": [
+      "dehydration",
+      "aging"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": true,
+    "strength": "none",
+    "time_of_day": "pm",
+    "ingredients_raw": "Squalane, Ceramide NP, Glycerin, Lavandula Angustifolia Oil",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Kem dưỡng có hương liệu",
+    "brand": "DemoVN",
+    "category": "moisturizer",
+    "price_vnd": 140000,
+    "size_ml": 60,
+    "texture": "lotion",
+    "style": "neutral",
+    "origin_country": "VN",
+    "skin_types": [
+      "normal",
+      "dry"
+    ],
+    "concerns": [
+      "dehydration"
+    ],
+    "has_fragrance": true,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "both",
+    "ingredients_raw": "Water, Glycerin, Dimethicone, Parfum",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false
+  },
+  {
+    "name": "[MẪU] Kem chống nắng hóa học dạng gel",
+    "brand": "DemoKR",
+    "category": "sunscreen",
+    "price_vnd": 320000,
+    "size_ml": 50,
+    "texture": "gel",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "oily",
+      "combination",
+      "normal"
+    ],
+    "concerns": [
+      "oiliness"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "am",
+    "ingredients_raw": "Water, Ethylhexyl Triazone, Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine, Niacinamide",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false,
+    "spf": 50,
+    "pa": "PA++++",
+    "sunscreen_type": "chemical"
+  },
+  {
+    "name": "[MẪU] Kem chống nắng vật lý cho da nhạy cảm",
+    "brand": "DemoUS",
+    "category": "sunscreen",
+    "price_vnd": 410000,
+    "size_ml": 50,
+    "texture": "cream",
+    "style": "western",
+    "origin_country": "US",
+    "skin_types": [
+      "sensitive",
+      "dry",
+      "normal"
+    ],
+    "concerns": [
+      "redness"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "am",
+    "ingredients_raw": "Zinc Oxide, Titanium Dioxide, Water, Squalane",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false,
+    "spf": 50,
+    "pa": "PA++++",
+    "sunscreen_type": "mineral"
+  },
+  {
+    "name": "[MẪU] Kem chống nắng lai kiềm dầu",
+    "brand": "DemoVN",
+    "category": "sunscreen",
+    "price_vnd": 250000,
+    "size_ml": 50,
+    "texture": "lotion",
+    "style": "neutral",
+    "origin_country": "VN",
+    "skin_types": [
+      "oily",
+      "combination"
+    ],
+    "concerns": [
+      "oiliness",
+      "blackheads"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "am",
+    "ingredients_raw": "Water, Zinc Oxide, Ethylhexyl Triazone, Niacinamide",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false,
+    "spf": 50,
+    "pa": "PA+++",
+    "sunscreen_type": "hybrid"
+  },
+  {
+    "name": "[MẪU] Kem chống nắng dưỡng ẩm",
+    "brand": "DemoKR",
+    "category": "sunscreen",
+    "price_vnd": 380000,
+    "size_ml": 50,
+    "texture": "cream",
+    "style": "korean",
+    "origin_country": "KR",
+    "skin_types": [
+      "dry",
+      "normal",
+      "sensitive"
+    ],
+    "concerns": [
+      "dehydration"
+    ],
+    "has_fragrance": false,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "am",
+    "ingredients_raw": "Water, Ethylhexyl Triazone, Sodium Hyaluronate, Squalane, Centella Asiatica Extract",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false,
+    "spf": 50,
+    "pa": "PA++++",
+    "sunscreen_type": "chemical"
+  },
+  {
+    "name": "[MẪU] Kem chống nắng SPF 30 có hương liệu",
+    "brand": "DemoVN",
+    "category": "sunscreen",
+    "price_vnd": 150000,
+    "size_ml": 60,
+    "texture": "lotion",
+    "style": "neutral",
+    "origin_country": "VN",
+    "skin_types": [
+      "normal",
+      "oily"
+    ],
+    "concerns": [],
+    "has_fragrance": true,
+    "has_drying_alcohol": false,
+    "has_essential_oils": false,
+    "strength": "none",
+    "time_of_day": "am",
+    "ingredients_raw": "Water, Titanium Dioxide, Glycerin, Parfum",
+    "source": "sample-data (giả lập để thử engine)",
+    "verified": false,
+    "spf": 30,
+    "pa": "PA+++",
+    "sunscreen_type": "mineral"
+  }
+]

@@ -7,7 +7,8 @@ Web skincare: khách làm quiz -> nhận routine chăm da phù hợp từ kho s�
 | `docs/` | Đặc tả quiz, bảng luật đề xuất, cấu trúc dữ liệu (bản nháp, chỉnh được) |
 | `backend/` | FastAPI: engine đề xuất routine |
 | `frontend/` | Next.js: giao diện quiz và trang kết quả |
-| `supabase/` | (sắp có) schema database |
+| `supabase/` | `schema.sql`: cấu trúc database |
+| `data/` | Dữ liệu mẫu (giả lập) để thử engine |
 
 ## Chạy backend
 ```bash
@@ -28,6 +29,19 @@ cd frontend
 npm install
 npm run dev                      # http://localhost:3000
 ```
+
+## Database (Supabase)
+1. Tạo project trên supabase.com.
+2. Sao chép `.env.example` thành `.env`, điền `SUPABASE_URL` và `SUPABASE_SERVICE_KEY` (Project Settings -> API Keys, dùng **Secret key** hoặc `service_role`). **Không commit `.env`.**
+3. Vào Supabase -> **SQL Editor**, dán nội dung `supabase/schema.sql` và bấm Run.
+4. Nạp dữ liệu mẫu (từ thư mục gốc, đã kích hoạt venv của backend):
+```bash
+python backend/scripts/seed.py            # nạp thật
+python backend/scripts/seed.py --dry-run  # chỉ kiểm tra, không cần database
+```
+5. Mở `/api/products` (ví dụ `http://localhost:8000/api/products?category=serum`) để kiểm tra.
+
+> Dữ liệu trong `data/` là **mẫu giả lập** (`verified: false`), chỉ để thử engine, không phải thông tin thật của hãng.
 
 ## Biến môi trường
 Sao chép `.env.example` thành `.env` (không commit file `.env`).

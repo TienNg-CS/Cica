@@ -1,0 +1,261 @@
+[
+  {
+    "inci_name": "Water",
+    "group": "other",
+    "is_active": false,
+    "aliases": [
+      "Aqua"
+    ]
+  },
+  {
+    "inci_name": "Glycerin",
+    "group": "humectant",
+    "is_active": false,
+    "aliases": []
+  },
+  {
+    "inci_name": "Niacinamide",
+    "group": "niacinamide",
+    "is_active": true,
+    "aliases": [
+      "Vitamin B3"
+    ]
+  },
+  {
+    "inci_name": "Salicylic Acid",
+    "group": "bha",
+    "is_active": true,
+    "aliases": [
+      "BHA"
+    ]
+  },
+  {
+    "inci_name": "Glycolic Acid",
+    "group": "aha",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Lactic Acid",
+    "group": "aha",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Gluconolactone",
+    "group": "pha",
+    "is_active": true,
+    "aliases": [
+      "PHA"
+    ]
+  },
+  {
+    "inci_name": "Retinol",
+    "group": "retinoid",
+    "is_active": true,
+    "aliases": [
+      "Vitamin A"
+    ]
+  },
+  {
+    "inci_name": "Adapalene",
+    "group": "retinoid",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Ascorbic Acid",
+    "group": "vitamin_c",
+    "is_active": true,
+    "aliases": [
+      "L-Ascorbic Acid",
+      "Vitamin C"
+    ]
+  },
+  {
+    "inci_name": "Ascorbyl Glucoside",
+    "group": "vitamin_c",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Azelaic Acid",
+    "group": "azelaic",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Benzoyl Peroxide",
+    "group": "benzoyl_peroxide",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Sodium Hyaluronate",
+    "group": "hyaluronic",
+    "is_active": true,
+    "aliases": [
+      "Hyaluronic Acid"
+    ]
+  },
+  {
+    "inci_name": "Ceramide NP",
+    "group": "ceramide",
+    "is_active": true,
+    "aliases": [
+      "Ceramide"
+    ]
+  },
+  {
+    "inci_name": "Panthenol",
+    "group": "soothing",
+    "is_active": true,
+    "aliases": [
+      "Vitamin B5"
+    ]
+  },
+  {
+    "inci_name": "Centella Asiatica Extract",
+    "group": "soothing",
+    "is_active": true,
+    "aliases": [
+      "Cica",
+      "Centella"
+    ]
+  },
+  {
+    "inci_name": "Allantoin",
+    "group": "soothing",
+    "is_active": false,
+    "aliases": []
+  },
+  {
+    "inci_name": "Squalane",
+    "group": "emollient",
+    "is_active": false,
+    "aliases": []
+  },
+  {
+    "inci_name": "Palmitoyl Tripeptide-1",
+    "group": "peptide",
+    "is_active": true,
+    "aliases": [
+      "Peptide"
+    ]
+  },
+  {
+    "inci_name": "Snail Secretion Filtrate",
+    "group": "other",
+    "is_active": true,
+    "aliases": [
+      "Snail Mucin"
+    ]
+  },
+  {
+    "inci_name": "Propolis Extract",
+    "group": "other",
+    "is_active": true,
+    "aliases": [
+      "Propolis"
+    ]
+  },
+  {
+    "inci_name": "Alpha-Arbutin",
+    "group": "other",
+    "is_active": true,
+    "aliases": [
+      "Arbutin"
+    ]
+  },
+  {
+    "inci_name": "Tranexamic Acid",
+    "group": "other",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Zinc Oxide",
+    "group": "uv_filter",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Titanium Dioxide",
+    "group": "uv_filter",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine",
+    "group": "uv_filter",
+    "is_active": true,
+    "aliases": [
+      "Tinosorb S"
+    ]
+  },
+  {
+    "inci_name": "Ethylhexyl Triazone",
+    "group": "uv_filter",
+    "is_active": true,
+    "aliases": []
+  },
+  {
+    "inci_name": "Cocamidopropyl Betaine",
+    "group": "other",
+    "is_active": false,
+    "aliases": []
+  },
+  {
+    "inci_name": "Caprylic/Capric Triglyceride",
+    "group": "emollient",
+    "is_active": false,
+    "aliases": []
+  },
+  {
+    "inci_name": "Dimethicone",
+    "group": "emollient",
+    "is_active": false,
+    "aliases": [
+      "Silicone"
+    ]
+  },
+  {
+    "inci_name": "Alcohol Denat.",
+    "group": "other",
+    "is_active": false,
+    "aliases": [
+      "SD Alcohol",
+      "Alcohol"
+    ]
+  },
+  {
+    "inci_name": "Parfum",
+    "group": "other",
+    "is_active": false,
+    "aliases": [
+      "Fragrance"
+    ]
+  },
+  {
+    "inci_name": "Lavandula Angustifolia Oil",
+    "group": "other",
+    "is_active": false,
+    "aliases": [
+      "Lavender Oil"
+    ]
+  },
+  {
+    "inci_name": "Butylene Glycol",
+    "group": "humectant",
+    "is_active": false,
+    "aliases": []
+  },
+  {
+    "inci_name": "Rice Extract",
+    "group": "other",
+    "is_active": true,
+    "aliases": [
+      "Oryza Sativa Extract"
+    ]
+  }
+]
