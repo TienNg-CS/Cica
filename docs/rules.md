@@ -17,7 +17,7 @@
 
 Quy tắc:
 - Kem chống nắng luôn có, không phụ thuộc `routine_size`.
-- Bước tẩy trang chỉ thêm khi `makeup = makeup` hoặc dùng chống nắng chống nước.
+- Bước tẩy trang (`oil_cleanser`) phụ thuộc `makeup` và `makeup_frequency`: trang điểm hằng ngày hoặc 3–5 lần/tuần -> mỗi tối; thỉnh thoảng -> chỉ ngày có trang điểm (mục "hằng tuần"); trường phái Hàn có dùng chống nắng/makeup -> mỗi tối.
 
 ## 1b. Trường phái (`style`)
 

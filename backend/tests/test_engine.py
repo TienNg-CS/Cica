@@ -153,3 +153,27 @@ def test_routine_endpoint(monkeypatch):
     assert body["am"] and body["pm"] and body["warnings"]
     bad = client.post("/api/routine", json={"skin_type": "alien"})
     assert bad.status_code == 422
+
+
+def test_makeup_frequency_controls_oil_cleanser():
+    r, p = run(style="western", makeup="makeup", makeup_frequency="daily")
+    assert p.oil_cleanser == "nightly" and "oil_cleanser" in [s["step"] for s in r["pm"]]
+
+    r, p = run(style="western", makeup="makeup", makeup_frequency="often")
+    assert p.oil_cleanser == "nightly"
+
+    r, p = run(style="western", makeup="makeup", makeup_frequency="sometimes")
+    assert p.oil_cleanser == "on_makeup_days"
+    assert "oil_cleanser" not in [s["step"] for s in r["pm"]]
+    assert "oil_cleanser" in [s["step"] for s in r["weekly"]]
+
+    # Hàn vẫn double cleansing mỗi tối
+    r, p = run(style="korean", makeup="makeup", makeup_frequency="sometimes")
+    assert p.oil_cleanser == "nightly"
+
+    # không trả lời -> mặc định hằng ngày
+    _, p = run(style="western", makeup="makeup")
+    assert p.oil_cleanser == "nightly"
+
+    _, p = run(style="western", makeup="none")
+    assert p.oil_cleanser == "none"

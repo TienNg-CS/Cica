@@ -15,12 +15,14 @@ Quiz gồm 10 câu, hiển thị từng câu một. Mỗi câu có `id` cố đ�
 | 6 | `budget` | Ngân sách cho mỗi sản phẩm? | chọn 1 | `low` Dưới 250.000đ · `mid` 250.000–600.000đ · `high` Trên 600.000đ · `any` Không giới hạn |
 | 7 | `routine_size` | Bạn muốn routine bao nhiêu bước? | chọn 1 | `minimal` 3 bước (rửa mặt, dưỡng ẩm, chống nắng) · `standard` 4–5 bước (thêm serum/toner) · `full` 6 bước trở lên |
 | 8 | `makeup` | Bạn có trang điểm hoặc dùng kem chống nắng hằng ngày không? | chọn 1 | `none` Không · `sunscreen_only` Chỉ chống nắng · `makeup` Có trang điểm |
+| 8b | `makeup_frequency` | *(chỉ hỏi khi câu 8 = `makeup`)* Bạn trang điểm thường xuyên cỡ nào? | chọn 1 | `daily` Hằng ngày · `often` 3–5 lần/tuần · `sometimes` 1–2 lần/tuần hoặc ít hơn |
 | 9 | `environment` | Bạn thường ở đâu trong ngày? | chọn 1 | `outdoor` Ngoài trời nhiều, nắng nóng ẩm · `indoor_ac` Trong phòng máy lạnh · `mixed` Cả hai |
 | 10 | `style` | Bạn thích trường phái chăm da nào? | chọn 1 | `western` Âu-Mỹ: ít bước, hoạt chất đặc trị, hiệu quả rõ · `korean` Hàn: nhiều lớp, cấp ẩm, dịu nhẹ, da căng bóng · `no_preference` Không quan tâm / chưa biết |
 
 > Quiz **không hỏi về mang thai/cho con bú**. Vấn đề này thuộc tư vấn y khoa, để bác sĩ quyết định. Kết quả luôn có cảnh báo chung (xem `rules.md` mục 6).
 
 ## Quy tắc xử lý đáp án
+- Câu 8b chỉ hiện khi câu 8 = `makeup`; không trả lời thì mặc định `daily`. `daily`/`often` -> dầu tẩy trang **mỗi tối**; `sometimes` -> dầu tẩy trang **chỉ vào ngày có trang điểm** (riêng trường phái Hàn vẫn dùng mỗi tối vì double cleansing).
 - Câu 6 `budget` là **trần giá mỗi sản phẩm** (`low` ≤ 250.000đ, `mid` ≤ 600.000đ, `high`/`any` không giới hạn). Hết lựa chọn thì engine nới lên một mức và ghi chú trong kết quả.
 - Câu 10 = `no_preference` -> `style = neutral`, engine tự chọn sản phẩm theo điểm, không cộng điểm trường phái.
 - Câu 10 = `western` hoặc `korean` là **ưu tiên mềm** (cộng điểm), không lọc cứng. Nếu thiếu sản phẩm hợp trường phái ở một bước thì lấy sản phẩm `neutral`/trường phái còn lại và ghi chú trong kết quả.
@@ -41,7 +43,7 @@ Quiz gồm 10 câu, hiển thị từng câu một. Mỗi câu có `id` cố đ�
   "experience": ["acids"],
   "budget_tier": "mid",
   "steps_wanted": 5,
-  "needs_cleansing_oil": false,
+  "oil_cleanser": "none",
   "climate": "humid",
   "style": "korean"
 }

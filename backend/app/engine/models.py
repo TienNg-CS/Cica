@@ -17,6 +17,7 @@ class QuizAnswers(BaseModel):
     budget: Literal["low", "mid", "high", "any"] = "any"
     routine_size: Literal["minimal", "standard", "full"] = "standard"
     makeup: Literal["none", "sunscreen_only", "makeup"] = "sunscreen_only"
+    makeup_frequency: Literal["daily", "often", "sometimes"] | None = None  # chỉ hỏi khi makeup = "makeup"
     environment: Literal["outdoor", "indoor_ac", "mixed"] = "mixed"
     style: Literal["western", "korean", "no_preference"] = "no_preference"
 
@@ -33,6 +34,6 @@ class SkinProfile(BaseModel):
     experience: list[str]
     budget: str
     routine_size: str
-    needs_cleansing_oil: bool
+    oil_cleanser: Literal["none", "nightly", "on_makeup_days"]
     climate: Literal["humid", "dry", "mixed"]
     style: Literal["western", "korean", "neutral"]

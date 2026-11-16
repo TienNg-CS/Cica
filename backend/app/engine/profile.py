@@ -22,7 +22,12 @@ def build_profile(a: QuizAnswers) -> SkinProfile:
     style = "neutral" if a.style == "no_preference" else a.style
     experienced = bool(set(a.experience) - {"none", "vitamin_c"})
     climate = {"outdoor": "humid", "indoor_ac": "dry", "mixed": "mixed"}[a.environment]
-    needs_oil = a.makeup == "makeup" or (style == "korean" and a.makeup == "sunscreen_only")
+    oil_mode = "none"
+    if a.makeup == "makeup":
+        freq = a.makeup_frequency or "daily"  # không rõ thì chọn mức thận trọng
+        oil_mode = "on_makeup_days" if freq == "sometimes" and style != "korean" else "nightly"
+    elif a.makeup == "sunscreen_only" and style == "korean":
+        oil_mode = "nightly"
 
     return SkinProfile(
         skin_type=skin_type,
@@ -36,7 +41,7 @@ def build_profile(a: QuizAnswers) -> SkinProfile:
         experience=a.experience,
         budget=a.budget,
         routine_size=a.routine_size,
-        needs_cleansing_oil=needs_oil,
+        oil_cleanser=oil_mode,
         climate=climate,
         style=style,
     )

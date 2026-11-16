@@ -71,8 +71,10 @@ def build_routine(profile: SkinProfile, products: list[dict], data_source: str =
     notes = []
 
     slots = [("sunscreen", "am"), ("cleanser", "both"), ("moisturizer", "am"), ("moisturizer", "pm")]
-    if profile.needs_cleansing_oil:
+    if profile.oil_cleanser == "nightly":
         slots.append(("oil_cleanser", "pm"))
+    elif profile.oil_cleanser == "on_makeup_days":
+        slots.append(("oil_cleanser", "weekly"))
     n_extra = rules["extras_count"][profile.routine_size]
     extras = [tuple(x.split(":")) for x in rules["extras_order"][profile.style][:n_extra]]
     core = set(slots)
@@ -101,7 +103,7 @@ def build_routine(profile: SkinProfile, products: list[dict], data_source: str =
         if p.get("strength") == "strong":
             note.append(rules["notes"]["strong"])
         if period == "weekly":
-            note.append(rules["notes"]["weekly"])
+            note.append(rules["notes"]["makeup_days"] if category == "oil_cleanser" else rules["notes"]["weekly"])
             if flags["conflict"]:
                 note.append(rules["notes"]["alternate_night"])
         if flags["relaxed_budget"]:
