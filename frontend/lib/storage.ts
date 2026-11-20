@@ -1,0 +1,39 @@
+// Per-browser persistence of the profile and the routine being built.
+// localStorage can be unavailable (private mode, blocked storage), so every access is guarded.
+//
+// Each frame sent by the RAG service gets its own scope, so opening a frame link never
+// overwrites the routine a person was building on their own.
+
+import type { Profile, Routine } from "./types";
+
+const PROFILE_KEY = "skincare.profile.v1";
+const ROUTINE_KEY = "skincare.routine.v1";
+
+function read<T>(key: string): T | null {
+  try {
+    const raw = window.localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : null;
+  } catch {
+    return null;
+  }
+}
+
+function write(key: string, value: unknown): void {
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage unavailable: the app still works for this visit
+  }
+}
+
+const scoped = (key: string, frameId?: string | null) => (frameId ? `${key}.frame.${frameId}` : key);
+
+export const loadProfile = (frameId?: string | null) => read<Profile>(scoped(PROFILE_KEY, frameId));
+export const saveProfile = (profile: Profile, frameId?: string | null) => write(scoped(PROFILE_KEY, frameId), profile);
+
+export function loadRoutine(frameId?: string | null): Routine | null {
+  const routine = read<Routine>(scoped(ROUTINE_KEY, frameId));
+  if (!routine || !Array.isArray(routine.am) || !Array.isArray(routine.pm)) return null;
+  return routine;
+}
+export const saveRoutine = (routine: Routine, frameId?: string | null) => write(scoped(ROUTINE_KEY, frameId), routine);

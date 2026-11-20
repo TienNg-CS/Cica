@@ -47,8 +47,20 @@ ROUTINE_LABELS = {
     "structure": "Thứ tự & cấu trúc",
     "budget": "Ngân sách",
 }
-DANGER_CAP = 69  # a routine with a dangerous combination can't rate "Khá ổn" or better
-WARNING_CAP = 84  # "Rất phù hợp" is reserved for routines without warnings
+# Issues pull the total into a band instead of hard-capping it, so the score still moves
+# with every change: a routine with a "danger" issue lands in 50-69 ("Cần điều chỉnh" at best),
+# one with a warning in 70-84 ("Khá ổn" at best). Being over budget doesn't trigger this:
+# it is a preference and already has its own criterion.
+DANGER_BAND = (50, 69)
+WARNING_BAND = (70, 84)
+UNCAPPED_WARNINGS = {"over_budget"}
+
+
+def _compress(total: float, band: tuple[int, int]) -> float:
+    floor, cap = band
+    if total <= floor:
+        return total
+    return floor + (total - floor) * (cap - floor) / (100 - floor)
 
 PRODUCT_WEIGHTS = {"fit": 0.45, "compatibility": 0.30, "concerns": 0.15, "value": 0.10}
 FUNCTIONAL_CATEGORIES = {Category.toner, Category.essence, Category.serum, Category.treatment, Category.eye_cream}
@@ -197,7 +209,8 @@ def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[i
         if sens == Sensitivity.high:
             add(-10, "Hoạt chất mạnh, cần thận trọng với da rất nhạy cảm")
 
-    matched = concerns_addressed(a, profile.concerns)
+    # Rinse-off products barely stay on the skin, so they don't earn the concern bonus.
+    matched = [] if a.rinse_off else concerns_addressed(a, profile.concerns)
     if matched:
         add(min(15, 5 * len(matched)), "Hỗ trợ: " + ", ".join(L.CONCERN[c] for c in matched))
 
@@ -539,12 +552,13 @@ def score(profile: Profile, routine: Routine, products: Mapping[str, Product]) -
         _structure(ctx),
         _budget(ctx, total_cost),
     ]
-    total = _clamp(sum(c.score * c.weight for c in criteria))
-    severities = {i.severity for i in ctx.issues}
+    raw = sum(c.score * c.weight for c in criteria)
+    severities = {i.severity for i in ctx.issues if i.code not in UNCAPPED_WARNINGS}
     if "danger" in severities:
-        total = min(total, DANGER_CAP)
+        raw = _compress(raw, DANGER_BAND)
     elif "warning" in severities:
-        total = min(total, WARNING_CAP)
+        raw = _compress(raw, WARNING_BAND)
+    total = _clamp(raw)
 
     severity_order = {"danger": 0, "warning": 1, "info": 2}
     issues = sorted(ctx.issues, key=lambda i: severity_order[i.severity])
