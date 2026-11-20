@@ -1,0 +1,90 @@
+"""Turn a Product into the facts the scorer needs (actives, irritants, flags)."""
+
+from dataclasses import dataclass, field
+
+from ..models import ActiveClass, Category, Product
+from . import kb
+
+RINSE_OFF = {Category.cleanser, Category.makeup_remover}
+# Fragrance, drying alcohol, essential oils and SLS each add this much irritation load.
+# Kept below a typical active (2-4) so a fragranced sunscreen doesn't weigh like a retinoid.
+IRRITANT_FLAG_POINTS = 0.5
+
+
+@dataclass
+class ProductAnalysis:
+    product: Product
+    # active class -> irritation points (strongest match wins)
+    actives: dict[ActiveClass, float] = field(default_factory=dict)
+    fragrance: bool = False
+    fragrance_allergens: list[str] = field(default_factory=list)
+    drying_alcohol: bool = False
+    essential_oils: list[str] = field(default_factory=list)
+    comedogenic: list[str] = field(default_factory=list)
+    harsh_surfactants: list[str] = field(default_factory=list)
+
+    @property
+    def id(self) -> str:
+        return self.product.id
+
+    @property
+    def rinse_off(self) -> bool:
+        return self.product.category in RINSE_OFF
+
+    @property
+    def active_classes(self) -> set[ActiveClass]:
+        return set(self.actives)
+
+    def irritation_load(self) -> float:
+        """Irritation contribution of this product to one session."""
+        load = sum(self.actives.values())
+        irritant_flags = [self.fragrance, self.drying_alcohol, bool(self.essential_oils), bool(self.harsh_surfactants)]
+        load += IRRITANT_FLAG_POINTS * sum(irritant_flags)
+        # Rinse-off products stay on the skin for under a minute.
+        return load * 0.5 if self.rinse_off else load
+
+    def irritant_labels(self) -> list[str]:
+        labels = []
+        if self.fragrance:
+            labels.append("hương liệu")
+        if self.drying_alcohol:
+            labels.append("cồn khô")
+        if self.essential_oils:
+            labels.append("tinh dầu")
+        if self.harsh_surfactants:
+            labels.append("chất tẩy rửa mạnh (SLS)")
+        return labels
+
+
+def analyze(product: Product) -> ProductAnalysis:
+    result = ProductAnalysis(product=product)
+    declared = {spec.name: spec.percent for spec in product.actives}
+
+    for position, raw in enumerate(product.ingredients):
+        ing = kb.normalize_inci(raw)
+        if not ing:
+            continue
+        d = kb.match_active(ing)
+        if d is not None:
+            points = kb.adjust_points(d.cls, d.points, declared.get(d.cls))
+            result.actives[d.cls] = max(points, result.actives.get(d.cls, 0))
+        if ing in kb.FRAGRANCE:
+            result.fragrance = True
+        if ing in kb.FRAGRANCE_ALLERGENS:
+            result.fragrance_allergens.append(raw)
+        if kb.is_drying_alcohol(ing) and position < kb.DRYING_ALCOHOL_MAX_POSITION:
+            result.drying_alcohol = True
+        if kb.is_essential_oil(ing):
+            result.essential_oils.append(raw)
+        if any(p in ing for p in kb.COMEDOGENIC):
+            result.comedogenic.append(raw)
+        if any(p in ing for p in kb.HARSH_SURFACTANTS):
+            result.harsh_surfactants.append(raw)
+
+    # Actives declared explicitly but missing from (or abbreviated in) the INCI list.
+    for cls, percent in declared.items():
+        if cls not in result.actives:
+            base = kb.DEFAULT_POINTS.get(cls, 0)
+            result.actives[cls] = kb.adjust_points(cls, base, percent)
+
+    return result
