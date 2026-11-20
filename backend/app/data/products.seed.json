@@ -1,0 +1,457 @@
+{
+  "_note": "Dữ liệu MẪU để chạy thử. Thành phần chỉ gồm các chất chủ chốt (chưa phải INCI đầy đủ), giá là giá tham khảo. Mọi sản phẩm có verified=false cho tới khi được đối chiếu với bao bì/trang chính hãng. Xem docs/schema.md.",
+  "products": [
+    {
+      "id": "bioderma-sensibio-h2o",
+      "name": "Sensibio H2O Micellar Water",
+      "brand": "Bioderma",
+      "category": "makeup_remover",
+      "texture": "liquid",
+      "price_vnd": 420000,
+      "size": "500ml",
+      "ingredients": ["Aqua", "PEG-6 Caprylic/Capric Glycerides", "Fructooligosaccharides", "Mannitol", "Xylitol", "Rhamnose", "Cucumis Sativus (Cucumber) Fruit Extract", "Propylene Glycol", "Cetrimonium Bromide", "Disodium EDTA"]
+    },
+    {
+      "id": "garnier-micellar-water-sensitive",
+      "name": "Micellar Cleansing Water (da nhạy cảm)",
+      "brand": "Garnier",
+      "category": "makeup_remover",
+      "texture": "liquid",
+      "price_vnd": 160000,
+      "size": "400ml",
+      "ingredients": ["Aqua", "Hexylene Glycol", "Glycerin", "Poloxamer 184", "Disodium Cocoamphodiacetate", "Disodium EDTA", "Polyaminopropyl Biguanide"]
+    },
+    {
+      "id": "dhc-deep-cleansing-oil",
+      "name": "Deep Cleansing Oil",
+      "brand": "DHC",
+      "category": "makeup_remover",
+      "texture": "oil",
+      "price_vnd": 450000,
+      "size": "200ml",
+      "ingredients": ["Olea Europaea (Olive) Fruit Oil", "Caprylic/Capric Triglyceride", "Sorbeth-30 Tetraoleate", "Pentylene Glycol", "Phenoxyethanol", "Stearyl Glycyrrhetinate", "Tocopherol", "Rosmarinus Officinalis (Rosemary) Leaf Oil"]
+    },
+    {
+      "id": "cerave-foaming-cleanser",
+      "name": "Foaming Facial Cleanser",
+      "brand": "CeraVe",
+      "category": "cleanser",
+      "texture": "gel",
+      "price_vnd": 350000,
+      "size": "236ml",
+      "skin_types": ["oily", "combination", "normal"],
+      "ingredients": ["Aqua", "Cocamidopropyl Hydroxysultaine", "Glycerin", "Sodium Lauroyl Sarcosinate", "PEG-150 Pentaerythrityl Tetrastearate", "Niacinamide", "Ceramide NP", "Ceramide AP", "Ceramide EOP", "Sodium Hyaluronate", "Cholesterol", "Phytosphingosine"]
+    },
+    {
+      "id": "cerave-hydrating-cleanser",
+      "name": "Hydrating Facial Cleanser",
+      "brand": "CeraVe",
+      "category": "cleanser",
+      "texture": "lotion",
+      "price_vnd": 350000,
+      "size": "236ml",
+      "skin_types": ["dry", "normal"],
+      "ingredients": ["Aqua", "Glycerin", "Cetearyl Alcohol", "PEG-40 Stearate", "Stearyl Alcohol", "Ceramide NP", "Ceramide AP", "Ceramide EOP", "Sodium Hyaluronate", "Cholesterol", "Phytosphingosine"]
+    },
+    {
+      "id": "lrp-effaclar-purifying-gel",
+      "name": "Effaclar Purifying Foaming Gel",
+      "brand": "La Roche-Posay",
+      "category": "cleanser",
+      "texture": "gel",
+      "price_vnd": 420000,
+      "size": "200ml",
+      "skin_types": ["oily", "combination"],
+      "ingredients": ["Aqua", "Sodium Laureth Sulfate", "PEG-8", "Coco-Betaine", "Zinc PCA", "Sodium Chloride", "Parfum"]
+    },
+    {
+      "id": "cosrx-low-ph-good-morning-cleanser",
+      "name": "Low pH Good Morning Gel Cleanser",
+      "brand": "COSRX",
+      "category": "cleanser",
+      "texture": "gel",
+      "price_vnd": 250000,
+      "size": "150ml",
+      "ingredients": ["Water", "Cocamidopropyl Betaine", "Sodium Lauroyl Methyl Isethionate", "Polysorbate 20", "Styrax Japonicus Branch/Fruit/Leaf Extract", "Butylene Glycol", "Saccharomyces Ferment", "Cryptomeria Japonica Leaf Extract", "Betaine Salicylate", "Melaleuca Alternifolia (Tea Tree) Leaf Oil"]
+    },
+    {
+      "id": "senka-perfect-whip",
+      "name": "Perfect Whip Facial Foam",
+      "brand": "Senka",
+      "category": "cleanser",
+      "texture": "foam",
+      "price_vnd": 95000,
+      "size": "120g",
+      "ingredients": ["Water", "Stearic Acid", "Myristic Acid", "Glycerin", "Potassium Hydroxide", "Lauric Acid", "PEG-8", "Glyceryl Stearate", "Sodium Hyaluronate", "Hydrolyzed Silk", "Fragrance"]
+    },
+    {
+      "id": "simple-refreshing-facial-wash",
+      "name": "Kind to Skin Refreshing Facial Wash",
+      "brand": "Simple",
+      "category": "cleanser",
+      "texture": "gel",
+      "price_vnd": 110000,
+      "size": "150ml",
+      "ingredients": ["Aqua", "Cocamidopropyl Betaine", "Glycerin", "Panthenol", "Pantolactone", "Bisabolol", "Tocopheryl Acetate"]
+    },
+    {
+      "id": "cetaphil-gentle-skin-cleanser",
+      "name": "Gentle Skin Cleanser",
+      "brand": "Cetaphil",
+      "category": "cleanser",
+      "texture": "lotion",
+      "price_vnd": 320000,
+      "size": "500ml",
+      "skin_types": ["dry", "normal", "combination"],
+      "ingredients": ["Aqua", "Glycerin", "Cetearyl Alcohol", "Panthenol", "Niacinamide", "Pantolactone", "Xanthan Gum", "Sodium Cocoyl Isethionate", "Sodium Benzoate", "Citric Acid"]
+    },
+    {
+      "id": "cocoon-winter-melon-cleanser",
+      "name": "Gel bí đao rửa mặt",
+      "brand": "Cocoon",
+      "category": "cleanser",
+      "texture": "gel",
+      "price_vnd": 145000,
+      "size": "140ml",
+      "skin_types": ["oily", "combination"],
+      "ingredients": ["Aqua", "Benincasa Hispida Fruit Extract", "Centella Asiatica Extract", "Glycerin"]
+    },
+    {
+      "id": "klairs-supple-preparation-unscented-toner",
+      "name": "Supple Preparation Unscented Toner",
+      "brand": "Dear, Klairs",
+      "category": "toner",
+      "texture": "liquid",
+      "price_vnd": 350000,
+      "size": "180ml",
+      "ingredients": ["Water", "Butylene Glycol", "Dimethyl Sulfone", "Methyl Gluceth-20", "Betaine", "Caprylic/Capric Triglyceride", "Natto Gum", "Sodium Hyaluronate", "Centella Asiatica Extract", "Panthenol"]
+    },
+    {
+      "id": "cocoon-winter-melon-toner",
+      "name": "Nước bí đao cân bằng da",
+      "brand": "Cocoon",
+      "category": "toner",
+      "texture": "liquid",
+      "price_vnd": 165000,
+      "size": "140ml",
+      "skin_types": ["oily", "combination"],
+      "ingredients": ["Aqua", "Benincasa Hispida Fruit Extract", "Centella Asiatica Extract", "Glycerin"]
+    },
+    {
+      "id": "hada-labo-gokujyun-lotion",
+      "name": "Gokujyun Hydrating Lotion",
+      "brand": "Hada Labo",
+      "category": "toner",
+      "texture": "liquid",
+      "price_vnd": 230000,
+      "size": "170ml",
+      "ingredients": ["Water", "Butylene Glycol", "Glycerin", "Sodium Acetylated Hyaluronate", "Sodium Hyaluronate", "Hydrolyzed Hyaluronic Acid", "PPG-10 Methyl Glucose Ether", "Methylparaben"]
+    },
+    {
+      "id": "the-ordinary-glycolic-acid-7-toning-solution",
+      "name": "Glycolic Acid 7% Toning Solution",
+      "brand": "The Ordinary",
+      "category": "toner",
+      "texture": "liquid",
+      "price_vnd": 320000,
+      "size": "240ml",
+      "actives": [{"name": "aha", "percent": 7}],
+      "ingredients": ["Aqua", "Glycolic Acid", "Rosa Damascena Flower Water", "Centaurea Cyanus Flower Water", "Aloe Barbadensis Leaf Water", "Propanediol", "Glycerin", "Triethanolamine", "Aminomethyl Propanol", "Panax Ginseng Root Extract", "Tasmannia Lanceolata Fruit/Leaf Extract"]
+    },
+    {
+      "id": "paulas-choice-2-bha-liquid-exfoliant",
+      "name": "Skin Perfecting 2% BHA Liquid Exfoliant",
+      "brand": "Paula's Choice",
+      "category": "treatment",
+      "texture": "liquid",
+      "price_vnd": 950000,
+      "size": "118ml",
+      "actives": [{"name": "bha", "percent": 2}],
+      "ingredients": ["Water", "Methylpropanediol", "Butylene Glycol", "Salicylic Acid", "Polysorbate 20", "Camellia Oleifera Leaf Extract", "Sodium Hydroxide", "Tetrasodium EDTA"]
+    },
+    {
+      "id": "cosrx-aha-7-whitehead-power-liquid",
+      "name": "AHA 7 Whitehead Power Liquid",
+      "brand": "COSRX",
+      "category": "treatment",
+      "texture": "liquid",
+      "price_vnd": 300000,
+      "size": "100ml",
+      "actives": [{"name": "aha", "percent": 7}],
+      "ingredients": ["Pyrus Malus (Apple) Fruit Water", "Butylene Glycol", "Glycolic Acid", "Sodium Hydroxide", "1,2-Hexanediol", "Sodium Hyaluronate", "Xanthan Gum"]
+    },
+    {
+      "id": "cosrx-advanced-snail-96-essence",
+      "name": "Advanced Snail 96 Mucin Power Essence",
+      "brand": "COSRX",
+      "category": "essence",
+      "texture": "gel",
+      "price_vnd": 350000,
+      "size": "100ml",
+      "ingredients": ["Snail Secretion Filtrate", "Betaine", "Butylene Glycol", "1,2-Hexanediol", "Sodium Polyacrylate", "Phenoxyethanol", "Sodium Hyaluronate", "Allantoin", "Ethyl Hexanediol", "Carbomer", "Panthenol", "Arginine"]
+    },
+    {
+      "id": "skin1004-madagascar-centella-ampoule",
+      "name": "Madagascar Centella Ampoule",
+      "brand": "SKIN1004",
+      "category": "serum",
+      "texture": "liquid",
+      "price_vnd": 320000,
+      "size": "55ml",
+      "ingredients": ["Centella Asiatica Extract"]
+    },
+    {
+      "id": "the-ordinary-niacinamide-10-zinc-1",
+      "name": "Niacinamide 10% + Zinc 1%",
+      "brand": "The Ordinary",
+      "category": "serum",
+      "texture": "gel",
+      "price_vnd": 280000,
+      "size": "30ml",
+      "skin_types": ["oily", "combination", "normal"],
+      "actives": [{"name": "niacinamide", "percent": 10}, {"name": "zinc", "percent": 1}],
+      "ingredients": ["Aqua", "Niacinamide", "Pentylene Glycol", "Zinc PCA", "Dimethyl Isosorbide", "Tamarindus Indica Seed Gum", "Xanthan Gum", "Isoceteth-20", "Ethoxydiglycol", "Phenoxyethanol", "Chlorphenesin"]
+    },
+    {
+      "id": "the-ordinary-hyaluronic-acid-2-b5",
+      "name": "Hyaluronic Acid 2% + B5",
+      "brand": "The Ordinary",
+      "category": "serum",
+      "texture": "gel",
+      "price_vnd": 280000,
+      "size": "30ml",
+      "ingredients": ["Aqua", "Sodium Hyaluronate", "Pentylene Glycol", "Propanediol", "Sodium Hyaluronate Crosspolymer", "Panthenol", "Ahnfeltia Concinna Extract", "Glycerin"]
+    },
+    {
+      "id": "lrp-hyalu-b5-serum",
+      "name": "Hyalu B5 Serum",
+      "brand": "La Roche-Posay",
+      "category": "serum",
+      "texture": "gel",
+      "price_vnd": 1050000,
+      "size": "30ml",
+      "ingredients": ["Aqua", "Glycerin", "Sodium Hyaluronate", "Panthenol", "Madecassoside", "Propanediol", "Dimethicone"]
+    },
+    {
+      "id": "klairs-freshly-juiced-vitamin-drop",
+      "name": "Freshly Juiced Vitamin Drop",
+      "brand": "Dear, Klairs",
+      "category": "serum",
+      "texture": "liquid",
+      "price_vnd": 360000,
+      "size": "35ml",
+      "actives": [{"name": "vitamin_c", "percent": 5}],
+      "ingredients": ["Water", "Ascorbic Acid", "Propylene Glycol", "Hydroxyethylcellulose", "Centella Asiatica Extract", "Citrus Junos Fruit Extract"]
+    },
+    {
+      "id": "melano-cc-vitamin-c-essence",
+      "name": "Melano CC Vitamin C Essence",
+      "brand": "Rohto",
+      "category": "serum",
+      "texture": "liquid",
+      "price_vnd": 260000,
+      "size": "20ml",
+      "ingredients": ["Ascorbic Acid", "Tocopheryl Acetate", "Dipotassium Glycyrrhizate", "Alcohol", "Water", "BG", "PEG-8", "Lemon Peel Oil", "Grapefruit Peel Oil"]
+    },
+    {
+      "id": "cocoon-winter-melon-serum-n7",
+      "name": "Tinh chất bí đao N7",
+      "brand": "Cocoon",
+      "category": "serum",
+      "texture": "liquid",
+      "price_vnd": 245000,
+      "size": "70ml",
+      "skin_types": ["oily", "combination"],
+      "actives": [{"name": "niacinamide", "percent": 7}],
+      "ingredients": ["Aqua", "Niacinamide", "Benincasa Hispida Fruit Extract", "Glycerin"]
+    },
+    {
+      "id": "the-ordinary-alpha-arbutin-2-ha",
+      "name": "Alpha Arbutin 2% + HA",
+      "brand": "The Ordinary",
+      "category": "serum",
+      "texture": "liquid",
+      "price_vnd": 320000,
+      "size": "30ml",
+      "actives": [{"name": "arbutin", "percent": 2}],
+      "ingredients": ["Aqua", "Alpha-Arbutin", "Polyglyceryl-10 Laurate", "Hydrolyzed Sodium Hyaluronate", "Pentylene Glycol", "Propanediol", "Xanthan Gum"]
+    },
+    {
+      "id": "good-molecules-discoloration-correcting-serum",
+      "name": "Discoloration Correcting Serum",
+      "brand": "Good Molecules",
+      "category": "serum",
+      "texture": "liquid",
+      "price_vnd": 420000,
+      "size": "30ml",
+      "ingredients": ["Water", "Tranexamic Acid", "Niacinamide", "Propanediol", "Glycerin", "Sodium Hyaluronate"]
+    },
+    {
+      "id": "the-ordinary-retinol-0-5-in-squalane",
+      "name": "Retinol 0.5% in Squalane",
+      "brand": "The Ordinary",
+      "category": "treatment",
+      "texture": "oil",
+      "price_vnd": 290000,
+      "size": "30ml",
+      "actives": [{"name": "retinoid", "percent": 0.5}],
+      "ingredients": ["Squalane", "Caprylic/Capric Triglyceride", "Retinol", "Solanum Lycopersicum (Tomato) Fruit/Leaf/Stem Extract", "Simmondsia Chinensis (Jojoba) Seed Oil", "BHT"]
+    },
+    {
+      "id": "lrp-retinol-b3-serum",
+      "name": "Retinol B3 Serum",
+      "brand": "La Roche-Posay",
+      "category": "treatment",
+      "texture": "lotion",
+      "price_vnd": 1250000,
+      "size": "30ml",
+      "ingredients": ["Aqua", "Glycerin", "Niacinamide", "Dimethicone", "Retinol", "Retinyl Linoleate", "Glycine"]
+    },
+    {
+      "id": "paulas-choice-10-azelaic-acid-booster",
+      "name": "10% Azelaic Acid Booster",
+      "brand": "Paula's Choice",
+      "category": "treatment",
+      "texture": "lotion",
+      "price_vnd": 950000,
+      "size": "30ml",
+      "actives": [{"name": "azelaic_acid", "percent": 10}],
+      "ingredients": ["Water", "Azelaic Acid", "Dimethyl Isosorbide", "Butylene Glycol", "Glycerin", "Allantoin", "Adenosine"]
+    },
+    {
+      "id": "lrp-effaclar-duo-plus",
+      "name": "Effaclar Duo+",
+      "brand": "La Roche-Posay",
+      "category": "treatment",
+      "texture": "cream",
+      "price_vnd": 480000,
+      "size": "40ml",
+      "skin_types": ["oily", "combination"],
+      "ingredients": ["Aqua", "Glycerin", "Dimethicone", "Isocetyl Stearate", "Niacinamide", "Isopropyl Lauroyl Sarcosinate", "Silica", "Ammonium Polyacryloyldimethyl Taurate", "Zinc PCA", "Salicylic Acid", "Capryloyl Salicylic Acid", "Piroctone Olamine", "Parfum"]
+    },
+    {
+      "id": "paulas-choice-clear-bpo-2-5",
+      "name": "CLEAR Daily Skin Clearing Treatment 2.5% Benzoyl Peroxide",
+      "brand": "Paula's Choice",
+      "category": "treatment",
+      "texture": "cream",
+      "price_vnd": 650000,
+      "size": "67ml",
+      "actives": [{"name": "benzoyl_peroxide", "percent": 2.5}],
+      "ingredients": ["Benzoyl Peroxide", "Water", "Glycerin", "Cetearyl Alcohol", "Bisabolol", "Allantoin"]
+    },
+    {
+      "id": "the-ordinary-caffeine-solution-5-egcg",
+      "name": "Caffeine Solution 5% + EGCG",
+      "brand": "The Ordinary",
+      "category": "eye_cream",
+      "texture": "liquid",
+      "price_vnd": 280000,
+      "size": "30ml",
+      "ingredients": ["Aqua", "Caffeine", "Maltodextrin", "Glycerin", "Propanediol", "Epigallocatechin Gallatyl Glucoside", "Gallyl Glucoside", "Hyaluronic Acid"]
+    },
+    {
+      "id": "cerave-pm-facial-moisturizing-lotion",
+      "name": "PM Facial Moisturizing Lotion",
+      "brand": "CeraVe",
+      "category": "moisturizer",
+      "texture": "lotion",
+      "price_vnd": 400000,
+      "size": "52ml",
+      "ingredients": ["Aqua", "Glycerin", "Caprylic/Capric Triglyceride", "Niacinamide", "Cetearyl Alcohol", "Ceramide NP", "Ceramide AP", "Ceramide EOP", "Sodium Hyaluronate", "Cholesterol", "Phytosphingosine"]
+    },
+    {
+      "id": "cerave-moisturizing-cream",
+      "name": "Moisturizing Cream",
+      "brand": "CeraVe",
+      "category": "moisturizer",
+      "texture": "cream",
+      "price_vnd": 450000,
+      "size": "340g",
+      "skin_types": ["dry", "normal"],
+      "ingredients": ["Aqua", "Glycerin", "Cetearyl Alcohol", "Caprylic/Capric Triglyceride", "Cetyl Alcohol", "Ceteareth-20", "Petrolatum", "Ceramide NP", "Ceramide AP", "Ceramide EOP", "Sodium Hyaluronate", "Dimethicone", "Cholesterol"]
+    },
+    {
+      "id": "lrp-cicaplast-baume-b5",
+      "name": "Cicaplast Baume B5+",
+      "brand": "La Roche-Posay",
+      "category": "moisturizer",
+      "texture": "balm",
+      "price_vnd": 380000,
+      "size": "40ml",
+      "skin_types": ["dry", "normal"],
+      "ingredients": ["Aqua", "Hydrogenated Polyisobutene", "Dimethicone", "Glycerin", "Butyrospermum Parkii Butter", "Panthenol", "Madecassoside", "Zinc Gluconate", "Manganese Gluconate", "Copper Gluconate"]
+    },
+    {
+      "id": "neutrogena-hydro-boost-water-gel",
+      "name": "Hydro Boost Water Gel",
+      "brand": "Neutrogena",
+      "category": "moisturizer",
+      "texture": "gel",
+      "price_vnd": 420000,
+      "size": "50g",
+      "ingredients": ["Aqua", "Dimethicone", "Glycerin", "Dimethicone/Vinyl Dimethicone Crosspolymer", "Polyacrylamide", "Phenoxyethanol", "Sodium Hyaluronate", "Parfum"]
+    },
+    {
+      "id": "cosrx-oil-free-ultra-moisturizing-lotion",
+      "name": "Oil-Free Ultra-Moisturizing Lotion with Birch Sap",
+      "brand": "COSRX",
+      "category": "moisturizer",
+      "texture": "lotion",
+      "price_vnd": 360000,
+      "size": "100ml",
+      "skin_types": ["oily", "combination"],
+      "ingredients": ["Betula Platyphylla Japonica Juice", "Dipropylene Glycol", "Butylene Glycol", "Glycerin", "Sodium Hyaluronate", "Panthenol", "Allantoin"]
+    },
+    {
+      "id": "lrp-anthelios-uvmune-400-invisible-fluid",
+      "name": "Anthelios UVMune 400 Invisible Fluid SPF50+",
+      "brand": "La Roche-Posay",
+      "category": "sunscreen",
+      "texture": "liquid",
+      "price_vnd": 520000,
+      "size": "50ml",
+      "ingredients": ["Aqua", "Alcohol Denat.", "Diisopropyl Sebacate", "Isopropyl Myristate", "Silica", "Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine", "Ethylhexyl Triazone", "Methoxypropylamino Cyclohexenylidene Ethoxyethylcyanoacetate", "Parfum"]
+    },
+    {
+      "id": "skin1004-hyalu-cica-water-fit-sun-serum",
+      "name": "Hyalu-Cica Water-Fit Sun Serum SPF50+",
+      "brand": "SKIN1004",
+      "category": "sunscreen",
+      "texture": "gel",
+      "price_vnd": 360000,
+      "size": "50ml",
+      "ingredients": ["Water", "Dibutyl Adipate", "Propanediol", "Diethylamino Hydroxybenzoyl Hexyl Benzoate", "Polymethylsilsesquioxane", "Ethylhexyl Triazone", "Centella Asiatica Extract", "Sodium Hyaluronate", "Niacinamide"]
+    },
+    {
+      "id": "anessa-perfect-uv-sunscreen-skincare-milk",
+      "name": "Perfect UV Sunscreen Skincare Milk SPF50+",
+      "brand": "Anessa",
+      "category": "sunscreen",
+      "texture": "lotion",
+      "price_vnd": 650000,
+      "size": "60ml",
+      "ingredients": ["Dimethicone", "Water", "Zinc Oxide", "Ethylhexyl Methoxycinnamate", "Alcohol", "Talc", "Isododecane", "Diisopropyl Sebacate", "Fragrance"]
+    },
+    {
+      "id": "biore-uv-aqua-rich-watery-essence",
+      "name": "UV Aqua Rich Watery Essence SPF50+",
+      "brand": "Bioré",
+      "category": "sunscreen",
+      "texture": "gel",
+      "price_vnd": 210000,
+      "size": "50g",
+      "ingredients": ["Water", "Ethylhexyl Methoxycinnamate", "Alcohol", "Isopropyl Palmitate", "Diethylamino Hydroxybenzoyl Hexyl Benzoate", "Sodium Hyaluronate", "Fragrance"]
+    },
+    {
+      "id": "beauty-of-joseon-relief-sun",
+      "name": "Relief Sun: Rice + Probiotics SPF50+",
+      "brand": "Beauty of Joseon",
+      "category": "sunscreen",
+      "texture": "cream",
+      "price_vnd": 380000,
+      "size": "50ml",
+      "ingredients": ["Water", "Oryza Sativa (Rice) Extract", "Dibutyl Adipate", "Propanediol", "Diethylamino Hydroxybenzoyl Hexyl Benzoate", "Polymethylsilsesquioxane", "Ethylhexyl Triazone", "Niacinamide", "Glycerin"]
+    }
+  ]
+}

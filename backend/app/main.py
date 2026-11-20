@@ -1,0 +1,104 @@
+from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy.orm import Session
+
+from . import labels, repository
+from .config import settings
+from .db import get_session
+from .models import (
+    Category,
+    FrameCreated,
+    Product,
+    ProductOut,
+    ProductPage,
+    RoutineFrame,
+    ScoreRequest,
+    ScoreResult,
+    StoredFrame,
+)
+from .scoring import UnknownProductsError, analyze, score
+
+
+def to_out(product: Product) -> ProductOut:
+    a = analyze(product)
+    flags = [
+        name
+        for name, present in (
+            ("fragrance", a.fragrance),
+            ("drying_alcohol", a.drying_alcohol),
+            ("essential_oil", bool(a.essential_oils)),
+            ("comedogenic", bool(a.comedogenic)),
+            ("harsh_surfactant", bool(a.harsh_surfactants)),
+        )
+        if present
+    ]
+    return ProductOut(
+        **product.model_dump(), active_classes=sorted(a.active_classes, key=lambda c: c.value), flags=flags
+    )
+
+
+app =FastAPI(title="Skincare Routine API", version="0.1.0")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.get("/health")
+def health() -> dict:
+    return {"status": "ok"}
+
+
+@app.get("/meta")
+def meta() -> dict:
+    """Enum values with Vietnamese labels, plus the fixed disclaimer."""
+    return labels.meta()
+
+
+@app.get("/products", response_model=ProductPage)
+def products(
+    q: str | None = Query(default=None, max_length=100),
+    category: Category | None = None,
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    session: Session = Depends(get_session),
+) -> ProductPage:
+    items, total = repository.list_products(session, q=q, category=category, limit=limit, offset=offset)
+    return ProductPage(items=[to_out(p) for p in items], total=total)
+
+
+@app.get("/products/{product_id}", response_model=ProductOut)
+def product(product_id: str, session: Session = Depends(get_session)) -> ProductOut:
+    found = repository.get_products(session, [product_id])
+    if product_id not in found:
+        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm")
+    return to_out(found[product_id])
+
+
+@app.post("/score", response_model=ScoreResult)
+def score_routine(request: ScoreRequest, session: Session = Depends(get_session)) -> ScoreResult:
+    ids = list(dict.fromkeys(request.routine.am + request.routine.pm))
+    catalog = repository.get_products(session, ids)
+    try:
+        return score(request.profile, request.routine, catalog)
+    except UnknownProductsError as exc:
+        raise HTTPException(
+            status_code=422, detail={"message": "Có sản phẩm không tồn tại", "unknown_ids": exc.ids}
+        ) from exc
+
+
+@app.post("/frames", response_model=FrameCreated, status_code=201)
+def create_frame(frame: RoutineFrame, session: Session = Depends(get_session)) -> FrameCreated:
+    """Entry point for the external RAG service: store a routine frame for the builder."""
+    frame_id = repository.create_frame(session, frame)
+    return FrameCreated(id=frame_id, builder_path=f"/builder?frame={frame_id}")
+
+
+@app.get("/frames/{frame_id}", response_model=StoredFrame)
+def get_frame(frame_id: str, session: Session = Depends(get_session)) -> StoredFrame:
+    frame = repository.get_frame(session, frame_id)
+    if frame is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy khung routine")
+    return frame

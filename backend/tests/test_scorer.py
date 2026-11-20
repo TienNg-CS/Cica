@@ -1,0 +1,213 @@
+import pytest
+
+from app.models import Profile, Routine
+from app.scoring import UnknownProductsError, score
+
+
+def codes(result) -> set[str]:
+    return {i.code for i in result.issues}
+
+
+def criterion(result, key):
+    return next(c for c in result.criteria if c.key == key)
+
+
+def product(result, pid):
+    return next(p for p in result.products if p.product_id == pid)
+
+
+# ---------------------------------------------------------------- basics
+
+
+def test_empty_routine(oily_profile, catalog):
+    result = score(oily_profile, Routine(), catalog)
+    assert result.total == 0
+    assert codes(result) == {"empty"}
+
+
+def test_unknown_product_raises(oily_profile, catalog):
+    with pytest.raises(UnknownProductsError) as exc:
+        score(oily_profile, Routine(am=["does-not-exist"]), catalog)
+    assert exc.value.ids == ["does-not-exist"]
+
+
+def test_basic_routine_scores_well(oily_profile, catalog, basic_routine):
+    result = score(oily_profile, basic_routine, catalog)
+    assert criterion(result, "conflicts").score == 100
+    assert criterion(result, "completeness").score == 100
+    assert criterion(result, "structure").score == 100
+    assert not any(i.severity in ("danger", "warning") for i in result.issues)
+    assert result.total >= 70
+
+
+def test_warnings_cap_the_grade(catalog):
+    profile = Profile(skin_type="oily")
+    routine = Routine(am=["cleanser", "sunscreen"], pm=["cleanser"])  # no PM moisturizer
+    result = score(profile, routine, catalog)
+    assert any(i.severity == "warning" for i in result.issues)
+    assert result.total <= 84
+    assert result.grade != "Rất phù hợp"
+
+
+def test_weights_sum_to_one(oily_profile, catalog, basic_routine):
+    result = score(oily_profile, basic_routine, catalog)
+    assert sum(c.weight for c in result.criteria) == pytest.approx(1.0)
+
+
+def test_scoring_is_deterministic(oily_profile, catalog, basic_routine):
+    assert score(oily_profile, basic_routine, catalog) == score(oily_profile, basic_routine, catalog)
+
+
+# ---------------------------------------------------------------- conflicts
+
+
+def test_retinoid_and_aha_same_night_is_danger(oily_profile, catalog):
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "glycolic", "retinol", "moisturizer"])
+    result = score(oily_profile, routine, catalog)
+    assert "retinoid_aha" in codes(result)
+    assert criterion(result, "conflicts").score <= 65
+    assert result.total <= 69  # danger cap
+    assert product(result, "retinol").criteria[1].score < 100
+
+
+def test_splitting_actives_across_sessions_resolves_conflict(oily_profile, catalog):
+    together = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "vitc", "retinol", "moisturizer"])
+    split = Routine(am=["cleanser", "vitc", "moisturizer", "sunscreen"], pm=["cleanser", "retinol", "moisturizer"])
+    assert "retinoid_vitc" in codes(score(oily_profile, together, catalog))
+    assert "retinoid_vitc" not in codes(score(oily_profile, split, catalog))
+    assert score(oily_profile, split, catalog).total > score(oily_profile, together, catalog).total
+
+
+def test_rinse_off_products_do_not_conflict(oily_profile, catalog):
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["bha-cleanser", "retinol", "moisturizer"])
+    assert "retinoid_bha" not in codes(score(oily_profile, routine, catalog))
+
+
+def test_benzoyl_peroxide_rules(oily_profile, catalog):
+    routine = Routine(am=["cleanser", "bpo", "vitc", "moisturizer", "sunscreen"], pm=["cleanser", "moisturizer"])
+    assert "bpo_vitc" in codes(score(oily_profile, routine, catalog))
+
+
+def test_duplicate_strong_active(oily_profile, catalog):
+    second_bha = catalog["bha"].model_copy(update={"id": "bha-2", "name": "bha-2"})
+    catalog = {**catalog, "bha-2": second_bha}
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "bha", "bha-2", "moisturizer"])
+    assert "duplicate_active" in codes(score(oily_profile, routine, catalog))
+
+
+# ---------------------------------------------------------------- completeness & structure
+
+
+def test_missing_sunscreen_with_retinoid_is_danger(oily_profile, catalog):
+    routine = Routine(am=["cleanser", "moisturizer"], pm=["cleanser", "retinol", "moisturizer"])
+    result = score(oily_profile, routine, catalog)
+    sunscreen_issue = next(i for i in result.issues if i.code == "missing_sunscreen")
+    assert sunscreen_issue.severity == "danger"
+    assert criterion(result, "completeness").score <= 60
+
+
+def test_missing_pm_cleanser_and_moisturizer(oily_profile, catalog):
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["retinol"])
+    result = score(oily_profile, routine, catalog)
+    assert {"missing_cleanser", "missing_moisturizer"} <= codes(result)
+
+
+def test_double_cleanse_suggestion(oily_profile, catalog):
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "moisturizer"])
+    assert "double_cleanse" in codes(score(oily_profile, routine, catalog))
+
+
+def test_sunscreen_must_be_last(oily_profile, catalog):
+    routine = Routine(am=["cleanser", "sunscreen", "moisturizer"], pm=["cleanser", "moisturizer"])
+    result = score(oily_profile, routine, catalog)
+    assert "order" in codes(result)
+    assert any("bước cuối" in r for r in criterion(result, "structure").reasons)
+
+
+def test_retinoid_in_the_morning(oily_profile, catalog):
+    routine = Routine(am=["cleanser", "retinol", "moisturizer", "sunscreen"], pm=["cleanser", "moisturizer"])
+    assert "retinoid_am" in codes(score(oily_profile, routine, catalog))
+
+
+def test_duplicate_category(oily_profile, catalog):
+    routine = Routine(am=["cleanser", "moisturizer", "fragrant-cream", "sunscreen"], pm=["cleanser", "moisturizer"])
+    result = score(oily_profile, routine, catalog)
+    assert "duplicate_category" in codes(result)
+    assert product(result, "fragrant-cream").criteria[1].score < 100
+
+
+# ---------------------------------------------------------------- profile-driven (dynamic) behaviour
+
+
+def test_sensitive_skin_penalizes_fragrance(catalog):
+    routine = Routine(am=["cleanser", "fragrant-cream", "sunscreen"], pm=["cleanser", "fragrant-cream"])
+    tolerant = Profile(skin_type="normal", sensitivity="low")
+    sensitive = Profile(skin_type="normal", sensitivity="high")
+    fit_tolerant = product(score(tolerant, routine, catalog), "fragrant-cream").criteria[0].score
+    fit_sensitive = product(score(sensitive, routine, catalog), "fragrant-cream").criteria[0].score
+    assert fit_sensitive < fit_tolerant - 20
+
+
+def test_avoid_fragrance_preference(catalog, basic_routine):
+    routine = Routine(am=["cleanser", "fragrant-cream", "sunscreen"], pm=["cleanser", "moisturizer"])
+    base = Profile(skin_type="normal")
+    avoid = base.model_copy(update={"avoid_fragrance": True})
+    assert score(avoid, routine, catalog).total < score(base, routine, catalog).total
+
+
+def test_comedogenic_balm_hurts_oily_more_than_dry(catalog):
+    routine = Routine(am=["cleanser", "coconut-balm", "sunscreen"], pm=["cleanser", "coconut-balm"])
+    oily = score(Profile(skin_type="oily"), routine, catalog)
+    dry = score(Profile(skin_type="dry"), routine, catalog)
+    assert criterion(oily, "skin_fit").score < criterion(dry, "skin_fit").score
+
+
+def test_irritation_tolerance_depends_on_experience_and_sensitivity(catalog):
+    routine = Routine(am=["cleanser", "vitc", "moisturizer", "sunscreen"], pm=["cleanser", "retinol", "moisturizer"])
+    advanced = Profile(skin_type="normal", experience="advanced")
+    beginner_sensitive = Profile(skin_type="normal", experience="beginner", sensitivity="high")
+    assert criterion(score(advanced, routine, catalog), "irritation").score == 100
+    result = score(beginner_sensitive, routine, catalog)
+    assert criterion(result, "irritation").score < 100
+    assert "irritation_overload" in codes(result)
+
+
+def test_concern_coverage(catalog):
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "moisturizer"])
+    profile = Profile(skin_type="oily", concerns=["acne", "dehydration"])
+    result = score(profile, routine, catalog)
+    assert criterion(result, "concerns").score == 50  # dehydration covered by the moisturizer, acne not
+    assert "concern_uncovered" in codes(result)
+
+    with_bha = routine.model_copy(update={"pm": ["cleanser", "bha", "moisturizer"]})
+    assert criterion(score(profile, with_bha, catalog), "concerns").score == 100
+
+
+def test_rinse_off_gives_half_concern_credit(catalog):
+    profile = Profile(skin_type="oily", concerns=["acne"])
+    routine = Routine(am=["sunscreen"], pm=["bha-cleanser", "moisturizer"])
+    assert criterion(score(profile, routine, catalog), "concerns").score == 50
+
+
+def test_budget(catalog, basic_routine):
+    cost = 200_000 + 300_000 + 350_000 + 150_000
+    within = score(Profile(skin_type="oily", budget_vnd=cost), basic_routine, catalog)
+    over = score(Profile(skin_type="oily", budget_vnd=cost // 2), basic_routine, catalog)
+    assert within.total_cost_vnd == cost
+    assert criterion(within, "budget").score == 100
+    assert criterion(over, "budget").score == 0
+    assert "over_budget" in codes(over)
+
+
+def test_changing_one_product_changes_the_score(oily_profile, catalog, basic_routine):
+    before = score(oily_profile, basic_routine, catalog)
+    swapped = basic_routine.model_copy(update={"am": ["cleanser", "coconut-balm", "sunscreen"]})
+    after = score(oily_profile, swapped, catalog)
+    assert after.total < before.total
+
+
+def test_product_scores_cover_every_product_once(oily_profile, catalog, basic_routine):
+    result = score(oily_profile, basic_routine, catalog)
+    ids = [p.product_id for p in result.products]
+    assert sorted(ids) == sorted(set(basic_routine.am + basic_routine.pm))
+    assert product(result, "cleanser").sessions == ["am", "pm"]

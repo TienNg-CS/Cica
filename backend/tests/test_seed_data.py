@@ -1,0 +1,22 @@
+from app.repository import load_seed
+from app.scoring import analyze
+
+
+def test_seed_products_are_valid_and_unique():
+    products = load_seed()
+    ids = [p.id for p in products]
+    assert len(products) >= 30
+    assert len(ids) == len(set(ids))
+
+
+def test_every_seed_product_has_ingredients_and_price():
+    for p in load_seed():
+        assert p.ingredients, p.id
+        assert p.price_vnd and p.price_vnd > 0, p.id
+
+
+def test_declared_actives_are_detected_or_kept():
+    for p in load_seed():
+        found = analyze(p).active_classes
+        for spec in p.actives:
+            assert spec.name in found, (p.id, spec.name)

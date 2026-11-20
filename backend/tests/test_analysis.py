@@ -1,0 +1,72 @@
+from app.models import ActiveClass as A
+from app.scoring import analyze
+from app.scoring.kb import fold_vietnamese, normalize_inci
+
+from .conftest import make_product
+
+
+def test_normalize_inci_drops_common_names():
+    assert normalize_inci("Cocos Nucifera (Coconut) Oil") == "cocos nucifera oil"
+    assert normalize_inci("  Retinol ") == "retinol"
+
+
+def test_detects_actives_from_inci():
+    p = make_product("x", "serum", ["Aqua", "Niacinamide", "Salicylic Acid", "Sodium Hyaluronate", "Retinol"])
+    assert {A.niacinamide, A.bha, A.hyaluronic_acid, A.retinoid} <= analyze(p).active_classes
+
+
+def test_vitamin_c_derivatives_are_not_l_ascorbic_acid():
+    derivative = analyze(make_product("d", "serum", ["Water", "3-O-Ethyl Ascorbic Acid"]))
+    pure = analyze(make_product("p", "serum", ["Water", "Ascorbic Acid"]))
+    assert A.vitamin_c_derivative in derivative.actives and A.vitamin_c not in derivative.actives
+    assert A.vitamin_c in pure.actives
+
+
+def test_fatty_alcohols_are_not_drying_alcohols():
+    fatty = analyze(make_product("f", "moisturizer", ["Aqua", "Cetearyl Alcohol", "Cetyl Alcohol"]))
+    drying = analyze(make_product("d", "sunscreen", ["Aqua", "Alcohol Denat."]))
+    assert not fatty.drying_alcohol
+    assert drying.drying_alcohol
+
+
+def test_drying_alcohol_low_in_the_list_is_ignored():
+    filler = [f"Ingredient {i}" for i in range(12)]
+    p = analyze(make_product("x", "serum", ["Aqua", *filler, "Alcohol"]))
+    assert not p.drying_alcohol
+
+
+def test_irritant_flags():
+    p = analyze(make_product("x", "moisturizer", [
+        "Aqua", "Parfum", "Melaleuca Alternifolia (Tea Tree) Leaf Oil", "Isopropyl Myristate", "Sodium Lauryl Sulfate",
+    ]))
+    assert p.fragrance
+    assert p.essential_oils
+    assert p.comedogenic
+    assert p.harsh_surfactants
+
+
+def test_tea_tree_water_is_not_an_essential_oil():
+    p = analyze(make_product("x", "toner", ["Melaleuca Alternifolia (Tea Tree) Leaf Water"]))
+    assert not p.essential_oils
+
+
+def test_declared_percent_raises_irritation_points():
+    weak = analyze(make_product("w", "serum", ["Aqua", "Niacinamide"], actives=[{"name": "niacinamide", "percent": 5}]))
+    strong = analyze(make_product("s", "serum", ["Aqua", "Niacinamide"], actives=[{"name": "niacinamide", "percent": 10}]))
+    assert weak.actives[A.niacinamide] == 0
+    assert strong.actives[A.niacinamide] == 1
+
+
+def test_declared_active_missing_from_inci_is_kept():
+    p = analyze(make_product("x", "treatment", ["Water"], actives=[{"name": "benzoyl_peroxide", "percent": 2.5}]))
+    assert A.benzoyl_peroxide in p.actives
+
+
+def test_rinse_off_halves_irritation_load():
+    leave_on = analyze(make_product("a", "serum", ["Water", "Salicylic Acid"]))
+    rinse_off = analyze(make_product("b", "cleanser", ["Water", "Salicylic Acid"]))
+    assert rinse_off.irritation_load() == leave_on.irritation_load() / 2
+
+
+def test_fold_vietnamese():
+    assert fold_vietnamese("Gel Bí Đao  rửa mặt") == "gel bi dao rua mat"

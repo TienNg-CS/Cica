@@ -1,0 +1,206 @@
+"""Pydantic models: the shared contract between the database, the scoring core,
+the HTTP API, the frontend and the external RAG service."""
+
+from enum import Enum
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class SkinType(str, Enum):
+    oily = "oily"
+    dry = "dry"
+    combination = "combination"
+    normal = "normal"
+
+
+class Sensitivity(str, Enum):
+    low = "low"
+    medium = "medium"
+    high = "high"
+
+
+class Experience(str, Enum):
+    beginner = "beginner"
+    intermediate = "intermediate"
+    advanced = "advanced"
+
+
+class Concern(str, Enum):
+    acne = "acne"
+    pores = "pores"
+    dark_spots = "dark_spots"
+    dullness = "dullness"
+    dehydration = "dehydration"
+    aging = "aging"
+    redness = "redness"
+    oiliness = "oiliness"
+
+
+class Category(str, Enum):
+    makeup_remover = "makeup_remover"
+    cleanser = "cleanser"
+    toner = "toner"
+    essence = "essence"
+    serum = "serum"
+    treatment = "treatment"
+    eye_cream = "eye_cream"
+    moisturizer = "moisturizer"
+    sunscreen = "sunscreen"
+
+
+class Texture(str, Enum):
+    liquid = "liquid"
+    gel = "gel"
+    foam = "foam"
+    lotion = "lotion"
+    cream = "cream"
+    balm = "balm"
+    oil = "oil"
+
+
+class ActiveClass(str, Enum):
+    retinoid = "retinoid"
+    aha = "aha"
+    bha = "bha"
+    pha = "pha"
+    vitamin_c = "vitamin_c"
+    vitamin_c_derivative = "vitamin_c_derivative"
+    niacinamide = "niacinamide"
+    benzoyl_peroxide = "benzoyl_peroxide"
+    azelaic_acid = "azelaic_acid"
+    tranexamic_acid = "tranexamic_acid"
+    arbutin = "arbutin"
+    hyaluronic_acid = "hyaluronic_acid"
+    ceramide = "ceramide"
+    centella = "centella"
+    panthenol = "panthenol"
+    peptide = "peptide"
+    zinc = "zinc"
+
+
+Session = Literal["am", "pm"]
+
+
+# ---------------------------------------------------------------- products
+
+
+class ActiveSpec(BaseModel):
+    """An active the product declares explicitly, usually with a known strength."""
+
+    name: ActiveClass
+    percent: float | None = Field(default=None, ge=0, le=100)
+
+
+class Product(BaseModel):
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]*$", max_length=120)
+    name: str
+    brand: str
+    category: Category
+    texture: Texture | None = None
+    price_vnd: int | None = Field(default=None, ge=0)
+    size: str | None = None
+    skin_types: list[SkinType] = Field(
+        default_factory=list,
+        description="Loại da nhà sản xuất khuyên dùng. Để trống nếu dùng được cho mọi loại da.",
+    )
+    ingredients: list[str] = Field(default_factory=list, description="INCI, theo thứ tự trên bao bì")
+    actives: list[ActiveSpec] = Field(default_factory=list)
+    verified: bool = Field(default=False, description="Đã đối chiếu INCI và giá với nguồn chính thức")
+    source_url: str | None = None
+
+
+class ProductOut(Product):
+    """Product as returned by the API, with what the analyzer detected."""
+
+    active_classes: list[ActiveClass] = Field(default_factory=list)
+    flags: list[Literal["fragrance", "drying_alcohol", "essential_oil", "comedogenic", "harsh_surfactant"]] = Field(
+        default_factory=list
+    )
+
+
+class ProductPage(BaseModel):
+    items: list[ProductOut]
+    total: int
+
+
+# ---------------------------------------------------------------- profile & routine
+
+
+class Profile(BaseModel):
+    skin_type: SkinType
+    sensitivity: Sensitivity = Sensitivity.low
+    concerns: list[Concern] = Field(default_factory=list)
+    experience: Experience = Experience.beginner
+    budget_vnd: int | None = Field(default=None, ge=0, description="Tổng ngân sách cho cả routine")
+    avoid_fragrance: bool = False
+
+
+class Routine(BaseModel):
+    am: list[str] = Field(default_factory=list, description="id sản phẩm buổi sáng, theo thứ tự dùng")
+    pm: list[str] = Field(default_factory=list, description="id sản phẩm buổi tối, theo thứ tự dùng")
+
+
+class ScoreRequest(BaseModel):
+    profile: Profile
+    routine: Routine
+
+
+class Issue(BaseModel):
+    severity: Literal["danger", "warning", "info"]
+    code: str
+    message: str
+    session: Session | None = None
+    product_ids: list[str] = Field(default_factory=list)
+
+
+class CriterionScore(BaseModel):
+    key: str
+    label: str
+    score: int = Field(ge=0, le=100)
+    weight: float
+    reasons: list[str] = Field(default_factory=list)
+
+
+class ProductScore(BaseModel):
+    product_id: str
+    sessions: list[Session]
+    total: int = Field(ge=0, le=100)
+    criteria: list[CriterionScore]
+
+
+class ScoreResult(BaseModel):
+    total: int = Field(ge=0, le=100)
+    grade: str
+    criteria: list[CriterionScore]
+    issues: list[Issue]
+    products: list[ProductScore]
+    total_cost_vnd: int
+
+
+# ---------------------------------------------------------------- RAG contract
+
+
+class FrameStep(BaseModel):
+    category: Category
+    suggested_actives: list[ActiveClass] = Field(default_factory=list)
+    note: str | None = None
+
+
+class RoutineFrame(BaseModel):
+    """Khung routine do RAG tạo ra; công cụ build dùng nó làm điểm xuất phát."""
+
+    profile: Profile
+    am: list[FrameStep] = Field(default_factory=list)
+    pm: list[FrameStep] = Field(default_factory=list)
+    notes: str | None = None
+    source: str = "rag"
+
+
+class FrameCreated(BaseModel):
+    id: str
+    builder_path: str
+
+
+class StoredFrame(RoutineFrame):
+    id: str
