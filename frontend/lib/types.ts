@@ -1,0 +1,144 @@
+// Mirrors backend/app/models.py. Keep the two in sync.
+
+export type SkinType = "oily" | "dry" | "combination" | "normal";
+export type Sensitivity = "low" | "medium" | "high";
+export type Experience = "beginner" | "intermediate" | "advanced";
+export type Concern =
+  | "acne"
+  | "pores"
+  | "dark_spots"
+  | "dullness"
+  | "dehydration"
+  | "aging"
+  | "redness"
+  | "oiliness";
+export type Category =
+  | "makeup_remover"
+  | "cleanser"
+  | "toner"
+  | "essence"
+  | "serum"
+  | "treatment"
+  | "eye_cream"
+  | "moisturizer"
+  | "sunscreen";
+export type Session = "am" | "pm";
+
+export interface Profile {
+  skin_type: SkinType;
+  sensitivity: Sensitivity;
+  concerns: Concern[];
+  experience: Experience;
+  budget_vnd: number | null;
+  avoid_fragrance: boolean;
+}
+
+export interface Routine {
+  am: string[];
+  pm: string[];
+}
+
+export interface Product {
+  id: string;
+  name: string;
+  brand: string;
+  category: Category;
+  texture: string | null;
+  price_vnd: number | null;
+  size: string | null;
+  skin_types: SkinType[];
+  ingredients: string[];
+  verified: boolean;
+  active_classes: string[];
+  flags: string[];
+}
+
+export interface ProductPage {
+  items: Product[];
+  total: number;
+}
+
+export interface Issue {
+  severity: "danger" | "warning" | "info";
+  code: string;
+  message: string;
+  session: Session | null;
+  product_ids: string[];
+}
+
+export interface CriterionScore {
+  key: string;
+  label: string;
+  score: number;
+  weight: number;
+  reasons: string[];
+}
+
+export interface ProductScore {
+  product_id: string;
+  sessions: Session[];
+  total: number;
+  criteria: CriterionScore[];
+}
+
+export interface ScoreResult {
+  total: number;
+  grade: string;
+  criteria: CriterionScore[];
+  issues: Issue[];
+  products: ProductScore[];
+  total_cost_vnd: number;
+}
+
+export interface FrameStep {
+  category: Category;
+  suggested_actives: string[];
+  note: string | null;
+}
+
+export interface StoredFrame {
+  id: string;
+  profile: Profile;
+  am: FrameStep[];
+  pm: FrameStep[];
+  notes: string | null;
+  source: string;
+}
+
+export interface Option {
+  value: string;
+  label: string;
+}
+
+export interface Meta {
+  skin_types: Option[];
+  sensitivities: Option[];
+  experiences: Option[];
+  concerns: Option[];
+  categories: Option[];
+  textures: Option[];
+  actives: Option[];
+  disclaimer: string;
+}
+
+export const DEFAULT_PROFILE: Profile = {
+  skin_type: "normal",
+  sensitivity: "low",
+  concerns: [],
+  experience: "beginner",
+  budget_vnd: null,
+  avoid_fragrance: false,
+};
+
+// Layering order, same as backend/app/scoring/rules.py CATEGORY_RANK.
+export const CATEGORY_RANK: Record<Category, number> = {
+  makeup_remover: 0,
+  cleanser: 1,
+  toner: 2,
+  essence: 3,
+  serum: 4,
+  treatment: 4,
+  eye_cream: 5,
+  moisturizer: 6,
+  sunscreen: 7,
+};

@@ -49,6 +49,21 @@ def test_warnings_cap_the_grade(catalog):
     assert result.grade != "Rất phù hợp"
 
 
+def test_score_still_moves_when_warnings_are_present(catalog):
+    # Both profiles trigger a warning, but the totals must still differ.
+    routine = Routine(am=["cleanser", "vitc", "moisturizer", "sunscreen"], pm=["cleanser", "retinol", "moisturizer"])
+    medium = score(Profile(skin_type="normal", sensitivity="medium"), routine, catalog)
+    high = score(Profile(skin_type="normal", sensitivity="high"), routine, catalog)
+    assert "irritation_overload" in codes(medium) and "irritation_overload" in codes(high)
+    assert high.total < medium.total <= 84
+
+
+def test_over_budget_alone_does_not_cap(catalog, basic_routine):
+    result = score(Profile(skin_type="oily", budget_vnd=900_000), basic_routine, catalog)
+    assert codes(result) & {"over_budget"}
+    assert result.total > 84
+
+
 def test_weights_sum_to_one(oily_profile, catalog, basic_routine):
     result = score(oily_profile, basic_routine, catalog)
     assert sum(c.weight for c in result.criteria) == pytest.approx(1.0)
