@@ -10,6 +10,7 @@ import { api } from "@/lib/api";
 import { SecurityPanel } from "@/components/SecurityPanel";
 import { SkinProfilePanel } from "@/components/SkinProfilePanel";
 import { useAuth } from "@/lib/auth";
+import { LOCATE_MESSAGES, PROVINCES, locateProvince, type LocateError } from "@/lib/provinces";
 import { loadProfile } from "@/lib/storage";
 import type { Profile } from "@/lib/types";
 
@@ -29,6 +30,22 @@ export default function AccountPage() {
   const [toast, setToast] = useState<string | null>(null);
   const [info, setInfo] = useState({ name: "", birthday: "", gender: "", city: "" });
   const [prefs, setPrefs] = useState({ email: true, reminders: false, language: "vi" });
+  const [locating, setLocating] = useState(false);
+  const [locateNote, setLocateNote] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const fillCityFromLocation = async () => {
+    setLocating(true);
+    setLocateNote(null);
+    try {
+      const province = await locateProvince();
+      setInfo((current) => ({ ...current, city: province }));
+      setLocateNote({ ok: true, text: `Đã điền theo vị trí hiện tại: ${province}. Toạ độ không được gửi lên máy chủ.` });
+    } catch (code) {
+      setLocateNote({ ok: false, text: LOCATE_MESSAGES[code as LocateError] ?? LOCATE_MESSAGES.unavailable });
+    } finally {
+      setLocating(false);
+    }
+  };
 
   useEffect(() => {
     setProfile(loadProfile());
@@ -141,15 +158,36 @@ export default function AccountPage() {
                     <option value="other">Khác</option>
                   </select>
                 </label>
-                <label className="field form-wide">
-                  Tỉnh / thành phố
-                  <input
-                    className="input"
-                    value={info.city}
-                    placeholder="Ví dụ: TP. Hồ Chí Minh"
-                    onChange={(e) => setInfo({ ...info, city: e.target.value })}
-                  />
-                </label>
+                <div className="field form-wide">
+                  <label htmlFor="city">Tỉnh / thành phố</label>
+                  <div className="input-with-action">
+                    <input
+                      id="city"
+                      className="input"
+                      list="province-list"
+                      value={info.city}
+                      placeholder="Ví dụ: TP. Hồ Chí Minh"
+                      autoComplete="address-level1"
+                      onChange={(e) => {
+                        setInfo({ ...info, city: e.target.value });
+                        setLocateNote(null);
+                      }}
+                    />
+                    <button type="button" className="btn" onClick={fillCityFromLocation} disabled={locating}>
+                      {locating ? "Đang định vị..." : "📍 Dùng vị trí hiện tại"}
+                    </button>
+                  </div>
+                  <datalist id="province-list">
+                    {PROVINCES.map((p) => (
+                      <option key={p} value={p} />
+                    ))}
+                  </datalist>
+                  {locateNote && (
+                    <p className={`small ${locateNote.ok ? "muted" : "notice notice-warn"}`} role="status" style={{ margin: 0 }}>
+                      {locateNote.text}
+                    </p>
+                  )}
+                </div>
               </div>
               <div className="row">
                 <span className="spacer" />
