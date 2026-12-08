@@ -4,7 +4,7 @@ the HTTP API, the frontend and the external RAG service."""
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class SkinType(str, Enum):
@@ -136,9 +136,40 @@ class Profile(BaseModel):
     avoid_fragrance: bool = False
 
 
+ALL_DAYS: tuple[int, ...] = tuple(range(7))  # 0 = Thứ 2 ... 6 = Chủ nhật
+
+
 class Routine(BaseModel):
     am: list[str] = Field(default_factory=list, description="id sản phẩm buổi sáng, theo thứ tự dùng")
     pm: list[str] = Field(default_factory=list, description="id sản phẩm buổi tối, theo thứ tự dùng")
+    pm_days: dict[str, list[int]] = Field(
+        default_factory=dict,
+        description="Lịch tuần cho sản phẩm buổi tối (skin cycling): id -> các ngày dùng, 0 = Thứ 2 ... 6 = Chủ nhật. "
+        "Sản phẩm không có trong đây được dùng mọi tối.",
+    )
+
+    @field_validator("pm_days")
+    @classmethod
+    def _valid_days(cls, value: dict[str, list[int]]) -> dict[str, list[int]]:
+        for pid, days in value.items():
+            if any(d not in ALL_DAYS for d in days):
+                raise ValueError(f"Ngày không hợp lệ cho {pid}: dùng 0 (Thứ 2) đến 6 (Chủ nhật)")
+        return {pid: sorted(set(days)) for pid, days in value.items()}
+
+    @model_validator(mode="after")
+    def _only_pm_products(self) -> "Routine":
+        # Drop schedules of products no longer in the evening routine, and "every day" entries.
+        self.pm_days = {
+            pid: days for pid, days in self.pm_days.items() if pid in self.pm and tuple(days) != ALL_DAYS
+        }
+        return self
+
+    def days_for(self, pid: str) -> list[int]:
+        return self.pm_days.get(pid, list(ALL_DAYS))
+
+    def night(self, day: int) -> list[str]:
+        """Products used on the evening of `day`, in routine order."""
+        return [pid for pid in self.pm if day in self.days_for(pid)]
 
 
 class ScoreRequest(BaseModel):
@@ -153,12 +184,22 @@ class UserState(BaseModel):
     routine: Routine | None = None
 
 
+class Fix(BaseModel):
+    """A one-click change the builder can apply to resolve an issue."""
+
+    label: str
+    pm_days: dict[str, list[int]] = Field(default_factory=dict, description="Đặt lịch tuần mới cho các sản phẩm này")
+    move_to_pm: list[str] = Field(default_factory=list, description="Chuyển các sản phẩm này từ sáng sang tối")
+
+
 class Issue(BaseModel):
     severity: Literal["danger", "warning", "info"]
     code: str
     message: str
     session: Session | None = None
     product_ids: list[str] = Field(default_factory=list)
+    days: list[int] = Field(default_factory=list, description="Các tối bị ảnh hưởng; trống = mọi ngày hoặc không áp dụng")
+    fix: Fix | None = None
 
 
 class CriterionScore(BaseModel):

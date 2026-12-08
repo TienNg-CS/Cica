@@ -6,7 +6,7 @@ means calling it again. No database, network or LLM access happens here.
 """
 
 from collections import defaultdict
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from .. import labels as L
@@ -15,6 +15,7 @@ from ..models import (
     Concern,
     CriterionScore,
     Experience,
+    Fix,
     Issue,
     Product,
     ProductScore,
@@ -25,8 +26,9 @@ from ..models import (
     SkinType,
     Texture,
 )
+from ..models import ALL_DAYS
 from ..models import ActiveClass as A
-from . import kb, rules
+from . import kb, rules, schedule
 from .analysis import ProductAnalysis, analyze
 
 ROUTINE_WEIGHTS = {
@@ -89,22 +91,84 @@ class UnknownProductsError(ValueError):
 
 
 @dataclass
+class _Session:
+    """Steps used together: the morning, or a group of evenings with the same products."""
+
+    kind: str  # "am" | "pm"
+    days: list[int]  # nights this applies to (all 7 for the morning)
+    items: list[ProductAnalysis]
+
+    @property
+    def label(self) -> str:
+        return schedule.when(self.kind, self.days)
+
+
+@dataclass
+class _Finding:
+    severity: str
+    code: str
+    kind: str
+    ids: list[str]
+    penalty: int
+    text: Callable[[str], str]  # message for a given "when" label
+    days: set[int] = field(default_factory=set)
+    fix: Fix | None = None
+
+
+@dataclass
 class _Ctx:
     profile: Profile
     routine: Routine
     analyses: dict[str, ProductAnalysis]
-    sessions: dict[str, list[ProductAnalysis]]
+    sessions: list[_Session]
     fits: dict[str, tuple[int, list[tuple[int, str]]]]
     issues: list[Issue] = field(default_factory=list)
     # product id -> list of (penalty, message) from rules that involve it
     product_penalties: dict[str, list[tuple[int, str]]] = field(default_factory=lambda: defaultdict(list))
 
-    def issue(self, severity: str, code: str, message: str, session: str | None = None, ids: list[str] | None = None):
-        self.issues.append(Issue(severity=severity, code=code, message=message, session=session, product_ids=ids or []))
+    def issue(self, severity: str, code: str, message: str, session: str | None = None,
+              ids: list[str] | None = None, days: list[int] | None = None, fix: Fix | None = None):
+        self.issues.append(Issue(severity=severity, code=code, message=message, session=session,
+                                 product_ids=ids or [], days=sorted(days or []), fix=fix))
 
     def penalize(self, pid: str, points: int, message: str):
         if (points, message) not in self.product_penalties[pid]:
             self.product_penalties[pid].append((points, message))
+
+    @property
+    def am(self) -> _Session:
+        return self.sessions[0]
+
+    @property
+    def pm_sessions(self) -> list[_Session]:
+        return self.sessions[1:]
+
+
+class _Findings:
+    """Collects the same problem found on several nights into one issue."""
+
+    def __init__(self, ctx: _Ctx):
+        self.ctx = ctx
+        self.items: dict[tuple, _Finding] = {}
+
+    def add(self, key: tuple, session: _Session, **data) -> _Finding:
+        found = self.items.get(key)
+        if found is None:
+            found = self.items[key] = _Finding(kind=session.kind, **data)
+        found.days |= set(session.days)
+        return found
+
+    def emit(self) -> tuple[int, list[str]]:
+        """Create the issues; return (total penalty, messages)."""
+        penalty, messages = 0, []
+        for f in self.items.values():
+            days = sorted(f.days)
+            message = f.text(schedule.when(f.kind, days))
+            penalty += f.penalty
+            messages.append(message)
+            every_night = f.kind == "am" or len(days) == 7
+            self.ctx.issue(f.severity, f.code, message, f.kind, f.ids, [] if every_night else days, f.fix)
+        return penalty, messages
 
 
 # ---------------------------------------------------------------- helpers
@@ -116,10 +180,6 @@ def _clamp(value: float) -> int:
 
 def _vnd(amount: int) -> str:
     return f"{amount:,}".replace(",", ".") + "đ"
-
-
-def _session_label(session: str) -> str:
-    return L.SESSION[session]
 
 
 def _cap(text: str) -> str:
@@ -243,58 +303,131 @@ def _irritation(ctx: _Ctx) -> CriterionScore:
     profile = ctx.profile
     tolerance = max(1, IRRITATION_TOLERANCE[profile.experience] - SENSITIVITY_OFFSET[profile.sensitivity])
     scores, reasons = [], []
-    for session, items in ctx.sessions.items():
-        items = _unique(items)
+    findings = _Findings(ctx)
+    for session in ctx.sessions:
+        items = _unique(session.items)
         if not items:
             continue
         load = sum(a.irritation_load() for a in items)
-        label = _cap(_session_label(session))
-        reasons.append(f"{label}: mức kích ứng {load:g} / ngưỡng {tolerance} của bạn".replace(".", ","))
+        reasons.append(_cap(f"{session.label}: mức kích ứng {load:g} / ngưỡng {tolerance} của bạn".replace(".", ",")))
         if load <= tolerance:
             scores.append(100)
             continue
         scores.append(_clamp(100 - 15 * (load - tolerance)))
         heavy = [a for a in items if a.irritation_load() >= 1]
         names = ", ".join(a.product.name for a in heavy)
-        ctx.issue(
-            "danger" if load - tolerance >= 3 else "warning",
-            "irritation_overload",
-            f"{label} có nhiều thành phần dễ kích ứng ({names}). "
-            "Với làn da của bạn, nên bớt một sản phẩm hoặc dùng xen kẽ các ngày.",
-            session,
-            [a.id for a in heavy],
+        found = findings.add(
+            ("irritation", session.kind, tuple(sorted(a.id for a in heavy))), session,
+            severity="danger" if load - tolerance >= 3 else "warning", code="irritation_overload",
+            ids=[a.id for a in heavy], penalty=0,
+            text=lambda when, names=names: _cap(
+                f"{when} có nhiều thành phần dễ kích ứng ({names}). "
+                "Với làn da của bạn, nên bớt một sản phẩm hoặc dùng xen kẽ các ngày."
+            ),
         )
-    return _criterion("irritation", min(scores), reasons)
+        strong_heavy = [a for a in heavy if a.active_classes & schedule.NIGHT_ACTIVES and not a.rinse_off]
+        if session.kind == "pm" and len(strong_heavy) == 2:
+            found.fix = _split_fix(ctx, strong_heavy[0], strong_heavy[1], "pm")
+    findings.emit()
+
+    # Skin cycling: how many nights a week carry a strong active.
+    weekly_penalty = _active_nights(ctx, reasons)
+    value = (min(scores) if scores else 100) - weekly_penalty
+    return _criterion("irritation", value, reasons)
+
+
+def _active_nights(ctx: _Ctx, reasons: list[str]) -> int:
+    """Warn when strong actives are used on more nights than this skin should handle."""
+    def strong(a: ProductAnalysis) -> bool:
+        return not a.rinse_off and bool(a.active_classes & schedule.NIGHT_ACTIVES)
+
+    daily_am = any(strong(a) for a in ctx.am.items)
+    nights = {d for s in ctx.pm_sessions for d in s.days if any(strong(a) for a in s.items)}
+    active = 7 if daily_am else len(nights)
+    allowed = schedule.allowed_active_nights(ctx.profile)
+    if active == 0:
+        return 0
+    reasons.append(f"Hoạt chất mạnh (retinoid, AHA/BHA, BPO): {active} tối/tuần, phù hợp với bạn tối đa {allowed} tối")
+    if active <= allowed:
+        return 0
+
+    pm_strong = list(dict.fromkeys(a.id for s in ctx.pm_sessions for a in s.items if strong(a)))
+    # Exfoliants first, as in the classic cycle (exfoliate night, then retinoid night).
+    pm_strong.sort(key=lambda pid: 0 if ctx.analyses[pid].active_classes & schedule.EXFOLIANTS else 1)
+    fix = None
+    if pm_strong and not daily_am:
+        plan = schedule.cycling_plan(pm_strong, allowed)
+        fix = Fix(label=f"Áp dụng lịch skin cycling {allowed} tối/tuần", pm_days=plan)
+    extra = active - allowed
+    message = (
+        f"Có {active} tối/tuần dùng hoạt chất mạnh; với làn da của bạn nên tối đa {allowed} tối, "
+        "các tối còn lại để da phục hồi (skin cycling)."
+    )
+    if daily_am:
+        message += " Hoạt chất mạnh buổi sáng được tính là dùng mỗi ngày."
+    ctx.issue("warning" if extra > 2 else "info", "too_many_active_nights", message, "pm", pm_strong, fix=fix)
+    return 8 * extra
+
+
+def _pm_preferred(a: ProductAnalysis) -> bool:
+    return bool(a.active_classes & {A.retinoid, A.aha, A.bha})
+
+
+def _split_fix(ctx: _Ctx, a: ProductAnalysis, b: ProductAnalysis, kind: str) -> Fix:
+    """Suggest using two conflicting products on different occasions."""
+    if kind == "am":
+        mover = a if _pm_preferred(a) else b
+        return Fix(label=f"Chuyển {mover.product.name} sang buổi tối", move_to_pm=[mover.id])
+    # Keep the product used on more nights (or the stronger one); move the other.
+    keep, move = sorted(
+        (a, b), key=lambda x: (-len(ctx.routine.days_for(x.id)), -x.irritation_load())
+    )
+    keep_days, move_days = schedule.split_days(ctx.routine.days_for(keep.id), ctx.routine.days_for(move.id))
+    return Fix(
+        label=f"Tách sang ngày khác: {keep.product.name} {schedule.days_text(keep_days)}, "
+        f"{move.product.name} {schedule.days_text(move_days)}",
+        pm_days={keep.id: keep_days, move.id: move_days},
+    )
 
 
 def _conflicts(ctx: _Ctx) -> CriterionScore:
-    penalty = 0
-    reasons: list[str] = []
-    for session, items in ctx.sessions.items():
-        leave_on = [a for a in _unique(items) if not a.rinse_off]
+    findings = _Findings(ctx)
+    for session in ctx.sessions:
+        leave_on = [a for a in _unique(session.items) if not a.rinse_off]
         for i, a in enumerate(leave_on):
             for b in leave_on[i + 1 :]:
                 for rule in rules.CONFLICT_RULES:
-                    if rule.matches(a.active_classes, b.active_classes):
-                        penalty += rule.penalty
-                        message = f"{_cap(_session_label(session))}: {a.product.name} + {b.product.name}. {rule.message}"
-                        ctx.issue(rule.severity, rule.code, message, session, [a.id, b.id])
-                        ctx.penalize(a.id, rule.penalty, f"Xung đột với {b.product.name} ({_session_label(session)})")
-                        ctx.penalize(b.id, rule.penalty, f"Xung đột với {a.product.name} ({_session_label(session)})")
-                        reasons.append(message)
+                    if not rule.matches(a.active_classes, b.active_classes):
+                        continue
+                    found = findings.add(
+                        (rule.code, session.kind, a.id, b.id), session,
+                        severity=rule.severity, code=rule.code, ids=[a.id, b.id], penalty=rule.penalty,
+                        text=lambda when, a=a, b=b, rule=rule: _cap(f"{when}: {a.product.name} + {b.product.name}. {rule.message}"),
+                    )
+                    found.fix = _split_fix(ctx, a, b, session.kind)
         for cls in sorted(kb.STRONG_ACTIVES, key=lambda c: c.value):
             holders = [a for a in leave_on if cls in a.actives]
             if len(holders) < 2:
                 continue
-            penalty += rules.DUPLICATE_ACTIVE_PENALTY
-            message = (
-                f"{_cap(_session_label(session))} có {len(holders)} sản phẩm cùng chứa {L.ACTIVE[cls]}: "
-                "dư thừa và dễ kích ứng."
+            found = findings.add(
+                ("duplicate_active", session.kind, cls, tuple(a.id for a in holders)), session,
+                severity="warning", code="duplicate_active", ids=[a.id for a in holders],
+                penalty=rules.DUPLICATE_ACTIVE_PENALTY,
+                text=lambda when, n=len(holders), cls=cls: _cap(
+                    f"{when} có {n} sản phẩm cùng chứa {L.ACTIVE[cls]}: dư thừa và dễ kích ứng."
+                ),
             )
-            ctx.issue("warning", "duplicate_active", message, session, [a.id for a in holders])
-            for a in holders:
-                ctx.penalize(a.id, rules.DUPLICATE_ACTIVE_PENALTY, f"Trùng {L.ACTIVE[cls]} với sản phẩm khác cùng buổi")
-            reasons.append(message)
+            if len(holders) == 2:
+                found.fix = _split_fix(ctx, holders[0], holders[1], session.kind)
+
+    penalty, reasons = findings.emit()
+    for f in findings.items.values():
+        when = schedule.when(f.kind, sorted(f.days))
+        names = {pid: ctx.analyses[pid].product.name for pid in f.ids}
+        for pid in f.ids:
+            others = ", ".join(n for other, n in names.items() if other != pid)
+            label = f"Xung đột với {others} ({when})" if f.code != "duplicate_active" else f"Trùng hoạt chất với {others} ({when})"
+            ctx.penalize(pid, f.penalty, label)
     if not reasons:
         reasons.append("Không phát hiện xung đột hoạt chất")
     return _criterion("conflicts", 100 - penalty, reasons)
@@ -302,19 +435,19 @@ def _conflicts(ctx: _Ctx) -> CriterionScore:
 
 def _completeness(ctx: _Ctx) -> CriterionScore:
     profile = ctx.profile
-    am = ctx.sessions["am"]
-    pm = ctx.sessions["pm"]
+    am = ctx.am.items
     am_cats = {a.product.category for a in am}
-    pm_cats = {a.product.category for a in pm}
+    pm_all = [a for s in ctx.pm_sessions for a in s.items]
+    pm_cats_any = {a.product.category for a in pm_all}
     cleansing = {Category.cleanser, Category.makeup_remover}
     penalty = 0
     reasons: list[str] = []
 
-    def miss(points: int, severity: str, code: str, message: str, session: str):
+    def miss(points: int, severity: str, code: str, message: str, session: str, days: list[int] | None = None):
         nonlocal penalty
         penalty += points
         reasons.append(message)
-        ctx.issue(severity, code, message, session)
+        ctx.issue(severity, code, message, session, days=days)
 
     photosensitizing = any(
         a.active_classes & kb.PHOTOSENSITIZING for a in ctx.analyses.values() if not a.rinse_off
@@ -340,30 +473,35 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
         miss(5, "info", "missing_cleanser",
              "Buổi sáng nên rửa mặt nhẹ bằng nước hoặc sữa rửa mặt dịu nhẹ.", "am")
 
-    if not pm:
+    if not pm_all:
         miss(25, "warning", "empty_pm", "Buổi tối chưa có sản phẩm nào; tối thiểu nên làm sạch và dưỡng ẩm.", "pm")
     else:
-        if not pm_cats & cleansing:
-            miss(20, "warning", "missing_cleanser", "Buổi tối chưa có bước làm sạch.", "pm")
-        if Category.moisturizer not in pm_cats:
-            strong_pm = any(
-                a.active_classes & kb.STRONG_ACTIVES for a in pm if not a.rinse_off
-            )
+        # Every night needs cleansing and moisturizing, whatever else it uses.
+        empty = sorted(d for s in ctx.pm_sessions if not s.items for d in s.days)
+        no_cleanse = sorted(d for s in ctx.pm_sessions if s.items and not {a.product.category for a in s.items} & cleansing for d in s.days)
+        no_moist = [s for s in ctx.pm_sessions if s.items and Category.moisturizer not in {a.product.category for a in s.items}]
+        if empty:
+            when = schedule.when("pm", empty)
+            miss(15, "warning", "empty_night", _cap(f"{when} chưa có sản phẩm nào; tối thiểu nên làm sạch và dưỡng ẩm."), "pm", empty)
+        if no_cleanse:
+            miss(20, "warning", "missing_cleanser", _cap(f"{schedule.when('pm', no_cleanse)} chưa có bước làm sạch."), "pm", no_cleanse)
+        if no_moist:
+            days = sorted(d for s in no_moist for d in s.days)
+            strong_pm = any(a.active_classes & kb.STRONG_ACTIVES for s in no_moist for a in s.items if not a.rinse_off)
+            when = _cap(schedule.when("pm", days))
             if strong_pm:
-                miss(20, "warning", "missing_moisturizer",
-                     "Buổi tối chưa có kem dưỡng ẩm, rất cần khi dùng hoạt chất mạnh.", "pm")
+                miss(20, "warning", "missing_moisturizer", f"{when} chưa có kem dưỡng ẩm, rất cần khi dùng hoạt chất mạnh.", "pm", days)
             else:
-                miss(15, "warning", "missing_moisturizer", "Buổi tối chưa có kem dưỡng ẩm.", "pm")
-        if Category.sunscreen in am_cats and Category.cleanser in pm_cats and Category.makeup_remover not in pm_cats:
+                miss(15, "warning", "missing_moisturizer", f"{when} chưa có kem dưỡng ẩm.", "pm", days)
+        if Category.sunscreen in am_cats and Category.cleanser in pm_cats_any and Category.makeup_remover not in pm_cats_any:
             message = "Nếu dùng kem chống nắng hoặc trang điểm, nên tẩy trang trước khi rửa mặt (làm sạch 2 bước)."
             reasons.append(message)
             ctx.issue("info", "double_cleanse", message, "pm")
 
-    for session, items in ctx.sessions.items():
-        if len(items) > rules.MAX_STEPS_PER_SESSION:
-            miss(5, "info", "too_many_steps",
-                 f"{_cap(_session_label(session))} có {len(items)} bước; routine quá dài dễ kích ứng và khó duy trì.",
-                 session)
+    long = [s for s in ctx.sessions if len(s.items) > rules.MAX_STEPS_PER_SESSION]
+    for s in long:
+        miss(5, "info", "too_many_steps",
+             _cap(f"{s.label} có {len(s.items)} bước; routine quá dài dễ kích ứng và khó duy trì."), s.kind, s.days if s.kind == "pm" else None)
 
     return _criterion("completeness", 100 - penalty, reasons)
 
@@ -398,44 +536,39 @@ def _concerns(ctx: _Ctx) -> CriterionScore:
 
 
 def _structure(ctx: _Ctx) -> CriterionScore:
-    penalty = 0
-    reasons: list[str] = []
+    findings = _Findings(ctx)
 
-    def flag(points: int, severity: str, code: str, message: str, session: str, ids: list[str]):
-        nonlocal penalty
-        penalty += points
-        if message not in reasons:
-            reasons.append(message)
-        ctx.issue(severity, code, message, session, ids)
-
-    for session, items in ctx.sessions.items():
-        label = _cap(_session_label(session))
+    for session in ctx.sessions:
+        items = session.items
         # layering order
         for i, a in enumerate(items):
             for b in items[i + 1 :]:
                 if rules.CATEGORY_RANK[a.product.category] > rules.CATEGORY_RANK[b.product.category]:
                     if a.product.category == Category.sunscreen:
-                        message = f"{label}: kem chống nắng nên là bước cuối cùng."
+                        text = lambda when: _cap(f"{when}: kem chống nắng nên là bước cuối cùng.")
                     else:
-                        message = (
-                            f"{label}: {b.product.name} ({L.CATEGORY[b.product.category].lower()}) "
+                        text = lambda when, a=a, b=b: _cap(
+                            f"{when}: {b.product.name} ({L.CATEGORY[b.product.category].lower()}) "
                             f"nên dùng trước {a.product.name} ({L.CATEGORY[a.product.category].lower()})."
                         )
-                    flag(rules.ORDER_PENALTY, "warning", "order", message, session, [a.id, b.id])
+                    findings.add(("order", session.kind, a.id, b.id), session, severity="warning", code="order",
+                                 ids=[a.id, b.id], penalty=rules.ORDER_PENALTY, text=text)
 
         # timing
         for a in _unique(items):
-            if session == "am" and A.retinoid in a.actives and not a.rinse_off:
-                message = f"{a.product.name} chứa retinoid, nên dùng buổi tối vì retinoid kém bền dưới ánh nắng."
-                flag(20, "warning", "retinoid_am", message, session, [a.id])
+            if session.kind == "am" and A.retinoid in a.actives and not a.rinse_off:
+                f = findings.add(("retinoid_am", a.id), session, severity="warning", code="retinoid_am", ids=[a.id], penalty=20,
+                                 text=lambda when, a=a: f"{a.product.name} chứa retinoid, nên dùng buổi tối vì retinoid kém bền dưới ánh nắng.")
+                f.fix = Fix(label=f"Chuyển {a.product.name} sang buổi tối", move_to_pm=[a.id])
                 ctx.penalize(a.id, 20, "Nên dùng buổi tối thay vì buổi sáng")
-            if session == "am" and A.aha in a.actives and not a.rinse_off:
-                message = f"{a.product.name} chứa AHA; dùng buổi sáng làm da nhạy nắng hơn, nhớ chống nắng kỹ."
-                flag(5, "info", "aha_am", message, session, [a.id])
+            if session.kind == "am" and A.aha in a.actives and not a.rinse_off:
+                f = findings.add(("aha_am", a.id), session, severity="info", code="aha_am", ids=[a.id], penalty=5,
+                                 text=lambda when, a=a: f"{a.product.name} chứa AHA; dùng buổi sáng làm da nhạy nắng hơn, nhớ chống nắng kỹ.")
+                f.fix = Fix(label=f"Chuyển {a.product.name} sang buổi tối", move_to_pm=[a.id])
                 ctx.penalize(a.id, 5, "AHA buổi sáng làm da nhạy nắng hơn")
-            if session == "pm" and a.product.category == Category.sunscreen:
-                message = "Không cần kem chống nắng vào buổi tối."
-                flag(5, "info", "sunscreen_pm", message, session, [a.id])
+            if session.kind == "pm" and a.product.category == Category.sunscreen:
+                findings.add(("sunscreen_pm", a.id), session, severity="info", code="sunscreen_pm", ids=[a.id], penalty=5,
+                             text=lambda when: "Không cần kem chống nắng vào buổi tối.")
                 ctx.penalize(a.id, 10, "Không cần dùng buổi tối")
 
         # redundant categories
@@ -445,12 +578,16 @@ def _structure(ctx: _Ctx) -> CriterionScore:
         for category, group in by_category.items():
             if category not in rules.SINGLE_PER_SESSION or len(group) < 2:
                 continue
-            message = f"{label} có {len(group)} sản phẩm loại {L.CATEGORY[category].lower()}; thường chỉ cần một."
-            flag(rules.DUPLICATE_CATEGORY_PENALTY, "warning", "duplicate_category", message, session,
-                 [a.id for a in group])
+            findings.add(("duplicate_category", session.kind, category, tuple(a.id for a in group)), session,
+                         severity="warning", code="duplicate_category", ids=[a.id for a in group],
+                         penalty=rules.DUPLICATE_CATEGORY_PENALTY,
+                         text=lambda when, n=len(group), category=category: _cap(
+                             f"{when} có {n} sản phẩm loại {L.CATEGORY[category].lower()}; thường chỉ cần một."))
             for a in group[1:]:
-                ctx.penalize(a.id, rules.DUPLICATE_CATEGORY_PENALTY, f"Trùng loại {L.CATEGORY[category].lower()} trong {_session_label(session)}")
+                ctx.penalize(a.id, rules.DUPLICATE_CATEGORY_PENALTY,
+                             f"Trùng loại {L.CATEGORY[category].lower()} trong {session.label}")
 
+    penalty, reasons = findings.emit()
     if not reasons:
         reasons.append("Thứ tự các bước hợp lý")
     return _criterion("structure", 100 - penalty, reasons)
@@ -520,6 +657,17 @@ def _product_score(ctx: _Ctx, pid: str) -> ProductScore:
 # ---------------------------------------------------------------- entry point
 
 
+def _build_sessions(routine: Routine, analyses: dict[str, ProductAnalysis]) -> list[_Session]:
+    """The morning, then one session per group of evenings that use exactly the same products."""
+    sessions = [_Session("am", list(ALL_DAYS), [analyses[p] for p in routine.am])]
+    groups: dict[tuple[str, ...], list[int]] = {}
+    for day in ALL_DAYS:
+        groups.setdefault(tuple(routine.night(day)), []).append(day)
+    for ids, days in groups.items():
+        sessions.append(_Session("pm", days, [analyses[p] for p in ids]))
+    return sessions
+
+
 def score(profile: Profile, routine: Routine, products: Mapping[str, Product]) -> ScoreResult:
     ids = list(dict.fromkeys(routine.am + routine.pm))
     missing = [pid for pid in ids if pid not in products]
@@ -538,7 +686,7 @@ def score(profile: Profile, routine: Routine, products: Mapping[str, Product]) -
         profile=profile,
         routine=routine,
         analyses=analyses,
-        sessions={"am": [analyses[p] for p in routine.am], "pm": [analyses[p] for p in routine.pm]},
+        sessions=_build_sessions(routine, analyses),
         fits={pid: fit_details(a, profile) for pid, a in analyses.items()},
     )
     total_cost = sum(a.product.price_vnd or 0 for a in analyses.values())

@@ -89,7 +89,7 @@ def test_put_profile_keeps_the_saved_routine(client):
     state = client.get("/me/state", headers=bearer(token)).json()
     assert state["profile"]["concerns"] == ["dehydration", "redness"]
     assert state["profile"]["avoid_fragrance"] is True
-    assert state["routine"] == routine
+    assert state["routine"]["am"] == routine["am"] and state["routine"]["pm"] == routine["pm"]
 
 
 def test_put_profile_creates_state_and_validates(client):

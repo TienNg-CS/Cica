@@ -1,0 +1,108 @@
+// Weekly evening schedule (skin cycling) helpers. Mirrors backend/app/scoring/schedule.py.
+
+import { CATEGORY_RANK, type Fix, type Issue, type Product, type Routine } from "./types";
+
+export const DAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
+
+const NIGHT_ACTIVES = ["retinoid", "aha", "bha", "benzoyl_peroxide"];
+const EXFOLIANTS = ["aha", "bha"];
+
+/** Issue codes that mean two products should not be used together. */
+export const CONFLICT_CODES = new Set([
+  "retinoid_aha",
+  "retinoid_bha",
+  "retinoid_bpo",
+  "retinoid_vitc",
+  "retinoid_pha",
+  "double_exfoliant",
+  "vitc_acid",
+  "bpo_vitc",
+  "bpo_acid",
+  "duplicate_active",
+]);
+
+export function daysFor(routine: Routine, id: string): number[] {
+  return routine.pm_days?.[id] ?? ALL_DAYS;
+}
+
+export function nightOf(routine: Routine, day: number): string[] {
+  return routine.pm.filter((id) => daysFor(routine, id).includes(day));
+}
+
+export function daysText(days: number[]): string {
+  if (days.length === 0 || days.length === 7) return "mỗi tối";
+  return [...days].sort((a, b) => a - b).map((d) => DAYS[d]).join(", ");
+}
+
+/** Set the nights for one evening product; "every night" is stored as no entry. */
+export function withDays(routine: Routine, id: string, days: number[]): Routine {
+  const next = { ...(routine.pm_days ?? {}) };
+  const sorted = [...new Set(days)].sort((a, b) => a - b);
+  if (sorted.length === 7) delete next[id];
+  else next[id] = sorted;
+  return { ...routine, pm_days: next };
+}
+
+/** Drop schedules of products no longer in the evening routine. */
+export function cleanDays(routine: Routine): Routine {
+  if (!routine.pm_days) return routine;
+  const kept = Object.fromEntries(Object.entries(routine.pm_days).filter(([id]) => routine.pm.includes(id)));
+  return { ...routine, pm_days: kept };
+}
+
+export function applyFix(routine: Routine, fix: Fix, products: Record<string, Product>): Routine {
+  let next: Routine = { ...routine, am: [...routine.am], pm: [...routine.pm], pm_days: { ...(routine.pm_days ?? {}) } };
+  const rank = (id: string) => (products[id] ? CATEGORY_RANK[products[id].category] : 99);
+  for (const id of fix.move_to_pm) {
+    next.am = next.am.filter((x) => x !== id);
+    if (!next.pm.includes(id)) {
+      let at = next.pm.length;
+      while (at > 0 && rank(next.pm[at - 1]) > rank(id)) at--;
+      next.pm.splice(at, 0, id);
+    }
+  }
+  for (const [id, days] of Object.entries(fix.pm_days)) next = withDays(next, id, days);
+  return cleanDays(next);
+}
+
+function hasAny(product: Product | undefined, actives: string[]): boolean {
+  return !!product && product.category !== "cleanser" && product.category !== "makeup_remover" &&
+    product.active_classes.some((a) => actives.includes(a));
+}
+
+const PATTERN_4 = [0, 1, 4, 5]; // T2 exfoliate, T3 retinoid, T4-T5 recover, T6 exfoliate, T7 retinoid, CN recover
+
+/** Classic skin cycling: strong-active products spread over 4 nights, exfoliants first, the rest every night. */
+export function classicCycling(routine: Routine, products: Record<string, Product>): Routine {
+  const strong = routine.pm.filter((id) => hasAny(products[id], NIGHT_ACTIVES));
+  strong.sort((a, b) => Number(!hasAny(products[a], EXFOLIANTS)) - Number(!hasAny(products[b], EXFOLIANTS)));
+  let next: Routine = { ...routine, pm_days: {} };
+  if (strong.length === 0) return next;
+  const plan: Record<string, number[]> = Object.fromEntries(strong.map((id) => [id, []]));
+  PATTERN_4.forEach((day, i) => plan[strong[i % strong.length]].push(day));
+  for (const [id, days] of Object.entries(plan)) next = withDays(next, id, days);
+  return next;
+}
+
+export type NightType = { label: string; tone: "active" | "rest" | "bad" };
+
+export function nightType(ids: string[], products: Record<string, Product>): NightType {
+  const list = ids.map((id) => products[id]);
+  const retinoid = list.some((p) => hasAny(p, ["retinoid"]));
+  const exfoliant = list.some((p) => hasAny(p, EXFOLIANTS));
+  const bpo = list.some((p) => hasAny(p, ["benzoyl_peroxide"]));
+  if (retinoid && (exfoliant || bpo)) return { label: "Quá nhiều hoạt chất", tone: "bad" };
+  if (retinoid) return { label: "Retinoid", tone: "active" };
+  if (exfoliant) return { label: "Tẩy da chết", tone: "active" };
+  if (bpo) return { label: "Trị mụn (BPO)", tone: "active" };
+  return { label: "Phục hồi", tone: "rest" };
+}
+
+/** Conflict issues that involve a product in a session, for highlighting. */
+export function conflictsFor(issues: Issue[], id: string, session: "am" | "pm"): Issue[] {
+  return issues.filter(
+    (i) => i.session === session && i.product_ids.includes(id) &&
+      (CONFLICT_CODES.has(i.code) || i.code === "retinoid_am" || i.code === "irritation_overload"),
+  );
+}

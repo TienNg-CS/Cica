@@ -76,6 +76,8 @@ ACTIVE = {
 
 SESSION = {"am": "buổi sáng", "pm": "buổi tối"}
 
+DAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"]
+
 DISCLAIMER = (
     "Thông tin chỉ mang tính tham khảo cho chăm sóc da thông thường. "
     "Nếu bạn đang mang thai, cho con bú, dùng thuốc da liễu kê đơn hoặc có bệnh da nền nặng, "
@@ -96,5 +98,6 @@ def meta() -> dict:
         "categories": as_options(CATEGORY),
         "textures": as_options(TEXTURE),
         "actives": as_options(ACTIVE),
+        "days": [{"value": str(i), "label": d} for i, d in enumerate(DAYS)],
         "disclaimer": DISCLAIMER,
     }

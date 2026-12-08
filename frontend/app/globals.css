@@ -1567,3 +1567,179 @@ main {
   margin-bottom: 6px;
   padding: 0;
 }
+
+/* ---------- conflicts & skin cycling ---------- */
+
+.routine-item.has-danger {
+  border-color: var(--bad);
+  box-shadow: inset 3px 0 0 var(--bad);
+}
+
+.routine-item.has-warning {
+  border-color: var(--warn);
+  box-shadow: inset 3px 0 0 var(--warn);
+}
+
+.item-conflicts {
+  list-style: none;
+  margin: 0;
+  padding: 0 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.item-conflict {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--warn-soft);
+}
+
+.item-conflict span {
+  flex: 1 1 200px;
+}
+
+.item-conflict-danger {
+  background: var(--bad-soft);
+}
+
+.item-conflict-info {
+  background: var(--info-soft);
+}
+
+.day-picker {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  padding: 0 10px 8px 42px;
+}
+
+.day-chip {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  padding: 2px 0;
+  width: 34px;
+  cursor: pointer;
+  color: var(--muted);
+}
+
+.day-chip[aria-pressed="true"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+  font-weight: 600;
+}
+
+.day-chip:disabled {
+  cursor: not-allowed;
+  opacity: 0.8;
+}
+
+.btn[aria-pressed="true"] {
+  border-color: var(--accent);
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.issue-fix {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.issue-fix span {
+  flex: 1 1 160px;
+}
+
+.week-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.week-night {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px;
+  min-width: 0;
+  font-size: 0.78rem;
+}
+
+.week-night ul {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.week-night ul li {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-day {
+  font-weight: 800;
+  font-size: 0.9rem;
+}
+
+.week-type {
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.night-active {
+  background: var(--accent-soft);
+  border-color: transparent;
+}
+
+.night-active .week-type {
+  color: var(--accent-strong);
+}
+
+.night-rest {
+  background: var(--good-soft);
+  border-color: transparent;
+}
+
+.night-rest .week-type {
+  color: var(--good);
+}
+
+.night-bad {
+  background: var(--bad-soft);
+  border-color: var(--bad);
+}
+
+.night-bad .week-type {
+  color: var(--bad);
+}
+
+@media (max-width: 760px) {
+  .week-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .day-picker {
+    padding-left: 10px;
+  }
+}
+
+.week-night ul li {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
