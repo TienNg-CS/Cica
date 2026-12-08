@@ -32,29 +32,31 @@ docker-compose.yml       PostgreSQL 16
 
 ## Chạy dự án
 
-Cần Docker (hoặc một PostgreSQL có sẵn), Python 3.11+ và Node.js 20+.
+Cần Python 3.11+ và Node.js 20+. Không cần Docker: mặc định dùng SQLite (database là một file trong `backend/`).
 
-**1. Database**
+Trình duyệt chỉ nói chuyện với frontend (cổng 3000); frontend chuyển tiếp mọi request `/api/*` sang backend (cổng 8000). Vì vậy không cần mở cổng 8000 ra ngoài và không phải cấu hình CORS.
 
-```bash
-docker compose up -d db
-```
+### 1. Cấu hình một lần
 
-Nếu dùng Supabase/Neon thì bỏ bước này và đặt `DATABASE_URL`, ví dụ `postgresql+psycopg://user:pass@host:5432/db`.
-
-**Không có Docker (ví dụ Windows):** dùng SQLite, database chỉ là một file trong thư mục `backend`. Trong PowerShell, trước các lệnh `alembic`, `seed` và `uvicorn` ở bước 2, chạy:
+Copy file mẫu thành `backend/.env` rồi điền giá trị (ví dụ `GOOGLE_CLIENT_ID`). File này không được đưa lên Git.
 
 ```bash
-$env:DATABASE_URL = "sqlite:///./skincare.db"
+cp backend/.env.example backend/.env
 ```
 
-Trên PowerShell, kích hoạt môi trường bằng `.venv\Scripts\Activate.ps1` thay cho `source .venv/bin/activate`.
+Trên Windows PowerShell dùng `copy backend\.env.example backend\.env`. Biến môi trường đặt bằng `export` / `$env:` vẫn được ưu tiên hơn file `.env`.
 
-**2. Backend** (trong thư mục `backend/`)
+### 2. Backend (terminal thứ nhất)
 
 ```bash
-python -m venv .venv && source .venv/bin/activate
+cd backend
 ```
+
+```bash
+python -m venv .venv
+```
+
+Kích hoạt môi trường: macOS, Linux, Codespaces dùng `source .venv/bin/activate`; Windows PowerShell dùng `.venv\Scripts\Activate.ps1`.
 
 ```bash
 pip install -r requirements.txt
@@ -68,9 +70,13 @@ alembic upgrade head && python -m scripts.seed
 uvicorn app.main:app --reload --port 8000
 ```
 
-Tài liệu API tự sinh có ở http://localhost:8000/docs.
+Lần sau chỉ cần kích hoạt `.venv` rồi chạy lệnh `uvicorn`. Sau khi kéo code mới có migration, chạy lại `alembic upgrade head`.
 
-**3. Frontend** (trong thư mục `frontend/`)
+### 3. Frontend (terminal thứ hai)
+
+```bash
+cd frontend
+```
 
 ```bash
 npm install
@@ -80,9 +86,31 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:3000. Nếu backend không chạy ở `http://localhost:8000`, tạo `frontend/.env.local` theo mẫu `.env.example`.
+Mở http://localhost:3000.
 
-**Test**
+### Chạy trên GitHub Codespaces
+
+Làm y như trên, không cần thêm gì. Sau khi chạy `npm run dev`, vào tab **PORTS**, bấm biểu tượng quả địa cầu ở dòng **3000** để mở app. Cổng 8000 để riêng tư cũng được.
+
+Link trong email đặt lại mật khẩu tự dùng địa chỉ codespace. Với đăng nhập Google, thêm địa chỉ của cổng 3000 (dạng `https://<tên-codespace>-3000.app.github.dev`) vào "Authorized JavaScript origins" của OAuth client; xem địa chỉ bằng:
+
+```bash
+echo "https://${CODESPACE_NAME}-3000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
+```
+
+### Dùng PostgreSQL thay SQLite
+
+```bash
+docker compose up -d db
+```
+
+Rồi trong `backend/.env` đặt `DATABASE_URL=postgresql+psycopg://skincare:skincare@localhost:5432/skincare` (hoặc chuỗi kết nối Supabase/Neon), và chạy lại `alembic upgrade head && python -m scripts.seed`.
+
+### Backend ở máy khác
+
+Frontend mặc định chuyển tiếp tới `http://127.0.0.1:8000`. Đổi bằng biến `BACKEND_URL` trong `frontend/.env.local` (xem `frontend/.env.example`), rồi khởi động lại frontend.
+
+### Test
 
 ```bash
 cd backend && pytest
@@ -104,7 +132,7 @@ Mật khẩu được mã hoá bằng scrypt (có salt riêng). Token đăng nh�
 
 ### Gửi email đặt lại mật khẩu
 
-Khi chưa cấu hình mail, backend **in liên kết ra terminal** đang chạy `uvicorn` để bạn bấm thử. Để gửi email thật, đặt các biến môi trường cho backend:
+Khi chưa cấu hình mail, backend **in liên kết ra terminal** đang chạy `uvicorn` để bạn bấm thử. Để gửi email thật, điền các biến sau vào `backend/.env`:
 
 | Biến | Ví dụ |
 |---|---|
@@ -113,13 +141,13 @@ Khi chưa cấu hình mail, backend **in liên kết ra terminal** đang chạy 
 | `SMTP_USER` | địa chỉ gửi |
 | `SMTP_PASSWORD` | mật khẩu ứng dụng (Gmail: App Password) |
 | `SMTP_FROM` | `SkinRoutine <no-reply@ten-mien.vn>` |
-| `FRONTEND_URL` | địa chỉ frontend, mặc định `http://localhost:3000` |
+| `FRONTEND_URL` | địa chỉ frontend; để trống thì dùng `http://localhost:3000`, hoặc địa chỉ codespace khi chạy trên Codespaces |
 
 ### Đăng nhập bằng Google
 
 1. Vào Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID, chọn loại **Web application**.
-2. Ở "Authorized JavaScript origins" thêm `http://localhost:3000` (và tên miền thật khi triển khai).
-3. Đặt Client ID nhận được vào biến môi trường `GOOGLE_CLIENT_ID` của **backend**, rồi khởi động lại `uvicorn`. Frontend tự lấy Client ID qua `GET /auth/config`, không cần cấu hình thêm.
+2. Ở "Authorized JavaScript origins" thêm `http://localhost:3000`, địa chỉ codespace nếu dùng Codespaces, và tên miền thật khi triển khai.
+3. Ghi Client ID nhận được vào dòng `GOOGLE_CLIENT_ID=` trong `backend/.env`, rồi khởi động lại `uvicorn`. Frontend tự lấy Client ID qua `GET /auth/config`, không cần cấu hình thêm.
 
 Khi chưa có `GOOGLE_CLIENT_ID`, nút Google hiện ở trạng thái tắt. Đăng nhập Google với email đã đăng ký sẽ liên kết vào đúng tài khoản đó; tài khoản tạo mới qua Google có thể đặt thêm mật khẩu trong trang Tài khoản → Bảo mật.
 

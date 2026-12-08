@@ -11,7 +11,9 @@ import type {
   UserState,
 } from "./types";
 
-export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
+// "/api" goes through the Next.js server, which forwards to the backend (see next.config.mjs).
+// Set NEXT_PUBLIC_API_URL only to call a backend directly instead.
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL || "/api").replace(/\/$/, "");
 
 export class ApiError extends Error {
   constructor(
