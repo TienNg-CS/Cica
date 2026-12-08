@@ -174,3 +174,30 @@ def test_google_disabled_without_client_id(client, monkeypatch):
 
 def test_auth_config_exposes_client_id(client, google):
     assert client.get("/auth/config").json() == {"google_client_id": "test-client"}
+
+
+def test_google_setup_problems_are_explained(client, google, monkeypatch):
+    def unavailable(credential):
+        raise auth.GoogleSetupError("Máy chủ không kết nối được tới Google để kiểm tra đăng nhập.")
+
+    monkeypatch.setattr(auth, "verify_google_credential", unavailable)
+    response = google_login(client, "sub-1|x@gmail.com|yes")
+    assert response.status_code == 503
+    assert "không kết nối được tới Google" in response.json()["detail"]
+
+
+def test_google_wrong_audience_is_explained(client, google, monkeypatch):
+    def wrong_audience(credential):
+        raise ValueError("Token has wrong audience abc, expected one of ['test-client']")
+
+    monkeypatch.setattr(auth, "verify_google_credential", wrong_audience)
+    response = google_login(client, "sub-1|x@gmail.com|yes")
+    assert response.status_code == 401
+    assert "Client ID" in response.json()["detail"]
+
+
+def test_real_verifier_rejects_garbage_token(monkeypatch):
+    # Runs the real google-auth code path (no network needed: the token fails to parse first).
+    monkeypatch.setattr(auth, "settings", dataclasses.replace(auth.settings, google_client_id="test-client"))
+    with pytest.raises(ValueError):
+        auth.verify_google_credential("not-a-jwt-token")

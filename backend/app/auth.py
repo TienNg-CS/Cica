@@ -10,6 +10,7 @@
 """
 
 import base64
+import logging
 import hashlib
 import hmac
 import re
@@ -25,6 +26,8 @@ from sqlalchemy.orm import Session
 
 from .config import settings
 from .db import AuthSessionRow, PasswordResetRow, UserRow, get_session
+
+log = logging.getLogger("skincare.auth")
 
 TOKEN_TTL = timedelta(days=30)
 RESET_TTL = timedelta(minutes=30)
@@ -288,14 +291,43 @@ def reset_password(session: Session, request: ResetPasswordRequest) -> None:
 # ---------------------------------------------------------------- Google sign-in
 
 
-def verify_google_credential(credential: str) -> dict:
-    """Verify a Google Identity Services ID token. Replaced in tests."""
-    from google.auth.transport import requests as google_requests
-    from google.oauth2 import id_token
+class GoogleSetupError(Exception):
+    """The server cannot verify Google tokens (missing library, no network)."""
 
-    return id_token.verify_oauth2_token(
-        credential, google_requests.Request(), settings.google_client_id, clock_skew_in_seconds=10
-    )
+
+def verify_google_credential(credential: str) -> dict:
+    """Verify a Google Identity Services ID token. Replaced in tests.
+
+    Raises ValueError for a token that is invalid for this app, GoogleSetupError when
+    the check itself cannot run.
+    """
+    try:
+        from google.auth import exceptions as google_exceptions
+        from google.auth.transport import requests as google_requests
+        from google.oauth2 import id_token
+    except ImportError:
+        raise GoogleSetupError(
+            "Máy chủ thiếu thư viện google-auth. Chạy lại: pip install -r requirements.txt"
+        ) from None
+    try:
+        return id_token.verify_oauth2_token(
+            credential, google_requests.Request(), settings.google_client_id, clock_skew_in_seconds=10
+        )
+    except google_exceptions.TransportError:
+        raise GoogleSetupError(
+            "Máy chủ không kết nối được tới Google để kiểm tra đăng nhập. Kiểm tra mạng của máy chạy backend."
+        ) from None
+    except google_exceptions.GoogleAuthError as exc:  # e.g. wrong issuer
+        raise ValueError(str(exc)) from None
+
+
+def _google_reason(message: str) -> str:
+    text = message.lower()
+    if "audience" in text:
+        return "Client ID của token không khớp GOOGLE_CLIENT_ID ở backend"
+    if "too early" in text or "expired" in text:
+        return "token hết hạn hoặc đồng hồ máy chủ bị lệch"
+    return "token không hợp lệ"
 
 
 def google_login(session: Session, credential: str) -> UserRow:
@@ -305,8 +337,15 @@ def google_login(session: Session, credential: str) -> UserRow:
         )
     try:
         info = verify_google_credential(credential)
-    except ValueError:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Không xác thực được tài khoản Google") from None
+    except GoogleSetupError as exc:
+        log.error("Google sign-in unavailable: %s", exc)
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(exc)) from None
+    except ValueError as exc:
+        log.warning("Rejected Google token: %s", exc)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=f"Không xác thực được tài khoản Google ({_google_reason(str(exc))}).",
+        ) from None
     email = str(info.get("email", "")).strip().lower()
     sub = str(info.get("sub", ""))
     if not sub or not email or not info.get("email_verified"):

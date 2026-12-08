@@ -47,6 +47,9 @@ export function errorMessage(error: unknown, fallback: string): string {
   if (!(error instanceof ApiError)) return "Không kết nối được máy chủ.";
   const detail = error.detail;
   if (typeof detail === "string") return detail;
+  if (error.status >= 500) {
+    return `Máy chủ gặp lỗi (mã ${error.status}). Xem terminal đang chạy backend để biết chi tiết.`;
+  }
   if (Array.isArray(detail) && detail.length > 0) {
     const msg = String(detail[0]?.msg ?? "");
     return msg.replace(/^Value error, /, "") || fallback;
