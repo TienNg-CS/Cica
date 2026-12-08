@@ -1,8 +1,12 @@
-"""Email + password accounts with opaque bearer tokens.
+"""Accounts: email + password, Google sign-in, password change and reset.
 
 - Passwords are hashed with scrypt (standard library) and a per-user random salt.
 - A login creates a random token; only its sha256 is stored, so a leaked
   database does not leak usable tokens. Logout deletes the stored hash.
+- Password reset links carry a random single-use token (stored as sha256) that
+  expires after RESET_TTL. Using it signs the user out everywhere.
+- Google sign-in verifies the ID token from Google Identity Services against
+  GOOGLE_CLIENT_ID and links the Google account to the user with that email.
 """
 
 import base64
@@ -19,9 +23,12 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from .db import AuthSessionRow, UserRow, get_session
+from .config import settings
+from .db import AuthSessionRow, PasswordResetRow, UserRow, get_session
 
 TOKEN_TTL = timedelta(days=30)
+RESET_TTL = timedelta(minutes=30)
+NO_PASSWORD = "!"  # password_hash of an account that only signs in with Google
 MIN_PASSWORD_LENGTH = 8
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
@@ -57,6 +64,47 @@ class RegisterRequest(Credentials):
 class UserOut(BaseModel):
     id: int
     email: str
+    has_password: bool
+    has_google: bool
+
+
+def _check_new_password(value: str) -> str:
+    if len(value) < MIN_PASSWORD_LENGTH:
+        raise ValueError(f"Mật khẩu cần ít nhất {MIN_PASSWORD_LENGTH} ký tự")
+    return value
+
+
+class ChangePasswordRequest(BaseModel):
+    current_password: str | None = Field(default=None, max_length=128)
+    new_password: str = Field(max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def _strong_enough(cls, value: str) -> str:
+        return _check_new_password(value)
+
+
+class ForgotPasswordRequest(BaseModel):
+    email: str = Field(max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def _normalize(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class ResetPasswordRequest(BaseModel):
+    token: str = Field(min_length=10, max_length=200)
+    new_password: str = Field(max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def _strong_enough(cls, value: str) -> str:
+        return _check_new_password(value)
+
+
+class GoogleLoginRequest(BaseModel):
+    credential: str = Field(min_length=10, max_length=8192)
 
 
 class AuthResponse(BaseModel):
@@ -171,5 +219,110 @@ def current_user(token: str = Depends(bearer_token), session: Session = Depends(
     return user
 
 
+def has_password(user: UserRow) -> bool:
+    return user.password_hash.startswith("scrypt$")
+
+
 def to_out(user: UserRow) -> UserOut:
-    return UserOut(id=user.id, email=user.email)
+    return UserOut(id=user.id, email=user.email, has_password=has_password(user), has_google=user.google_sub is not None)
+
+
+# ---------------------------------------------------------------- change password
+
+
+def change_password(session: Session, user: UserRow, request: ChangePasswordRequest, keep_token: str) -> None:
+    """Set a new password. Requires the current one unless the account has none yet (Google-only)."""
+    if has_password(user):
+        if not request.current_password or not verify_password(request.current_password, user.password_hash):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mật khẩu hiện tại không đúng")
+    user.password_hash = hash_password(request.new_password)
+    # Sign out every other device; the one making the change stays signed in.
+    session.execute(
+        delete(AuthSessionRow).where(
+            AuthSessionRow.user_id == user.id, AuthSessionRow.token_hash != _token_hash(keep_token)
+        )
+    )
+    session.commit()
+
+
+# ---------------------------------------------------------------- forgot / reset password
+
+
+def create_reset_link(session: Session, email: str) -> tuple[str, str] | None:
+    """Return (email, link) to send, or None when no account uses this email.
+
+    The caller must answer the same way in both cases so the endpoint can't be used
+    to find out which emails are registered.
+    """
+    user = session.scalar(select(UserRow).where(UserRow.email == email))
+    if user is None:
+        return None
+    # Only the newest link works.
+    session.execute(delete(PasswordResetRow).where(PasswordResetRow.user_id == user.id))
+    token = secrets.token_urlsafe(32)
+    session.add(PasswordResetRow(token_hash=_token_hash(token), user_id=user.id, expires_at=_now() + RESET_TTL))
+    session.commit()
+    return user.email, f"{settings.frontend_url}/reset-password?token={token}"
+
+
+def reset_password(session: Session, request: ResetPasswordRequest) -> None:
+    row = session.get(PasswordResetRow, _token_hash(request.token))
+    if row is None or _aware(row.expires_at) <= _now():
+        if row is not None:
+            session.delete(row)
+            session.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.",
+        )
+    user = session.get(UserRow, row.user_id)
+    if user is None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tài khoản không tồn tại")
+    user.password_hash = hash_password(request.new_password)
+    # Single use, and sign out everywhere: whoever had the old password loses access.
+    session.execute(delete(PasswordResetRow).where(PasswordResetRow.user_id == user.id))
+    session.execute(delete(AuthSessionRow).where(AuthSessionRow.user_id == user.id))
+    session.commit()
+
+
+# ---------------------------------------------------------------- Google sign-in
+
+
+def verify_google_credential(credential: str) -> dict:
+    """Verify a Google Identity Services ID token. Replaced in tests."""
+    from google.auth.transport import requests as google_requests
+    from google.oauth2 import id_token
+
+    return id_token.verify_oauth2_token(
+        credential, google_requests.Request(), settings.google_client_id, clock_skew_in_seconds=10
+    )
+
+
+def google_login(session: Session, credential: str) -> UserRow:
+    if not settings.google_client_id:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Đăng nhập bằng Google chưa được cấu hình"
+        )
+    try:
+        info = verify_google_credential(credential)
+    except ValueError:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Không xác thực được tài khoản Google") from None
+    email = str(info.get("email", "")).strip().lower()
+    sub = str(info.get("sub", ""))
+    if not sub or not email or not info.get("email_verified"):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email Google chưa được xác minh")
+
+    user = session.scalar(select(UserRow).where(UserRow.google_sub == sub))
+    if user is None:
+        # Google has verified this email, so it is safe to link it to an existing account.
+        user = session.scalar(select(UserRow).where(UserRow.email == email))
+        if user is None:
+            user = UserRow(email=email, password_hash=NO_PASSWORD)
+            session.add(user)
+        user.google_sub = sub
+        try:
+            session.commit()
+        except IntegrityError:
+            session.rollback()
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Không liên kết được tài khoản Google") from None
+    return user

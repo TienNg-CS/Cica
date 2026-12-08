@@ -1,8 +1,8 @@
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import auth, labels, repository
+from . import auth, labels, mailer, repository
 from .config import settings
 from .db import UserRow, UserStateRow, get_session
 from .models import (
@@ -121,6 +121,50 @@ def logout(token: str = Depends(auth.bearer_token), session: Session = Depends(g
 @app.get("/auth/me", response_model=auth.UserOut)
 def me(user: UserRow = Depends(auth.current_user)) -> auth.UserOut:
     return auth.to_out(user)
+
+
+@app.get("/auth/config")
+def auth_config() -> dict:
+    """Public sign-in options for the frontend."""
+    return {"google_client_id": settings.google_client_id or None}
+
+
+@app.post("/auth/google", response_model=auth.AuthResponse)
+def google_login(request: auth.GoogleLoginRequest, session: Session = Depends(get_session)) -> auth.AuthResponse:
+    user = auth.google_login(session, request.credential)
+    return auth.AuthResponse(token=auth.issue_token(session, user), user=auth.to_out(user))
+
+
+@app.post("/auth/change-password", status_code=204)
+def change_password(
+    request: auth.ChangePasswordRequest,
+    token: str = Depends(auth.bearer_token),
+    user: UserRow = Depends(auth.current_user),
+    session: Session = Depends(get_session),
+) -> Response:
+    auth.change_password(session, user, request, keep_token=token)
+    return Response(status_code=204)
+
+
+FORGOT_MESSAGE = "Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút."
+
+
+@app.post("/auth/forgot-password", status_code=202)
+def forgot_password(
+    request: auth.ForgotPasswordRequest, background: BackgroundTasks, session: Session = Depends(get_session)
+) -> dict:
+    # Same answer whether or not the email exists; the email goes out in the background.
+    link = auth.create_reset_link(session, request.email)
+    if link is not None:
+        email, url = link
+        background.add_task(mailer.send_password_reset, email, url, int(auth.RESET_TTL.total_seconds() // 60))
+    return {"message": FORGOT_MESSAGE}
+
+
+@app.post("/auth/reset-password", status_code=204)
+def reset_password(request: auth.ResetPasswordRequest, session: Session = Depends(get_session)) -> Response:
+    auth.reset_password(session, request)
+    return Response(status_code=204)
 
 
 @app.get("/me/state", response_model=UserState)

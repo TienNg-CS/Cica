@@ -94,11 +94,34 @@ cd frontend && npm run typecheck && npm run build
 
 ## Tài khoản
 
-- `POST /auth/register`, `POST /auth/login` trả về `token`; gửi kèm header `Authorization: Bearer <token>`.
+- `POST /auth/register`, `POST /auth/login`, `POST /auth/google` trả về `token`; gửi kèm header `Authorization: Bearer <token>`.
 - `POST /auth/logout` thu hồi token; `GET /auth/me` trả về người dùng hiện tại.
+- `POST /auth/change-password`: đổi mật khẩu (hoặc đặt mật khẩu cho tài khoản chỉ có Google); các thiết bị khác bị đăng xuất.
+- `POST /auth/forgot-password` gửi email có liên kết đặt lại (hiệu lực 30 phút, dùng một lần); `POST /auth/reset-password` đặt mật khẩu mới và đăng xuất mọi thiết bị.
 - `GET /me/state`, `PUT /me/state` đọc và lưu profile + routine của người dùng.
 
-Mật khẩu được mã hoá bằng scrypt (có salt riêng), token là chuỗi ngẫu nhiên và chỉ lưu bản băm sha256 trong database; token hết hạn sau 30 ngày. Khi đăng xuất, dữ liệu lưu trên trình duyệt cũng bị xoá.
+Mật khẩu được mã hoá bằng scrypt (có salt riêng). Token đăng nhập và token đặt lại mật khẩu là chuỗi ngẫu nhiên, database chỉ lưu bản băm sha256. Khi đăng xuất, dữ liệu lưu trên trình duyệt cũng bị xoá.
+
+### Gửi email đặt lại mật khẩu
+
+Khi chưa cấu hình mail, backend **in liên kết ra terminal** đang chạy `uvicorn` để bạn bấm thử. Để gửi email thật, đặt các biến môi trường cho backend:
+
+| Biến | Ví dụ |
+|---|---|
+| `SMTP_HOST` | `smtp.gmail.com` |
+| `SMTP_PORT` | `587` |
+| `SMTP_USER` | địa chỉ gửi |
+| `SMTP_PASSWORD` | mật khẩu ứng dụng (Gmail: App Password) |
+| `SMTP_FROM` | `SkinRoutine <no-reply@ten-mien.vn>` |
+| `FRONTEND_URL` | địa chỉ frontend, mặc định `http://localhost:3000` |
+
+### Đăng nhập bằng Google
+
+1. Vào Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID, chọn loại **Web application**.
+2. Ở "Authorized JavaScript origins" thêm `http://localhost:3000` (và tên miền thật khi triển khai).
+3. Đặt Client ID nhận được vào biến môi trường `GOOGLE_CLIENT_ID` của **backend**, rồi khởi động lại `uvicorn`. Frontend tự lấy Client ID qua `GET /auth/config`, không cần cấu hình thêm.
+
+Khi chưa có `GOOGLE_CLIENT_ID`, nút Google hiện ở trạng thái tắt. Đăng nhập Google với email đã đăng ký sẽ liên kết vào đúng tài khoản đó; tài khoản tạo mới qua Google có thể đặt thêm mật khẩu trong trang Tài khoản → Bảo mật.
 
 ## Cách chấm điểm
 

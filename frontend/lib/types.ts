@@ -124,6 +124,8 @@ export interface Meta {
 export interface User {
   id: number;
   email: string;
+  has_password: boolean;
+  has_google: boolean;
 }
 
 export interface AuthResponse {

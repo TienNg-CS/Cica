@@ -6,3 +6,5 @@ alembic>=1.14
 psycopg[binary]>=3.2.10
 pytest>=8.3
 httpx>=0.28
+google-auth>=2.30
+requests>=2.32
