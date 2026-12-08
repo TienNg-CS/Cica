@@ -1759,3 +1759,8 @@ main {
     flex-direction: column;
   }
 }
+
+.gate-wait {
+  text-align: center;
+  padding: 48px 0;
+}
