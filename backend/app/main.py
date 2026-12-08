@@ -11,6 +11,7 @@ from .models import (
     Product,
     ProductOut,
     ProductPage,
+    Profile,
     RoutineFrame,
     ScoreRequest,
     ScoreResult,
@@ -186,6 +187,18 @@ def put_state(
     session.add(row)
     session.commit()
     return state
+
+
+@app.put("/me/profile", response_model=Profile)
+def put_profile(
+    profile: Profile, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> Profile:
+    """Update only the skin profile; the saved routine is left as it is."""
+    row = session.get(UserStateRow, user.id) or UserStateRow(user_id=user.id)
+    row.profile = profile.model_dump(mode="json")
+    session.add(row)
+    session.commit()
+    return profile
 
 
 @app.get("/frames/{frame_id}", response_model=StoredFrame)
