@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { Disclaimer } from "@/components/SiteChrome";
-import { formatVnd } from "@/lib/api";
+import { api, formatVnd } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
-import { loadProfile, saveProfile } from "@/lib/storage";
+import { loadProfile, loadRoutine, saveProfile } from "@/lib/storage";
 import { DEFAULT_PROFILE, type Concern, type Profile } from "@/lib/types";
 
 const SKIN_HINTS: Record<string, string> = {
@@ -30,12 +31,25 @@ const BUDGET_PRESETS = [500_000, 1_000_000, 2_000_000, 3_000_000];
 export default function QuizPage() {
   const router = useRouter();
   const { meta, error } = useMeta();
+  const { token } = useAuth();
+  const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
 
   useEffect(() => {
     const saved = loadProfile();
     if (saved) setProfile({ ...DEFAULT_PROFILE, ...saved });
-  }, []);
+    if (!token) return;
+    let cancelled = false;
+    api
+      .getState(token)
+      .then((state) => {
+        if (!cancelled && state.profile) setProfile({ ...DEFAULT_PROFILE, ...state.profile });
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
 
   const update = (patch: Partial<Profile>) => setProfile((p) => ({ ...p, ...patch }));
   const toggleConcern = (c: Concern) =>
@@ -43,9 +57,21 @@ export default function QuizPage() {
       concerns: profile.concerns.includes(c) ? profile.concerns.filter((x) => x !== c) : [...profile.concerns, c],
     });
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
     saveProfile(profile);
+    if (token) {
+      setSaving(true);
+      try {
+        // Keep the routine already saved on the account; only the profile changes here.
+        const current = await api.getState(token);
+        await api.putState(token, { profile, routine: current.routine ?? loadRoutine() });
+      } catch {
+        // The builder retries syncing; the profile is already saved in this browser.
+      } finally {
+        setSaving(false);
+      }
+    }
     router.push("/builder");
   };
 
@@ -178,8 +204,8 @@ export default function QuizPage() {
 
       <div className="row">
         <span className="spacer" />
-        <button type="submit" className="btn btn-primary">
-          Lưu và build routine
+        <button type="submit" className="btn btn-primary" disabled={saving}>
+          {saving ? "Đang lưu..." : "Lưu và build routine"}
         </button>
       </div>
     </form>

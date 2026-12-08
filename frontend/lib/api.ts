@@ -1,4 +1,15 @@
-import type { Meta, Product, ProductPage, Profile, Routine, ScoreResult, StoredFrame } from "./types";
+import type {
+  AuthResponse,
+  Meta,
+  Product,
+  ProductPage,
+  Profile,
+  Routine,
+  ScoreResult,
+  StoredFrame,
+  User,
+  UserState,
+} from "./types";
 
 export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000").replace(/\/$/, "");
 
@@ -11,16 +22,34 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit & { token?: string | null }): Promise<T> {
+  const { token, ...rest } = init ?? {};
   const res = await fetch(`${API_URL}${path}`, {
-    ...init,
-    headers: { "content-type": "application/json", ...init?.headers },
+    ...rest,
+    headers: {
+      "content-type": "application/json",
+      ...(token ? { authorization: `Bearer ${token}` } : {}),
+      ...rest.headers,
+    },
   });
   if (!res.ok) {
     const body = await res.json().catch(() => null);
     throw new ApiError(res.status, body?.detail ?? body);
   }
+  if (res.status === 204) return undefined as T;
   return res.json() as Promise<T>;
+}
+
+/** Turn an API error into a sentence for the person (Vietnamese messages come from the backend). */
+export function errorMessage(error: unknown, fallback: string): string {
+  if (!(error instanceof ApiError)) return "Không kết nối được máy chủ.";
+  const detail = error.detail;
+  if (typeof detail === "string") return detail;
+  if (Array.isArray(detail) && detail.length > 0) {
+    const msg = String(detail[0]?.msg ?? "");
+    return msg.replace(/^Value error, /, "") || fallback;
+  }
+  return fallback;
 }
 
 export const api = {
@@ -41,6 +70,16 @@ export const api = {
     request<ScoreResult>("/score", { method: "POST", body: JSON.stringify({ profile, routine }), signal }),
 
   frame: (id: string) => request<StoredFrame>(`/frames/${encodeURIComponent(id)}`),
+
+  register: (email: string, password: string) =>
+    request<AuthResponse>("/auth/register", { method: "POST", body: JSON.stringify({ email, password }) }),
+  login: (email: string, password: string) =>
+    request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
+  logout: (token: string) => request<void>("/auth/logout", { method: "POST", token }),
+  me: (token: string) => request<User>("/auth/me", { token }),
+  getState: (token: string) => request<UserState>("/me/state", { token }),
+  putState: (token: string, state: UserState) =>
+    request<UserState>("/me/state", { method: "PUT", body: JSON.stringify(state), token }),
 };
 
 export function formatVnd(amount: number | null | undefined): string {

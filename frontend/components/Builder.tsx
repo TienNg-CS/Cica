@@ -1,9 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { ApiError, api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
 import { loadProfile, loadRoutine, saveProfile, saveRoutine } from "@/lib/storage";
 import {
@@ -26,6 +28,7 @@ import { ScorePanel } from "./ScorePanel";
 
 const EMPTY_ROUTINE: Routine = { am: [], pm: [] };
 const SCORE_DEBOUNCE_MS = 200;
+const SYNC_DEBOUNCE_MS = 600;
 
 function rankOf(products: Record<string, Product>, id: string): number {
   const p = products[id];
@@ -35,6 +38,7 @@ function rankOf(products: Record<string, Product>, id: string): number {
 export function Builder() {
   const frameId = useSearchParams().get("frame");
   const { error: metaError } = useMeta();
+  const { status: authStatus, token } = useAuth();
 
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
@@ -47,14 +51,17 @@ export function Builder() {
   const [result, setResult] = useState<ScoreResult | null>(null);
   const [scoring, setScoring] = useState(false);
   const [scoreError, setScoreError] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
-  // 1. Load state: a RAG frame (?frame=id) or what this browser saved last time.
+  // 1. Load state: a RAG frame (?frame=id), the signed-in account, or what this browser saved last time.
   useEffect(() => {
+    if (authStatus === "loading") return;
     let cancelled = false;
     setReady(false);
     (async () => {
       let scope: string | null = null;
       let initialProfile: Profile | null = null;
+      let initialRoutine: Routine | null = null;
       if (frameId) {
         try {
           const f = await api.frame(frameId);
@@ -68,25 +75,45 @@ export function Builder() {
           setFrameError("Không tải được khung routine từ đường dẫn này. Bạn vẫn có thể tự build routine.");
         }
       }
-      initialProfile = initialProfile ?? loadProfile();
+      if (!scope && token) {
+        try {
+          const saved = await api.getState(token);
+          if (cancelled) return;
+          initialProfile = saved.profile;
+          initialRoutine = saved.routine;
+          setSyncError(null);
+        } catch {
+          if (cancelled) return;
+          setSyncError("Không tải được dữ liệu từ tài khoản; đang dùng dữ liệu trên máy này.");
+        }
+      }
+      initialProfile = initialProfile ?? loadProfile(scope);
       setHasProfile(initialProfile !== null);
       setProfile({ ...DEFAULT_PROFILE, ...initialProfile });
-      setRoutine(loadRoutine(scope) ?? EMPTY_ROUTINE);
+      setRoutine(initialRoutine ?? loadRoutine(scope) ?? EMPTY_ROUTINE);
       setReady(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, [frameId]);
+  }, [frameId, authStatus, token]);
 
   const scope = frame?.id ?? null;
 
-  // 2. Persist edits.
+  // 2. Persist edits: in this browser, and to the account when signed in (not for frame routines).
   useEffect(() => {
     if (!ready) return;
     saveProfile(profile, scope);
     saveRoutine(routine, scope);
-  }, [ready, profile, routine, scope]);
+    if (!token || scope) return;
+    const timer = setTimeout(() => {
+      api
+        .putState(token, { profile, routine })
+        .then(() => setSyncError(null))
+        .catch(() => setSyncError("Chưa lưu được lên tài khoản; thay đổi vẫn được giữ trên máy này."));
+    }, SYNC_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [ready, profile, routine, scope, token]);
 
   // 3. Fetch details for products restored from storage.
   useEffect(() => {
@@ -203,6 +230,13 @@ export function Builder() {
         </button>
       </div>
       {frameError && <p className="notice notice-warn">{frameError}</p>}
+      {syncError && <p className="notice notice-warn">{syncError}</p>}
+      {authStatus === "signed-out" && !frame && (
+        <p className="notice">
+          Routine đang được lưu trên trình duyệt này. <Link href="/login?next=/builder">Đăng nhập</Link> để lưu vào tài
+          khoản và mở trên máy khác.
+        </p>
+      )}
       {frame && (
         <p className="notice">Routine này bắt đầu từ khung do trợ lý tư vấn gợi ý. Profile đã được điền sẵn.</p>
       )}

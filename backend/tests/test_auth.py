@@ -1,0 +1,75 @@
+from app.auth import hash_password, verify_password
+
+PROFILE = {"skin_type": "oily", "concerns": ["acne"]}
+
+
+def register(client, email="an@example.com", password="matkhau123"):
+    return client.post("/auth/register", json={"email": email, "password": password})
+
+
+def bearer(token):
+    return {"Authorization": f"Bearer {token}"}
+
+
+def test_password_hashing():
+    stored = hash_password("matkhau123")
+    assert "matkhau123" not in stored
+    assert verify_password("matkhau123", stored)
+    assert not verify_password("sai-mat-khau", stored)
+    assert hash_password("matkhau123") != stored  # random salt
+
+
+def test_register_login_me_logout(client):
+    created = register(client, email="  An@Example.com ")
+    assert created.status_code == 201
+    assert created.json()["user"]["email"] == "an@example.com"
+
+    login = client.post("/auth/login", json={"email": "an@example.com", "password": "matkhau123"})
+    assert login.status_code == 200
+    token = login.json()["token"]
+
+    assert client.get("/auth/me", headers=bearer(token)).json()["email"] == "an@example.com"
+    assert client.post("/auth/logout", headers=bearer(token)).status_code == 204
+    assert client.get("/auth/me", headers=bearer(token)).status_code == 401
+
+
+def test_register_rejects_duplicates_and_weak_input(client):
+    assert register(client).status_code == 201
+    assert register(client).status_code == 409
+    assert register(client, email="khong-phai-email").status_code == 422
+    assert register(client, email="b@example.com", password="ngan").status_code == 422
+
+
+def test_login_failures_do_not_reveal_which_part_was_wrong(client):
+    register(client)
+    wrong_password = client.post("/auth/login", json={"email": "an@example.com", "password": "sai-mat-khau"})
+    unknown_email = client.post("/auth/login", json={"email": "ai@example.com", "password": "matkhau123"})
+    assert wrong_password.status_code == unknown_email.status_code == 401
+    assert wrong_password.json() == unknown_email.json()
+
+
+def test_protected_endpoints_need_a_valid_token(client):
+    assert client.get("/auth/me").status_code == 401
+    assert client.get("/me/state").status_code == 401
+    assert client.get("/auth/me", headers=bearer("token-bia")).status_code == 401
+
+
+def test_state_roundtrip_is_per_user(client):
+    a = register(client, email="a@example.com").json()["token"]
+    b = register(client, email="b@example.com").json()["token"]
+
+    assert client.get("/me/state", headers=bearer(a)).json() == {"profile": None, "routine": None}
+
+    state = {"profile": PROFILE, "routine": {"am": ["cerave-foaming-cleanser"], "pm": []}}
+    assert client.put("/me/state", headers=bearer(a), json=state).status_code == 200
+
+    got = client.get("/me/state", headers=bearer(a)).json()
+    assert got["profile"]["skin_type"] == "oily"
+    assert got["routine"]["am"] == ["cerave-foaming-cleanser"]
+    assert client.get("/me/state", headers=bearer(b)).json() == {"profile": None, "routine": None}
+
+
+def test_state_rejects_invalid_profile(client):
+    token = register(client).json()["token"]
+    bad = client.put("/me/state", headers=bearer(token), json={"profile": {"skin_type": "alien"}})
+    assert bad.status_code == 422

@@ -5,6 +5,7 @@
 - **Quiz da**: loại da, độ nhạy cảm, mối lo, kinh nghiệm, ngân sách.
 - **Công cụ build routine**: tìm sản phẩm (gõ không dấu vẫn tìm được), thêm vào buổi sáng/tối, sắp xếp thứ tự.
 - **Chấm điểm động**: đổi một sản phẩm hay một mục trong profile, điểm tính lại ngay, kèm lý do và cảnh báo.
+- **Tài khoản**: đăng ký / đăng nhập bằng email và mật khẩu; profile và routine được lưu theo tài khoản, mở trên máy khác vẫn còn.
 - **Cổng nhận khung từ RAG**: trợ lý tư vấn (xây ở repo khác) gửi khung routine qua `POST /frames`.
 
 Phạm vi: chăm sóc da thông thường. Mang thai, cho con bú, thuốc da liễu kê đơn hoặc bệnh da nền nặng nằm ngoài phạm vi; app chỉ khuyến cáo gặp bác sĩ da liễu.
@@ -40,6 +41,14 @@ docker compose up -d db
 ```
 
 Nếu dùng Supabase/Neon thì bỏ bước này và đặt `DATABASE_URL`, ví dụ `postgresql+psycopg://user:pass@host:5432/db`.
+
+**Không có Docker (ví dụ Windows):** dùng SQLite, database chỉ là một file trong thư mục `backend`. Trong PowerShell, trước các lệnh `alembic`, `seed` và `uvicorn` ở bước 2, chạy:
+
+```bash
+$env:DATABASE_URL = "sqlite:///./skincare.db"
+```
+
+Trên PowerShell, kích hoạt môi trường bằng `.venv\Scripts\Activate.ps1` thay cho `source .venv/bin/activate`.
 
 **2. Backend** (trong thư mục `backend/`)
 
@@ -82,6 +91,14 @@ cd backend && pytest
 ```bash
 cd frontend && npm run typecheck && npm run build
 ```
+
+## Tài khoản
+
+- `POST /auth/register`, `POST /auth/login` trả về `token`; gửi kèm header `Authorization: Bearer <token>`.
+- `POST /auth/logout` thu hồi token; `GET /auth/me` trả về người dùng hiện tại.
+- `GET /me/state`, `PUT /me/state` đọc và lưu profile + routine của người dùng.
+
+Mật khẩu được mã hoá bằng scrypt (có salt riêng), token là chuỗi ngẫu nhiên và chỉ lưu bản băm sha256 trong database; token hết hạn sau 30 ngày. Khi đăng xuất, dữ liệu lưu trên trình duyệt cũng bị xoá.
 
 ## Cách chấm điểm
 

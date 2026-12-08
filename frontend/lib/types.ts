@@ -121,6 +121,21 @@ export interface Meta {
   disclaimer: string;
 }
 
+export interface User {
+  id: number;
+  email: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: User;
+}
+
+export interface UserState {
+  profile: Profile | null;
+  routine: Routine | null;
+}
+
 export const DEFAULT_PROFILE: Profile = {
   skin_type: "normal",
   sensitivity: "low",
