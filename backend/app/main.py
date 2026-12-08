@@ -1,8 +1,8 @@
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import auth, labels, mailer, repository
+from . import auth, avatars, labels, mailer, repository
 from .config import settings
 from .db import UserRow, UserStateRow, get_session
 from .models import (
@@ -199,6 +199,35 @@ def put_profile(
     session.add(row)
     session.commit()
     return profile
+
+
+@app.put("/me/avatar", response_model=auth.UserOut)
+async def put_avatar(
+    request: Request, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> auth.UserOut:
+    """Upload a profile picture as the raw request body (Content-Type image/jpeg, image/png or image/webp)."""
+    data = await request.body()
+    avatars.replace(session, user, data, request.headers.get("content-type", ""))
+    return auth.to_out(user)
+
+
+@app.delete("/me/avatar", response_model=auth.UserOut)
+def delete_avatar(user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)) -> auth.UserOut:
+    avatars.remove(session, user)
+    return auth.to_out(user)
+
+
+@app.get("/avatars/{avatar_id}")
+def get_avatar(avatar_id: str, session: Session = Depends(get_session)) -> Response:
+    row = avatars.get(session, avatar_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="Không tìm thấy ảnh")
+    # The id changes on every upload, so the image can be cached for good.
+    return Response(
+        content=row.data,
+        media_type=row.content_type,
+        headers={"Cache-Control": "public, max-age=31536000, immutable", "X-Content-Type-Options": "nosniff"},
+    )
 
 
 @app.get("/frames/{frame_id}", response_model=StoredFrame)

@@ -98,6 +98,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ token: resetToken, new_password: newPassword }),
     }),
+  uploadAvatar: (token: string, image: Blob) =>
+    request<User>("/me/avatar", { method: "PUT", body: image, token, headers: { "content-type": image.type } }),
+  deleteAvatar: (token: string) => request<User>("/me/avatar", { method: "DELETE", token }),
   getState: (token: string) => request<UserState>("/me/state", { token }),
   putProfile: (token: string, profile: Profile) =>
     request<Profile>("/me/profile", { method: "PUT", body: JSON.stringify(profile), token }),
@@ -108,4 +111,9 @@ export const api = {
 export function formatVnd(amount: number | null | undefined): string {
   if (amount == null) return "Chưa có giá";
   return amount.toLocaleString("vi-VN") + "đ";
+}
+
+/** Full URL for an image path returned by the API (e.g. a profile picture). */
+export function apiAsset(path: string | null | undefined): string | undefined {
+  return path ? `${API_URL}${path}` : undefined;
 }

@@ -6,8 +6,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Brand } from "@/components/Brand";
+import { UserAvatar } from "@/components/UserAvatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -37,10 +37,6 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-function initial(email: string) {
-  return email.slice(0, 1).toUpperCase();
-}
-
 function AccountMenu() {
   const { user, logout } = useAuth();
   const router = useRouter();
@@ -55,11 +51,7 @@ function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="h-9 gap-2 rounded-full pr-3 pl-1" aria-label="Tài khoản">
-          <Avatar className="size-7">
-            <AvatarFallback className="bg-accent text-xs font-semibold text-accent-foreground">
-              {initial(user.email)}
-            </AvatarFallback>
-          </Avatar>
+          <UserAvatar user={user} className="size-7" fallbackClassName="text-xs" />
           <span className="hidden max-w-44 truncate text-sm font-normal text-muted-foreground lg:inline">{user.email}</span>
         </Button>
       </DropdownMenuTrigger>
@@ -125,7 +117,10 @@ function MobileNav() {
         </nav>
         {user && (
           <div className="mt-auto border-t p-4">
-            <p className="mb-3 truncate text-sm text-muted-foreground">{user.email}</p>
+            <div className="mb-3 flex items-center gap-2">
+              <UserAvatar user={user} className="size-8" fallbackClassName="text-xs" />
+              <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+            </div>
             <Button
               variant="outline"
               className="w-full"

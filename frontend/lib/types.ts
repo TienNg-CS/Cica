@@ -137,6 +137,8 @@ export interface User {
   email: string;
   has_password: boolean;
   has_google: boolean;
+  /** Path on the API, e.g. "/avatars/abc…"; null when there is no picture. */
+  avatar_url: string | null;
 }
 
 export interface AuthResponse {

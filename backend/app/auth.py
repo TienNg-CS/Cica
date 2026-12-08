@@ -69,6 +69,7 @@ class UserOut(BaseModel):
     email: str
     has_password: bool
     has_google: bool
+    avatar_url: str | None = None
 
 
 def _check_new_password(value: str) -> str:
@@ -227,7 +228,13 @@ def has_password(user: UserRow) -> bool:
 
 
 def to_out(user: UserRow) -> UserOut:
-    return UserOut(id=user.id, email=user.email, has_password=has_password(user), has_google=user.google_sub is not None)
+    return UserOut(
+        id=user.id,
+        email=user.email,
+        has_password=has_password(user),
+        has_google=user.google_sub is not None,
+        avatar_url=f"/avatars/{user.avatar_id}" if user.avatar_id else None,
+    )
 
 
 # ---------------------------------------------------------------- change password
