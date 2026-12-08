@@ -11,8 +11,10 @@ const FALLBACK_DISCLAIMER =
   "dùng thuốc da liễu kê đơn hoặc có bệnh da nền nặng, hãy hỏi ý kiến bác sĩ da liễu.";
 
 const LINKS = [
-  { href: "/quiz", label: "Quiz da" },
-  { href: "/builder", label: "Build routine" },
+  { href: "/", label: "Trang chủ" },
+  { href: "/ai", label: "Trợ lý AI" },
+  { href: "/builder", label: "Routine builder" },
+  { href: "/products", label: "Kho sản phẩm" },
 ];
 
 function AccountMenu() {
@@ -23,9 +25,17 @@ function AccountMenu() {
   if (status === "signed-in" && user) {
     return (
       <div className="account">
-        <span className="account-email" title={user.email}>
-          {user.email}
-        </span>
+        <Link
+          href="/account"
+          className="account-link"
+          title={user.email}
+          aria-current={pathname === "/account" ? "page" : undefined}
+        >
+          <span className="avatar avatar-sm" aria-hidden="true">
+            {user.email.slice(0, 1).toUpperCase()}
+          </span>
+          <span className="account-email">{user.email}</span>
+        </Link>
         <button
           type="button"
           className="btn btn-sm"
