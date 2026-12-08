@@ -1,27 +1,48 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 
 import { formatVnd } from "@/lib/api";
+import { ALL_DAYS, DAYS, conflictsFor, daysFor, daysText } from "@/lib/cycling";
 import { useMeta } from "@/lib/meta";
 import { levelClass } from "@/lib/score";
-import type { Product, ProductScore, Session } from "@/lib/types";
+import type { Fix, Issue, Product, ProductScore, Routine, Session } from "@/lib/types";
 
 interface Props {
   session: Session;
-  ids: string[];
+  routine: Routine;
   products: Record<string, Product>;
   scores: Record<string, ProductScore>;
+  issues: Issue[];
+  cycling: boolean;
+  headerExtra?: ReactNode;
   onMove: (index: number, delta: -1 | 1) => void;
   onRemove: (index: number) => void;
   onAutoSort: () => void;
+  onSetDays: (id: string, days: number[]) => void;
+  onApplyFix: (fix: Fix) => void;
 }
 
 const TITLES: Record<Session, string> = { am: "Buổi sáng", pm: "Buổi tối" };
 
-export function RoutineColumn({ session, ids, products, scores, onMove, onRemove, onAutoSort }: Props) {
+export function RoutineColumn({
+  session,
+  routine,
+  products,
+  scores,
+  issues,
+  cycling,
+  headerExtra,
+  onMove,
+  onRemove,
+  onAutoSort,
+  onSetDays,
+  onApplyFix,
+}: Props) {
   const { label } = useMeta();
   const [open, setOpen] = useState<string | null>(null);
+  const ids = routine[session];
+  const showDays = session === "pm" && cycling;
 
   return (
     <section className="card" aria-labelledby={`${session}-heading`}>
@@ -29,6 +50,7 @@ export function RoutineColumn({ session, ids, products, scores, onMove, onRemove
         <h2 id={`${session}-heading`}>{TITLES[session]}</h2>
         <span className="small muted">{ids.length} bước</span>
         <span className="spacer" />
+        {headerExtra}
         <button type="button" className="btn btn-sm" onClick={onAutoSort} disabled={ids.length < 2}>
           Sắp xếp tự động
         </button>
@@ -43,8 +65,15 @@ export function RoutineColumn({ session, ids, products, scores, onMove, onRemove
             const s = scores[id];
             const detailId = `${session}-${id}-detail`;
             const expanded = open === id;
+            const conflicts = conflictsFor(issues, id, session);
+            const worst = conflicts.some((c) => c.severity === "danger")
+              ? "danger"
+              : conflicts.some((c) => c.severity === "warning")
+                ? "warning"
+                : null;
+            const days = daysFor(routine, id);
             return (
-              <li key={id} className="routine-item">
+              <li key={id} className={`routine-item ${worst ? `has-${worst}` : ""}`}>
                 <div className="routine-item-main">
                   <span className="idx">{index + 1}</span>
                   <button
@@ -59,6 +88,7 @@ export function RoutineColumn({ session, ids, products, scores, onMove, onRemove
                     </span>
                     <span className="sub small muted">
                       {p ? `${p.brand} · ${label("categories", p.category)}` : "Đang tải..."}
+                      {showDays && ` · ${daysText(days)}`}
                     </span>
                   </button>
                   <div className="controls">
@@ -67,13 +97,7 @@ export function RoutineColumn({ session, ids, products, scores, onMove, onRemove
                         {s.total}
                       </span>
                     )}
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => onMove(index, -1)}
-                      disabled={index === 0}
-                      aria-label="Chuyển lên"
-                    >
+                    <button type="button" className="icon-btn" onClick={() => onMove(index, -1)} disabled={index === 0} aria-label="Chuyển lên">
                       ▲
                     </button>
                     <button
@@ -90,6 +114,43 @@ export function RoutineColumn({ session, ids, products, scores, onMove, onRemove
                     </button>
                   </div>
                 </div>
+
+                {showDays && (
+                  <div className="day-picker" role="group" aria-label={`Ngày dùng ${p?.name ?? id}`}>
+                    {ALL_DAYS.map((d) => {
+                      const on = days.includes(d);
+                      return (
+                        <button
+                          key={d}
+                          type="button"
+                          className="day-chip"
+                          aria-pressed={on}
+                          disabled={on && days.length === 1}
+                          title={on && days.length === 1 ? "Cần dùng ít nhất một tối" : undefined}
+                          onClick={() => onSetDays(id, on ? days.filter((x) => x !== d) : [...days, d])}
+                        >
+                          {DAYS[d]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {conflicts.length > 0 && (
+                  <ul className="item-conflicts">
+                    {conflicts.map((c, i) => (
+                      <li key={`${c.code}-${i}`} className={`item-conflict item-conflict-${c.severity}`}>
+                        <span>⚠ {c.message}</span>
+                        {c.fix && (
+                          <button type="button" className="btn btn-sm" onClick={() => onApplyFix(c.fix!)}>
+                            {c.fix.move_to_pm.length ? "Chuyển sang tối" : "Tách sang ngày khác"}
+                          </button>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+
                 {expanded && (
                   <div className="routine-item-detail" id={detailId}>
                     {p && (

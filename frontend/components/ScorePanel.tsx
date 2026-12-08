@@ -4,17 +4,18 @@ import { useState, type CSSProperties } from "react";
 
 import { formatVnd } from "@/lib/api";
 import { levelClass, levelColor } from "@/lib/score";
-import type { ScoreResult } from "@/lib/types";
+import type { Fix, ScoreResult } from "@/lib/types";
 
 interface Props {
   result: ScoreResult | null;
   loading: boolean;
   error: string | null;
+  onApplyFix?: (fix: Fix) => void;
 }
 
 const SEVERITY_LABEL = { danger: "Nguy cơ", warning: "Lưu ý", info: "Gợi ý" } as const;
 
-export function ScorePanel({ result, loading, error }: Props) {
+export function ScorePanel({ result, loading, error, onApplyFix }: Props) {
   const [open, setOpen] = useState<string | null>(null);
 
   return (
@@ -82,6 +83,14 @@ export function ScorePanel({ result, loading, error }: Props) {
                   <li key={`${issue.code}-${i}`} className={`issue issue-${issue.severity}`}>
                     <strong>{SEVERITY_LABEL[issue.severity]}: </strong>
                     {issue.message}
+                    {issue.fix && onApplyFix && (
+                      <div className="issue-fix">
+                        <span className="small muted">Gợi ý: {issue.fix.label}</span>
+                        <button type="button" className="btn btn-sm" onClick={() => onApplyFix(issue.fix!)}>
+                          Áp dụng
+                        </button>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>

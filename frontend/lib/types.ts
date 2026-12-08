@@ -36,6 +36,8 @@ export interface Profile {
 export interface Routine {
   am: string[];
   pm: string[];
+  /** Weekly evening schedule (skin cycling): product id -> nights used, 0 = T2 ... 6 = CN. Missing = every night. */
+  pm_days?: Record<string, number[]>;
 }
 
 export interface Product {
@@ -58,12 +60,21 @@ export interface ProductPage {
   total: number;
 }
 
+export interface Fix {
+  label: string;
+  pm_days: Record<string, number[]>;
+  move_to_pm: string[];
+}
+
 export interface Issue {
   severity: "danger" | "warning" | "info";
   code: string;
   message: string;
   session: Session | null;
   product_ids: string[];
+  /** Nights affected; empty = every day or not applicable. */
+  days: number[];
+  fix: Fix | null;
 }
 
 export interface CriterionScore {

@@ -6,11 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { applyFix, classicCycling, cleanDays, withDays } from "@/lib/cycling";
 import { useMeta } from "@/lib/meta";
 import { loadProfile, loadRoutine, saveProfile, saveRoutine } from "@/lib/storage";
 import {
   CATEGORY_RANK,
   DEFAULT_PROFILE,
+  type Fix,
   type Product,
   type ProductScore,
   type Profile,
@@ -25,8 +27,9 @@ import { ProductSearch } from "./ProductSearch";
 import { ProfileBar } from "./ProfileBar";
 import { RoutineColumn } from "./RoutineColumn";
 import { ScorePanel } from "./ScorePanel";
+import { WeekPlan } from "./WeekPlan";
 
-const EMPTY_ROUTINE: Routine = { am: [], pm: [] };
+const EMPTY_ROUTINE: Routine = { am: [], pm: [], pm_days: {} };
 const SCORE_DEBOUNCE_MS = 200;
 const SYNC_DEBOUNCE_MS = 600;
 
@@ -52,6 +55,7 @@ export function Builder() {
   const [scoring, setScoring] = useState(false);
   const [scoreError, setScoreError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const [cycling, setCycling] = useState(false);
 
   // 1. Load state: a RAG frame (?frame=id), the signed-in account, or what this browser saved last time.
   useEffect(() => {
@@ -90,7 +94,9 @@ export function Builder() {
       initialProfile = initialProfile ?? loadProfile(scope);
       setHasProfile(initialProfile !== null);
       setProfile({ ...DEFAULT_PROFILE, ...initialProfile });
-      setRoutine(initialRoutine ?? loadRoutine(scope) ?? EMPTY_ROUTINE);
+      const loaded = initialRoutine ?? loadRoutine(scope) ?? EMPTY_ROUTINE;
+      setRoutine(loaded);
+      setCycling(Object.keys(loaded.pm_days ?? {}).length > 0);
       setReady(true);
     })();
     return () => {
@@ -130,7 +136,9 @@ export function Builder() {
       });
       setProducts((prev) => ({ ...prev, ...found }));
       if (gone.length) {
-        setRoutine((r) => ({ am: r.am.filter((id) => !gone.includes(id)), pm: r.pm.filter((id) => !gone.includes(id)) }));
+        setRoutine((r) =>
+          cleanDays({ ...r, am: r.am.filter((id) => !gone.includes(id)), pm: r.pm.filter((id) => !gone.includes(id)) }),
+        );
       }
     });
     return () => {
@@ -201,7 +209,27 @@ export function Builder() {
     });
 
   const remove = (session: Session, index: number) =>
-    setRoutine((r) => ({ ...r, [session]: r[session].filter((_, i) => i !== index) }));
+    setRoutine((r) => cleanDays({ ...r, [session]: r[session].filter((_, i) => i !== index) }));
+
+  const setDays = (id: string, days: number[]) => {
+    if (days.length === 0) return;
+    setRoutine((r) => withDays(r, id, days));
+  };
+
+  const fix = (f: Fix) => {
+    setRoutine((r) => applyFix(r, f, products));
+    if (Object.keys(f.pm_days).length > 0) setCycling(true);
+  };
+
+  const toggleCycling = () => {
+    if (cycling) {
+      // Back to "every night" for every evening product.
+      setRoutine((r) => ({ ...r, pm_days: {} }));
+      setCycling(false);
+    } else {
+      setCycling(true);
+    }
+  };
 
   const autoSort = (session: Session) =>
     setRoutine((r) => ({
@@ -254,19 +282,54 @@ export function Builder() {
               <RoutineColumn
                 key={session}
                 session={session}
-                ids={routine[session]}
+                routine={routine}
                 products={products}
                 scores={productScores}
+                issues={result?.issues ?? []}
+                cycling={cycling}
+                headerExtra={
+                  session === "pm" ? (
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      aria-pressed={cycling}
+                      onClick={toggleCycling}
+                      title="Chọn tối nào dùng sản phẩm nào (skin cycling)"
+                    >
+                      {cycling ? "✓ Lịch theo ngày" : "Lịch theo ngày"}
+                    </button>
+                  ) : undefined
+                }
                 onMove={(i, d) => move(session, i, d)}
                 onRemove={(i) => remove(session, i)}
                 onAutoSort={() => autoSort(session)}
+                onSetDays={setDays}
+                onApplyFix={fix}
               />
             ))}
           </div>
+          {cycling && (
+            <>
+              <div className="row" style={{ flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={() => setRoutine((r) => classicCycling(r, products))}
+                  disabled={routine.pm.length === 0}
+                >
+                  Dùng mẫu skin cycling 4 đêm
+                </button>
+                <span className="small muted">
+                  Tẩy da chết T2, T6 · Retinoid T3, T7 · Các tối còn lại phục hồi
+                </span>
+              </div>
+              <WeekPlan routine={routine} products={products} issues={result?.issues ?? []} />
+            </>
+          )}
         </div>
         <div className="builder-col score-col">
           <div className="sticky">
-            <ScorePanel result={result} loading={scoring} error={scoreError} />
+            <ScorePanel result={result} loading={scoring} error={scoreError} onApplyFix={fix} />
           </div>
         </div>
       </div>

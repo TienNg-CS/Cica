@@ -168,4 +168,12 @@ Khi chưa có `GOOGLE_CLIENT_ID`, nút Google hiện ở trạng thái tắt. Đ
 
 Routine có vấn đề mức **nguy cơ** bị ép vào khoảng 50-69 điểm, có **lưu ý** thì vào khoảng 70-84. Điểm vẫn thay đổi theo từng chỉnh sửa, nhưng mức "Rất phù hợp" chỉ dành cho routine không còn cảnh báo. Mỗi sản phẩm cũng có điểm riêng trong routine: độ hợp da, mức tương thích với các bước khác, mức đáp ứng mối lo và giá so với ngân sách.
 
+### Xung đột hoạt chất và skin cycling
+
+Buổi tối có thể đặt lịch theo tuần: `routine.pm_days` ghi mỗi sản phẩm dùng vào tối nào (0 = T2 … 6 = CN; không ghi = mọi tối). Điểm được chấm cho buổi sáng và cho từng nhóm tối giống nhau, nên xung đột chỉ tính khi hai chất thật sự dùng chung một tối.
+
+- Mỗi xung đột (retinoid + AHA/BHA/BPO, vitamin C + acid, trùng hoạt chất mạnh...) kèm gợi ý `fix`: tách hai sản phẩm sang các tối khác nhau, hoặc chuyển sản phẩm từ sáng sang tối. Trong builder, sản phẩm xung đột được viền màu và có nút áp dụng gợi ý.
+- Số tối dùng hoạt chất mạnh mỗi tuần được so với mức hợp với da (người mới 3, đã có kinh nghiệm 5, quen dùng 7; trừ 1 hoặc 2 nếu da nhạy cảm). Vượt mức thì có cảnh báo và gợi ý lịch skin cycling.
+- Builder có nút "Lịch theo ngày" để chọn ngày cho từng sản phẩm, mẫu skin cycling 4 đêm (tẩy da chết T2, T6; retinoid T3, T7; còn lại phục hồi) và bảng lịch tuần.
+
 Các ngưỡng và điểm số là quy ước heuristic của nhóm (xem `kb.py`, `rules.py`, `scorer.py`), không phải chỉ định y khoa. Muốn thêm quy tắc mới, thêm dữ liệu vào `rules.py` hoặc `kb.py` kèm test trong `tests/test_scorer.py`.
