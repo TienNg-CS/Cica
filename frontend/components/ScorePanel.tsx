@@ -1,10 +1,12 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { WandSparklesIcon } from "lucide-react";
 
-import { formatVnd } from "@/lib/api";
-import { levelClass, levelColor } from "@/lib/score";
+import { ScoreLabel } from "@/components/ScoreLabel";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Fix, ScoreResult } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 interface Props {
   result: ScoreResult | null;
@@ -13,91 +15,55 @@ interface Props {
   onApplyFix?: (fix: Fix) => void;
 }
 
-const SEVERITY_LABEL = { danger: "Nguy cơ", warning: "Lưu ý", info: "Gợi ý" } as const;
+const SEVERITY = {
+  danger: { label: "Nguy cơ", box: "border-danger/40 bg-danger-soft", text: "text-danger" },
+  warning: { label: "Lưu ý", box: "border-warning/40 bg-warning-soft", text: "text-warning" },
+  info: { label: "Gợi ý", box: "border-info/30 bg-info-soft", text: "text-info" },
+} as const;
 
 export function ScorePanel({ result, loading, error, onApplyFix }: Props) {
-  const [open, setOpen] = useState<string | null>(null);
-
   return (
-    <section className="card stack" aria-labelledby="score-heading" aria-live="polite" aria-busy={loading}>
-      <div className="row">
-        <h2 id="score-heading" style={{ margin: 0 }}>
-          Điểm routine
-        </h2>
-        <span className="spacer" />
-        {loading && <span className="loading-dot" aria-label="Đang tính điểm" />}
-      </div>
-
-      {error && <p className="notice notice-bad">{error}</p>}
-
+    <div className="grid gap-4" aria-live="polite">
+      {error && <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm">{error}</p>}
+      {!result && !error && <Skeleton className="h-96 rounded-xl" />}
       {result && (
-        <>
-          <div className="score-head">
-            <div
-              className="score-ring"
-              style={{ "--value": result.total, "--color": levelColor(result.total) } as CSSProperties}
-            >
-              <span>{result.total}</span>
-            </div>
-            <div>
-              <strong style={{ fontSize: "1.1rem" }}>{result.grade}</strong>
-              <div className="small muted">Tổng chi phí: {formatVnd(result.total_cost_vnd)}</div>
-            </div>
-          </div>
-
-          {result.criteria.length > 0 && (
-            <ul className="criteria">
-              {result.criteria.map((c) => {
-                const expanded = open === c.key;
-                return (
-                  <li key={c.key} className="criterion">
-                    <button type="button" onClick={() => setOpen(expanded ? null : c.key)} aria-expanded={expanded}>
-                      <div className="criterion-row">
-                        <span>
-                          {c.label} <span className="muted small">({Math.round(c.weight * 100)}%)</span>
-                        </span>
-                        <strong>{c.score}</strong>
-                      </div>
-                      <div className="bar">
-                        <i className={levelClass(c.score)} style={{ width: `${c.score}%` }} />
-                      </div>
-                    </button>
-                    {expanded && (
-                      <ul className="reasons">
-                        {c.reasons.map((r) => (
-                          <li key={r}>{r}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-
-          {result.issues.length > 0 && (
-            <div>
-              <h3>Cần chú ý</h3>
-              <ul className="issues">
-                {result.issues.map((issue, i) => (
-                  <li key={`${issue.code}-${i}`} className={`issue issue-${issue.severity}`}>
-                    <strong>{SEVERITY_LABEL[issue.severity]}: </strong>
-                    {issue.message}
-                    {issue.fix && onApplyFix && (
-                      <div className="issue-fix">
-                        <span className="small muted">Gợi ý: {issue.fix.label}</span>
-                        <button type="button" className="btn btn-sm" onClick={() => onApplyFix(issue.fix!)}>
-                          Áp dụng
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
+        <ScoreLabel
+          total={result.total}
+          grade={result.grade}
+          criteria={result.criteria}
+          costVnd={result.total_cost_vnd}
+          busy={loading}
+          footnote="Bấm vào từng tiêu chí để xem lý do. Điểm là gợi ý tham khảo, không thay cho tư vấn của bác sĩ da liễu."
+        />
       )}
-    </section>
+
+      {result && result.issues.length > 0 && (
+        <section aria-labelledby="issues-heading" className="grid gap-2">
+          <h2 id="issues-heading" className="text-sm font-semibold">
+            Cần chú ý
+          </h2>
+          <ul className="grid gap-2">
+            {result.issues.map((issue, i) => {
+              const s = SEVERITY[issue.severity];
+              return (
+                <li key={`${issue.code}-${i}`} data-testid="issue" data-severity={issue.severity} className={cn("rounded-lg border px-3 py-2.5 text-sm leading-snug", s.box)}>
+                  <span className={cn("font-semibold", s.text)}>{s.label}: </span>
+                  {issue.message}
+                  {issue.fix && onApplyFix && (
+                    <div className="mt-2 flex flex-wrap items-center gap-2">
+                      <span className="min-w-40 flex-1 text-xs text-muted-foreground">Gợi ý: {issue.fix.label}</span>
+                      <Button size="sm" variant="outline" className="bg-card" onClick={() => onApplyFix(issue.fix!)}>
+                        <WandSparklesIcon />
+                        Áp dụng
+                      </Button>
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }

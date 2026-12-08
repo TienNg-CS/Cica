@@ -23,9 +23,12 @@ backend/                 FastAPI + SQLAlchemy + Alembic (Python 3.11+)
   app/data/products.seed.json   43 sản phẩm mẫu (chưa xác minh)
   migrations/            Alembic
   tests/                 pytest
-frontend/                Next.js (App Router, TypeScript)
-  app/quiz, app/builder  Hai trang chính
-  components/            ProfileBar, ProductSearch, RoutineColumn, ScorePanel, FrameGuide
+frontend/                Next.js 15 (App Router) + Tailwind CSS v4 + shadcn/ui
+  app/                   Các trang: /, /login, /builder, /products, /ai, /account, /quiz...
+  app/globals.css        Token màu (sáng/tối), font, tiện ích chung
+  components/ui/         Component shadcn/ui (sinh bằng CLI, sửa được trực tiếp)
+  components/            Component của app: Builder, ScoreLabel, RoutineColumn, WeekPlan...
+  lib/                   Gọi API, đăng nhập, lịch skin cycling, tỉnh/thành, kiểu dữ liệu
 docs/schema.md           Schema sản phẩm, hướng dẫn thu thập dữ liệu, contract với RAG
 docker-compose.yml       PostgreSQL 16
 ```
@@ -119,6 +122,19 @@ cd backend && pytest
 ```bash
 cd frontend && npm run typecheck && npm run build
 ```
+
+## Giao diện
+
+- **Stack:** Tailwind CSS v4 + shadcn/ui (Radix, preset Nova), icon `lucide-react`, toast `sonner`. Font **Be Vietnam Pro** cài qua `@fontsource` (không cần mạng lúc build).
+- **Phong cách "phòng lab thành phần":** nền trắng ánh xanh, chữ xanh dầu đậm, màu chính xanh lô hội; màu trạng thái (tốt / ổn / lưu ý / nguy cơ) chỉ dùng cho điểm và cảnh báo. Điểm nhấn duy nhất là `components/ScoreLabel.tsx`: bảng điểm trình bày như nhãn thành phần trên bao bì.
+- **Đổi màu:** sửa các biến trong `:root` (và khối `prefers-color-scheme: dark`) ở `frontend/app/globals.css`. Chế độ tối tự theo cài đặt máy.
+- **Thêm component shadcn:** trong thư mục `frontend/`:
+
+```bash
+npx shadcn@latest add accordion
+```
+
+Component được chép vào `components/ui/` và sửa được như code của mình.
 
 ## Tài khoản
 

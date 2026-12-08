@@ -1,13 +1,16 @@
 "use client";
 
-import Link from "next/link";
+import { CalendarDaysIcon, Trash2Icon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
+import { PageHeader } from "@/components/PageHeader";
+import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { applyFix, classicCycling, cleanDays, withDays } from "@/lib/cycling";
 import { useMeta } from "@/lib/meta";
+import { cn } from "@/lib/utils";
 import { loadProfile, loadRoutine, saveProfile, saveRoutine } from "@/lib/storage";
 import {
   CATEGORY_RANK,
@@ -240,44 +243,36 @@ export function Builder() {
   const clearAll = () => setRoutine(EMPTY_ROUTINE);
 
   if (metaError) {
-    return <p className="notice notice-bad">Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy.</p>;
+    return <p className="py-16 text-center text-danger">Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy.</p>;
   }
 
   return (
-    <div className="stack">
-      <div className="row" style={{ flexWrap: "wrap" }}>
-        <h1 style={{ margin: 0 }}>Build routine</h1>
-        <span className="spacer" />
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={clearAll}
-          disabled={routine.am.length + routine.pm.length === 0}
-        >
-          Xoá hết
-        </button>
-      </div>
-      {frameError && <p className="notice notice-warn">{frameError}</p>}
-      {syncError && <p className="notice notice-warn">{syncError}</p>}
-      {authStatus === "signed-out" && !frame && (
-        <p className="notice">
-          Routine đang được lưu trên trình duyệt này. <Link href="/login?next=/builder">Đăng nhập</Link> để lưu vào tài
-          khoản và mở trên máy khác.
-        </p>
-      )}
-      {frame && (
-        <p className="notice">Routine này bắt đầu từ khung do trợ lý tư vấn gợi ý. Profile đã được điền sẵn.</p>
-      )}
+    <div className="grid gap-5">
+      <PageHeader
+        className="mb-0"
+        title="Routine builder"
+        description="Thêm sản phẩm vào buổi sáng và buổi tối. Điểm được tính lại sau mỗi thay đổi."
+        actions={
+          <Button variant="outline" size="sm" onClick={clearAll} disabled={routine.am.length + routine.pm.length === 0}>
+            <Trash2Icon />
+            Xoá hết
+          </Button>
+        }
+      />
+      {frameError && <Banner tone="warning">{frameError}</Banner>}
+      {syncError && <Banner tone="warning">{syncError}</Banner>}
+      {frame && <Banner tone="info">Routine này bắt đầu từ khung do trợ lý tư vấn gợi ý. Hồ sơ da đã được điền sẵn.</Banner>}
 
       <ProfileBar profile={profile} onChange={setProfile} fromQuiz={hasProfile} />
 
-      <div className="builder">
-        <div className="builder-col">
+      <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_21rem]">
+        <div className="min-w-0 lg:sticky lg:top-20">
           <ProductSearch category={category} onCategoryChange={setCategory} routine={routine} onAdd={add} />
         </div>
-        <div className="builder-col">
+
+        <div className="grid min-w-0 gap-5">
           {frame && <FrameGuide frame={frame} routine={routine} products={products} onPickCategory={setCategory} />}
-          <div className="sessions">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 2xl:grid-cols-[repeat(2,minmax(0,1fr))]">
             {(["am", "pm"] as const).map((session) => (
               <RoutineColumn
                 key={session}
@@ -289,15 +284,17 @@ export function Builder() {
                 cycling={cycling}
                 headerExtra={
                   session === "pm" ? (
-                    <button
-                      type="button"
-                      className="btn btn-sm"
+                    <Button
+                      variant="outline"
+                      size="sm"
                       aria-pressed={cycling}
                       onClick={toggleCycling}
                       title="Chọn tối nào dùng sản phẩm nào (skin cycling)"
+                      className="aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground"
                     >
-                      {cycling ? "✓ Lịch theo ngày" : "Lịch theo ngày"}
-                    </button>
+                      <CalendarDaysIcon />
+                      Lịch theo ngày
+                    </Button>
                   ) : undefined
                 }
                 onMove={(i, d) => move(session, i, d)}
@@ -310,29 +307,31 @@ export function Builder() {
           </div>
           {cycling && (
             <>
-              <div className="row" style={{ flexWrap: "wrap" }}>
-                <button
-                  type="button"
-                  className="btn btn-sm"
+              <div className="flex flex-wrap items-center gap-3">
+                <Button
+                  variant="secondary"
                   onClick={() => setRoutine((r) => classicCycling(r, products))}
                   disabled={routine.pm.length === 0}
                 >
                   Dùng mẫu skin cycling 4 đêm
-                </button>
-                <span className="small muted">
-                  Tẩy da chết T2, T6 · Retinoid T3, T7 · Các tối còn lại phục hồi
-                </span>
+                </Button>
+                <span className="text-sm text-muted-foreground">Tẩy da chết T2, T6; retinoid T3, T7; các tối còn lại phục hồi.</span>
               </div>
               <WeekPlan routine={routine} products={products} issues={result?.issues ?? []} />
             </>
           )}
         </div>
-        <div className="builder-col score-col">
-          <div className="sticky">
-            <ScorePanel result={result} loading={scoring} error={scoreError} onApplyFix={fix} />
-          </div>
+
+        <div className="min-w-0 lg:col-span-2 xl:sticky xl:top-20 xl:col-span-1 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pb-2">
+          <ScorePanel result={result} loading={scoring} error={scoreError} onApplyFix={fix} />
         </div>
       </div>
     </div>
+  );
+}
+
+function Banner({ tone, children }: { tone: "warning" | "info"; children: React.ReactNode }) {
+  return (
+    <p className={cn("rounded-lg px-3 py-2 text-sm", tone === "warning" ? "bg-warning-soft" : "bg-info-soft")}>{children}</p>
   );
 }

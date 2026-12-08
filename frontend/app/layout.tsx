@@ -1,33 +1,49 @@
-import type { Metadata } from "next";
+import "@fontsource/be-vietnam-pro/400.css";
+import "@fontsource/be-vietnam-pro/500.css";
+import "@fontsource/be-vietnam-pro/600.css";
+import "@fontsource/be-vietnam-pro/700.css";
+import "./globals.css";
+
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 import { AuthGate } from "@/components/AuthGate";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth";
 import { MetaProvider } from "@/lib/meta";
 
-import "./globals.css";
-
 export const metadata: Metadata = {
   title: "SkinRoutine",
-  description: "Build routine skincare từ sản phẩm có ở Việt Nam và chấm điểm theo làn da của bạn.",
+  description: "Dựng routine chăm da từ sản phẩm có bán ở Việt Nam và biết ngay routine hợp với da bạn đến đâu.",
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f6f8f7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0e1a1b" },
+  ],
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi">
-      <body>
-        <MetaProvider>
-          <AuthProvider>
-            <SiteHeader />
-            <main>
-              <div className="container">
-                <AuthGate>{children}</AuthGate>
+      <body className="min-h-dvh">
+        <TooltipProvider delayDuration={200}>
+          <MetaProvider>
+            <AuthProvider>
+              <div className="flex min-h-dvh flex-col">
+                <SiteHeader />
+                <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-16 sm:px-6">
+                  <AuthGate>{children}</AuthGate>
+                </main>
+                <SiteFooter />
               </div>
-            </main>
-            <SiteFooter />
-          </AuthProvider>
-        </MetaProvider>
+              <Toaster position="bottom-center" />
+            </AuthProvider>
+          </MetaProvider>
+        </TooltipProvider>
       </body>
     </html>
   );
