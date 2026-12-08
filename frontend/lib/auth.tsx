@@ -16,6 +16,8 @@ interface AuthState {
   register: (email: string, password: string) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
   refresh: () => Promise<void>;
+  /** Replace the signed-in user after a change made elsewhere (e.g. a new profile picture). */
+  setUser: (user: User) => void;
   logout: () => Promise<void>;
 }
 
@@ -93,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token]);
 
   return (
-    <AuthContext.Provider value={{ status, user, token, login, register, loginWithGoogle, refresh, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ status, user, token, login, register, loginWithGoogle, refresh, logout, setUser }}>{children}</AuthContext.Provider>
   );
 }
 

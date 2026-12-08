@@ -1,17 +1,17 @@
 "use client";
 
 // Account page. Email, skin profile (view and edit) and password are real.
-// Personal info, avatar, preferences and account deletion have no API yet: saving shows a notice.
+// Profile picture is real too. Personal info, preferences and account deletion have no API yet: saving shows a notice.
 
-import { Loader2Icon, LogOutIcon, MapPinIcon } from "lucide-react";
+import { CameraIcon, Loader2Icon, LogOutIcon, MapPinIcon, Trash2Icon } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { PageLoading } from "@/components/AuthGate";
 import { SecurityPanel } from "@/components/SecurityPanel";
 import { SkinProfilePanel } from "@/components/SkinProfilePanel";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { UserAvatar } from "@/components/UserAvatar";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,8 +19,9 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { api } from "@/lib/api";
+import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { AvatarError, prepareAvatar } from "@/lib/avatar";
 import { LOCATE_MESSAGES, PROVINCES, locateProvince, type LocateError } from "@/lib/provinces";
 import { loadProfile } from "@/lib/storage";
 import type { Profile } from "@/lib/types";
@@ -38,7 +39,9 @@ type SectionId = (typeof SECTIONS)[number]["id"];
 const PREVIEW_NOTICE = "Mục này chưa được lưu lên máy chủ (bản xem trước).";
 
 function AccountContent() {
-  const { user, token, logout } = useAuth();
+  const { user, token, logout, setUser } = useAuth();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [avatarBusy, setAvatarBusy] = useState(false);
   const router = useRouter();
   const params = useSearchParams();
   const initialTab = SECTIONS.some((s) => s.id === params.get("tab")) ? (params.get("tab") as SectionId) : "info";
@@ -79,23 +82,69 @@ function AccountContent() {
     toast.info(PREVIEW_NOTICE);
   };
 
+  const onPickAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // picking the same file again should still work
+    if (!file || !token) return;
+    setAvatarBusy(true);
+    try {
+      const image = await prepareAvatar(file);
+      setUser(await api.uploadAvatar(token, image));
+      toast.success("Đã cập nhật ảnh đại diện.");
+    } catch (err) {
+      toast.error(err instanceof AvatarError ? err.message : errorMessage(err, "Không tải được ảnh lên."));
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
+  const removeAvatar = async () => {
+    if (!token) return;
+    setAvatarBusy(true);
+    try {
+      setUser(await api.deleteAvatar(token));
+      toast.success("Đã xoá ảnh đại diện.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Không xoá được ảnh."));
+    } finally {
+      setAvatarBusy(false);
+    }
+  };
+
   const signOut = async () => {
     await logout();
     router.replace("/login");
   };
 
   if (!user) return <PageLoading />;
-  const initial = (info.name || user.email).trim().slice(0, 1).toUpperCase();
 
   return (
     <div className="grid gap-6">
       <div className="flex flex-wrap items-center gap-4">
-        <Avatar className="size-14">
-          <AvatarFallback className="bg-accent text-xl font-bold text-accent-foreground">{initial}</AvatarFallback>
-        </Avatar>
+        <div className="relative">
+          <UserAvatar user={user} name={info.name} className="size-16" fallbackClassName="text-2xl font-bold" />
+          {avatarBusy && (
+            <span className="absolute inset-0 grid place-items-center rounded-full bg-background/70">
+              <Loader2Icon className="size-5 animate-spin" />
+            </span>
+          )}
+        </div>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold tracking-tight">{info.name || "Tài khoản của bạn"}</h1>
           <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={onPickAvatar} aria-label="Chọn ảnh đại diện" />
+            <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={avatarBusy}>
+              <CameraIcon />
+              {user.avatar_url ? "Đổi ảnh đại diện" : "Thêm ảnh đại diện"}
+            </Button>
+            {user.avatar_url && (
+              <Button size="sm" variant="ghost" onClick={removeAvatar} disabled={avatarBusy}>
+                <Trash2Icon />
+                Xoá ảnh
+              </Button>
+            )}
+          </div>
         </div>
         <Button variant="outline" onClick={signOut}>
           <LogOutIcon />
