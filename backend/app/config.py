@@ -1,5 +1,32 @@
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
+# Settings come from environment variables; backend/.env fills in any that are not set.
+# Real environment variables win, so `export X=...` still overrides the file.
+load_dotenv(BACKEND_DIR / ".env", override=False)
+
+
+def _database_url() -> str:
+    url = os.getenv("DATABASE_URL", "postgresql+psycopg://skincare:skincare@localhost:5432/skincare")
+    # Make "sqlite:///./file.db" relative to backend/, not to wherever the command was run.
+    prefix = "sqlite:///./"
+    if url.startswith(prefix):
+        url = "sqlite:///" + str(BACKEND_DIR / url[len(prefix):])
+    return url
+
+
+def _default_frontend_url() -> str:
+    # In GitHub Codespaces, links in emails must use the forwarded address of port 3000.
+    name = os.getenv("CODESPACE_NAME")
+    domain = os.getenv("GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN")
+    if name and domain:
+        return f"https://{name}-3000.{domain}"
+    return "http://localhost:3000"
 
 
 def _split(value: str) -> list[str]:
@@ -8,17 +35,14 @@ def _split(value: str) -> list[str]:
 
 @dataclass(frozen=True)
 class Settings:
-    database_url: str = os.getenv(
-        "DATABASE_URL",
-        "postgresql+psycopg://skincare:skincare@localhost:5432/skincare",
-    )
+    database_url: str = field(default_factory=_database_url)
     cors_origins: list[str] = field(
         default_factory=lambda: _split(
             os.getenv("CORS_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000")
         )
     )
     # Where links in emails point to (the Next.js app).
-    frontend_url: str = os.getenv("FRONTEND_URL", "http://localhost:3000").rstrip("/")
+    frontend_url: str = (os.getenv("FRONTEND_URL") or _default_frontend_url()).rstrip("/")
     # OAuth client ID from Google Cloud Console; Google sign-in is off when empty.
     google_client_id: str = os.getenv("GOOGLE_CLIENT_ID", "")
     # Outgoing mail. When SMTP_HOST is empty, reset links are printed to the server log instead.

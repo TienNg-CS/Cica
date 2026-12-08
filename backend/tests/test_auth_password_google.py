@@ -164,7 +164,10 @@ def test_google_rejects_unverified_and_invalid_tokens(client, google):
     assert google_login(client, "bad-token-xxxxxxxx").status_code == 401
 
 
-def test_google_disabled_without_client_id(client):
+def test_google_disabled_without_client_id(client, monkeypatch):
+    # Independent of any GOOGLE_CLIENT_ID in the developer's backend/.env
+    monkeypatch.setattr(auth, "settings", dataclasses.replace(auth.settings, google_client_id=""))
+    monkeypatch.setattr(main, "settings", dataclasses.replace(main.settings, google_client_id=""))
     assert client.get("/auth/config").json() == {"google_client_id": None}
     assert google_login(client, "sub-1|x@gmail.com|yes").status_code == 503
 
