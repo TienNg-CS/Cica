@@ -77,6 +77,22 @@ export const api = {
     request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   logout: (token: string) => request<void>("/auth/logout", { method: "POST", token }),
   me: (token: string) => request<User>("/auth/me", { token }),
+  authConfig: () => request<{ google_client_id: string | null }>("/auth/config"),
+  googleLogin: (credential: string) =>
+    request<AuthResponse>("/auth/google", { method: "POST", body: JSON.stringify({ credential }) }),
+  changePassword: (token: string, currentPassword: string | null, newPassword: string) =>
+    request<void>("/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      token,
+    }),
+  forgotPassword: (email: string) =>
+    request<{ message: string }>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }),
+  resetPassword: (resetToken: string, newPassword: string) =>
+    request<void>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token: resetToken, new_password: newPassword }),
+    }),
   getState: (token: string) => request<UserState>("/me/state", { token }),
   putState: (token: string, state: UserState) =>
     request<UserState>("/me/state", { method: "PUT", body: JSON.stringify(state), token }),

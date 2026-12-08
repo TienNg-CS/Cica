@@ -14,6 +14,8 @@ interface AuthState {
   token: string | null;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string) => Promise<void>;
+  loginWithGoogle: (credential: string) => Promise<void>;
+  refresh: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -67,6 +69,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [signIn],
   );
 
+  const loginWithGoogle = useCallback(
+    async (credential: string) => {
+      const res = await api.googleLogin(credential);
+      signIn(res.token, res.user);
+    },
+    [signIn],
+  );
+
+  // Re-read the user (for example after setting a password).
+  const refresh = useCallback(async () => {
+    if (token) setUser(await api.me(token));
+  }, [token]);
+
   const logout = useCallback(async () => {
     const current = token;
     saveToken(null);
@@ -78,7 +93,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [token]);
 
   return (
-    <AuthContext.Provider value={{ status, user, token, login, register, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ status, user, token, login, register, loginWithGoogle, refresh, logout }}>{children}</AuthContext.Provider>
   );
 }
 

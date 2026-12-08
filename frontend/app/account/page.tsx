@@ -1,12 +1,14 @@
 "use client";
 
 // Trang tài khoản: giao diện mẫu. Email lấy từ tài khoản thật; hồ sơ da lấy từ profile đã lưu.
-// Các mục khác (tên, ngày sinh, ảnh, đổi mật khẩu, tuỳ chọn) chưa có API, nút Lưu chỉ hiện thông báo.
+// Đổi/đặt mật khẩu là thật. Các mục khác (tên, ngày sinh, ảnh, tuỳ chọn, xoá tài khoản) chưa có API,
+// nút Lưu chỉ hiện thông báo.
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
 import { api, formatVnd } from "@/lib/api";
+import { SecurityPanel } from "@/components/SecurityPanel";
 import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
 import { loadProfile } from "@/lib/storage";
@@ -218,39 +220,7 @@ export default function AccountPage() {
           )}
 
           {section === "security" && (
-            <form className="card stack" onSubmit={mockSave}>
-              <h2>Đổi mật khẩu</h2>
-              <div className="form-grid">
-                <label className="field form-wide">
-                  Mật khẩu hiện tại
-                  <input className="input" type="password" autoComplete="current-password" />
-                </label>
-                <label className="field">
-                  Mật khẩu mới
-                  <input className="input" type="password" autoComplete="new-password" />
-                </label>
-                <label className="field">
-                  Nhập lại mật khẩu mới
-                  <input className="input" type="password" autoComplete="new-password" />
-                </label>
-              </div>
-              <div className="row">
-                <span className="spacer" />
-                <button type="submit" className="btn btn-primary">
-                  Đổi mật khẩu
-                </button>
-              </div>
-              <hr className="divider" />
-              <h3>Xoá tài khoản</h3>
-              <p className="small muted" style={{ margin: 0 }}>
-                Xoá vĩnh viễn tài khoản cùng hồ sơ da và routine đã lưu.
-              </p>
-              <div>
-                <button type="button" className="btn btn-danger" onClick={() => setToast("Giao diện mẫu: chưa xoá được tài khoản.")}>
-                  Xoá tài khoản
-                </button>
-              </div>
-            </form>
+            <SecurityPanel onDeleteRequested={() => setToast("Giao diện mẫu: chưa xoá được tài khoản.")} />
           )}
 
           {section === "prefs" && (

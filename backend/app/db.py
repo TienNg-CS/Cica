@@ -47,7 +47,10 @@ class UserRow(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     email: Mapped[str] = mapped_column(String(254), unique=True, index=True)
+    # "scrypt$..." for a real password; "!" for accounts created through Google with no password yet.
     password_hash: Mapped[str] = mapped_column(String(255))
+    # Google account id ("sub" claim) once the user has signed in with Google.
+    google_sub: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -55,6 +58,16 @@ class AuthSessionRow(Base):
     __tablename__ = "auth_sessions"
 
     # sha256 of the bearer token; the token itself is never stored
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class PasswordResetRow(Base):
+    __tablename__ = "password_resets"
+
+    # sha256 of the token sent by email; the token itself is never stored
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

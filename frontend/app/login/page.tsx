@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 
 import { errorMessage } from "@/lib/api";
+import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { useAuth } from "@/lib/auth";
 
 type Mode = "login" | "register";
@@ -112,6 +113,11 @@ function LoginForm() {
           onChange={(e) => setPassword(e.target.value)}
         />
       </label>
+      {mode === "login" && (
+        <Link href="/forgot-password" className="small" style={{ alignSelf: "flex-end", marginTop: -6 }}>
+          Quên mật khẩu?
+        </Link>
+      )}
       {mode === "register" && (
         <label className="field">
           Nhập lại mật khẩu
@@ -135,6 +141,11 @@ function LoginForm() {
       <button type="submit" className="btn btn-primary" disabled={busy || !email || !password}>
         {busy ? "Đang xử lý..." : mode === "login" ? "Đăng nhập" : "Tạo tài khoản"}
       </button>
+
+      <div className="or-divider" aria-hidden="true">
+        <span>hoặc</span>
+      </div>
+      <GoogleSignIn onSuccess={() => router.push(target)} onError={setError} />
     </form>
   );
 }
