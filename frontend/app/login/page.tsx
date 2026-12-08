@@ -13,7 +13,7 @@ type Mode = "login" | "register";
 function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
-  const { status, user, login, register, logout } = useAuth();
+  const { status, login, register } = useAuth();
   const [mode, setMode] = useState<Mode>(params.get("mode") === "register" ? "register" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -23,9 +23,14 @@ function LoginForm() {
 
   // Only allow redirects inside this site.
   const next = params.get("next");
-  const target = next && next.startsWith("/") && !next.startsWith("//") ? next : "/builder";
+  const target = next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/login") ? next : "/";
 
   useEffect(() => setError(null), [mode]);
+
+  // Already signed in (or just signed in): continue to where the person was going.
+  useEffect(() => {
+    if (status === "signed-in") router.replace(target);
+  }, [status, target, router]);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -38,7 +43,6 @@ function LoginForm() {
     try {
       if (mode === "login") await login(email, password);
       else await register(email, password);
-      router.push(target);
     } catch (err) {
       setError(errorMessage(err, mode === "login" ? "Đăng nhập không thành công." : "Đăng ký không thành công."));
     } finally {
@@ -48,23 +52,8 @@ function LoginForm() {
 
   if (status === "loading") return <p className="muted">Đang tải...</p>;
 
-  if (status === "signed-in" && user) {
-    return (
-      <div className="auth card stack">
-        <h1>Bạn đã đăng nhập</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Tài khoản: <strong>{user.email}</strong>
-        </p>
-        <div className="row" style={{ flexWrap: "wrap" }}>
-          <Link href="/builder" className="btn btn-primary">
-            Vào build routine
-          </Link>
-          <button type="button" className="btn" onClick={() => logout()}>
-            Đăng xuất
-          </button>
-        </div>
-      </div>
-    );
+  if (status === "signed-in") {
+    return <p className="muted">Đang chuyển trang...</p>;
   }
 
   return (
@@ -145,7 +134,7 @@ function LoginForm() {
       <div className="or-divider" aria-hidden="true">
         <span>hoặc</span>
       </div>
-      <GoogleSignIn onSuccess={() => router.push(target)} onError={setError} />
+      <GoogleSignIn onSuccess={() => undefined} onError={setError} />
     </form>
   );
 }

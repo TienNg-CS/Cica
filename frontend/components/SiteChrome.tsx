@@ -58,20 +58,24 @@ function AccountMenu() {
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const { status } = useAuth();
+  const signedIn = status === "signed-in";
   return (
     <header className="site-header">
       <div className="container">
-        <Link href="/" className="brand">
+        <Link href={signedIn ? "/" : "/login"} className="brand">
           Skin<span>Routine</span>
         </Link>
-        <nav className="nav" aria-label="Điều hướng chính">
-          {LINKS.map((link) => (
-            <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
-              {link.label}
-            </Link>
-          ))}
-        </nav>
-        <AccountMenu />
+        {signedIn && (
+          <nav className="nav" aria-label="Điều hướng chính">
+            {LINKS.map((link) => (
+              <Link key={link.href} href={link.href} aria-current={pathname === link.href ? "page" : undefined}>
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        )}
+        {pathname !== "/login" && <AccountMenu />}
       </div>
     </header>
   );

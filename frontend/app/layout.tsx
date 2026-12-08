@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
+import { AuthGate } from "@/components/AuthGate";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { AuthProvider } from "@/lib/auth";
 import { MetaProvider } from "@/lib/meta";
@@ -20,7 +21,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <AuthProvider>
             <SiteHeader />
             <main>
-              <div className="container">{children}</div>
+              <div className="container">
+                <AuthGate>{children}</AuthGate>
+              </div>
             </main>
             <SiteFooter />
           </AuthProvider>
