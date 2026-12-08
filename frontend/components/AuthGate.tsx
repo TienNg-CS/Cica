@@ -11,6 +11,14 @@ import { Suspense, useEffect, type ReactNode } from "react";
 
 import { useAuth } from "@/lib/auth";
 
+export function PageLoading({ label = "Đang tải..." }: { label?: string }) {
+  return (
+    <p role="status" className="py-16 text-center text-sm text-muted-foreground">
+      {label}
+    </p>
+  );
+}
+
 export const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password"];
 
 export function isPublicPath(pathname: string): boolean {
@@ -32,16 +40,12 @@ function Gate({ children }: { children: ReactNode }) {
   }, [status, open, pathname, search, router]);
 
   if (open || status === "signed-in") return <>{children}</>;
-  return (
-    <p className="muted gate-wait" role="status">
-      Đang kiểm tra đăng nhập...
-    </p>
-  );
+  return <PageLoading label="Đang kiểm tra đăng nhập..." />;
 }
 
 export function AuthGate({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<p className="muted gate-wait">Đang tải...</p>}>
+    <Suspense fallback={<PageLoading />}>
       <Gate>{children}</Gate>
     </Suspense>
   );

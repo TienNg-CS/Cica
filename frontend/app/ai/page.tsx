@@ -1,13 +1,19 @@
 "use client";
 
-// Giao diện mẫu cho trợ lý AI. Chưa nối với RAG: câu trả lời hiện là nội dung cố định.
-// Khi nối RAG, thay hàm `mockReply` bằng lời gọi API của trợ lý; trợ lý có thể tạo khung
-// routine qua POST /frames rồi đưa người dùng tới builder_path (xem docs/schema.md).
+// AI assistant: preview UI. Not connected to the RAG service yet; replies are fixed text.
+// To connect: replace `previewReply` with a call to the assistant. The assistant can create a
+// routine frame through POST /frames and send the person to its builder_path (docs/schema.md).
 
+import { PlusIcon, SendHorizontalIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Disclaimer } from "@/components/SiteChrome";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 interface Message {
   id: number;
@@ -22,16 +28,16 @@ const SUGGESTIONS = [
   "Routine tối giản cho người mới",
 ];
 
-const CONVERSATIONS = ["Routine cho da dầu mụn", "Hỏi về retinol", "Kem chống nắng nâng tông"];
+const RECENT = ["Routine cho da dầu mụn", "Hỏi về retinol", "Kem chống nắng nâng tông"];
 
 const WELCOME: Message = {
   id: 0,
   role: "assistant",
-  text: "Chào bạn! Mình là trợ lý chăm sóc da. Hãy kể về làn da, mối lo và ngân sách của bạn, mình sẽ gợi ý khung routine phù hợp.",
+  text: "Chào bạn. Hãy kể về làn da, mối lo và ngân sách của bạn, mình sẽ gợi ý khung routine phù hợp.",
 };
 
-function mockReply(): string {
-  return "Trợ lý AI đang được phát triển. Khi hoàn thiện, mình sẽ phân tích câu hỏi của bạn và gợi ý khung routine để bạn mở thẳng trong công cụ build.";
+function previewReply(): string {
+  return "Trợ lý AI đang được phát triển. Khi hoàn thiện, mình sẽ phân tích câu hỏi của bạn và gợi ý khung routine để bạn mở thẳng trong Routine builder.";
 }
 
 export default function AiPage() {
@@ -51,7 +57,7 @@ export default function AiPage() {
     setInput("");
     setThinking(true);
     setTimeout(() => {
-      setMessages((m) => [...m, { id: Date.now() + 1, role: "assistant", text: mockReply() }]);
+      setMessages((m) => [...m, { id: Date.now() + 1, role: "assistant", text: previewReply() }]);
       setThinking(false);
     }, 700);
   };
@@ -64,87 +70,114 @@ export default function AiPage() {
   const fresh = messages.length === 1;
 
   return (
-    <div className="ai-layout">
-      <aside className="ai-sidebar card" aria-label="Cuộc trò chuyện">
-        <button type="button" className="btn btn-primary" onClick={() => setMessages([WELCOME])}>
-          + Cuộc trò chuyện mới
-        </button>
-        <p className="small muted" style={{ margin: "8px 0 4px" }}>
-          Gần đây
-        </p>
-        <ul className="ai-history">
-          {CONVERSATIONS.map((c) => (
+    <div className="grid h-[calc(100dvh-9.5rem)] min-h-[32rem] gap-4 md:grid-cols-[15rem_1fr]">
+      <aside className="hidden min-h-0 flex-col gap-3 md:flex" aria-label="Cuộc trò chuyện">
+        <Button onClick={() => setMessages([WELCOME])}>
+          <PlusIcon />
+          Cuộc trò chuyện mới
+        </Button>
+        <p className="mt-2 px-1 text-xs font-medium text-muted-foreground">Gần đây</p>
+        <ul className="grid gap-0.5">
+          {RECENT.map((c) => (
             <li key={c}>
-              <button type="button" disabled title="Giao diện mẫu">
+              <button
+                type="button"
+                disabled
+                title="Bản xem trước"
+                className="w-full truncate rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground disabled:cursor-default"
+              >
                 {c}
               </button>
             </li>
           ))}
         </ul>
-        <div className="ai-sidebar-foot small muted">
-          Khung routine trợ lý gợi ý sẽ mở được trong <Link href="/builder">Build routine</Link>.
-        </div>
+        <p className="mt-auto border-t px-1 pt-3 text-xs leading-relaxed text-muted-foreground">
+          Khung routine trợ lý gợi ý sẽ mở được trong{" "}
+          <Link href="/builder" className="text-primary underline-offset-4 hover:underline">
+            Routine builder
+          </Link>
+          .
+        </p>
       </aside>
 
-      <section className="ai-chat card" aria-label="Trợ lý AI">
-        <header className="ai-chat-head">
-          <div className="ai-avatar" aria-hidden="true">
-            ✦
+      <Card className="min-h-0 gap-0 py-0" aria-label="Trợ lý AI">
+        <header className="flex items-center gap-3 border-b px-4 py-3">
+          <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden="true">
+            <SparklesIcon className="size-4" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-semibold">Trợ lý chăm sóc da</p>
+            <p className="text-xs text-muted-foreground">Gợi ý khung routine từ câu chuyện về làn da của bạn</p>
           </div>
-          <div>
-            <strong>Trợ lý chăm sóc da</strong>
-            <div className="small muted">Giao diện mẫu · chưa kết nối AI</div>
-          </div>
+          <Badge variant="outline">Bản xem trước</Badge>
         </header>
 
-        <div className="ai-messages" aria-live="polite">
-          {messages.map((m) => (
-            <div key={m.id} className={`bubble bubble-${m.role}`}>
-              {m.text}
-            </div>
-          ))}
-          {thinking && (
-            <div className="bubble bubble-assistant typing" aria-label="Trợ lý đang trả lời">
-              <i />
-              <i />
-              <i />
-            </div>
-          )}
-          {fresh && (
-            <div className="chips ai-suggestions">
-              {SUGGESTIONS.map((s) => (
-                <button key={s} type="button" className="chip" onClick={() => send(s)}>
-                  {s}
-                </button>
-              ))}
-            </div>
-          )}
-          <div ref={endRef} />
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
+          <div className="mx-auto grid max-w-2xl gap-3">
+            {messages.map((m) => (
+              <div
+                key={m.id}
+                data-role={m.role}
+                className={cn(
+                  "max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap",
+                  m.role === "user"
+                    ? "justify-self-end rounded-br-md bg-primary text-primary-foreground"
+                    : "justify-self-start rounded-bl-md bg-muted",
+                )}
+              >
+                {m.text}
+              </div>
+            ))}
+            {thinking && (
+              <div className="flex gap-1 justify-self-start rounded-2xl rounded-bl-md bg-muted px-4 py-3.5" aria-label="Trợ lý đang trả lời">
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="size-1.5 animate-pulse rounded-full bg-muted-foreground" style={{ animationDelay: `${i * 150}ms` }} />
+                ))}
+              </div>
+            )}
+            {fresh && (
+              <div className="mt-2 grid gap-2 sm:grid-cols-2" data-testid="ai-suggestions">
+                {SUGGESTIONS.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() => send(s)}
+                    className="rounded-xl border bg-card px-3 py-2.5 text-left text-sm transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
+            <div ref={endRef} />
+          </div>
         </div>
 
-        <form className="ai-input" onSubmit={submit}>
-          <textarea
-            className="input"
-            rows={1}
-            placeholder="Nhập câu hỏi của bạn..."
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                send(input);
-              }
-            }}
-            aria-label="Tin nhắn"
-          />
-          <button type="submit" className="btn btn-primary" disabled={!input.trim() || thinking}>
-            Gửi
-          </button>
+        <form className="border-t px-4 pt-3 pb-2" onSubmit={submit}>
+          <div className="mx-auto flex max-w-2xl items-end gap-2">
+            <Textarea
+              rows={1}
+              placeholder="Nhập câu hỏi của bạn..."
+              className="max-h-36 min-h-10 resize-none"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  send(input);
+                }
+              }}
+              aria-label="Tin nhắn"
+            />
+            <Button type="submit" size="icon-lg" className="size-10" disabled={!input.trim() || thinking} aria-label="Gửi">
+              <SendHorizontalIcon />
+            </Button>
+          </div>
         </form>
-        <div className="ai-disclaimer">
-          <Disclaimer />
+        <div className="mx-auto w-full max-w-2xl px-4 pb-3">
+          <Disclaimer className="py-2 text-xs [&_svg]:size-3.5" />
         </div>
-      </section>
+      </Card>
     </div>
   );
 }

@@ -2,6 +2,12 @@
 
 import Link from "next/link";
 
+import { ToggleChips } from "@/components/Choices";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useMeta } from "@/lib/meta";
 import type { Concern, Profile } from "@/lib/types";
 
@@ -16,105 +22,76 @@ export function ProfileBar({ profile, onChange, fromQuiz }: Props) {
   if (!meta) return null;
 
   const update = (patch: Partial<Profile>) => onChange({ ...profile, ...patch });
-  const toggleConcern = (c: Concern) =>
+  const toggleConcern = (c: string) =>
     update({
-      concerns: profile.concerns.includes(c) ? profile.concerns.filter((x) => x !== c) : [...profile.concerns, c],
+      concerns: profile.concerns.includes(c as Concern)
+        ? profile.concerns.filter((x) => x !== c)
+        : [...profile.concerns, c as Concern],
     });
 
+  const selects: { id: string; label: string; value: string; options: { value: string; label: string }[]; key: keyof Profile }[] = [
+    { id: "pb-skin", label: "Loại da", value: profile.skin_type, options: meta.skin_types, key: "skin_type" },
+    { id: "pb-sensitivity", label: "Độ nhạy cảm", value: profile.sensitivity, options: meta.sensitivities, key: "sensitivity" },
+    { id: "pb-experience", label: "Kinh nghiệm", value: profile.experience, options: meta.experiences, key: "experience" },
+  ];
+
   return (
-    <section className="card stack" aria-labelledby="profile-heading">
-      <div className="row">
-        <h2 id="profile-heading" style={{ margin: 0 }}>
-          Profile da
-        </h2>
-        <span className="spacer" />
+    <Card aria-labelledby="profile-heading">
+      <CardHeader>
+        <CardTitle id="profile-heading">Hồ sơ da</CardTitle>
+        <CardDescription>Đổi mục nào, điểm tính lại ngay.</CardDescription>
         {!fromQuiz && (
-          <Link href="/quiz" className="btn btn-sm">
-            Làm quiz
-          </Link>
+          <CardAction>
+            <Link href="/quiz" className="text-sm text-primary underline-offset-4 hover:underline">
+              Làm quiz
+            </Link>
+          </CardAction>
         )}
-      </div>
-      <p className="small muted" style={{ margin: 0 }}>
-        Đổi bất kỳ mục nào, điểm sẽ tính lại ngay.
-      </p>
-      <div className="profile-bar">
-        <label>
-          Loại da
-          <select
-            className="select"
-            value={profile.skin_type}
-            onChange={(e) => update({ skin_type: e.target.value as Profile["skin_type"] })}
-          >
-            {meta.skin_types.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Độ nhạy cảm
-          <select
-            className="select"
-            value={profile.sensitivity}
-            onChange={(e) => update({ sensitivity: e.target.value as Profile["sensitivity"] })}
-          >
-            {meta.sensitivities.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Kinh nghiệm
-          <select
-            className="select"
-            value={profile.experience}
-            onChange={(e) => update({ experience: e.target.value as Profile["experience"] })}
-          >
-            {meta.experiences.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Ngân sách (đ)
-          <input
-            className="input"
-            type="number"
-            min={0}
-            step={50000}
-            inputMode="numeric"
-            placeholder="Không giới hạn"
-            value={profile.budget_vnd ?? ""}
-            onChange={(e) => update({ budget_vnd: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })}
-          />
-        </label>
-      </div>
-      <div className="chips" aria-label="Mối lo">
-        {meta.concerns.map((o) => (
-          <button
-            key={o.value}
-            type="button"
-            className="chip"
-            aria-pressed={profile.concerns.includes(o.value as Concern)}
-            onClick={() => toggleConcern(o.value as Concern)}
-          >
-            {o.label}
-          </button>
-        ))}
-      </div>
-      <label className="row small">
-        <input
-          type="checkbox"
-          checked={profile.avoid_fragrance}
-          onChange={(e) => update({ avoid_fragrance: e.target.checked })}
-        />
-        Tránh hương liệu
-      </label>
-    </section>
+      </CardHeader>
+      <CardContent className="grid gap-4">
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {selects.map((s) => (
+            <div key={s.id} className="grid gap-1.5">
+              <Label htmlFor={s.id} className="text-xs text-muted-foreground">
+                {s.label}
+              </Label>
+              <NativeSelect
+                id={s.id}
+                className="w-full"
+                value={s.value}
+                onChange={(e) => update({ [s.key]: e.target.value } as Partial<Profile>)}
+              >
+                {s.options.map((o) => (
+                  <NativeSelectOption key={o.value} value={o.value}>
+                    {o.label}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+          ))}
+          <div className="grid gap-1.5">
+            <Label htmlFor="pb-budget" className="text-xs text-muted-foreground">
+              Ngân sách (đ)
+            </Label>
+            <Input
+              id="pb-budget"
+              type="number"
+              min={0}
+              step={50000}
+              inputMode="numeric"
+              placeholder="Không giới hạn"
+              className="num"
+              value={profile.budget_vnd ?? ""}
+              onChange={(e) => update({ budget_vnd: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })}
+            />
+          </div>
+        </div>
+        <ToggleChips label="Mối lo" options={meta.concerns} selected={profile.concerns} onToggle={toggleConcern} />
+        <Label htmlFor="pb-fragrance" className="flex w-fit cursor-pointer items-center gap-2 font-normal">
+          <Checkbox id="pb-fragrance" checked={profile.avoid_fragrance} onCheckedChange={(v) => update({ avoid_fragrance: v === true })} />
+          Tránh hương liệu
+        </Label>
+      </CardContent>
+    </Card>
   );
 }

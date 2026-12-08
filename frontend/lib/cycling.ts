@@ -106,3 +106,19 @@ export function conflictsFor(issues: Issue[], id: string, session: "am" | "pm"):
       (CONFLICT_CODES.has(i.code) || i.code === "retinoid_am" || i.code === "irritation_overload"),
   );
 }
+
+/** One short line for a routine item; the full explanation stays in the score panel. */
+export function shortConflict(issue: Issue, id: string, products: Record<string, Product>): string {
+  const others = issue.product_ids.filter((x) => x !== id).map((x) => products[x]?.name ?? x).join(", ");
+  const when = issue.session === "am" ? "buổi sáng" : issue.days.length ? `tối ${daysText(issue.days)}` : "mỗi tối";
+  switch (issue.code) {
+    case "retinoid_am":
+      return "Retinoid kém bền dưới nắng, nên dùng buổi tối.";
+    case "irritation_overload":
+      return others ? `Cùng ${when} với ${others}: quá nhiều chất dễ kích ứng.` : `Quá nhiều chất dễ kích ứng ${when}.`;
+    case "duplicate_active":
+      return `Trùng hoạt chất với ${others} (${when}).`;
+    default:
+      return `Xung đột với ${others} (${when}).`;
+  }
+}

@@ -1,7 +1,13 @@
 "use client";
 
+import { PlusIcon, SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api, formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
 import { FLAG_LABELS } from "@/lib/score";
@@ -60,90 +66,70 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
   };
 
   return (
-    <section className="card stack" aria-labelledby="search-heading">
-      <h2 id="search-heading" style={{ margin: 0 }}>
-        Sản phẩm
-      </h2>
-      <input
-        className="input"
-        type="search"
-        placeholder="Tìm theo tên hoặc thương hiệu..."
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        aria-label="Tìm sản phẩm"
-      />
-      <select
-        className="select"
-        value={category}
-        onChange={(e) => onCategoryChange(e.target.value)}
-        aria-label="Lọc theo loại sản phẩm"
-      >
-        <option value="">Tất cả loại</option>
-        {meta?.categories.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+    <Card className="gap-3" aria-labelledby="search-heading">
+      <CardHeader>
+        <CardTitle id="search-heading">Thêm sản phẩm</CardTitle>
+      </CardHeader>
+      <CardContent className="grid gap-2">
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+          <Input type="search" placeholder="Tên hoặc thương hiệu..." className="pl-8" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Tìm sản phẩm" />
+        </div>
+        <NativeSelect className="w-full" value={category} onChange={(e) => onCategoryChange(e.target.value)} aria-label="Lọc theo loại sản phẩm">
+          <NativeSelectOption value="">Tất cả loại</NativeSelectOption>
+          {meta?.categories.map((o) => (
+            <NativeSelectOption key={o.value} value={o.value}>
+              {o.label}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        {error && <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs">Không tải được danh sách sản phẩm.</p>}
+        <p className="num text-xs text-muted-foreground">{loading && items.length === 0 ? "Đang tìm..." : `${total} sản phẩm`}</p>
+      </CardContent>
 
-      {error && <p className="notice notice-bad">Không tải được danh sách sản phẩm.</p>}
-      <p className="small muted" style={{ margin: 0 }}>
-        {loading && items.length === 0 ? "Đang tìm..." : `${total} sản phẩm`}
-      </p>
-
-      <ul className="product-list">
+      <ul className="grid max-h-[min(70vh,44rem)] gap-px overflow-y-auto border-y bg-border">
         {items.map((p) => (
-          <li key={p.id} className="product-item">
+          <li key={p.id} data-testid="product-item" className="grid gap-2 bg-card px-4 py-3">
             <div>
-              <div className="brand-name">{p.brand}</div>
-              <div className="name">{p.name}</div>
+              <p className="text-xs text-muted-foreground">{p.brand}</p>
+              <p className="text-sm leading-snug font-medium">{p.name}</p>
             </div>
-            <div className="tags">
-              <span className="tag">{label("categories", p.category)}</span>
-              {p.active_classes.slice(0, 4).map((a) => (
-                <span key={a} className="tag tag-active">
+            <div className="flex flex-wrap gap-1">
+              <Badge variant="outline" className="font-normal">
+                {label("categories", p.category)}
+              </Badge>
+              {p.active_classes.slice(0, 3).map((a) => (
+                <Badge key={a} variant="secondary" className="bg-accent font-normal text-accent-foreground">
                   {label("actives", a)}
-                </span>
+                </Badge>
               ))}
               {p.flags.map((f) => (
-                <span key={f} className="tag tag-flag">
+                <Badge key={f} variant="secondary" className="bg-warning-soft font-normal text-warning">
                   {FLAG_LABELS[f] ?? f}
-                </span>
+                </Badge>
               ))}
             </div>
-            <div className="row">
-              <span className="small muted">
-                {formatVnd(p.price_vnd)}
-                {p.size ? ` · ${p.size}` : ""}
-              </span>
-              <span className="spacer" />
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={routine.am.includes(p.id)}
-                onClick={() => onAdd(p, "am")}
-                aria-label={`Thêm ${p.name} vào buổi sáng`}
-              >
-                + Sáng
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={routine.pm.includes(p.id)}
-                onClick={() => onAdd(p, "pm")}
-                aria-label={`Thêm ${p.name} vào buổi tối`}
-              >
-                + Tối
-              </button>
+            <div className="flex items-center gap-1.5">
+              <span className="num flex-1 text-sm font-semibold">{formatVnd(p.price_vnd)}</span>
+              <Button size="xs" variant="outline" disabled={routine.am.includes(p.id)} onClick={() => onAdd(p, "am")} aria-label={`Thêm ${p.name} vào buổi sáng`}>
+                <PlusIcon />
+                Sáng
+              </Button>
+              <Button size="xs" variant="outline" disabled={routine.pm.includes(p.id)} onClick={() => onAdd(p, "pm")} aria-label={`Thêm ${p.name} vào buổi tối`}>
+                <PlusIcon />
+                Tối
+              </Button>
             </div>
           </li>
         ))}
       </ul>
       {items.length < total && (
-        <button type="button" className="btn" onClick={loadMore} disabled={loading}>
-          Xem thêm
-        </button>
+        <div className="px-4">
+          <Button variant="ghost" className="w-full" onClick={loadMore} disabled={loading}>
+            Xem thêm
+          </Button>
+        </div>
       )}
-    </section>
+    </Card>
   );
 }

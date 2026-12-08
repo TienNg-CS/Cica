@@ -1,9 +1,16 @@
 "use client";
 
+import { Loader2Icon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
+import { AuthCard } from "@/components/AuthCard";
+import { PageLoading } from "@/components/AuthGate";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { api, errorMessage } from "@/lib/api";
 
 function ResetForm() {
@@ -34,77 +41,63 @@ function ResetForm() {
 
   if (!token) {
     return (
-      <div className="auth card stack">
-        <h1>Liên kết không hợp lệ</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Liên kết đặt lại mật khẩu bị thiếu hoặc sai. Hãy yêu cầu một liên kết mới.
-        </p>
-        <Link href="/forgot-password" className="btn btn-primary">
-          Yêu cầu liên kết mới
-        </Link>
-      </div>
+      <AuthCard title="Liên kết không hợp lệ" description="Liên kết đặt lại mật khẩu bị thiếu hoặc sai. Hãy yêu cầu một liên kết mới.">
+        <Button asChild>
+          <Link href="/forgot-password">Yêu cầu liên kết mới</Link>
+        </Button>
+      </AuthCard>
     );
   }
 
   if (done) {
     return (
-      <div className="auth card stack">
-        <h1>Đã đặt mật khẩu mới</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          Vì lý do bảo mật, bạn đã được đăng xuất khỏi mọi thiết bị. Hãy đăng nhập lại bằng mật khẩu mới.
-        </p>
-        <Link href="/login" className="btn btn-primary">
-          Đăng nhập
-        </Link>
-      </div>
+      <AuthCard
+        title="Đã đặt mật khẩu mới"
+        description="Để bảo vệ tài khoản, bạn đã được đăng xuất khỏi mọi thiết bị. Hãy đăng nhập lại bằng mật khẩu mới."
+      >
+        <Button asChild>
+          <Link href="/login">Đăng nhập</Link>
+        </Button>
+      </AuthCard>
     );
   }
 
   return (
-    <form className="auth card stack" onSubmit={submit} noValidate>
-      <h1>Đặt mật khẩu mới</h1>
-      <p className="small muted" style={{ margin: 0 }}>
-        Mật khẩu cần ít nhất 8 ký tự.
-      </p>
-      <label className="field">
-        Mật khẩu mới
-        <input
-          className="input"
-          type="password"
-          autoComplete="new-password"
-          required
-          minLength={8}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-        />
-      </label>
-      <label className="field">
-        Nhập lại mật khẩu mới
-        <input
-          className="input"
-          type="password"
-          autoComplete="new-password"
-          required
-          value={confirm}
-          onChange={(e) => setConfirm(e.target.value)}
-        />
-      </label>
-      {error && (
-        <p className="notice notice-bad" role="alert">
-          {error}{" "}
-          {error.includes("hết hạn") && <Link href="/forgot-password">Yêu cầu liên kết mới</Link>}
-        </p>
-      )}
-      <button type="submit" className="btn btn-primary" disabled={busy || !password || !confirm}>
-        {busy ? "Đang lưu..." : "Đặt mật khẩu mới"}
-      </button>
-    </form>
+    <AuthCard title="Đặt mật khẩu mới" description="Mật khẩu cần ít nhất 8 ký tự.">
+      <form className="grid gap-5" onSubmit={submit} noValidate>
+        <div className="grid gap-2">
+          <Label htmlFor="new-password">Mật khẩu mới</Label>
+          <Input id="new-password" type="password" autoComplete="new-password" required minLength={8} className="h-10" value={password} onChange={(e) => setPassword(e.target.value)} />
+        </div>
+        <div className="grid gap-2">
+          <Label htmlFor="confirm">Nhập lại mật khẩu mới</Label>
+          <Input id="confirm" type="password" autoComplete="new-password" required className="h-10" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        </div>
+        {error && (
+          <Alert variant="destructive" role="alert" className="border-danger/30 bg-danger-soft">
+            <TriangleAlertIcon />
+            <AlertDescription>
+              {error}{" "}
+              {error.includes("hết hạn") && (
+                <Link href="/forgot-password" className="font-medium underline">
+                  Yêu cầu liên kết mới
+                </Link>
+              )}
+            </AlertDescription>
+          </Alert>
+        )}
+        <Button type="submit" size="lg" className="h-10" disabled={busy || !password || !confirm}>
+          {busy && <Loader2Icon className="animate-spin" />}
+          Đặt mật khẩu mới
+        </Button>
+      </form>
+    </AuthCard>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<p className="muted">Đang tải...</p>}>
+    <Suspense fallback={<PageLoading />}>
       <ResetForm />
     </Suspense>
   );

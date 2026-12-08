@@ -1,8 +1,14 @@
 "use client";
 
+import { Loader2Icon, MailCheckIcon, TriangleAlertIcon } from "lucide-react";
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 
+import { AuthCard } from "@/components/AuthCard";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { api, errorMessage } from "@/lib/api";
 
 export default function ForgotPasswordPage() {
@@ -27,54 +33,47 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <div className="auth card stack">
-        <h1>Kiểm tra email của bạn</h1>
-        <p className="muted" style={{ margin: 0 }}>
-          {sent}
-        </p>
-        <p className="small muted" style={{ margin: 0 }}>
-          Không thấy email? Hãy xem thư mục Spam, hoặc gửi lại sau vài phút.
-        </p>
-        <div className="row" style={{ flexWrap: "wrap" }}>
-          <button type="button" className="btn" onClick={() => setSent(null)}>
-            Gửi lại
-          </button>
-          <Link href="/login" className="btn btn-primary">
-            Về trang đăng nhập
-          </Link>
+      <AuthCard title="Kiểm tra email của bạn" description={sent}>
+        <div className="flex items-start gap-3 rounded-lg bg-good-soft p-3 text-sm">
+          <MailCheckIcon className="mt-0.5 size-4 shrink-0 text-good" />
+          <span>Không thấy email? Xem thư mục Spam, hoặc gửi lại sau vài phút. Liên kết có hiệu lực 30 phút.</span>
         </div>
-      </div>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setSent(null)}>
+            Gửi lại
+          </Button>
+          <Button asChild>
+            <Link href="/login">Về trang đăng nhập</Link>
+          </Button>
+        </div>
+      </AuthCard>
     );
   }
 
   return (
-    <form className="auth card stack" onSubmit={submit} noValidate>
-      <h1>Quên mật khẩu</h1>
-      <p className="small muted" style={{ margin: 0 }}>
-        Nhập email bạn dùng để đăng ký. Chúng tôi sẽ gửi một liên kết để đặt mật khẩu mới.
-      </p>
-      <label className="field">
-        Email
-        <input
-          className="input"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-        />
-      </label>
-      {error && (
-        <p className="notice notice-bad" role="alert">
-          {error}
-        </p>
-      )}
-      <button type="submit" className="btn btn-primary" disabled={busy || !email.trim()}>
-        {busy ? "Đang gửi..." : "Gửi liên kết đặt lại"}
-      </button>
-      <Link href="/login" className="small" style={{ alignSelf: "center" }}>
-        Quay lại đăng nhập
-      </Link>
-    </form>
+    <AuthCard
+      title="Quên mật khẩu"
+      description="Nhập email bạn dùng để đăng ký. Chúng tôi sẽ gửi một liên kết để đặt mật khẩu mới."
+    >
+      <form className="grid gap-5" onSubmit={submit} noValidate>
+        <div className="grid gap-2">
+          <Label htmlFor="email">Email</Label>
+          <Input id="email" type="email" autoComplete="email" required className="h-10" value={email} onChange={(e) => setEmail(e.target.value)} />
+        </div>
+        {error && (
+          <Alert variant="destructive" role="alert" className="border-danger/30 bg-danger-soft">
+            <TriangleAlertIcon />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <Button type="submit" size="lg" className="h-10" disabled={busy || !email.trim()}>
+          {busy && <Loader2Icon className="animate-spin" />}
+          Gửi liên kết đặt lại
+        </Button>
+        <Link href="/login" className="justify-self-center text-sm text-primary underline-offset-4 hover:underline">
+          Quay lại đăng nhập
+        </Link>
+      </form>
+    </AuthCard>
   );
 }

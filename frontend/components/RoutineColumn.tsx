@@ -1,12 +1,17 @@
 "use client";
 
+import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, MoonIcon, SunIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
+import { Button } from "@/components/ui/button";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatVnd } from "@/lib/api";
-import { ALL_DAYS, DAYS, conflictsFor, daysFor, daysText } from "@/lib/cycling";
+import { ALL_DAYS, DAYS, conflictsFor, daysFor, daysText, shortConflict } from "@/lib/cycling";
 import { useMeta } from "@/lib/meta";
-import { levelClass } from "@/lib/score";
+import { LEVEL_BADGE, LEVEL_TEXT, level } from "@/lib/score";
 import type { Fix, Issue, Product, ProductScore, Routine, Session } from "@/lib/types";
+import { cn } from "@/lib/utils";
 
 interface Props {
   session: Session;
@@ -24,6 +29,25 @@ interface Props {
 }
 
 const TITLES: Record<Session, string> = { am: "Buổi sáng", pm: "Buổi tối" };
+
+/** The most useful single fix among an item's issues: the most severe one that has a fix. */
+function fixFor(issues: Issue[]): Fix | null {
+  const order = { danger: 0, warning: 1, info: 2 } as const;
+  return [...issues].sort((a, b) => order[a.severity] - order[b.severity]).find((i) => i.fix)?.fix ?? null;
+}
+
+function IconAction({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: ReactNode }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon-sm" onClick={onClick} disabled={disabled} aria-label={label}>
+          {children}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function RoutineColumn({
   session,
@@ -43,155 +67,186 @@ export function RoutineColumn({
   const [open, setOpen] = useState<string | null>(null);
   const ids = routine[session];
   const showDays = session === "pm" && cycling;
+  const Icon = session === "am" ? SunIcon : MoonIcon;
 
   return (
-    <section className="card" aria-labelledby={`${session}-heading`}>
-      <div className="session-head">
-        <h2 id={`${session}-heading`}>{TITLES[session]}</h2>
-        <span className="small muted">{ids.length} bước</span>
-        <span className="spacer" />
-        {headerExtra}
-        <button type="button" className="btn btn-sm" onClick={onAutoSort} disabled={ids.length < 2}>
-          Sắp xếp tự động
-        </button>
-      </div>
-
-      {ids.length === 0 ? (
-        <div className="empty">Chưa có sản phẩm. Thêm từ danh sách sản phẩm.</div>
-      ) : (
-        <ol className="routine-list">
-          {ids.map((id, index) => {
-            const p = products[id];
-            const s = scores[id];
-            const detailId = `${session}-${id}-detail`;
-            const expanded = open === id;
-            const conflicts = conflictsFor(issues, id, session);
-            const worst = conflicts.some((c) => c.severity === "danger")
-              ? "danger"
-              : conflicts.some((c) => c.severity === "warning")
-                ? "warning"
-                : null;
-            const days = daysFor(routine, id);
-            return (
-              <li key={id} className={`routine-item ${worst ? `has-${worst}` : ""}`}>
-                <div className="routine-item-main">
-                  <span className="idx">{index + 1}</span>
-                  <button
-                    type="button"
-                    className="title"
-                    onClick={() => setOpen(expanded ? null : id)}
-                    aria-expanded={expanded}
-                    aria-controls={detailId}
-                  >
-                    <span className="name" title={p?.name}>
-                      {p?.name ?? id}
+    <Card aria-labelledby={`${session}-heading`} data-testid={`session-${session}`} className="min-w-0 gap-3">
+      <CardHeader>
+        <CardTitle id={`${session}-heading`} className="flex items-center gap-2">
+          <Icon className={cn("size-4", session === "am" ? "text-warning" : "text-info")} aria-hidden="true" />
+          {TITLES[session]}
+          <span className="num text-sm font-normal text-muted-foreground">{ids.length} bước</span>
+        </CardTitle>
+        <CardAction className="flex items-center gap-1">
+          {headerExtra}
+          <IconAction label="Sắp xếp tự động" onClick={onAutoSort} disabled={ids.length < 2}>
+            <ArrowUpDownIcon />
+          </IconAction>
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        {ids.length === 0 ? (
+          <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
+            Chưa có sản phẩm. Thêm từ danh sách bên cạnh.
+          </div>
+        ) : (
+          <ol className="grid grid-cols-[minmax(0,1fr)] gap-2">
+            {ids.map((id, index) => {
+              const p = products[id];
+              const s = scores[id];
+              const expanded = open === id;
+              const conflicts = conflictsFor(issues, id, session);
+              const worst = conflicts.some((c) => c.severity === "danger")
+                ? "danger"
+                : conflicts.some((c) => c.severity === "warning")
+                  ? "warning"
+                  : null;
+              const days = daysFor(routine, id);
+              const detailId = `${session}-${id}-detail`;
+              return (
+                <li
+                  key={id}
+                  data-testid="routine-item"
+                  data-conflict={worst ?? undefined}
+                  className={cn(
+                    "rounded-lg border bg-card transition-colors",
+                    worst === "danger" && "border-danger/60 shadow-[inset_3px_0_0_var(--danger)]",
+                    worst === "warning" && "border-warning/60 shadow-[inset_3px_0_0_var(--warning)]",
+                  )}
+                >
+                  <div className="flex items-center gap-2 py-2 pr-1.5 pl-3">
+                    <span className="num grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[0.7rem] text-muted-foreground">
+                      {index + 1}
                     </span>
-                    <span className="sub small muted">
-                      {p ? `${p.brand} · ${label("categories", p.category)}` : "Đang tải..."}
-                      {showDays && ` · ${daysText(days)}`}
-                    </span>
-                  </button>
-                  <div className="controls">
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 text-left outline-none focus-visible:underline"
+                      onClick={() => setOpen(expanded ? null : id)}
+                      aria-expanded={expanded}
+                      aria-controls={detailId}
+                    >
+                      <span className="flex min-w-0 items-center gap-1">
+                        <span className="min-w-0 truncate text-sm font-medium" title={p?.name} data-testid="routine-item-name">
+                          {p?.name ?? id}
+                        </span>
+                        <ChevronDownIcon className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")} />
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground" data-testid="routine-item-sub">
+                        {p ? `${p.brand}, ${label("categories", p.category).toLowerCase()}` : "Đang tải..."}
+                        {showDays && <span data-testid="routine-item-days">{`; ${daysText(days)}`}</span>}
+                      </span>
+                    </button>
                     {s && (
-                      <span className={`badge ${levelClass(s.total)}`} title="Điểm sản phẩm trong routine này">
+                      <span
+                        className={cn("num rounded-md px-1.5 py-0.5 text-xs font-bold", LEVEL_BADGE[level(s.total)])}
+                        title="Điểm sản phẩm trong routine này"
+                        data-testid="product-score"
+                      >
                         {s.total}
                       </span>
                     )}
-                    <button type="button" className="icon-btn" onClick={() => onMove(index, -1)} disabled={index === 0} aria-label="Chuyển lên">
-                      ▲
-                    </button>
-                    <button
-                      type="button"
-                      className="icon-btn"
-                      onClick={() => onMove(index, 1)}
-                      disabled={index === ids.length - 1}
-                      aria-label="Chuyển xuống"
-                    >
-                      ▼
-                    </button>
-                    <button type="button" className="icon-btn" onClick={() => onRemove(index)} aria-label="Xoá">
-                      ✕
-                    </button>
+                    <div className="flex">
+                      <IconAction label="Chuyển lên" onClick={() => onMove(index, -1)} disabled={index === 0}>
+                        <ArrowUpIcon />
+                      </IconAction>
+                      <IconAction label="Chuyển xuống" onClick={() => onMove(index, 1)} disabled={index === ids.length - 1}>
+                        <ArrowDownIcon />
+                      </IconAction>
+                      <IconAction label="Xoá" onClick={() => onRemove(index)}>
+                        <XIcon />
+                      </IconAction>
+                    </div>
                   </div>
-                </div>
 
-                {showDays && (
-                  <div className="day-picker" role="group" aria-label={`Ngày dùng ${p?.name ?? id}`}>
-                    {ALL_DAYS.map((d) => {
-                      const on = days.includes(d);
-                      return (
-                        <button
-                          key={d}
-                          type="button"
-                          className="day-chip"
-                          aria-pressed={on}
-                          disabled={on && days.length === 1}
-                          title={on && days.length === 1 ? "Cần dùng ít nhất một tối" : undefined}
-                          onClick={() => onSetDays(id, on ? days.filter((x) => x !== d) : [...days, d])}
-                        >
-                          {DAYS[d]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {conflicts.length > 0 && (
-                  <ul className="item-conflicts">
-                    {conflicts.map((c, i) => (
-                      <li key={`${c.code}-${i}`} className={`item-conflict item-conflict-${c.severity}`}>
-                        <span>⚠ {c.message}</span>
-                        {c.fix && (
-                          <button type="button" className="btn btn-sm" onClick={() => onApplyFix(c.fix!)}>
-                            {c.fix.move_to_pm.length ? "Chuyển sang tối" : "Tách sang ngày khác"}
+                  {showDays && (
+                    <div className="flex flex-wrap gap-1 px-3 pb-2.5" role="group" aria-label={`Ngày dùng ${p?.name ?? id}`}>
+                      {ALL_DAYS.map((d) => {
+                        const on = days.includes(d);
+                        const last = on && days.length === 1;
+                        return (
+                          <button
+                            key={d}
+                            type="button"
+                            aria-pressed={on}
+                            disabled={last}
+                            title={last ? "Cần dùng ít nhất một tối" : undefined}
+                            onClick={() => onSetDays(id, on ? days.filter((x) => x !== d) : [...days, d])}
+                            className={cn(
+                              "h-7 w-9 rounded-md border text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                              on ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:border-primary/50",
+                              last && "cursor-not-allowed",
+                            )}
+                          >
+                            {DAYS[d]}
                           </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                        );
+                      })}
+                    </div>
+                  )}
 
-                {expanded && (
-                  <div className="routine-item-detail" id={detailId}>
-                    {p && (
-                      <p className="muted" style={{ margin: "0 0 6px" }}>
-                        {formatVnd(p.price_vnd)}
-                        {p.size ? ` · ${p.size}` : ""}
-                        {!p.verified && " · dữ liệu mẫu, chưa xác minh"}
-                      </p>
-                    )}
-                    {s ? (
-                      s.criteria.map((c) => (
-                        <div key={c.key}>
-                          <div className="criterion-row">
-                            <strong>{c.label}</strong>
-                            <span>{c.score}</span>
-                          </div>
-                          <ul className="reasons">
-                            {c.reasons.map((r) => (
-                              <li key={r}>{r}</li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))
-                    ) : (
-                      <span className="muted">Đang chấm điểm...</span>
-                    )}
-                    {p && p.ingredients.length > 0 && (
-                      <details>
-                        <summary className="muted">Thành phần</summary>
-                        <p className="small muted" style={{ margin: "4px 0 0" }}>
-                          {p.ingredients.join(", ")}
+                  {conflicts.length > 0 && (
+                    <div
+                      data-testid="item-conflict"
+                      className={cn(
+                        "mx-3 mb-3 flex flex-wrap items-start gap-2 rounded-md px-2.5 py-2 text-xs leading-snug",
+                        worst === "danger" ? "bg-danger-soft" : "bg-warning-soft",
+                      )}
+                    >
+                      <TriangleAlertIcon className={cn("mt-px size-3.5 shrink-0", worst === "danger" ? "text-danger" : "text-warning")} />
+                      <ul className="grid min-w-44 flex-1 gap-0.5">
+                        {[...new Set(conflicts.map((c) => shortConflict(c, id, products)))].map((text) => (
+                          <li key={text}>{text}</li>
+                        ))}
+                      </ul>
+                      {fixFor(conflicts) && (
+                        <Button size="xs" variant="outline" className="bg-card" onClick={() => onApplyFix(fixFor(conflicts)!)}>
+                          <WandSparklesIcon />
+                          {fixFor(conflicts)!.move_to_pm.length ? "Chuyển sang tối" : "Tách sang ngày khác"}
+                        </Button>
+                      )}
+                    </div>
+                  )}
+
+                  {expanded && (
+                    <div id={detailId} className="grid gap-3 border-t border-dashed px-3 py-3 text-xs">
+                      {p && (
+                        <p className="num text-muted-foreground">
+                          {formatVnd(p.price_vnd)}
+                          {p.size ? ` / ${p.size}` : ""}
+                          {!p.verified && ". Dữ liệu mẫu, chưa xác minh"}
                         </p>
-                      </details>
-                    )}
-                  </div>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-      )}
-    </section>
+                      )}
+                      {s ? (
+                        s.criteria.map((c) => (
+                          <div key={c.key}>
+                            <div className="flex justify-between font-semibold">
+                              <span>{c.label}</span>
+                              <span className={cn("num", LEVEL_TEXT[level(c.score)])}>{c.score}</span>
+                            </div>
+                            <ul className="mt-1 list-disc space-y-0.5 pl-4 text-muted-foreground">
+                              {c.reasons.map((r) => (
+                                <li key={r}>{r}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))
+                      ) : (
+                        <span className="text-muted-foreground">Đang chấm điểm...</span>
+                      )}
+                      {p && p.ingredients.length > 0 && (
+                        <details>
+                          <summary className="cursor-pointer text-muted-foreground">Thành phần</summary>
+                          <p className="mt-1 leading-relaxed text-muted-foreground">{p.ingredients.join(", ")}</p>
+                        </details>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </CardContent>
+    </Card>
   );
 }
