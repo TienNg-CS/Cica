@@ -1,10 +1,10 @@
-from fastapi import Depends, FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import labels, repository
+from . import auth, labels, repository
 from .config import settings
-from .db import get_session
+from .db import UserRow, UserStateRow, get_session
 from .models import (
     Category,
     FrameCreated,
@@ -15,6 +15,7 @@ from .models import (
     ScoreRequest,
     ScoreResult,
     StoredFrame,
+    UserState,
 )
 from .scoring import UnknownProductsError, analyze, score
 
@@ -94,6 +95,53 @@ def create_frame(frame: RoutineFrame, session: Session = Depends(get_session)) -
     """Entry point for the external RAG service: store a routine frame for the builder."""
     frame_id = repository.create_frame(session, frame)
     return FrameCreated(id=frame_id, builder_path=f"/builder?frame={frame_id}")
+
+
+# ---------------------------------------------------------------- accounts
+
+
+@app.post("/auth/register", response_model=auth.AuthResponse, status_code=201)
+def register(request: auth.RegisterRequest, session: Session = Depends(get_session)) -> auth.AuthResponse:
+    user = auth.register(session, request)
+    return auth.AuthResponse(token=auth.issue_token(session, user), user=auth.to_out(user))
+
+
+@app.post("/auth/login", response_model=auth.AuthResponse)
+def login(credentials: auth.Credentials, session: Session = Depends(get_session)) -> auth.AuthResponse:
+    user = auth.authenticate(session, credentials)
+    return auth.AuthResponse(token=auth.issue_token(session, user), user=auth.to_out(user))
+
+
+@app.post("/auth/logout", status_code=204)
+def logout(token: str = Depends(auth.bearer_token), session: Session = Depends(get_session)) -> Response:
+    auth.revoke_token(session, token)
+    return Response(status_code=204)
+
+
+@app.get("/auth/me", response_model=auth.UserOut)
+def me(user: UserRow = Depends(auth.current_user)) -> auth.UserOut:
+    return auth.to_out(user)
+
+
+@app.get("/me/state", response_model=UserState)
+def get_state(user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)) -> UserState:
+    row = session.get(UserStateRow, user.id)
+    if row is None:
+        return UserState()
+    return UserState(profile=row.profile, routine=row.routine)
+
+
+@app.put("/me/state", response_model=UserState)
+def put_state(
+    state: UserState, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> UserState:
+    row = session.get(UserStateRow, user.id) or UserStateRow(user_id=user.id)
+    data = state.model_dump(mode="json")
+    row.profile = data["profile"]
+    row.routine = data["routine"]
+    session.add(row)
+    session.commit()
+    return state
 
 
 @app.get("/frames/{frame_id}", response_model=StoredFrame)

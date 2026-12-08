@@ -37,3 +37,33 @@ export function loadRoutine(frameId?: string | null): Routine | null {
   return routine;
 }
 export const saveRoutine = (routine: Routine, frameId?: string | null) => write(scoped(ROUTINE_KEY, frameId), routine);
+
+const TOKEN_KEY = "skincare.token.v1";
+
+export function loadToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function saveToken(token: string | null): void {
+  try {
+    if (token) window.localStorage.setItem(TOKEN_KEY, token);
+    else window.localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // storage unavailable: the person stays signed in for this visit only
+  }
+}
+
+/** Forget everything this browser saved, so the next person on a shared device starts clean. */
+export function clearLocalData(): void {
+  try {
+    for (const key of Object.keys(window.localStorage)) {
+      if (key.startsWith("skincare.")) window.localStorage.removeItem(key);
+    }
+  } catch {
+    // nothing to clear
+  }
+}

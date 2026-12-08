@@ -146,6 +146,13 @@ class ScoreRequest(BaseModel):
     routine: Routine
 
 
+class UserState(BaseModel):
+    """What a signed-in user saved: their profile and the routine they are building."""
+
+    profile: Profile | None = None
+    routine: Routine | None = None
+
+
 class Issue(BaseModel):
     severity: Literal["danger", "warning", "info"]
     code: str

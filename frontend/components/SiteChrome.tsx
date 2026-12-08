@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
+import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
 
 const FALLBACK_DISCLAIMER =
@@ -13,6 +14,37 @@ const LINKS = [
   { href: "/quiz", label: "Quiz da" },
   { href: "/builder", label: "Build routine" },
 ];
+
+function AccountMenu() {
+  const { status, user, logout } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  if (status === "loading") return null;
+  if (status === "signed-in" && user) {
+    return (
+      <div className="account">
+        <span className="account-email" title={user.email}>
+          {user.email}
+        </span>
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={async () => {
+            await logout();
+            router.push("/login");
+          }}
+        >
+          Đăng xuất
+        </button>
+      </div>
+    );
+  }
+  return (
+    <Link href="/login" className="btn btn-sm btn-primary" aria-current={pathname === "/login" ? "page" : undefined}>
+      Đăng nhập
+    </Link>
+  );
+}
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -29,6 +61,7 @@ export function SiteHeader() {
             </Link>
           ))}
         </nav>
+        <AccountMenu />
       </div>
     </header>
   );

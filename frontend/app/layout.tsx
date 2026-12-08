@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { AuthProvider } from "@/lib/auth";
 import { MetaProvider } from "@/lib/meta";
 
 import "./globals.css";
@@ -16,11 +17,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="vi">
       <body>
         <MetaProvider>
-          <SiteHeader />
-          <main>
-            <div className="container">{children}</div>
-          </main>
-          <SiteFooter />
+          <AuthProvider>
+            <SiteHeader />
+            <main>
+              <div className="container">{children}</div>
+            </main>
+            <SiteFooter />
+          </AuthProvider>
         </MetaProvider>
       </body>
     </html>
