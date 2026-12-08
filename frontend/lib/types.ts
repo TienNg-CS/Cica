@@ -172,3 +172,33 @@ export const CATEGORY_RANK: Record<Category, number> = {
   moisturizer: 6,
   sunscreen: 7,
 };
+
+export type FreeFrom = "fragrance" | "drying_alcohol" | "essential_oil" | "comedogenic" | "harsh_surfactant";
+export type CatalogSort = "name" | "price_asc" | "price_desc";
+
+/** Filters understood by GET /products. Arrays become repeated query parameters. */
+export interface CatalogQuery {
+  q?: string;
+  category?: string | string[];
+  brand?: string[];
+  skin_type?: string | null;
+  concern?: string[];
+  active?: string[];
+  exclude?: FreeFrom[];
+  min_price?: number | null;
+  max_price?: number | null;
+  sort?: CatalogSort;
+}
+
+export interface FacetCount {
+  value: string;
+  count: number;
+}
+
+export interface Facets {
+  categories: FacetCount[];
+  brands: FacetCount[];
+  actives: FacetCount[];
+  min_price: number | null;
+  max_price: number | null;
+}

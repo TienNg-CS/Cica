@@ -2,10 +2,13 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Req
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import auth, avatars, labels, mailer, repository
+from . import auth, avatars, catalog, labels, mailer, repository
 from .config import settings
 from .db import UserRow, UserStateRow, get_session
 from .models import (
+    ActiveClass,
+    Concern,
+    SkinType,
     Category,
     FrameCreated,
     Product,
@@ -62,13 +65,31 @@ def meta() -> dict:
 @app.get("/products", response_model=ProductPage)
 def products(
     q: str | None = Query(default=None, max_length=100),
-    category: Category | None = None,
+    category: list[Category] = Query(default=[], description="Một hoặc nhiều loại sản phẩm"),
+    brand: list[str] = Query(default=[], description="Một hoặc nhiều thương hiệu"),
+    skin_type: SkinType | None = Query(default=None, description="Hợp với loại da này"),
+    concern: list[Concern] = Query(default=[], description="Có hoạt chất cho từng mối lo"),
+    active: list[ActiveClass] = Query(default=[], description="Có tất cả các hoạt chất này"),
+    exclude: list[catalog.Flag] = Query(default=[], description="Không chứa: fragrance, drying_alcohol, ..."),
+    min_price: int | None = Query(default=None, ge=0),
+    max_price: int | None = Query(default=None, ge=0),
+    sort: catalog.Sort = "name",
     limit: int = Query(default=30, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     session: Session = Depends(get_session),
 ) -> ProductPage:
-    items, total = repository.list_products(session, q=q, category=category, limit=limit, offset=offset)
+    filters = catalog.Filters(
+        q=q, categories=category, brands=brand, skin_type=skin_type, concerns=concern, actives=active,
+        exclude=list(exclude), min_price=min_price, max_price=max_price, sort=sort,
+    )
+    items, total = catalog.search(session, filters, limit=limit, offset=offset)
     return ProductPage(items=[to_out(p) for p in items], total=total)
+
+
+@app.get("/products/facets", response_model=catalog.Facets)
+def product_facets(session: Session = Depends(get_session)) -> catalog.Facets:
+    """Options and counts for the catalog filter panel."""
+    return catalog.facets(session)
 
 
 @app.get("/products/{product_id}", response_model=ProductOut)

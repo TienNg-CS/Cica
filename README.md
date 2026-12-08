@@ -136,6 +136,24 @@ npx shadcn@latest add accordion
 
 Component được chép vào `components/ui/` và sửa được như code của mình.
 
+## Kho sản phẩm
+
+`GET /products` lọc và phân trang sản phẩm. Các tham số có thể lặp lại để chọn nhiều giá trị (`?category=serum&category=toner`):
+
+| Tham số | Ý nghĩa |
+| --- | --- |
+| `q` | Tìm theo tên, thương hiệu, thành phần (không cần dấu) |
+| `category`, `brand` | Loại sản phẩm, thương hiệu (lặp lại được) |
+| `skin_type` | Hợp loại da này (sản phẩm không ghi loại da được coi là hợp mọi da) |
+| `concern` | Mỗi vấn đề da được chọn phải có ít nhất một hoạt chất xử lý |
+| `active` | Phải chứa tất cả các nhóm hoạt chất được chọn |
+| `exclude` | Không chứa: `fragrance`, `drying_alcohol`, `essential_oil`, `comedogenic`, `harsh_surfactant` |
+| `min_price`, `max_price` | Khoảng giá (VND) |
+| `sort` | `name`, `price_asc`, `price_desc` |
+| `limit`, `offset` | Phân trang; phản hồi có `total` |
+
+`GET /products/facets` trả về số sản phẩm theo từng loại, thương hiệu, hoạt chất và khoảng giá để dựng bộ lọc. Trang `/products` giữ bộ lọc trên URL (chia sẻ link và nút Back đều đúng), có nút "Lọc theo hồ sơ da", và trên điện thoại bộ lọc mở trong một ngăn trượt.
+
 ## Tài khoản
 
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/google` trả về `token`; gửi kèm header `Authorization: Bearer <token>`.
