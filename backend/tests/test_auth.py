@@ -73,3 +73,29 @@ def test_state_rejects_invalid_profile(client):
     token = register(client).json()["token"]
     bad = client.put("/me/state", headers=bearer(token), json={"profile": {"skin_type": "alien"}})
     assert bad.status_code == 422
+
+
+def test_put_profile_keeps_the_saved_routine(client):
+    token = register(client).json()["token"]
+    routine = {"am": ["cerave-foaming-cleanser"], "pm": ["cerave-pm-facial-moisturizing-lotion"]}
+    client.put("/me/state", headers=bearer(token), json={"profile": PROFILE, "routine": routine})
+
+    new_profile = {"skin_type": "dry", "sensitivity": "high", "concerns": ["dehydration", "redness"],
+                   "experience": "beginner", "budget_vnd": 800000, "avoid_fragrance": True}
+    saved = client.put("/me/profile", headers=bearer(token), json=new_profile)
+    assert saved.status_code == 200
+    assert saved.json()["skin_type"] == "dry"
+
+    state = client.get("/me/state", headers=bearer(token)).json()
+    assert state["profile"]["concerns"] == ["dehydration", "redness"]
+    assert state["profile"]["avoid_fragrance"] is True
+    assert state["routine"] == routine
+
+
+def test_put_profile_creates_state_and_validates(client):
+    token = register(client).json()["token"]
+    assert client.put("/me/profile", headers=bearer(token), json={"skin_type": "oily"}).status_code == 200
+    assert client.get("/me/state", headers=bearer(token)).json()["routine"] is None
+    assert client.put("/me/profile", headers=bearer(token), json={"skin_type": "alien"}).status_code == 422
+    assert client.put("/me/profile", headers=bearer(token), json={"skin_type": "oily", "budget_vnd": -5}).status_code == 422
+    assert client.put("/me/profile", json={"skin_type": "oily"}).status_code == 401

@@ -127,6 +127,7 @@ cd frontend && npm run typecheck && npm run build
 - `POST /auth/change-password`: đổi mật khẩu (hoặc đặt mật khẩu cho tài khoản chỉ có Google); các thiết bị khác bị đăng xuất.
 - `POST /auth/forgot-password` gửi email có liên kết đặt lại (hiệu lực 30 phút, dùng một lần); `POST /auth/reset-password` đặt mật khẩu mới và đăng xuất mọi thiết bị.
 - `GET /me/state`, `PUT /me/state` đọc và lưu profile + routine của người dùng.
+- `PUT /me/profile` chỉ cập nhật hồ sơ da, giữ nguyên routine đã lưu (dùng ở trang Tài khoản và Quiz).
 
 Mật khẩu được mã hoá bằng scrypt (có salt riêng). Token đăng nhập và token đặt lại mật khẩu là chuỗi ngẫu nhiên, database chỉ lưu bản băm sha256. Khi đăng xuất, dữ liệu lưu trên trình duyệt cũng bị xoá.
 

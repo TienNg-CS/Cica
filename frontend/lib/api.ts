@@ -99,6 +99,8 @@ export const api = {
       body: JSON.stringify({ token: resetToken, new_password: newPassword }),
     }),
   getState: (token: string) => request<UserState>("/me/state", { token }),
+  putProfile: (token: string, profile: Profile) =>
+    request<Profile>("/me/profile", { method: "PUT", body: JSON.stringify(profile), token }),
   putState: (token: string, state: UserState) =>
     request<UserState>("/me/state", { method: "PUT", body: JSON.stringify(state), token }),
 };

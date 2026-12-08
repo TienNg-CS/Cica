@@ -1,16 +1,15 @@
 "use client";
 
-// Trang tài khoản: giao diện mẫu. Email lấy từ tài khoản thật; hồ sơ da lấy từ profile đã lưu.
-// Đổi/đặt mật khẩu là thật. Các mục khác (tên, ngày sinh, ảnh, tuỳ chọn, xoá tài khoản) chưa có API,
+// Trang tài khoản. Email, hồ sơ da (xem và sửa) và đổi/đặt mật khẩu là thật. Các mục khác (tên, ngày sinh, ảnh, tuỳ chọn, xoá tài khoản) chưa có API,
 // nút Lưu chỉ hiện thông báo.
 
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
-import { api, formatVnd } from "@/lib/api";
+import { api } from "@/lib/api";
 import { SecurityPanel } from "@/components/SecurityPanel";
+import { SkinProfilePanel } from "@/components/SkinProfilePanel";
 import { useAuth } from "@/lib/auth";
-import { useMeta } from "@/lib/meta";
 import { loadProfile } from "@/lib/storage";
 import type { Profile } from "@/lib/types";
 
@@ -25,7 +24,6 @@ type SectionId = (typeof SECTIONS)[number]["id"];
 
 export default function AccountPage() {
   const { status, user, token, logout } = useAuth();
-  const { label } = useMeta();
   const [section, setSection] = useState<SectionId>("info");
   const [profile, setProfile] = useState<Profile | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -162,62 +160,7 @@ export default function AccountPage() {
             </form>
           )}
 
-          {section === "skin" && (
-            <section className="card stack">
-              <div className="row">
-                <h2 style={{ margin: 0 }}>Hồ sơ da</h2>
-                <span className="spacer" />
-                <Link href="/quiz" className="btn btn-sm">
-                  {profile ? "Làm lại quiz" : "Làm quiz"}
-                </Link>
-              </div>
-              {profile ? (
-                <dl className="summary">
-                  <div>
-                    <dt>Loại da</dt>
-                    <dd>{label("skin_types", profile.skin_type)}</dd>
-                  </div>
-                  <div>
-                    <dt>Độ nhạy cảm</dt>
-                    <dd>{label("sensitivities", profile.sensitivity)}</dd>
-                  </div>
-                  <div>
-                    <dt>Kinh nghiệm</dt>
-                    <dd>{label("experiences", profile.experience)}</dd>
-                  </div>
-                  <div>
-                    <dt>Ngân sách</dt>
-                    <dd>{profile.budget_vnd ? formatVnd(profile.budget_vnd) : "Không giới hạn"}</dd>
-                  </div>
-                  <div className="form-wide">
-                    <dt>Mối lo</dt>
-                    <dd>
-                      {profile.concerns.length ? (
-                        <span className="chips">
-                          {profile.concerns.map((c) => (
-                            <span key={c} className="tag tag-active">
-                              {label("concerns", c)}
-                            </span>
-                          ))}
-                        </span>
-                      ) : (
-                        "Chưa chọn"
-                      )}
-                    </dd>
-                  </div>
-                  <div className="form-wide">
-                    <dt>Hương liệu</dt>
-                    <dd>{profile.avoid_fragrance ? "Muốn tránh" : "Không bận tâm"}</dd>
-                  </div>
-                </dl>
-              ) : (
-                <p className="empty">Bạn chưa có hồ sơ da. Làm quiz 1 phút để routine được chấm sát hơn.</p>
-              )}
-              <p className="small muted" style={{ margin: 0 }}>
-                Hồ sơ da cũng chỉnh được trực tiếp trong <Link href="/builder">Build routine</Link>.
-              </p>
-            </section>
-          )}
+          {section === "skin" && <SkinProfilePanel profile={profile} onSaved={setProfile} />}
 
           {section === "security" && (
             <SecurityPanel onDeleteRequested={() => setToast("Giao diện mẫu: chưa xoá được tài khoản.")} />

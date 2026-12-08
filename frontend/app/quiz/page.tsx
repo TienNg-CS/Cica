@@ -7,7 +7,7 @@ import { Disclaimer } from "@/components/SiteChrome";
 import { api, formatVnd } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
-import { loadProfile, loadRoutine, saveProfile } from "@/lib/storage";
+import { loadProfile, saveProfile } from "@/lib/storage";
 import { DEFAULT_PROFILE, type Concern, type Profile } from "@/lib/types";
 
 const SKIN_HINTS: Record<string, string> = {
@@ -63,9 +63,8 @@ export default function QuizPage() {
     if (token) {
       setSaving(true);
       try {
-        // Keep the routine already saved on the account; only the profile changes here.
-        const current = await api.getState(token);
-        await api.putState(token, { profile, routine: current.routine ?? loadRoutine() });
+        // Only the profile changes here; the routine saved on the account is left as it is.
+        await api.putProfile(token, profile);
       } catch {
         // The builder retries syncing; the profile is already saved in this browser.
       } finally {

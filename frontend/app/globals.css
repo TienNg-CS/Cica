@@ -1553,3 +1553,17 @@ main {
   padding: 10px 0;
   border-bottom: 1px solid var(--border);
 }
+
+.plain-fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.field-legend {
+  font-size: 0.88rem;
+  font-weight: 500;
+  margin-bottom: 6px;
+  padding: 0;
+}
