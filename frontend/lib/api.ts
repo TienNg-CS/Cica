@@ -1,5 +1,7 @@
 import type {
   AuthResponse,
+  CatalogQuery,
+  Facets,
   Meta,
   Product,
   ProductPage,
@@ -60,14 +62,18 @@ export function errorMessage(error: unknown, fallback: string): string {
 export const api = {
   meta: () => request<Meta>("/meta"),
 
-  products: (params: { q?: string; category?: string; limit?: number; offset?: number }, signal?: AbortSignal) => {
+  products: (params: CatalogQuery & { limit?: number; offset?: number }, signal?: AbortSignal) => {
     const search = new URLSearchParams();
-    if (params.q) search.set("q", params.q);
-    if (params.category) search.set("category", params.category);
-    search.set("limit", String(params.limit ?? 20));
-    search.set("offset", String(params.offset ?? 0));
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined || value === null || value === "") continue;
+      if (Array.isArray(value)) value.forEach((v) => search.append(key, String(v)));
+      else search.set(key, String(value));
+    }
+    if (!search.has("limit")) search.set("limit", "20");
     return request<ProductPage>(`/products?${search}`, { signal });
   },
+
+  facets: () => request<Facets>("/products/facets"),
 
   product: (id: string) => request<Product>(`/products/${encodeURIComponent(id)}`),
 
