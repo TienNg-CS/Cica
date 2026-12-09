@@ -12,6 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
 interface Props {
   onDeleteRequested: () => void;
@@ -19,6 +20,7 @@ interface Props {
 
 export function SecurityPanel({ onDeleteRequested }: Props) {
   const { user, token, refresh } = useAuth();
+  const { t } = useI18n();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -34,7 +36,7 @@ export function SecurityPanel({ onDeleteRequested }: Props) {
     setError(null);
     setSuccess(null);
     if (next !== confirm) {
-      setError("Mật khẩu mới nhập lại không khớp.");
+      setError(t("Mật khẩu mới nhập lại không khớp.", "The new passwords do not match."));
       return;
     }
     setBusy(true);
@@ -46,11 +48,11 @@ export function SecurityPanel({ onDeleteRequested }: Props) {
       setConfirm("");
       setSuccess(
         hasPassword
-          ? "Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất."
-          : "Đã đặt mật khẩu. Từ giờ bạn đăng nhập được bằng email và mật khẩu.",
+          ? t("Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất.", "Password changed. Other devices have been signed out.")
+          : t("Đã đặt mật khẩu. Từ giờ bạn đăng nhập được bằng email và mật khẩu.", "Password set. You can now sign in with email and password."),
       );
     } catch (err) {
-      setError(errorMessage(err, "Không đổi được mật khẩu."));
+      setError(errorMessage(err, t("Không đổi được mật khẩu.", "Could not change the password.")));
     } finally {
       setBusy(false);
     }
@@ -61,26 +63,26 @@ export function SecurityPanel({ onDeleteRequested }: Props) {
       <Card className="[--card-spacing:--spacing(6)]">
         <form onSubmit={submit} noValidate>
           <CardHeader>
-            <CardTitle>{hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu"}</CardTitle>
+            <CardTitle>{hasPassword ? t("Đổi mật khẩu", "Change password") : t("Đặt mật khẩu", "Set a password")}</CardTitle>
             <CardDescription>
               {hasPassword
-                ? "Sau khi đổi, các thiết bị khác sẽ phải đăng nhập lại."
-                : "Tài khoản này đang đăng nhập bằng Google. Đặt thêm mật khẩu để đăng nhập được bằng email."}
+                ? t("Sau khi đổi, các thiết bị khác sẽ phải đăng nhập lại.", "After changing it, other devices will need to sign in again.")
+                : t("Tài khoản này đang đăng nhập bằng Google. Đặt thêm mật khẩu để đăng nhập được bằng email.", "This account signs in with Google. Add a password to also sign in with email.")}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-4 pt-5 sm:grid-cols-2">
             {hasPassword && (
               <div className="grid gap-2 sm:col-span-2">
-                <Label htmlFor="current-password">Mật khẩu hiện tại</Label>
+                <Label htmlFor="current-password">{t("Mật khẩu hiện tại", "Current password")}</Label>
                 <Input id="current-password" type="password" autoComplete="current-password" className="h-10" value={current} onChange={(e) => setCurrent(e.target.value)} />
               </div>
             )}
             <div className="grid gap-2">
-              <Label htmlFor="new-password">Mật khẩu mới</Label>
+              <Label htmlFor="new-password">{t("Mật khẩu mới", "New password")}</Label>
               <Input id="new-password" type="password" autoComplete="new-password" minLength={8} className="h-10" value={next} onChange={(e) => setNext(e.target.value)} />
             </div>
             <div className="grid gap-2">
-              <Label htmlFor="confirm-password">Nhập lại mật khẩu mới</Label>
+              <Label htmlFor="confirm-password">{t("Nhập lại mật khẩu mới", "Confirm new password")}</Label>
               <Input id="confirm-password" type="password" autoComplete="new-password" className="h-10" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
             {error && (
@@ -99,14 +101,14 @@ export function SecurityPanel({ onDeleteRequested }: Props) {
           <CardFooter className="mt-2 flex-wrap justify-between gap-3 bg-transparent">
             {hasPassword ? (
               <Link href="/forgot-password" className="text-sm text-primary underline-offset-4 hover:underline">
-                Quên mật khẩu hiện tại?
+                {t("Quên mật khẩu hiện tại?", "Forgot your current password?")}
               </Link>
             ) : (
               <span />
             )}
             <Button type="submit" disabled={busy || !next || !confirm || (hasPassword && !current)}>
               {busy && <Loader2Icon className="animate-spin" />}
-              {hasPassword ? "Đổi mật khẩu" : "Đặt mật khẩu"}
+              {hasPassword ? t("Đổi mật khẩu", "Change password") : t("Đặt mật khẩu", "Set a password")}
             </Button>
           </CardFooter>
         </form>
@@ -114,22 +116,22 @@ export function SecurityPanel({ onDeleteRequested }: Props) {
 
       <Card className="[--card-spacing:--spacing(6)]">
         <CardHeader>
-          <CardTitle>Cách đăng nhập</CardTitle>
+          <CardTitle>{t("Cách đăng nhập", "Sign-in methods")}</CardTitle>
           <CardDescription>
             {user.has_google
-              ? "Bạn đăng nhập được bằng các cách dưới đây."
-              : "Để liên kết Google: đăng xuất rồi chọn Tiếp tục với Google bằng tài khoản Google có cùng email."}
+              ? t("Bạn đăng nhập được bằng các cách dưới đây.", "You can sign in with the methods below.")
+              : t("Để liên kết Google: đăng xuất rồi chọn Tiếp tục với Google bằng tài khoản Google có cùng email.", "To link Google: sign out, then choose Continue with Google using a Google account with the same email.")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <ul className="divide-y rounded-lg border">
             <li className="flex items-center justify-between px-4 py-3 text-sm">
-              <span>Email và mật khẩu</span>
-              <Badge variant={hasPassword ? "default" : "outline"}>{hasPassword ? "Đang bật" : "Chưa đặt"}</Badge>
+              <span>{t("Email và mật khẩu", "Email and password")}</span>
+              <Badge variant={hasPassword ? "default" : "outline"}>{hasPassword ? t("Đang bật", "On") : t("Chưa đặt", "Not set")}</Badge>
             </li>
             <li className="flex items-center justify-between px-4 py-3 text-sm">
               <span>Google</span>
-              <Badge variant={user.has_google ? "default" : "outline"}>{user.has_google ? "Đã liên kết" : "Chưa liên kết"}</Badge>
+              <Badge variant={user.has_google ? "default" : "outline"}>{user.has_google ? t("Đã liên kết", "Linked") : t("Chưa liên kết", "Not linked")}</Badge>
             </li>
           </ul>
         </CardContent>
@@ -137,12 +139,12 @@ export function SecurityPanel({ onDeleteRequested }: Props) {
 
       <Card className="border-danger/30 [--card-spacing:--spacing(6)]">
         <CardHeader>
-          <CardTitle>Xoá tài khoản</CardTitle>
-          <CardDescription>Xoá vĩnh viễn tài khoản cùng hồ sơ da và routine đã lưu.</CardDescription>
+          <CardTitle>{t("Xoá tài khoản", "Delete account")}</CardTitle>
+          <CardDescription>{t("Xoá vĩnh viễn tài khoản cùng hồ sơ da và routine đã lưu.", "Permanently delete your account with its saved skin profile and routine.")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="destructive" onClick={onDeleteRequested}>
-            Xoá tài khoản
+            {t("Xoá tài khoản", "Delete account")}
           </Button>
         </CardContent>
       </Card>

@@ -136,6 +136,16 @@ npx shadcn@latest add accordion
 
 Component được chép vào `components/ui/` và sửa được như code của mình.
 
+## Ngôn ngữ (Tiếng Việt / English)
+
+Nút **VI / EN** trên thanh điều hướng (trong menu trên điện thoại, và trong Tài khoản → Tuỳ chọn) đổi ngôn ngữ ngay, không cần tải lại trang. Lựa chọn được lưu trong trình duyệt; mặc định là tiếng Việt.
+
+- **Frontend:** chữ được viết ngay tại chỗ dùng, hai ngôn ngữ cạnh nhau: `t("Kho sản phẩm", "Products")` (`lib/i18n.tsx`, hook `useI18n()`). Hằng số đặt ngoài component dùng dạng `{ vi: "...", en: "..." }` và `pick(...)`.
+- **Backend:** mọi request gửi kèm `Accept-Language: vi|en` (hoặc `?lang=en`). `LanguageMiddleware` (`app/i18n.py`) ghi lại ngôn ngữ, và code ở đâu cũng gọi được `T("tiếng Việt", "English")`. Nhãn trong `GET /meta`, lý do và cảnh báo khi chấm điểm, giải thích thành phần INCI, thông báo lỗi và email đặt lại mật khẩu đều trả về theo ngôn ngữ đó. Điểm số không phụ thuộc ngôn ngữ.
+- Tên sản phẩm, thương hiệu và tên tỉnh/thành giữ nguyên như trên bao bì.
+
+Thêm câu mới: viết cả hai ngôn ngữ ở cùng một chỗ. `tests/test_i18n.py` kiểm tra kết quả chấm điểm và giải thích thành phần bằng tiếng Anh không còn sót chữ tiếng Việt.
+
 ## Kho sản phẩm
 
 `GET /products` lọc và phân trang sản phẩm. Các tham số có thể lặp lại để chọn nhiều giá trị (`?category=serum&category=toner`):

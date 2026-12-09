@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass, field
 
+from ..i18n import T
 from ..models import ActiveClass, Category, Product
 from . import kb
 
@@ -46,13 +47,13 @@ class ProductAnalysis:
     def irritant_labels(self) -> list[str]:
         labels = []
         if self.fragrance:
-            labels.append("hương liệu")
+            labels.append(T("hương liệu", "fragrance"))
         if self.drying_alcohol:
-            labels.append("cồn khô")
+            labels.append(T("cồn khô", "drying alcohol"))
         if self.essential_oils:
-            labels.append("tinh dầu")
+            labels.append(T("tinh dầu", "essential oils"))
         if self.harsh_surfactants:
-            labels.append("chất tẩy rửa mạnh (SLS)")
+            labels.append(T("chất tẩy rửa mạnh (SLS)", "harsh surfactant (SLS)"))
         return labels
 
 

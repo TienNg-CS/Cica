@@ -31,6 +31,7 @@ import { ProfileBar } from "./ProfileBar";
 import { RoutineColumn } from "./RoutineColumn";
 import { ScorePanel } from "./ScorePanel";
 import { WeekPlan } from "./WeekPlan";
+import { useI18n } from "@/lib/i18n";
 
 const EMPTY_ROUTINE: Routine = { am: [], pm: [], pm_days: {} };
 const SCORE_DEBOUNCE_MS = 200;
@@ -44,6 +45,7 @@ function rankOf(products: Record<string, Product>, id: string): number {
 export function Builder() {
   const frameId = useSearchParams().get("frame");
   const { error: metaError } = useMeta();
+  const { t, lang } = useI18n();
   const { status: authStatus, token } = useAuth();
 
   const [ready, setReady] = useState(false);
@@ -79,7 +81,7 @@ export function Builder() {
         } catch {
           if (cancelled) return;
           setFrame(null);
-          setFrameError("Không tải được khung routine từ đường dẫn này. Bạn vẫn có thể tự build routine.");
+          setFrameError(t("Không tải được khung routine từ đường dẫn này. Bạn vẫn có thể tự build routine.", "Could not load the routine frame from this link. You can still build a routine yourself."));
         }
       }
       if (!scope && token) {
@@ -91,7 +93,7 @@ export function Builder() {
           setSyncError(null);
         } catch {
           if (cancelled) return;
-          setSyncError("Không tải được dữ liệu từ tài khoản; đang dùng dữ liệu trên máy này.");
+          setSyncError(t("Không tải được dữ liệu từ tài khoản; đang dùng dữ liệu trên máy này.", "Could not load your account data; using the data on this device."));
         }
       }
       initialProfile = initialProfile ?? loadProfile(scope);
@@ -119,7 +121,7 @@ export function Builder() {
       api
         .putState(token, { profile, routine })
         .then(() => setSyncError(null))
-        .catch(() => setSyncError("Chưa lưu được lên tài khoản; thay đổi vẫn được giữ trên máy này."));
+        .catch(() => setSyncError(t("Chưa lưu được lên tài khoản; thay đổi vẫn được giữ trên máy này.", "Not saved to your account yet; changes are kept on this device.")));
     }, SYNC_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [ready, profile, routine, scope, token]);
@@ -165,8 +167,8 @@ export function Builder() {
           if (e?.name === "AbortError") return;
           setScoreError(
             e instanceof ApiError && e.status === 422
-              ? "Dữ liệu routine hoặc profile không hợp lệ."
-              : "Không kết nối được máy chủ chấm điểm.",
+              ? t("Dữ liệu routine hoặc profile không hợp lệ.", "The routine or profile data is invalid.")
+              : t("Không kết nối được máy chủ chấm điểm.", "Could not reach the scoring server."),
           );
         })
         .finally(() => {
@@ -177,7 +179,9 @@ export function Builder() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [ready, profile, routine]);
+    // The score text comes back in the chosen language, so re-score when it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, profile, routine, lang]);
 
   const productScores = useMemo(() => {
     const map: Record<string, ProductScore> = {};
@@ -243,7 +247,7 @@ export function Builder() {
   const clearAll = () => setRoutine(EMPTY_ROUTINE);
 
   if (metaError) {
-    return <p className="py-16 text-center text-danger">Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy.</p>;
+    return <p className="py-16 text-center text-danger">{t("Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy.", "Could not reach the server. Check that the backend is running.")}</p>;
   }
 
   return (
@@ -251,17 +255,17 @@ export function Builder() {
       <PageHeader
         className="mb-0"
         title="Routine builder"
-        description="Thêm sản phẩm vào buổi sáng và buổi tối. Điểm được tính lại sau mỗi thay đổi."
+        description={t("Thêm sản phẩm vào buổi sáng và buổi tối. Điểm được tính lại sau mỗi thay đổi.", "Add products to your morning and evening. The score updates after every change.")}
         actions={
           <Button variant="outline" size="sm" onClick={clearAll} disabled={routine.am.length + routine.pm.length === 0}>
             <Trash2Icon />
-            Xoá hết
+            {t("Xoá hết", "Clear all")}
           </Button>
         }
       />
       {frameError && <Banner tone="warning">{frameError}</Banner>}
       {syncError && <Banner tone="warning">{syncError}</Banner>}
-      {frame && <Banner tone="info">Routine này bắt đầu từ khung do trợ lý tư vấn gợi ý. Hồ sơ da đã được điền sẵn.</Banner>}
+      {frame && <Banner tone="info">{t("Routine này bắt đầu từ khung do trợ lý tư vấn gợi ý. Hồ sơ da đã được điền sẵn.", "This routine starts from a frame suggested by the assistant. Your skin profile is already filled in.")}</Banner>}
 
       <ProfileBar profile={profile} onChange={setProfile} fromQuiz={hasProfile} />
 
@@ -289,11 +293,11 @@ export function Builder() {
                       size="sm"
                       aria-pressed={cycling}
                       onClick={toggleCycling}
-                      title="Chọn tối nào dùng sản phẩm nào (skin cycling)"
+                      title={t("Chọn tối nào dùng sản phẩm nào (skin cycling)", "Choose which nights to use each product (skin cycling)")}
                       className="aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-accent-foreground"
                     >
                       <CalendarDaysIcon />
-                      Lịch theo ngày
+                      {t("Lịch theo ngày", "Weekly plan")}
                     </Button>
                   ) : undefined
                 }
@@ -313,9 +317,9 @@ export function Builder() {
                   onClick={() => setRoutine((r) => classicCycling(r, products))}
                   disabled={routine.pm.length === 0}
                 >
-                  Dùng mẫu skin cycling 4 đêm
+                  {t("Dùng mẫu skin cycling 4 đêm", "Use the 4-night skin cycling template")}
                 </Button>
-                <span className="text-sm text-muted-foreground">Tẩy da chết T2, T6; retinoid T3, T7; các tối còn lại phục hồi.</span>
+                <span className="text-sm text-muted-foreground">{t("Tẩy da chết T2, T6; retinoid T3, T7; các tối còn lại phục hồi.", "Exfoliate Mon, Fri; retinoid Tue, Sat; recovery on the other nights.")}</span>
               </div>
               <WeekPlan routine={routine} products={products} issues={result?.issues ?? []} />
             </>

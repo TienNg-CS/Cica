@@ -12,10 +12,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, errorMessage } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 function ResetForm() {
   const token = useSearchParams().get("token") ?? "";
   const [password, setPassword] = useState("");
+  const { t } = useI18n();
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
@@ -25,7 +27,7 @@ function ResetForm() {
     e.preventDefault();
     setError(null);
     if (password !== confirm) {
-      setError("Mật khẩu nhập lại không khớp.");
+      setError(t("Mật khẩu nhập lại không khớp.", "The passwords do not match."));
       return;
     }
     setBusy(true);
@@ -33,7 +35,7 @@ function ResetForm() {
       await api.resetPassword(token, password);
       setDone(true);
     } catch (err) {
-      setError(errorMessage(err, "Không đặt lại được mật khẩu."));
+      setError(errorMessage(err, t("Không đặt lại được mật khẩu.", "Could not reset the password.")));
     } finally {
       setBusy(false);
     }
@@ -41,9 +43,9 @@ function ResetForm() {
 
   if (!token) {
     return (
-      <AuthCard title="Liên kết không hợp lệ" description="Liên kết đặt lại mật khẩu bị thiếu hoặc sai. Hãy yêu cầu một liên kết mới.">
+      <AuthCard title={t("Liên kết không hợp lệ", "Invalid link")} description={t("Liên kết đặt lại mật khẩu bị thiếu hoặc sai. Hãy yêu cầu một liên kết mới.", "The reset link is missing or wrong. Please request a new one.")}>
         <Button asChild>
-          <Link href="/forgot-password">Yêu cầu liên kết mới</Link>
+          <Link href="/forgot-password">{t("Yêu cầu liên kết mới", "Request a new link")}</Link>
         </Button>
       </AuthCard>
     );
@@ -52,25 +54,25 @@ function ResetForm() {
   if (done) {
     return (
       <AuthCard
-        title="Đã đặt mật khẩu mới"
-        description="Để bảo vệ tài khoản, bạn đã được đăng xuất khỏi mọi thiết bị. Hãy đăng nhập lại bằng mật khẩu mới."
+        title={t("Đã đặt mật khẩu mới", "New password set")}
+        description={t("Để bảo vệ tài khoản, bạn đã được đăng xuất khỏi mọi thiết bị. Hãy đăng nhập lại bằng mật khẩu mới.", "To protect your account, you have been signed out everywhere. Sign in again with your new password.")}
       >
         <Button asChild>
-          <Link href="/login">Đăng nhập</Link>
+          <Link href="/login">{t("Đăng nhập", "Sign in")}</Link>
         </Button>
       </AuthCard>
     );
   }
 
   return (
-    <AuthCard title="Đặt mật khẩu mới" description="Mật khẩu cần ít nhất 8 ký tự.">
+    <AuthCard title={t("Đặt mật khẩu mới", "Set a new password")} description={t("Mật khẩu cần ít nhất 8 ký tự.", "The password needs at least 8 characters.")}>
       <form className="grid gap-5" onSubmit={submit} noValidate>
         <div className="grid gap-2">
-          <Label htmlFor="new-password">Mật khẩu mới</Label>
+          <Label htmlFor="new-password">{t("Mật khẩu mới", "New password")}</Label>
           <Input id="new-password" type="password" autoComplete="new-password" required minLength={8} className="h-10" value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
         <div className="grid gap-2">
-          <Label htmlFor="confirm">Nhập lại mật khẩu mới</Label>
+          <Label htmlFor="confirm">{t("Nhập lại mật khẩu mới", "Confirm new password")}</Label>
           <Input id="confirm" type="password" autoComplete="new-password" required className="h-10" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
         </div>
         {error && (
@@ -78,9 +80,9 @@ function ResetForm() {
             <TriangleAlertIcon />
             <AlertDescription>
               {error}{" "}
-              {error.includes("hết hạn") && (
+              {(error.includes("hết hạn") || error.includes("expired")) && (
                 <Link href="/forgot-password" className="font-medium underline">
-                  Yêu cầu liên kết mới
+                  {t("Yêu cầu liên kết mới", "Request a new link")}
                 </Link>
               )}
             </AlertDescription>
@@ -88,7 +90,7 @@ function ResetForm() {
         )}
         <Button type="submit" size="lg" className="h-10" disabled={busy || !password || !confirm}>
           {busy && <Loader2Icon className="animate-spin" />}
-          Đặt mật khẩu mới
+          {t("Đặt mật khẩu mới", "Set new password")}
         </Button>
       </form>
     </AuthCard>

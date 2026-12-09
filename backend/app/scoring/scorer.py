@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 
 from .. import labels as L
+from ..i18n import T, Labels
 from ..models import (
     Category,
     Concern,
@@ -40,15 +41,15 @@ ROUTINE_WEIGHTS = {
     "structure": 0.05,
     "budget": 0.05,
 }
-ROUTINE_LABELS = {
-    "skin_fit": "Độ hợp da",
-    "irritation": "Mức kích ứng",
-    "conflicts": "Xung đột hoạt chất",
-    "completeness": "Độ đầy đủ các bước",
-    "concerns": "Đáp ứng mối lo",
-    "structure": "Thứ tự & cấu trúc",
-    "budget": "Ngân sách",
-}
+ROUTINE_LABELS = Labels({
+    "skin_fit": ("Độ hợp da", "Skin fit"),
+    "irritation": ("Mức kích ứng", "Irritation"),
+    "conflicts": ("Xung đột hoạt chất", "Active conflicts"),
+    "completeness": ("Độ đầy đủ các bước", "Completeness"),
+    "concerns": ("Đáp ứng mối lo", "Concerns covered"),
+    "structure": ("Thứ tự & cấu trúc", "Order & structure"),
+    "budget": ("Ngân sách", "Budget"),
+})
 # Issues pull the total into a band instead of hard-capping it, so the score still moves
 # with every change: a routine with a "danger" issue lands in 50-69 ("Cần điều chỉnh" at best),
 # one with a warning in 70-84 ("Khá ổn" at best). Being over budget doesn't trigger this:
@@ -179,7 +180,7 @@ def _clamp(value: float) -> int:
 
 
 def _vnd(amount: int) -> str:
-    return f"{amount:,}".replace(",", ".") + "đ"
+    return T(f"{amount:,}".replace(",", ".") + "đ", f"{amount:,} ₫")
 
 
 def _cap(text: str) -> str:
@@ -200,12 +201,12 @@ def concerns_addressed(a: ProductAnalysis, concerns: list[Concern]) -> list[Conc
 
 def grade(total: int) -> str:
     if total >= 85:
-        return "Rất phù hợp"
+        return T("Rất phù hợp", "Great fit")
     if total >= 70:
-        return "Khá ổn"
+        return T("Khá ổn", "Good")
     if total >= 50:
-        return "Cần điều chỉnh"
-    return "Chưa phù hợp"
+        return T("Cần điều chỉnh", "Needs changes")
+    return T("Chưa phù hợp", "Poor fit")
 
 
 # ---------------------------------------------------------------- product fit
@@ -230,49 +231,49 @@ def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[i
         delta = table[st].get(p.texture, 0)
         texture_label = L.TEXTURE[p.texture].lower()
         if delta > 0:
-            add(delta, f"Kết cấu {texture_label} hợp {skin_label}")
+            add(delta, T(f"Kết cấu {texture_label} hợp {skin_label}", f"{_cap(texture_label)} texture suits {skin_label}"))
         elif delta < 0:
-            add(delta, f"Kết cấu {texture_label} có thể không hợp {skin_label}")
+            add(delta, T(f"Kết cấu {texture_label} có thể không hợp {skin_label}", f"{_cap(texture_label)} texture may not suit {skin_label}"))
 
     if p.skin_types:
         if st in p.skin_types:
-            add(10, f"Nhà sản xuất khuyên dùng cho {skin_label}")
+            add(10, T(f"Nhà sản xuất khuyên dùng cho {skin_label}", f"Recommended by the maker for {skin_label}"))
         else:
-            add(-10, f"Nhà sản xuất không hướng sản phẩm này tới {skin_label}")
+            add(-10, T(f"Nhà sản xuất không hướng sản phẩm này tới {skin_label}", f"The maker does not target {skin_label}"))
 
     if a.comedogenic and (st in (SkinType.oily, SkinType.combination) or Concern.acne in profile.concerns):
-        add(-15, f"Có thành phần dễ gây bít tắc ({', '.join(a.comedogenic[:2])})")
+        add(-15, T("Có thành phần dễ gây bít tắc", "Contains pore-clogging ingredients") + f" ({', '.join(a.comedogenic[:2])})")
 
     if a.fragrance:
         if profile.avoid_fragrance:
-            add(-25, "Có hương liệu, trong khi bạn muốn tránh hương liệu")
+            add(-25, T("Có hương liệu, trong khi bạn muốn tránh hương liệu", "Contains fragrance, which you want to avoid"))
         elif sens == Sensitivity.high:
-            add(-20, "Có hương liệu, dễ kích ứng da rất nhạy cảm")
+            add(-20, T("Có hương liệu, dễ kích ứng da rất nhạy cảm", "Contains fragrance, which easily irritates very sensitive skin"))
         elif sens == Sensitivity.medium:
-            add(-8, "Có hương liệu, nên thử trước nếu da hơi nhạy cảm")
+            add(-8, T("Có hương liệu, nên thử trước nếu da hơi nhạy cảm", "Contains fragrance; patch test first if your skin is somewhat sensitive"))
     elif a.fragrance_allergens and (sens == Sensitivity.high or profile.avoid_fragrance):
-        add(-5, "Có thành phần tạo mùi dễ gây dị ứng (" + ", ".join(a.fragrance_allergens[:2]) + ")")
+        add(-5, T("Có thành phần tạo mùi dễ gây dị ứng", "Contains allergenic scent ingredients") + " (" + ", ".join(a.fragrance_allergens[:2]) + ")")
 
     if a.essential_oils and sens != Sensitivity.low:
-        add(-15 if sens == Sensitivity.high else -8, "Có tinh dầu, dễ kích ứng da nhạy cảm")
+        add(-15 if sens == Sensitivity.high else -8, T("Có tinh dầu, dễ kích ứng da nhạy cảm", "Contains essential oils, which can irritate sensitive skin"))
 
     if a.drying_alcohol and (st == SkinType.dry or sens == Sensitivity.high):
-        add(-15, "Có cồn khô ở vị trí cao trong bảng thành phần, dễ làm da khô hoặc kích ứng")
+        add(-15, T("Có cồn khô ở vị trí cao trong bảng thành phần, dễ làm da khô hoặc kích ứng", "Drying alcohol high in the ingredient list may dry out or irritate the skin"))
 
     if a.harsh_surfactants and (st == SkinType.dry or sens != Sensitivity.low):
-        add(-15, "Có chất tẩy rửa mạnh (SLS), dễ làm khô da")
+        add(-15, T("Có chất tẩy rửa mạnh (SLS), dễ làm khô da", "Contains a harsh surfactant (SLS) that can dry the skin"))
 
     strength = 0 if a.rinse_off else max(a.actives.values(), default=0)
     if strength >= 3:
         if profile.experience == Experience.beginner:
-            add(-10, "Hoạt chất mạnh; người mới nên bắt đầu vài lần mỗi tuần")
+            add(-10, T("Hoạt chất mạnh; người mới nên bắt đầu vài lần mỗi tuần", "Strong active; beginners should start a few times a week"))
         if sens == Sensitivity.high:
-            add(-10, "Hoạt chất mạnh, cần thận trọng với da rất nhạy cảm")
+            add(-10, T("Hoạt chất mạnh, cần thận trọng với da rất nhạy cảm", "Strong active; take care with very sensitive skin"))
 
     # Rinse-off products barely stay on the skin, so they don't earn the concern bonus.
     matched = [] if a.rinse_off else concerns_addressed(a, profile.concerns)
     if matched:
-        add(min(15, 5 * len(matched)), "Hỗ trợ: " + ", ".join(L.CONCERN[c] for c in matched))
+        add(min(15, 5 * len(matched)), T("Hỗ trợ: ", "Helps with: ") + ", ".join(L.CONCERN[c] for c in matched))
 
     return _clamp(80 + sum(d for d, _ in notes)), notes
 
@@ -292,10 +293,10 @@ def _skin_fit(ctx: _Ctx) -> CriterionScore:
     for pid, (s, notes) in sorted(fits.items(), key=lambda kv: kv[1][0]):
         if s < 70:
             drawbacks = [r[:1].lower() + r[1:] for d, r in sorted(notes) if d < 0]
-            detail = "; ".join(drawbacks[:2]) or "chưa thật sự phù hợp"
+            detail = "; ".join(drawbacks[:2]) or T("chưa thật sự phù hợp", "not a great match")
             reasons.append(f"{ctx.analyses[pid].product.name}: {detail}")
     if not reasons:
-        reasons.append("Các sản phẩm đều khá hợp với làn da của bạn")
+        reasons.append(T("Các sản phẩm đều khá hợp với làn da của bạn", "All products suit your skin fairly well"))
     return _criterion("skin_fit", value, reasons[:4])
 
 
@@ -309,7 +310,8 @@ def _irritation(ctx: _Ctx) -> CriterionScore:
         if not items:
             continue
         load = sum(a.irritation_load() for a in items)
-        reasons.append(_cap(f"{session.label}: mức kích ứng {load:g} / ngưỡng {tolerance} của bạn".replace(".", ",")))
+        reasons.append(_cap(T(f"{session.label}: mức kích ứng {load:g} / ngưỡng {tolerance} của bạn".replace(".", ","),
+                                f"{session.label}: irritation {load:g} / your limit {tolerance}")))
         if load <= tolerance:
             scores.append(100)
             continue
@@ -320,10 +322,12 @@ def _irritation(ctx: _Ctx) -> CriterionScore:
             ("irritation", session.kind, tuple(sorted(a.id for a in heavy))), session,
             severity="danger" if load - tolerance >= 3 else "warning", code="irritation_overload",
             ids=[a.id for a in heavy], penalty=0,
-            text=lambda when, names=names: _cap(
+            text=lambda when, names=names: _cap(T(
                 f"{when} có nhiều thành phần dễ kích ứng ({names}). "
-                "Với làn da của bạn, nên bớt một sản phẩm hoặc dùng xen kẽ các ngày."
-            ),
+                "Với làn da của bạn, nên bớt một sản phẩm hoặc dùng xen kẽ các ngày.",
+                f"{when}: several irritating products together ({names}). "
+                "For your skin, drop one or alternate them on different days.",
+            )),
         )
         strong_heavy = [a for a in heavy if a.active_classes & schedule.NIGHT_ACTIVES and not a.rinse_off]
         if session.kind == "pm" and len(strong_heavy) == 2:
@@ -347,7 +351,8 @@ def _active_nights(ctx: _Ctx, reasons: list[str]) -> int:
     allowed = schedule.allowed_active_nights(ctx.profile)
     if active == 0:
         return 0
-    reasons.append(f"Hoạt chất mạnh (retinoid, AHA/BHA, BPO): {active} tối/tuần, phù hợp với bạn tối đa {allowed} tối")
+    reasons.append(T(f"Hoạt chất mạnh (retinoid, AHA/BHA, BPO): {active} tối/tuần, phù hợp với bạn tối đa {allowed} tối",
+                      f"Strong actives (retinoid, AHA/BHA, BPO): {active} nights a week; up to {allowed} suit you"))
     if active <= allowed:
         return 0
 
@@ -357,14 +362,16 @@ def _active_nights(ctx: _Ctx, reasons: list[str]) -> int:
     fix = None
     if pm_strong and not daily_am:
         plan = schedule.cycling_plan(pm_strong, allowed)
-        fix = Fix(label=f"Áp dụng lịch skin cycling {allowed} tối/tuần", pm_days=plan)
+        fix = Fix(label=T(f"Áp dụng lịch skin cycling {allowed} tối/tuần", f"Apply a {allowed}-night skin cycling plan"), pm_days=plan)
     extra = active - allowed
-    message = (
+    message = T(
         f"Có {active} tối/tuần dùng hoạt chất mạnh; với làn da của bạn nên tối đa {allowed} tối, "
-        "các tối còn lại để da phục hồi (skin cycling)."
+        "các tối còn lại để da phục hồi (skin cycling).",
+        f"Strong actives on {active} nights a week; your skin should have at most {allowed}, "
+        "with the other nights for recovery (skin cycling).",
     )
     if daily_am:
-        message += " Hoạt chất mạnh buổi sáng được tính là dùng mỗi ngày."
+        message += T(" Hoạt chất mạnh buổi sáng được tính là dùng mỗi ngày.", " A strong active in the morning counts as every day.")
     ctx.issue("warning" if extra > 2 else "info", "too_many_active_nights", message, "pm", pm_strong, fix=fix)
     return 8 * extra
 
@@ -373,19 +380,23 @@ def _pm_preferred(a: ProductAnalysis) -> bool:
     return bool(a.active_classes & {A.retinoid, A.aha, A.bha})
 
 
+def _move_label(a: ProductAnalysis) -> str:
+    return T(f"Chuyển {a.product.name} sang buổi tối", f"Move {a.product.name} to the evening")
+
+
 def _split_fix(ctx: _Ctx, a: ProductAnalysis, b: ProductAnalysis, kind: str) -> Fix:
     """Suggest using two conflicting products on different occasions."""
     if kind == "am":
         mover = a if _pm_preferred(a) else b
-        return Fix(label=f"Chuyển {mover.product.name} sang buổi tối", move_to_pm=[mover.id])
+        return Fix(label=_move_label(mover), move_to_pm=[mover.id])
     # Keep the product used on more nights (or the stronger one); move the other.
     keep, move = sorted(
         (a, b), key=lambda x: (-len(ctx.routine.days_for(x.id)), -x.irritation_load())
     )
     keep_days, move_days = schedule.split_days(ctx.routine.days_for(keep.id), ctx.routine.days_for(move.id))
     return Fix(
-        label=f"Tách sang ngày khác: {keep.product.name} {schedule.days_text(keep_days)}, "
-        f"{move.product.name} {schedule.days_text(move_days)}",
+        label=T("Tách sang ngày khác: ", "Use on different nights: ")
+        + f"{keep.product.name} {schedule.days_text(keep_days)}, {move.product.name} {schedule.days_text(move_days)}",
         pm_days={keep.id: keep_days, move.id: move_days},
     )
 
@@ -413,9 +424,10 @@ def _conflicts(ctx: _Ctx) -> CriterionScore:
                 ("duplicate_active", session.kind, cls, tuple(a.id for a in holders)), session,
                 severity="warning", code="duplicate_active", ids=[a.id for a in holders],
                 penalty=rules.DUPLICATE_ACTIVE_PENALTY,
-                text=lambda when, n=len(holders), cls=cls: _cap(
-                    f"{when} có {n} sản phẩm cùng chứa {L.ACTIVE[cls]}: dư thừa và dễ kích ứng."
-                ),
+                text=lambda when, n=len(holders), cls=cls: _cap(T(
+                    f"{when} có {n} sản phẩm cùng chứa {L.ACTIVE[cls]}: dư thừa và dễ kích ứng.",
+                    f"{when}: {n} products contain {L.ACTIVE[cls]}, which is redundant and irritating.",
+                )),
             )
             if len(holders) == 2:
                 found.fix = _split_fix(ctx, holders[0], holders[1], session.kind)
@@ -426,10 +438,14 @@ def _conflicts(ctx: _Ctx) -> CriterionScore:
         names = {pid: ctx.analyses[pid].product.name for pid in f.ids}
         for pid in f.ids:
             others = ", ".join(n for other, n in names.items() if other != pid)
-            label = f"Xung đột với {others} ({when})" if f.code != "duplicate_active" else f"Trùng hoạt chất với {others} ({when})"
+            label = (
+                T(f"Xung đột với {others} ({when})", f"Conflicts with {others} ({when})")
+                if f.code != "duplicate_active"
+                else T(f"Trùng hoạt chất với {others} ({when})", f"Same active as {others} ({when})")
+            )
             ctx.penalize(pid, f.penalty, label)
     if not reasons:
-        reasons.append("Không phát hiện xung đột hoạt chất")
+        reasons.append(T("Không phát hiện xung đột hoạt chất", "No active conflicts found"))
     return _criterion("conflicts", 100 - penalty, reasons)
 
 
@@ -453,28 +469,33 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
         a.active_classes & kb.PHOTOSENSITIZING for a in ctx.analyses.values() if not a.rinse_off
     )
     if Category.sunscreen in am_cats:
-        reasons.append("Buổi sáng đã có kem chống nắng")
+        reasons.append(T("Buổi sáng đã có kem chống nắng", "Sunscreen is in the morning routine"))
     elif photosensitizing:
         miss(40, "danger", "missing_sunscreen",
-             "Routine có retinoid hoặc AHA/BHA (làm da nhạy nắng) nhưng buổi sáng chưa có kem chống nắng.", "am")
+             T("Routine có retinoid hoặc AHA/BHA (làm da nhạy nắng) nhưng buổi sáng chưa có kem chống nắng.",
+               "The routine has a retinoid or AHA/BHA (which make skin sun-sensitive) but no morning sunscreen."), "am")
     else:
         severity = "danger" if {Concern.dark_spots, Concern.aging} & set(profile.concerns) else "warning"
         miss(40, severity, "missing_sunscreen",
-             "Buổi sáng chưa có kem chống nắng, bước quan trọng nhất để bảo vệ da và ngừa thâm.", "am")
+             T("Buổi sáng chưa có kem chống nắng, bước quan trọng nhất để bảo vệ da và ngừa thâm.",
+               "No morning sunscreen, the most important step to protect skin and prevent dark spots."), "am")
 
     if Category.moisturizer not in am_cats:
         if profile.skin_type == SkinType.oily:
             miss(5, "info", "missing_moisturizer",
-                 "Buổi sáng chưa có kem dưỡng. Da dầu có thể bỏ bước này nếu kem chống nắng đủ ẩm.", "am")
+                 T("Buổi sáng chưa có kem dưỡng. Da dầu có thể bỏ bước này nếu kem chống nắng đủ ẩm.",
+                   "No morning moisturizer. Oily skin can skip it if the sunscreen is hydrating enough."), "am")
         else:
-            miss(10, "warning", "missing_moisturizer", "Buổi sáng chưa có kem dưỡng ẩm.", "am")
+            miss(10, "warning", "missing_moisturizer", T("Buổi sáng chưa có kem dưỡng ẩm.", "No morning moisturizer."), "am")
 
     if am and not am_cats & cleansing:
         miss(5, "info", "missing_cleanser",
-             "Buổi sáng nên rửa mặt nhẹ bằng nước hoặc sữa rửa mặt dịu nhẹ.", "am")
+             T("Buổi sáng nên rửa mặt nhẹ bằng nước hoặc sữa rửa mặt dịu nhẹ.",
+                   "Rinse your face in the morning with water or a gentle cleanser."), "am")
 
     if not pm_all:
-        miss(25, "warning", "empty_pm", "Buổi tối chưa có sản phẩm nào; tối thiểu nên làm sạch và dưỡng ẩm.", "pm")
+        miss(25, "warning", "empty_pm", T("Buổi tối chưa có sản phẩm nào; tối thiểu nên làm sạch và dưỡng ẩm.",
+                                             "No evening products yet; at least cleanse and moisturize."), "pm")
     else:
         # Every night needs cleansing and moisturizing, whatever else it uses.
         empty = sorted(d for s in ctx.pm_sessions if not s.items for d in s.days)
@@ -482,26 +503,28 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
         no_moist = [s for s in ctx.pm_sessions if s.items and Category.moisturizer not in {a.product.category for a in s.items}]
         if empty:
             when = schedule.when("pm", empty)
-            miss(15, "warning", "empty_night", _cap(f"{when} chưa có sản phẩm nào; tối thiểu nên làm sạch và dưỡng ẩm."), "pm", empty)
+            miss(15, "warning", "empty_night", _cap(T(f"{when} chưa có sản phẩm nào; tối thiểu nên làm sạch và dưỡng ẩm.", f"{when}: no products yet; at least cleanse and moisturize.")), "pm", empty)
         if no_cleanse:
-            miss(20, "warning", "missing_cleanser", _cap(f"{schedule.when('pm', no_cleanse)} chưa có bước làm sạch."), "pm", no_cleanse)
+            miss(20, "warning", "missing_cleanser", _cap(T(f"{schedule.when('pm', no_cleanse)} chưa có bước làm sạch.", f"{schedule.when('pm', no_cleanse)}: no cleansing step.")), "pm", no_cleanse)
         if no_moist:
             days = sorted(d for s in no_moist for d in s.days)
             strong_pm = any(a.active_classes & kb.STRONG_ACTIVES for s in no_moist for a in s.items if not a.rinse_off)
             when = _cap(schedule.when("pm", days))
             if strong_pm:
-                miss(20, "warning", "missing_moisturizer", f"{when} chưa có kem dưỡng ẩm, rất cần khi dùng hoạt chất mạnh.", "pm", days)
+                miss(20, "warning", "missing_moisturizer", T(f"{when} chưa có kem dưỡng ẩm, rất cần khi dùng hoạt chất mạnh.", f"{when}: no moisturizer, which is essential with strong actives."), "pm", days)
             else:
-                miss(15, "warning", "missing_moisturizer", f"{when} chưa có kem dưỡng ẩm.", "pm", days)
+                miss(15, "warning", "missing_moisturizer", T(f"{when} chưa có kem dưỡng ẩm.", f"{when}: no moisturizer."), "pm", days)
         if Category.sunscreen in am_cats and Category.cleanser in pm_cats_any and Category.makeup_remover not in pm_cats_any:
-            message = "Nếu dùng kem chống nắng hoặc trang điểm, nên tẩy trang trước khi rửa mặt (làm sạch 2 bước)."
+            message = T("Nếu dùng kem chống nắng hoặc trang điểm, nên tẩy trang trước khi rửa mặt (làm sạch 2 bước).",
+                        "If you wear sunscreen or makeup, remove it before cleansing (double cleanse).")
             reasons.append(message)
             ctx.issue("info", "double_cleanse", message, "pm")
 
     long = [s for s in ctx.sessions if len(s.items) > rules.MAX_STEPS_PER_SESSION]
     for s in long:
         miss(5, "info", "too_many_steps",
-             _cap(f"{s.label} có {len(s.items)} bước; routine quá dài dễ kích ứng và khó duy trì."), s.kind, s.days if s.kind == "pm" else None)
+             _cap(T(f"{s.label} có {len(s.items)} bước; routine quá dài dễ kích ứng và khó duy trì.",
+                    f"{s.label}: {len(s.items)} steps; a long routine irritates more and is hard to keep up.")), s.kind, s.days if s.kind == "pm" else None)
 
     return _criterion("completeness", 100 - penalty, reasons)
 
@@ -509,7 +532,7 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
 def _concerns(ctx: _Ctx) -> CriterionScore:
     concerns = ctx.profile.concerns
     if not concerns:
-        return _criterion("concerns", 100, ["Bạn chưa chọn mối lo nào"])
+        return _criterion("concerns", 100, [T("Bạn chưa chọn mối lo nào", "You have not picked any concerns")])
     credits, reasons = [], []
     for concern in concerns:
         wanted = set(kb.CONCERN_ACTIVES[concern])
@@ -525,13 +548,14 @@ def _concerns(ctx: _Ctx) -> CriterionScore:
         name = L.CONCERN[concern]
         if best_product is None:
             hints = ", ".join(L.ACTIVE[c] for c in kb.CONCERN_ACTIVES[concern][:3])
-            message = f"{name}: chưa có hoạt chất phù hợp. Gợi ý: {hints}."
+            message = T(f"{name}: chưa có hoạt chất phù hợp. Gợi ý: {hints}.", f"{name}: no suitable active yet. Try: {hints}.")
             reasons.append(message)
             ctx.issue("info", "concern_uncovered", message)
         else:
             actives = ", ".join(L.ACTIVE[c] for c in sorted(best_actives, key=lambda c: c.value))
-            suffix = " (sản phẩm rửa trôi, tác dụng hạn chế)" if best < 1 else ""
-            reasons.append(f"{name}: có {actives} trong {best_product.product.name}{suffix}")
+            suffix = T(" (sản phẩm rửa trôi, tác dụng hạn chế)", " (rinse-off, limited effect)") if best < 1 else ""
+            reasons.append(T(f"{name}: có {actives} trong {best_product.product.name}{suffix}",
+                             f"{name}: {actives} in {best_product.product.name}{suffix}"))
     return _criterion("concerns", 100 * sum(credits) / len(credits), reasons)
 
 
@@ -545,11 +569,12 @@ def _structure(ctx: _Ctx) -> CriterionScore:
             for b in items[i + 1 :]:
                 if rules.CATEGORY_RANK[a.product.category] > rules.CATEGORY_RANK[b.product.category]:
                     if a.product.category == Category.sunscreen:
-                        text = lambda when: _cap(f"{when}: kem chống nắng nên là bước cuối cùng.")
+                        text = lambda when: _cap(T(f"{when}: kem chống nắng nên là bước cuối cùng.", f"{when}: sunscreen should be the last step."))
                     else:
                         text = lambda when, a=a, b=b: _cap(
                             f"{when}: {b.product.name} ({L.CATEGORY[b.product.category].lower()}) "
-                            f"nên dùng trước {a.product.name} ({L.CATEGORY[a.product.category].lower()})."
+                            + T("nên dùng trước", "should go before")
+                            + f" {a.product.name} ({L.CATEGORY[a.product.category].lower()})."
                         )
                     findings.add(("order", session.kind, a.id, b.id), session, severity="warning", code="order",
                                  ids=[a.id, b.id], penalty=rules.ORDER_PENALTY, text=text)
@@ -558,18 +583,20 @@ def _structure(ctx: _Ctx) -> CriterionScore:
         for a in _unique(items):
             if session.kind == "am" and A.retinoid in a.actives and not a.rinse_off:
                 f = findings.add(("retinoid_am", a.id), session, severity="warning", code="retinoid_am", ids=[a.id], penalty=20,
-                                 text=lambda when, a=a: f"{a.product.name} chứa retinoid, nên dùng buổi tối vì retinoid kém bền dưới ánh nắng.")
-                f.fix = Fix(label=f"Chuyển {a.product.name} sang buổi tối", move_to_pm=[a.id])
-                ctx.penalize(a.id, 20, "Nên dùng buổi tối thay vì buổi sáng")
+                                 text=lambda when, a=a: T(f"{a.product.name} chứa retinoid, nên dùng buổi tối vì retinoid kém bền dưới ánh nắng.",
+                                                         f"{a.product.name} contains a retinoid; use it at night because retinoids break down in sunlight."))
+                f.fix = Fix(label=_move_label(a), move_to_pm=[a.id])
+                ctx.penalize(a.id, 20, T("Nên dùng buổi tối thay vì buổi sáng", "Better used at night than in the morning"))
             if session.kind == "am" and A.aha in a.actives and not a.rinse_off:
                 f = findings.add(("aha_am", a.id), session, severity="info", code="aha_am", ids=[a.id], penalty=5,
-                                 text=lambda when, a=a: f"{a.product.name} chứa AHA; dùng buổi sáng làm da nhạy nắng hơn, nhớ chống nắng kỹ.")
-                f.fix = Fix(label=f"Chuyển {a.product.name} sang buổi tối", move_to_pm=[a.id])
-                ctx.penalize(a.id, 5, "AHA buổi sáng làm da nhạy nắng hơn")
+                                 text=lambda when, a=a: T(f"{a.product.name} chứa AHA; dùng buổi sáng làm da nhạy nắng hơn, nhớ chống nắng kỹ.",
+                                                         f"{a.product.name} contains AHA; in the morning it makes skin more sun-sensitive, so wear sunscreen."))
+                f.fix = Fix(label=_move_label(a), move_to_pm=[a.id])
+                ctx.penalize(a.id, 5, T("AHA buổi sáng làm da nhạy nắng hơn", "AHA in the morning increases sun sensitivity"))
             if session.kind == "pm" and a.product.category == Category.sunscreen:
                 findings.add(("sunscreen_pm", a.id), session, severity="info", code="sunscreen_pm", ids=[a.id], penalty=5,
-                             text=lambda when: "Không cần kem chống nắng vào buổi tối.")
-                ctx.penalize(a.id, 10, "Không cần dùng buổi tối")
+                             text=lambda when: T("Không cần kem chống nắng vào buổi tối.", "Sunscreen is not needed in the evening."))
+                ctx.penalize(a.id, 10, T("Không cần dùng buổi tối", "Not needed in the evening"))
 
         # redundant categories
         by_category: dict[Category, list[ProductAnalysis]] = defaultdict(list)
@@ -581,28 +608,30 @@ def _structure(ctx: _Ctx) -> CriterionScore:
             findings.add(("duplicate_category", session.kind, category, tuple(a.id for a in group)), session,
                          severity="warning", code="duplicate_category", ids=[a.id for a in group],
                          penalty=rules.DUPLICATE_CATEGORY_PENALTY,
-                         text=lambda when, n=len(group), category=category: _cap(
-                             f"{when} có {n} sản phẩm loại {L.CATEGORY[category].lower()}; thường chỉ cần một."))
+                         text=lambda when, n=len(group), category=category: _cap(T(
+                             f"{when} có {n} sản phẩm loại {L.CATEGORY[category].lower()}; thường chỉ cần một.",
+                             f"{when}: {n} products of type {L.CATEGORY[category].lower()}; one is usually enough.")))
             for a in group[1:]:
                 ctx.penalize(a.id, rules.DUPLICATE_CATEGORY_PENALTY,
-                             f"Trùng loại {L.CATEGORY[category].lower()} trong {session.label}")
+                             T(f"Trùng loại {L.CATEGORY[category].lower()} trong {session.label}",
+                               f"Duplicate {L.CATEGORY[category].lower()} ({session.label})"))
 
     penalty, reasons = findings.emit()
     if not reasons:
-        reasons.append("Thứ tự các bước hợp lý")
+        reasons.append(T("Thứ tự các bước hợp lý", "Steps are in a sensible order"))
     return _criterion("structure", 100 - penalty, reasons)
 
 
 def _budget(ctx: _Ctx, total_cost: int) -> CriterionScore:
     budget = ctx.profile.budget_vnd
     unpriced = [a.product.name for a in ctx.analyses.values() if a.product.price_vnd is None]
-    note = [f"Chưa có giá: {', '.join(unpriced)}"] if unpriced else []
+    note = [T("Chưa có giá: ", "No price yet: ") + ", ".join(unpriced)] if unpriced else []
     if not budget:
-        return _criterion("budget", 100, [f"Tổng chi phí khoảng {_vnd(total_cost)}. Bạn chưa đặt ngân sách."] + note)
+        return _criterion("budget", 100, [T(f"Tổng chi phí khoảng {_vnd(total_cost)}. Bạn chưa đặt ngân sách.", f"Total cost about {_vnd(total_cost)}. You have not set a budget.")] + note)
     if total_cost <= budget:
-        return _criterion("budget", 100, [f"Tổng {_vnd(total_cost)}, trong ngân sách {_vnd(budget)}"] + note)
+        return _criterion("budget", 100, [T(f"Tổng {_vnd(total_cost)}, trong ngân sách {_vnd(budget)}", f"Total {_vnd(total_cost)}, within your {_vnd(budget)} budget")] + note)
     over = total_cost - budget
-    message = f"Tổng chi phí {_vnd(total_cost)}, vượt ngân sách {_vnd(over)}."
+    message = T(f"Tổng chi phí {_vnd(total_cost)}, vượt ngân sách {_vnd(over)}.", f"Total cost {_vnd(total_cost)}, {_vnd(over)} over budget.")
     ctx.issue("warning", "over_budget", message)
     return _criterion("budget", 100 - over / budget * 100, [message] + note)
 
@@ -621,23 +650,23 @@ def _product_score(ctx: _Ctx, pid: str) -> ProductScore:
     profile = ctx.profile
     sessions = [s for s in ("am", "pm") if pid in getattr(ctx.routine, s)]
     fit, notes = ctx.fits[pid]
-    criteria = [CriterionScore(key="fit", label="Độ hợp da", score=fit, weight=PRODUCT_WEIGHTS["fit"],
-                               reasons=[r for _, r in notes] or ["Không có điểm đáng lưu ý"])]
+    criteria = [CriterionScore(key="fit", label=T("Độ hợp da", "Skin fit"), score=fit, weight=PRODUCT_WEIGHTS["fit"],
+                               reasons=[r for _, r in notes] or [T("Không có điểm đáng lưu ý", "Nothing worth noting")])]
 
     penalties = ctx.product_penalties.get(pid, [])
     criteria.append(CriterionScore(
-        key="compatibility", label="Tương thích với routine",
+        key="compatibility", label=T("Tương thích với routine", "Fits the routine"),
         score=_clamp(100 - sum(p for p, _ in penalties)), weight=PRODUCT_WEIGHTS["compatibility"],
-        reasons=[m for _, m in penalties] or ["Không xung đột với các bước khác"],
+        reasons=[m for _, m in penalties] or [T("Không xung đột với các bước khác", "No conflicts with other steps")],
     ))
 
     if profile.concerns and a.product.category in FUNCTIONAL_CATEGORIES:
         matched = concerns_addressed(a, profile.concerns)
         criteria.append(CriterionScore(
-            key="concerns", label="Đáp ứng mối lo",
+            key="concerns", label=T("Đáp ứng mối lo", "Concerns covered"),
             score=_clamp(100 * len(matched) / len(profile.concerns)), weight=PRODUCT_WEIGHTS["concerns"],
-            reasons=["Hỗ trợ: " + ", ".join(L.CONCERN[c] for c in matched)] if matched
-            else ["Không nhắm vào mối lo nào bạn đã chọn"],
+            reasons=[T("Hỗ trợ: ", "Helps with: ") + ", ".join(L.CONCERN[c] for c in matched)] if matched
+            else [T("Không nhắm vào mối lo nào bạn đã chọn", "Does not target any concern you picked")],
         ))
 
     price = a.product.price_vnd
@@ -645,8 +674,8 @@ def _product_score(ctx: _Ctx, pid: str) -> ProductScore:
         share = price / profile.budget_vnd
         value = 100 if share <= 0.35 else max(40, 100 - (share - 0.35) / 0.65 * 60)
         criteria.append(CriterionScore(
-            key="value", label="Giá so với ngân sách", score=_clamp(value), weight=PRODUCT_WEIGHTS["value"],
-            reasons=[f"{_vnd(price)}, chiếm {share:.0%} ngân sách"],
+            key="value", label=T("Giá so với ngân sách", "Price vs budget"), score=_clamp(value), weight=PRODUCT_WEIGHTS["value"],
+            reasons=[T(f"{_vnd(price)}, chiếm {share:.0%} ngân sách", f"{_vnd(price)}, {share:.0%} of your budget")],
         ))
 
     weight_sum = sum(c.weight for c in criteria)
@@ -676,9 +705,10 @@ def score(profile: Profile, routine: Routine, products: Mapping[str, Product]) -
 
     if not ids:
         return ScoreResult(
-            total=0, grade="Chưa có sản phẩm", criteria=[], products=[], total_cost_vnd=0,
+            total=0, grade=T("Chưa có sản phẩm", "No products yet"), criteria=[], products=[], total_cost_vnd=0,
             issues=[Issue(severity="info", code="empty",
-                          message="Thêm sản phẩm vào buổi sáng hoặc buổi tối để bắt đầu chấm điểm.")],
+                          message=T("Thêm sản phẩm vào buổi sáng hoặc buổi tối để bắt đầu chấm điểm.",
+                                    "Add products to the morning or evening to start scoring."))],
         )
 
     analyses = {pid: analyze(products[pid]) for pid in ids}

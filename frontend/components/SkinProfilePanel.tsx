@@ -16,6 +16,7 @@ import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
 import { saveProfile } from "@/lib/storage";
 import { DEFAULT_PROFILE, type Profile } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 interface Props {
   profile: Profile | null;
@@ -34,6 +35,7 @@ function Fact({ label, children, wide }: { label: string; children: React.ReactN
 export function SkinProfilePanel({ profile, onSaved }: Props) {
   const { token } = useAuth();
   const { meta, label } = useMeta();
+  const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Profile>(profile ?? DEFAULT_PROFILE);
   const [busy, setBusy] = useState(false);
@@ -63,7 +65,7 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
       setEditing(false);
       setSaved(true);
     } catch (err) {
-      setError(errorMessage(err, "Không lưu được hồ sơ da."));
+      setError(errorMessage(err, t("Không lưu được hồ sơ da.", "Could not save your skin profile.")));
     } finally {
       setBusy(false);
     }
@@ -76,8 +78,8 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
       <Card>
         <form onSubmit={submit}>
           <CardHeader>
-            <CardTitle>Chỉnh sửa hồ sơ da</CardTitle>
-            <CardDescription>Điểm routine sẽ được tính lại theo hồ sơ mới.</CardDescription>
+            <CardTitle>{t("Chỉnh sửa hồ sơ da", "Edit skin profile")}</CardTitle>
+            <CardDescription>{t("Điểm routine sẽ được tính lại theo hồ sơ mới.", "Your routine score will be recalculated with the new profile.")}</CardDescription>
           </CardHeader>
           <CardContent className="pt-4">
             <SkinProfileForm profile={draft} onChange={setDraft} />
@@ -91,11 +93,11 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
           </CardContent>
           <CardFooter className="mt-2 justify-end gap-2 bg-transparent">
             <Button type="button" variant="outline" onClick={() => setEditing(false)} disabled={busy}>
-              Huỷ
+              {t("Huỷ", "Cancel")}
             </Button>
             <Button type="submit" disabled={busy}>
               {busy && <Loader2Icon className="animate-spin" />}
-              Lưu hồ sơ da
+              {t("Lưu hồ sơ da", "Save skin profile")}
             </Button>
           </CardFooter>
         </form>
@@ -106,9 +108,9 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Hồ sơ da</CardTitle>
+        <CardTitle>{t("Hồ sơ da", "Skin profile")}</CardTitle>
         <CardDescription>
-          Dùng để chấm điểm trong{" "}
+          {t("Dùng để chấm điểm trong", "Used for scoring in the")}{" "}
           <Link href="/builder" className="text-primary underline-offset-4 hover:underline">
             Routine builder
           </Link>
@@ -118,7 +120,7 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
           <CardAction>
             <Button size="sm" onClick={startEditing}>
               <PencilIcon />
-              Chỉnh sửa
+              {t("Chỉnh sửa", "Edit")}
             </Button>
           </CardAction>
         )}
@@ -127,18 +129,18 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
         {saved && (
           <p role="status" className="flex items-center gap-2 rounded-lg bg-good-soft px-3 py-2 text-sm">
             <CheckCircle2Icon className="size-4 text-good" />
-            Đã lưu hồ sơ da. Điểm routine sẽ tính theo hồ sơ mới.
+            {t("Đã lưu hồ sơ da. Điểm routine sẽ tính theo hồ sơ mới.", "Skin profile saved. Your routine will be scored with it.")}
           </p>
         )}
         {profile ? (
           <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2" data-testid="skin-summary">
-            <Fact label="Loại da">{label("skin_types", profile.skin_type)}</Fact>
-            <Fact label="Độ nhạy cảm">{label("sensitivities", profile.sensitivity)}</Fact>
-            <Fact label="Kinh nghiệm">{label("experiences", profile.experience)}</Fact>
-            <Fact label="Ngân sách">
-              <span className="num">{profile.budget_vnd ? formatVnd(profile.budget_vnd) : "Không giới hạn"}</span>
+            <Fact label={t("Loại da", "Skin type")}>{label("skin_types", profile.skin_type)}</Fact>
+            <Fact label={t("Độ nhạy cảm", "Sensitivity")}>{label("sensitivities", profile.sensitivity)}</Fact>
+            <Fact label={t("Kinh nghiệm", "Experience")}>{label("experiences", profile.experience)}</Fact>
+            <Fact label={t("Ngân sách", "Budget")}>
+              <span className="num">{profile.budget_vnd ? formatVnd(profile.budget_vnd) : t("Không giới hạn", "No limit")}</span>
             </Fact>
-            <Fact label="Mối lo" wide>
+            <Fact label={t("Mối lo", "Concerns")} wide>
               {profile.concerns.length ? (
                 <span className="mt-1 flex flex-wrap gap-1.5">
                   {profile.concerns.map((c) => (
@@ -148,24 +150,24 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
                   ))}
                 </span>
               ) : (
-                "Chưa chọn"
+                t("Chưa chọn", "None selected")
               )}
             </Fact>
-            <Fact label="Hương liệu" wide>
-              {profile.avoid_fragrance ? "Muốn tránh" : "Không bận tâm"}
+            <Fact label={t("Hương liệu", "Fragrance")} wide>
+              {profile.avoid_fragrance ? t("Muốn tránh", "Avoid") : t("Không bận tâm", "No preference")}
             </Fact>
           </dl>
         ) : (
           <div className="grid justify-items-center gap-3 rounded-lg border border-dashed p-8 text-center">
             <p className="max-w-sm text-sm text-muted-foreground">
-              Bạn chưa có hồ sơ da. Tạo hồ sơ để routine được chấm sát với làn da của bạn.
+              {t("Bạn chưa có hồ sơ da. Tạo hồ sơ để routine được chấm sát với làn da của bạn.", "You have no skin profile yet. Create one so your routine is scored for your skin.")}
             </p>
             <div className="flex flex-wrap justify-center gap-2">
               <Button size="sm" onClick={startEditing}>
-                Tạo hồ sơ ngay
+                {t("Tạo hồ sơ ngay", "Create a profile")}
               </Button>
               <Button size="sm" variant="outline" asChild>
-                <Link href="/quiz">Làm quiz 1 phút</Link>
+                <Link href="/quiz">{t("Làm quiz 1 phút", "Take the 1-minute quiz")}</Link>
               </Button>
             </div>
           </div>

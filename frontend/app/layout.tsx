@@ -12,11 +12,13 @@ import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth";
+import { HtmlLang } from "@/lib/i18n";
 import { MetaProvider } from "@/lib/meta";
 
 export const metadata: Metadata = {
   title: "SkinRoutine",
-  description: "Dựng routine chăm da từ sản phẩm có bán ở Việt Nam và biết ngay routine hợp với da bạn đến đâu.",
+  description:
+    "Dựng routine chăm da từ sản phẩm có bán ở Việt Nam và biết ngay routine hợp với da bạn đến đâu. / Build a skincare routine from products sold in Vietnam and see how well it suits your skin.",
 };
 
 export const viewport: Viewport = {
@@ -30,6 +32,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="vi">
       <body className="min-h-dvh">
+        <HtmlLang />
         <TooltipProvider delayDuration={200}>
           <MetaProvider>
             <AuthProvider>
