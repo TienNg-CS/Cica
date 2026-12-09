@@ -3,11 +3,12 @@
 // Product catalog with filters. Filter state lives in the URL (?category=…&exclude=…), so a
 // filtered view can be shared and Back/Forward work.
 
-import { FlaskConicalIcon, SearchIcon, SlidersHorizontalIcon, SparklesIcon, TriangleAlertIcon, XIcon } from "lucide-react";
+import { FlaskConicalIcon, PackagePlusIcon, SearchIcon, SlidersHorizontalIcon, SparklesIcon, TriangleAlertIcon, XIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { AddProductDialog } from "@/components/AddProductDialog";
 import { PageLoading } from "@/components/AuthGate";
 import { FilterPanel } from "@/components/catalog/FilterPanel";
 import { ProductCard } from "@/components/catalog/ProductCard";
@@ -56,6 +57,7 @@ function Catalog() {
   const [facets, setFacets] = useState<Facets | null>(null);
   const [items, setItems] = useState<Product[]>([]);
   const [selected, setSelected] = useState<Product | null>(null);
+  const [adding, setAdding] = useState(false);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -296,11 +298,17 @@ function Catalog() {
               <FlaskConicalIcon className="size-6 text-muted-foreground" />
               <p className="font-medium">{t("Không có sản phẩm khớp", "No matching products")}</p>
               <p className="max-w-sm text-sm text-muted-foreground">{t("Bỏ bớt một vài bộ lọc, hoặc tìm bằng tên thương hiệu không dấu.", "Remove a few filters or search by brand name.")}</p>
-              {count > 0 && (
-                <Button variant="outline" size="sm" className="mt-2" onClick={clearAll}>
-                  {t("Xoá tất cả bộ lọc", "Clear all filters")}
+              <div className="mt-2 flex flex-wrap justify-center gap-2">
+                {count > 0 && (
+                  <Button variant="outline" size="sm" onClick={clearAll}>
+                    {t("Xoá tất cả bộ lọc", "Clear all filters")}
+                  </Button>
+                )}
+                <Button size="sm" onClick={() => setAdding(true)}>
+                  <PackagePlusIcon />
+                  {t("Thêm sản phẩm của bạn", "Add your own product")}
                 </Button>
-              )}
+              </div>
             </div>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
@@ -323,6 +331,11 @@ function Catalog() {
       </div>
 
       <ProductInciDialog product={selected} onClose={() => setSelected(null)} />
+      <AddProductDialog
+        open={adding}
+        onOpenChange={setAdding}
+        savedAction={{ label: t("Mở trình tạo routine", "Open the routine builder"), onClick: () => router.push("/builder") }}
+      />
     </div>
   );
 }
