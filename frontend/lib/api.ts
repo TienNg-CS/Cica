@@ -1,5 +1,10 @@
 import type {
   ActiveSpec,
+  AiChatRequest,
+  AiChatResponse,
+  AiMeta,
+  AiSolveRequest,
+  AiSolveResponse,
   AuthResponse,
   CatalogQuery,
   DeviceSession,
@@ -162,6 +167,12 @@ export const api = {
       token,
     });
   },
+
+  aiMeta: () => request<AiMeta>("/ai/meta"),
+  aiChat: (payload: AiChatRequest, signal?: AbortSignal) =>
+    request<AiChatResponse>("/ai/chat", { method: "POST", body: JSON.stringify(payload), signal }),
+  aiSolve: (payload: AiSolveRequest, signal?: AbortSignal) =>
+    request<AiSolveResponse>("/ai/solve", { method: "POST", body: JSON.stringify(payload), signal }),
 };
 
 function toBase64(blob: Blob): Promise<string> {
