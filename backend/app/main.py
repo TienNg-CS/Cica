@@ -4,7 +4,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Req
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import account, auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
+from . import account, ai, auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
 from .config import settings
 from .i18n import LanguageMiddleware, T, get_lang
 from .db import UserRow, UserStateRow, get_session
@@ -428,3 +428,30 @@ def get_frame(frame_id: str, session: Session = Depends(get_session)) -> StoredF
     if frame is None:
         raise HTTPException(status_code=404, detail=T("Không tìm thấy khung routine", "Routine frame not found"))
     return frame
+
+
+# ---------------------------------------------------------------- AI assistant (Hybrid RAG + CP-SAT)
+
+
+@app.get("/ai/meta", response_model=ai.AiMetaResponse)
+def get_ai_meta() -> ai.AiMetaResponse:
+    """Options for the AI skincare assistant (15 goals, common existing actives, RAG KB status)."""
+    return ai.ai_meta()
+
+
+@app.post("/ai/chat", response_model=ai.AiChatResponse)
+def ai_chat(
+    request: ai.AiChatRequest,
+    session: Session = Depends(get_session),
+) -> ai.AiChatResponse:
+    """Conversational skincare advisor backed by 7-layer Hybrid RAG + OR-Tools CP-SAT."""
+    return ai.handle_chat(request, session, lang=get_lang())
+
+
+@app.post("/ai/solve", response_model=ai.AiSolveResponse)
+def ai_solve(
+    request: ai.AiSolveRequest,
+    session: Session = Depends(get_session),
+) -> ai.AiSolveResponse:
+    """Direct deterministic OR-Tools CP-SAT routine solver that persists a RoutineFrame."""
+    return ai.handle_solve(request, session)

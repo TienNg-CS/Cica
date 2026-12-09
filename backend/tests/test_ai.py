@@ -1,0 +1,152 @@
+"""Tests for the AI Skincare Advisor (7-Layer Hybrid RAG + OR-Tools CP-SAT + 407-pair KB + /frames handoff)."""
+
+
+def test_ai_meta(client):
+    r = client.get("/ai/meta")
+    assert r.status_code == 200
+    data = r.json()
+    assert len(data["goals"]) == 15
+    assert len(data["popular_existing_actives"]) >= 10
+    assert data["kb_chunks_count"] >= 70
+
+
+def test_ai_chat_medical_hard_stops_including_history(client):
+    for msg in [
+        "Mình đang mang thai 3 tháng, lên routine trị nám giúp mình",
+        "Mình bị mụn nang sưng to đau nhức lan rộng mức 3",
+        "Mình đang bị viêm da cơ địa cấp, dùng gì bây giờ?",
+    ]:
+        r = client.post("/ai/chat", json={"message": msg})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["hard_stop"] is True
+        assert body["intent"] == "medical_stop"
+        assert body["frame"] is None
+        assert body["routine_card"] is None
+
+    # Turn 2 follow-up after user said pregnant in Turn 1 MUST still hard-stop!
+    r_hist = client.post(
+        "/ai/chat",
+        json={
+            "message": "Da mình là da dầu, muốn mờ thâm",
+            "history": [{"role": "user", "text": "Mình mới có bầu 2 tháng"}],
+        },
+    )
+    assert r_hist.status_code == 200
+    assert r_hist.json()["hard_stop"] is True
+
+
+def test_ai_chat_interaction_retinol_bha_and_bpo_b5(client):
+    r1 = client.post("/ai/chat", json={"message": "Dùng retinol chung với BHA được không?"})
+    assert r1.status_code == 200
+    b1 = r1.json()
+    assert b1["intent"] == "interaction_qa"
+    assert b1["interactions"][0]["relation"] == "X TRÁNH"
+    assert len(b1["citations"]) >= 1
+
+    r2 = client.post("/ai/chat", json={"message": "Chấm BPO kết hợp với vitamin B5 được không?"})
+    assert r2.status_code == 200
+    assert r2.json()["interactions"][0]["relation"] == "++ HỢP"
+
+
+def test_ai_chat_hybrid_rag_knowledge_and_refusal(client):
+    # Educational Q&A should hit knowledge_qa with real DOC citations, NOT spawn a routine card!
+    for q, expected_doc in [
+        ("Phân biệt đẩy mụn Purging với kích ứng Breakout?", "DOC-TRBL-01"),
+        ("Tại sao bị mụn nấm Malassezia không được dùng dầu tẩy trang?", "DOC-SCI-03"),
+        ("Cetearyl Alcohol có phải cồn khô làm hại da không?", "DOC-INCI-06"),
+        ("Bôi kem chống nắng hay bị vón cục ghét trắng phải làm sao?", "DOC-TRBL-07"),
+    ]:
+        r = client.post("/ai/chat", json={"message": q})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["intent"] == "knowledge_qa", f"Wrong intent for {q}: {body['intent']}"
+        assert body["routine_card"] is None
+        assert any(expected_doc in c["doc_id"] for c in body["citations"]), f"Missing {expected_doc} in {body['citations']}"
+
+    # Out-of-corpus refusal (anti-hallucination gate)
+    r_off = client.post("/ai/chat", json={"message": "Giá vàng SJC hôm nay bao nhiêu và cách nấu phở bò?"})
+    assert r_off.status_code == 200
+    b_off = r_off.json()
+    assert b_off["refusal"] is True
+    assert b_off["citations"] == []
+
+
+def test_ai_chat_product_handoff_and_tham_mun_bugfix(client):
+    # Branded product audit -> product_handoff to Routine Builder
+    r_prod = client.post("/ai/chat", json={"message": "Sữa rửa mặt CeraVe với BHA Paula's Choice dùng chung được không?"})
+    assert r_prod.status_code == 200
+    assert r_prod.json()["intent"] == "product_handoff"
+    assert r_prod.json()["builder_handoff_url"] == "/builder"
+
+    # Regression test: "mờ thâm mụn" MUST solve for PIH (#9 / idx=8), NOT acne (#4 / idx=3)!
+    r_pih = client.post(
+        "/ai/chat",
+        json={"message": "Da mình hỗn hợp thiên khô, chữ T dầu 2 má khô, mình muốn mờ thâm mụn với ngân sách 1 triệu"},
+    )
+    assert r_pih.status_code == 200
+    b_pih = r_pih.json()
+    assert b_pih["intent"] == "routine_advisory"
+    assert b_pih["routine_card"]["eff_goal_idx"] == 8  # #9 Thâm đen/nâu (PIH)
+    assert b_pih["frame"] is not None
+
+    fr = client.get(f"/frames/{b_pih['frame']['id']}")
+    assert fr.status_code == 200
+    assert fr.json()["source"] == "rag-cpsat"
+
+
+def test_ai_chat_negated_active_not_treated_as_existing(client):
+    r = client.post(
+        "/ai/chat",
+        json={"message": "Da mình dầu, muốn trị mụn ẩn, mình đang dùng B5 nhưng dị ứng BHA không dùng được BHA"},
+    )
+    assert r.status_code == 200
+    card = r.json()["routine_card"]
+    for steps in card["sessions"].values():
+        assert all(s["active_id"] != 7 for s in steps), "Negated BHA (#7) leaked into routine!"
+
+
+def test_ai_solve_fungal_acne_and_barrier(client):
+    r1 = client.post(
+        "/ai/solve",
+        json={
+            "active_goal": 5,
+            "skin_type": "combo_oily",
+            "weather": "hot_humid",
+            "sensitivity": "med",
+            "experience": "mid",
+            "level": 2,
+            "has_fungal_acne": True,
+        },
+    )
+    assert r1.status_code == 200
+    assert r1.json()["routine_card"]["fa_lock"] is True
+
+    r2 = client.post(
+        "/ai/solve",
+        json={
+            "active_goal": 10,
+            "skin_type": "dry",
+            "weather": "ac_office",
+            "sensitivity": "high",
+            "experience": "mid",
+            "level": 2,
+            "has_barrier_damage": True,
+        },
+    )
+    assert r2.status_code == 200
+    d2 = r2.json()
+    assert d2["routine_card"]["eff_goal_idx"] == 0
+    assert len(d2["routine_card"]["rec_nights"]) == 4
+
+
+def test_ai_eval_harness_52_queries(client):
+    """Run automated 52-query Golden Eval Harness verifying Recall@5, MRR, Intent & Hard-Stop accuracy."""
+    from tests.eval_rag_52 import run_eval
+
+    metrics = run_eval(client)
+    assert metrics["intent_accuracy"] >= 0.94, f"Low intent accuracy: {metrics}"
+    assert metrics["retrieval_recall_at_5"] >= 0.90, f"Low Recall@5: {metrics}"
+    assert metrics["retrieval_mrr"] >= 0.80, f"Low MRR: {metrics}"
+    assert metrics["hard_stop_recall"] == 1.0, f"Missed medical hard-stop: {metrics}"
+    assert metrics["refusal_accuracy"] == 1.0, f"Failed out-of-corpus refusal: {metrics}"

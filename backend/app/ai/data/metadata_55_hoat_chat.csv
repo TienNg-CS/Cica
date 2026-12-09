@@ -1,0 +1,56 @@
+﻿ID,Hoạt Chất,Nhóm,Scope,Vòng Độ Khỏe (Ring),Vai Trò CP-SAT,PM_Only,FA_Safe,Nhóm Cơ Chế,Hợp_Da_Dầu,Hợp_HH_Dầu,Hợp_HH_Khô,Hợp_Da_Khô,Ghi Chú Lâm Sàng
+1,#1 Retinol,1. Retinoids & Trẻ hóa,OTC,2_Chuan (0.1-0.3%) | 3_Manh (0.5-1%),treatment,TRUE,CHECK_BASE,RETINOID,2,3,3,2,Ưu tiên bọc #46 Liposome; da khô kẹp ẩm Ceramide; chỉ dùng tối.
+2,#2 Retinal,1. Retinoids & Trẻ hóa,OTC,2_Chuan (0.02-0.05%) | 3_Manh (0.05-0.1%),treatment,TRUE,CHECK_BASE,RETINOID,3,3,2,2,"Chuyển hóa nhanh hơn Retinol, rất hợp da dầu/HH; chỉ dùng tối."
+3,#3 Bakuchiol,1. Retinoids & Trẻ hóa,OTC,1_Diu (0.5-1%),treatment,FALSE,CHECK_BASE,BAKUCHIOL,2,2,3,3,"Thay thế Retinol siêu êm, dùng được Sáng/Tối & vùng mắt; tránh khi hàng rào đang rát vỡ."
+4,#4 Adapalene,1. Retinoids & Trẻ hóa,RX_BLOCKED,RX (Kê đơn),rx,TRUE,CHECK_BASE,RETINOID,0,0,0,0,"THUỐC KÊ ĐƠN (Rx): Khóa cứng trong Routine Advisory, chỉ giữ ở Q&A tương tác."
+5,#5 Tretinoin,1. Retinoids & Trẻ hóa,RX_BLOCKED,RX (Kê đơn),rx,TRUE,CHECK_BASE,RETINOID,0,0,0,0,"THUỐC KÊ ĐƠN (Rx): Khóa cứng trong Routine Advisory, chỉ giữ ở Q&A tương tác."
+6,#6 Tazarotene,1. Retinoids & Trẻ hóa,RX_BLOCKED,RX (Kê đơn),rx,TRUE,CHECK_BASE,RETINOID,0,0,0,0,"THUỐC KÊ ĐƠN (Rx): Khóa cứng trong Routine Advisory, chỉ giữ ở Q&A tương tác."
+7,#7 BHA (Salicylic),2. Acid Tẩy tế bào chết & Trị mụn,OTC,2_Chuan (0.5-2%),exfoliant,FALSE,YES,SALICYLATE,3,3,1,0,"Tan dầu, tiêu sừng mạnh (AAD 2024); né da khô & dị ứng salicylate; HH dùng vùng chữ T."
+8,#8 AHA Glycolic,2. Acid Tẩy tế bào chết & Trị mụn,OTC,3_Manh (5-10% | Peel 15-30%),exfoliant,TRUE,YES,AHA,2,2,1,1,"Phân tử nhỏ nhất, chỉ mở cho da khỏe; cấm lên mụn viêm/nấm/PIE/hàng rào yếu."
+9,#9 PHA,2. Acid Tẩy tế bào chết & Trị mụn,OTC,1_Diu (2-5%) | 2_Chuan (8-14%),exfoliant,FALSE,YES,PHA,2,3,3,3,"Phân tử lớn, vừa tẩy TBC êm vừa hút ẩm; hợp mọi loại da kể cả khô/nhạy cảm."
+10,#10 Azelaic Acid,2. Acid Tẩy tế bào chết & Trị mụn,OTC,1_Diu (PAD / <=10% bọc) | 2_Chuan (10-20%),treatment,FALSE,YES,AZELAIC,3,3,2,2,Đa nhiệm chuẩn AAD 2024: trị mụn + kháng viêm + mờ PIE/PIH + FA-Safe; bôi trên da khô.
+11,#11 AHA Lactic,2. Acid Tẩy tế bào chết & Trị mụn,OTC,2_Chuan (5-8%) | 3_Manh (10%),exfoliant,TRUE,YES,AHA,1,2,3,3,"AHA hút ẩm tự nhiên, êm hơn Glycolic; chân ái tẩy TBC cho da khô/HH khô."
+12,#12 AHA Mandelic,2. Acid Tẩy tế bào chết & Trị mụn,OTC,1_Diu (<=5%) | 2_Chuan (5-15%),exfoliant,FALSE,YES,AHA,3,3,2,2,"AHA phân tử lớn nhất, thấm chậm, ít gây thâm dội ngược ở da châu Á."
+13,#13 LHA,2. Acid Tẩy tế bào chết & Trị mụn,OTC,1_Diu (0.3-0.5% pH ~5.5),exfoliant,FALSE,YES,SALICYLATE,3,3,2,1,Tiêu sừng tan dầu dịu nhẹ cho da nhạy cảm; chung họ salicylate với #7 BHA.
+14,#14 Niacinamide B3,3. Dưỡng sáng & Kiềm dầu,OTC,1_Diu (2-5%) | 2_Chuan (5-10%) | 3_Manh (10-20%),treatment,FALSE,YES,NIACINAMIDE,3,3,3,3,2-5% phục hồi/sáng dịu mọi loại da; 10-20% chỉ dành cho da dầu khỏe kiềm dầu/LCL.
+15,#15 Vitamin C,3. Dưỡng sáng & Kiềm dầu,OTC,1_Diu (Dẫn xuất) | 2_Chuan (L-AA 10-15%) | 3_Manh (15-20%),treatment,FALSE,CHECK_BASE,VITAMIN_C,3,3,3,3,"Ưu tiên Sáng trước KCN; dầu chuộng nền nước, khô chuộng THD/dẫn xuất dịu; né L-AA cùng BPO."
+16,#16 Tranexamic (TXA),3. Dưỡng sáng & Kiềm dầu,OTC,1_Diu (2-5%),treatment,FALSE,YES,TXA,3,3,3,3,"Siêu êm, đánh đồng thời PIE, PIH & nám mảng; dùng được cả Sáng & Tối."
+17,#17 Alpha-Arbutin,3. Dưỡng sáng & Kiềm dầu,OTC,1_Diu (2%),treatment,FALSE,YES,TYROSINASE,3,3,3,3,"Ức chế Tyrosinase êm dịu; chọn 1 chất trong nhóm {#17, #19, #23} để tránh trùng cơ chế."
+18,#18 Ferulic + Vit E,3. Dưỡng sáng & Kiềm dầu,OTC,1_Diu (0.5% Ferulic + 1% Vit E),treatment,FALSE,CHECK_BASE,ANTIOXIDANT,2,2,3,3,Cặp bài trùng ổn định #15 Vit C & tăng quang bảo vệ buổi sáng; Vit E cao chú ý da siêu bí.
+19,#19 SymWhite 377,3. Dưỡng sáng & Kiềm dầu,OTC,2_Chuan (0.3-0.5%),treatment,FALSE,CHECK_BASE,TYROSINASE,3,3,3,2,"Ức chế Tyrosinase rất mạnh; tách buổi acid mạnh & BPO; chỉ chọn 1 trong {#17, #19, #23}."
+20,#20 Idebenone/CoQ10,3. Dưỡng sáng & Kiềm dầu,OTC,1_Diu (Mọi nồng độ MP),treatment,FALSE,CHECK_BASE,ANTIOXIDANT,2,2,3,3,Chống đường hóa (Anti-Glycation) trị xỉn vàng & chống lão hóa êm thay thế cho L-AA.
+21,#21 Glutathione,3. Dưỡng sáng & Kiềm dầu,OTC,1_Diu (Mọi nồng độ MP),treatment,FALSE,YES,ANTIOXIDANT,3,3,3,3,"Dưỡng sáng chống oxy hóa lành tính; ghép cực mượt với TXA, B3, Vit C."
+22,#22 NAG/Asta/Brightenyl,3. Dưỡng sáng & Kiềm dầu,OTC,"1_Diu (NAG 2-5%, Asta, Brightenyl)",treatment,FALSE,YES,ANTIOXIDANT,3,3,3,3,NAG + #14 Niacinamide nhân đôi hiệu quả mờ thâm & LCL; Astaxanthin chống OXH cực mạnh.
+23,#23 Thiamidol,3. Dưỡng sáng & Kiềm dầu,OTC,1_Diu (Tối đa 4 lần/ngày),treatment,FALSE,CHECK_BASE,TYROSINASE,2,3,3,3,"Hoạt chất sáng chế ức chế Tyrosinase người cực hiệu quả cho nám nông & PIH, không bong tróc."
+24,#24 Melasyl,3. Dưỡng sáng & Kiềm dầu,OTC,1_Diu (Sáng & Tối),treatment,FALSE,YES,MELASYL,3,3,3,3,"Bắt giữ tiền chất melanin dư thừa, cơ chế mới rất hợp ghép chung nhóm Tyrosinase."
+25,#25 Hyaluronic (HA),4. Phục hồi & Cấp ẩm,OTC,1_Diu (0.5-2%),recovery,FALSE,YES,HUMECTANT,3,3,3,3,Cấp nước đa tầng cho mọi loại da; bôi trên da còn ẩm để tránh hút ẩm ngược.
+26,#26 Peptides/EGF,4. Phục hồi & Cấp ẩm,OTC,1_Diu (Né Copper khi rát),recovery,FALSE,YES,PEPTIDE,3,3,3,3,Matrixyl/EGF/Volufiline/GHK-Cu trẻ hóa & lành thương; tránh GHK-Cu cùng Acid/L-AA.
+27,#27 Vitamin B5,4. Phục hồi & Cấp ẩm,OTC,1_Diu (2-10%),recovery,FALSE,YES,BARRIER,3,3,3,3,"Phục hồi/làm dịu đa năng; da dầu chuộng serum B5 lỏng, da khô chuộng balm/cream."
+28,#28 Ceramides,4. Phục hồi & Cấp ẩm,OTC,1_Diu (Tỷ lệ 3:1:1),recovery,FALSE,CHECK_BASE,BARRIER,1,2,3,3,Xương sống vá hàng rào lipid; da dầu dùng gel mỏng; mụn nấm bắt buộc kiểm tra nền FA-Safe.
+29,#29 Squalane/Glycerin,4. Phục hồi & Cấp ẩm,OTC,1_Diu (Chuẩn MP),recovery,FALSE,YES,BARRIER,2,2,3,3,"Khóa ẩm & làm dịu siêu lành tính (Squalane tinh khiết, Glycerin, Beta-Glucan, Allantoin)."
+30,#30 NMF/Urea,4. Phục hồi & Cấp ẩm,OTC,1_Diu (Urea <=5% / Amino),recovery,FALSE,YES,HUMECTANT,3,3,3,3,"Cấp nước sâu cho da dầu thiếu nước, mềm vảy bong & hỗ trợ ức chế nhẹ nấm Malassezia."
+31,#31 Ectoin,4. Phục hồi & Cấp ẩm,OTC,1_Diu (0.5-7%),recovery,FALSE,YES,BARRIER,2,3,3,3,"Tạo màng nước bảo vệ tế bào, cắt đỏ nhanh & đệm Sandwich tuyệt vời cho mọi treatment."
+32,#32 Collagen Tái Tổ Hợp,4. Phục hồi & Cấp ẩm,OTC,1_Diu (Chuẩn MP),recovery,FALSE,YES,BIOTECH_REPAIR,2,2,3,3,"Collagen tái tổ hợp thuần chay/an toàn, phục hồi đàn hồi & tăng độ căng bóng."
+33,#33 Ốc sên (Snail),4. Phục hồi & Cấp ẩm,OTC,1_Diu (50-96% - test khi rát),recovery,FALSE,YES,HUMECTANT,1,2,3,3,Căng bóng Glass Skin tốt; tránh dùng lúc hàng rào đang rát vỡ hoặc dị ứng mạt bụi/hải sản.
+34,#34 Rau má (Cica),5. Làm dịu & Trị mụn,OTC,1_Diu (Cica/TECA/Madecassoside),recovery,FALSE,YES,SOOTHING,3,3,3,3,"Chân ái hạ đỏ/kháng viêm tức thì cho da mụn viêm, PIE & hàng rào tổn thương."
+35,#35 Keo ong/Trà xanh,5. Làm dịu & Trị mụn,OTC,1_Diu (EGCG/Cam thảo/Ngải cứu),recovery,FALSE,YES,SOOTHING,3,3,2,2,"Trà xanh EGCG kiềm dầu, Ngải cứu/Bí đao hạ nhiệt mụn, Cam thảo sáng dịu & giảm PIE."
+36,#36 Tràm trà/Diếp cá,5. Làm dịu & Trị mụn,OTC,1_Diu (Diếp cá) | 2_Chuan (Tràm trà chấm),spot,FALSE,YES,BOTANICAL_ACNE,3,3,2,1,Diếp cá dùng toàn mặt êm cho da nhạy cảm; Tràm trà pha loãng chỉ chấm điểm nốt sưng đỏ.
+37,#37 Kẽm (Zinc),5. Làm dịu & Trị mụn,OTC,1_Diu (Zinc PCA 1% / Zinc Oxide),treatment,FALSE,YES,ZINC,3,3,1,1,Zinc PCA kiềm dầu/kháng viêm êm cho da dầu mụn (bổ trợ); Zinc Oxide dịu dùng được cho #1 Hàng rào.
+38,#38 Đất sét khoáng,5. Làm dịu & Trị mụn,OTC,1_Diu (Kaolin) | 2_Chuan (Bentonite),exfoliant,TRUE,YES,CLAY,3,3,1,0,"Đắp 5-10p vùng chữ T buổi tối (1-2 lần/tuần), rửa trước khi khô nứt; né da khô & nốt mụn đang vỡ."
+39,#39 Lưu huỳnh (Sulfur),5. Làm dịu & Trị mụn,OTC,2_Chuan (3-10% chấm/rửa),spot,FALSE,YES,SULFUR,3,3,2,1,Kháng nấm trực tiếp (chủ lực OTC cho Mụn nấm) & gom cồi mụn viêm/mủ; kẹp phục hồi B5/Ceramide.
+40,#40 Benzoyl Peroxide,5. Làm dịu & Trị mụn,OTC,2_Chuan (2.5%) | 3_Manh (5% chấm),spot,FALSE,YES,BPO,3,3,2,1,Strong Rec AAD 2024 diệt C. acnes (ưu tiên 2.5%); cấm cùng buổi Retinoid & Vit C/OXH; làm bạc vải.
+41,#41 Kháng sinh/Dán mụn,5. Làm dịu & Trị mụn,OTC,1_Diu (Chỉ nhánh Miếng dán Hydrocolloid),spot,FALSE,YES,HYDROCOLLOID,3,3,3,3,CHỈ GIỮ nhánh Miếng dán Hydrocolloid OTC (đã loại kháng sinh Rx); dán nốt mủ chín/vỡ.
+42,#42 IPPN/IPMP Nhật,5. Làm dịu & Trị mụn,OTC,1_Diu (IPPN 3-4.5% + IPMP),spot,FALSE,YES,IPPN_IPMP,3,3,3,3,"Chấm mụn viêm siêu êm không bong tróc, hợp cả da khô/nhạy cảm, bôi được dưới KCN."
+43,#43 HOCl (Xịt sát khuẩn),5. Làm dịu & Trị mụn,OTC,1_Diu (Xịt 0.018%),recovery,FALSE,YES,HOCL,3,3,3,3,Xịt diệt khuẩn & ức chế viêm NF-kB êm như nước; xịt sau gym/khẩu trang; chờ khô trước Vit C.
+44,#44 Lên men/Lợi khuẩn,"6. Lên men, Biotech & Enzyme",OTC,1_Diu (Bifida/Galactomyces/Pitera),recovery,FALSE,NO,FERMENT,3,3,3,3,CẤM TUYỆT ĐỐI ở Mụn nấm Malassezia; hàng rào rát ưu tiên Bifida/Lactobacillus.
+45,#45 Enzyme sinh học,"6. Lên men, Biotech & Enzyme",OTC,"1_Diu (pH 5-6, 1-3 lần/tuần)",exfoliant,FALSE,YES,ENZYME,3,3,3,3,Tẩy TBC sinh học siêu êm không chạm tế bào sống; tránh khi hàng rào đang rát vỡ.
+46,#46 Bọc Liposome,"6. Lên men, Biotech & Enzyme",MODIFIER,Modifier công nghệ dẫn truyền,modifier,FALSE,CHECK_BASE,LIPOSOME,3,3,3,3,"Không phải chất độc lập — là công nghệ bọc giúp giảm rát & tăng thấm cho #1, #2, #10, #15, #48, #49."
+47,#47 Spicule (Vi kim),"6. Lên men, Biotech & Enzyme",OTC,3_Manh (Cấp 50-300 - Chỉ da khỏe),treatment,TRUE,YES,SPICULE,3,3,2,1,CHỈ ghép phục hồi/PDRN/Exosome/Peptide; cấm lên mụn viêm/nấm/PIE/nám/hàng rào yếu.
+48,#48 NAD+ & NMN,"6. Lên men, Biotech & Enzyme",OTC,1_Diu (Ưu tiên bọc #46),treatment,FALSE,YES,BIOTECH_ANTIAGING,3,3,3,3,"Nạp năng lượng ty thể, chống lão hóa & đánh bay vẻ xỉn mỏi tế bào."
+49,#49 PDRN Cá hồi,"6. Lên men, Biotech & Enzyme",OTC,1_Diu (Sáng & Tối),recovery,FALSE,YES,BIOTECH_REPAIR,3,3,3,3,Tái tạo & vá nền mỏng đỏ cực nhanh; siêu hợp đêm phục hồi & sau Spicule (check dị ứng cá hồi).
+50,#50 Peeling Gel,"6. Lên men, Biotech & Enzyme",OTC,2_Chuan (1-2 lần/tuần),exfoliant,FALSE,YES,GOMMAGE,2,2,3,2,"Dọn vảy bong vật lý mềm; cấm trên hàng rào rát vỡ, mụn viêm sưng & PIE."
+51,#51 Exosome,"6. Lên men, Biotech & Enzyme",OTC,1_Diu (Sáng & Tối),recovery,FALSE,YES,BIOTECH_REPAIR,3,3,3,3,"Tái tạo công nghệ cao: vá hàng rào, mờ PIE, thu gọn LCL & tăng sinh collagen."
+52,#52 Màng lọc UV (KCN),7. Chống nắng & Đặc trị Vùng mắt,OTC,1_Diu (Bắt buộc ban ngày),uv,FALSE,CHECK_BASE,UV_FILTER,3,3,3,3,Sống còn (70% hiệu quả) với Cụm Sắc tố (#8-#12) & Lão hóa (#15); chọn finish theo loại da.
+53,#53 Caffeine,7. Chống nắng & Đặc trị Vùng mắt,EYE_ADDON,1_Diu (1-5% - Vùng Mắt LT18),eye,FALSE,YES,EYE_CARE,3,3,3,3,Add-on riêng Vùng Mắt (#16 / LT18) giảm bọng mắt; không tranh slot 15 vấn đề da mặt.
+54,#54 Vitamin K/Haloxyl,7. Chống nắng & Đặc trị Vùng mắt,EYE_ADDON,1_Diu (Vùng Mắt LT18),eye,FALSE,YES,EYE_CARE,3,3,3,3,Add-on riêng Vùng Mắt (#16 / LT18) trị quầng thâm xanh tím; không tranh slot 15 vấn đề da mặt.
+55,#55 Dầu thực vật,8. Dầu nền & Làm sạch kép,OTC,1_Diu (Dầu dưỡng khóa ẩm da khô),recovery,TRUE,NO,PLANT_OIL,0,0,2,3,CẤM TUYỆT ĐỐI ở Mụn nấm (#6) & Dầu thừa (#7); vai trò dưỡng chỉ mở cho HH Khô/Da Khô buổi tối (bước tẩy trang LT02 tách riêng ở Bảng 3B).
