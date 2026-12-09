@@ -81,7 +81,7 @@ function useProductDetail(id: string | null) {
     if (!id) return;
     const controller = new AbortController();
     savedProfile(token)
-      .then((profile) => api.productDetail(id, controller.signal, profile))
+      .then((profile) => api.productDetail(id, controller.signal, profile, token))
       .then(setDetail)
       .catch((e) => {
         if (e?.name === "AbortError") return;

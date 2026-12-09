@@ -1,7 +1,10 @@
 import type {
+  ActiveSpec,
   AuthResponse,
   CatalogQuery,
+  Detected,
   Facets,
+  LabelReadResult,
   Meta,
   Product,
   ProductDetail,
@@ -11,6 +14,7 @@ import type {
   ScoreResult,
   StoredFrame,
   User,
+  UserProductInput,
   UserState,
 } from "./types";
 import { getLang } from "./i18n";
@@ -83,17 +87,18 @@ export const api = {
 
   product: (id: string) => request<Product>(`/products/${encodeURIComponent(id)}`),
   /** Ingredient explanations; pass the person's profile to have their allergies marked. */
-  productDetail: (id: string, signal?: AbortSignal, avoid?: Profile | null) => {
+  productDetail: (id: string, signal?: AbortSignal, avoid?: Profile | null, token?: string | null) => {
     const search = new URLSearchParams();
     avoid?.allergens.forEach((v) => search.append("allergen", v));
     avoid?.avoid_actives.forEach((v) => search.append("avoid_active", v));
     avoid?.avoid_ingredients.forEach((v) => search.append("avoid_ingredient", v));
     const qs = search.toString();
-    return request<ProductDetail>(`/products/${encodeURIComponent(id)}/ingredients${qs ? `?${qs}` : ""}`, { signal });
+    return request<ProductDetail>(`/products/${encodeURIComponent(id)}/ingredients${qs ? `?${qs}` : ""}`, { signal, token });
   },
 
-  score: (profile: Profile, routine: Routine, signal?: AbortSignal) =>
-    request<ScoreResult>("/score", { method: "POST", body: JSON.stringify({ profile, routine }), signal }),
+  /** Send the token when the routine may hold the person's own products ("u-..." ids). */
+  score: (profile: Profile, routine: Routine, signal?: AbortSignal, token?: string | null) =>
+    request<ScoreResult>("/score", { method: "POST", body: JSON.stringify({ profile, routine }), signal, token }),
 
   frame: (id: string) => request<StoredFrame>(`/frames/${encodeURIComponent(id)}`),
 
@@ -127,7 +132,36 @@ export const api = {
     request<Profile>("/me/profile", { method: "PUT", body: JSON.stringify(profile), token }),
   putState: (token: string, state: UserState) =>
     request<UserState>("/me/state", { method: "PUT", body: JSON.stringify(state), token }),
+
+  // Products the person added themselves.
+  myProducts: (token: string) => request<Product[]>("/me/products", { token }),
+  createMyProduct: (token: string, input: UserProductInput) =>
+    request<Product>("/me/products", { method: "POST", body: JSON.stringify(input), token }),
+  updateMyProduct: (token: string, id: string, input: UserProductInput) =>
+    request<Product>(`/me/products/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(input), token }),
+  deleteMyProduct: (token: string, id: string) =>
+    request<void>(`/me/products/${encodeURIComponent(id)}`, { method: "DELETE", token }),
+  previewMyProduct: (token: string, input: { ingredients: string[]; actives: ActiveSpec[] }, signal?: AbortSignal) =>
+    request<Detected>("/me/products/preview", { method: "POST", body: JSON.stringify(input), token, signal }),
+  /** Ask the AI to read the label from a front and a back photo (already shrunk in the browser). */
+  readLabel: async (token: string, front: Blob, back: Blob) => {
+    const [f, b] = await Promise.all([toBase64(front), toBase64(back)]);
+    return request<LabelReadResult>("/me/products/read-label", {
+      method: "POST",
+      body: JSON.stringify({ front: { media_type: front.type, data: f }, back: { media_type: back.type, data: b } }),
+      token,
+    });
+  },
 };
+
+function toBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).replace(/^data:[^,]*,/, ""));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
 
 export function formatVnd(amount: number | null | undefined): string {
   if (getLang() === "en") return amount == null ? "No price" : amount.toLocaleString("en-US") + " ₫";

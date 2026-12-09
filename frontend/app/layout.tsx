@@ -14,6 +14,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth";
 import { HtmlLang } from "@/lib/i18n";
 import { MetaProvider } from "@/lib/meta";
+import { MyProductsProvider } from "@/lib/myProducts";
 
 export const metadata: Metadata = {
   title: "SkinRoutine",
@@ -36,14 +37,16 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <TooltipProvider delayDuration={200}>
           <MetaProvider>
             <AuthProvider>
-              <div className="flex min-h-dvh flex-col">
-                <SiteHeader />
-                <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-16 sm:px-6">
-                  <AuthGate>{children}</AuthGate>
-                </main>
-                <SiteFooter />
-              </div>
-              <Toaster position="bottom-center" />
+              <MyProductsProvider>
+                <div className="flex min-h-dvh flex-col">
+                  <SiteHeader />
+                  <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-16 sm:px-6">
+                    <AuthGate>{children}</AuthGate>
+                  </main>
+                  <SiteFooter />
+                </div>
+                <Toaster position="bottom-center" />
+              </MyProductsProvider>
             </AuthProvider>
           </MetaProvider>
         </TooltipProvider>

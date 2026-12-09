@@ -10,6 +10,8 @@ import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { applyFix, classicCycling, cleanDays, withDays } from "@/lib/cycling";
 import { useMeta } from "@/lib/meta";
+import { useMyProducts } from "@/lib/myProducts";
+import { isUserProductId, pruneUserIds } from "@/lib/routineIds";
 import { cn } from "@/lib/utils";
 import { loadProfile, loadRoutine, saveProfile, saveRoutine } from "@/lib/storage";
 import {
@@ -47,6 +49,7 @@ export function Builder() {
   const { error: metaError } = useMeta();
   const { t, lang } = useI18n();
   const { status: authStatus, token } = useAuth();
+  const { byId: myProducts, loaded: myLoaded, failed: myFailed } = useMyProducts();
 
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
@@ -126,9 +129,23 @@ export function Builder() {
     return () => clearTimeout(timer);
   }, [ready, profile, routine, scope, token]);
 
-  // 3. Fetch details for products restored from storage.
+  // 3a. The person's own products: drop the ones deleted since (e.g. on another device),
+  //     and keep the cards in step with edits made in the dialog or on the account page.
   useEffect(() => {
-    const missing = [...new Set([...routine.am, ...routine.pm])].filter((id) => !products[id]);
+    if (!ready || !myLoaded) return;
+    if (!myFailed) setRoutine((r) => pruneUserIds(r, new Set(Object.keys(myProducts))));
+    setProducts((prev) => {
+      const changed = Object.keys(prev).filter((id) => isUserProductId(id) && myProducts[id] && myProducts[id] !== prev[id]);
+      if (changed.length === 0) return prev;
+      return { ...prev, ...Object.fromEntries(changed.map((id) => [id, myProducts[id]])) };
+    });
+  }, [ready, myLoaded, myFailed, myProducts]);
+
+  // 3b. Fetch details for catalog products restored from storage (own products come from the list above).
+  useEffect(() => {
+    const own = [...new Set([...routine.am, ...routine.pm])].filter((id) => isUserProductId(id) && !products[id] && myProducts[id]);
+    if (own.length) setProducts((prev) => ({ ...prev, ...Object.fromEntries(own.map((id) => [id, myProducts[id]])) }));
+    const missing = [...new Set([...routine.am, ...routine.pm])].filter((id) => !isUserProductId(id) && !products[id]);
     if (missing.length === 0) return;
     let cancelled = false;
     Promise.allSettled(missing.map((id) => api.product(id))).then((results) => {
@@ -149,16 +166,17 @@ export function Builder() {
     return () => {
       cancelled = true;
     };
-  }, [routine, products]);
+  }, [routine, products, myProducts]);
 
-  // 4. Re-score whenever the profile or the routine changes.
+  // 4. Re-score whenever the profile or the routine changes. Wait for the person's own products,
+  //    so a routine holding one that was deleted elsewhere is cleaned before it is scored.
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || !myLoaded) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setScoring(true);
       api
-        .score(profile, routine, controller.signal)
+        .score(profile, routine, controller.signal, token)
         .then((r) => {
           setResult(r);
           setScoreError(null);
@@ -181,7 +199,7 @@ export function Builder() {
     };
     // The score text comes back in the chosen language, so re-score when it changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, profile, routine, lang]);
+  }, [ready, myLoaded, profile, routine, lang, token]);
 
   const productScores = useMemo(() => {
     const map: Record<string, ProductScore> = {};
