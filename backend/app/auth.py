@@ -148,6 +148,9 @@ def _token_hash(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
+LAST_USED_EVERY = timedelta(minutes=5)
+
+
 def _now() -> datetime:
     return datetime.now(timezone.utc)
 
@@ -157,9 +160,17 @@ def _aware(value: datetime) -> datetime:
     return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
 
 
-def issue_token(session: Session, user: UserRow) -> str:
+def issue_token(session: Session, user: UserRow, user_agent: str | None = None) -> str:
     token = secrets.token_urlsafe(32)
-    session.add(AuthSessionRow(token_hash=_token_hash(token), user_id=user.id, expires_at=_now() + TOKEN_TTL))
+    session.add(
+        AuthSessionRow(
+            token_hash=_token_hash(token),
+            user_id=user.id,
+            expires_at=_now() + TOKEN_TTL,
+            user_agent=(user_agent or "")[:300] or None,
+            last_used_at=_now(),
+        )
+    )
     session.commit()
     return token
 
@@ -233,7 +244,15 @@ def current_user(token: str = Depends(bearer_token), session: Session = Depends(
     user = session.get(UserRow, row.user_id)
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=T("Tài khoản không tồn tại", "Account not found"))
+    # "Last active" for the device list; written at most every few minutes.
+    if row.last_used_at is None or _now() - _aware(row.last_used_at) > LAST_USED_EVERY:
+        row.last_used_at = _now()
+        session.commit()
     return user
+
+
+def token_hash(token: str) -> str:
+    return _token_hash(token)
 
 
 def has_password(user: UserRow) -> bool:
@@ -288,7 +307,7 @@ def create_reset_link(session: Session, email: str) -> tuple[str, str] | None:
     return user.email, f"{settings.frontend_url}/reset-password?token={token}"
 
 
-def reset_password(session: Session, request: ResetPasswordRequest) -> None:
+def reset_password(session: Session, request: ResetPasswordRequest) -> UserRow:
     row = session.get(PasswordResetRow, _token_hash(request.token))
     if row is None or _aware(row.expires_at) <= _now():
         if row is not None:
@@ -306,6 +325,7 @@ def reset_password(session: Session, request: ResetPasswordRequest) -> None:
     session.execute(delete(PasswordResetRow).where(PasswordResetRow.user_id == user.id))
     session.execute(delete(AuthSessionRow).where(AuthSessionRow.user_id == user.id))
     session.commit()
+    return user
 
 
 # ---------------------------------------------------------------- Google sign-in

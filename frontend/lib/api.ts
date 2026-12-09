@@ -2,6 +2,8 @@ import type {
   ActiveSpec,
   AuthResponse,
   CatalogQuery,
+  DeviceSession,
+  Preferences,
   Detected,
   Facets,
   LabelReadResult,
@@ -127,6 +129,14 @@ export const api = {
   uploadAvatar: (token: string, image: Blob) =>
     request<User>("/me/avatar", { method: "PUT", body: image, token, headers: { "content-type": image.type } }),
   deleteAvatar: (token: string) => request<User>("/me/avatar", { method: "DELETE", token }),
+  getPreferences: (token: string) => request<Preferences>("/me/preferences", { token }),
+  putPreferences: (token: string, prefs: Preferences) =>
+    request<Preferences>("/me/preferences", { method: "PUT", body: JSON.stringify(prefs), token }),
+  sessions: (token: string) => request<DeviceSession[]>("/me/sessions", { token }),
+  revokeSession: (token: string, id: string) => request<void>(`/me/sessions/${encodeURIComponent(id)}`, { method: "DELETE", token }),
+  revokeOtherSessions: (token: string) => request<{ revoked: number }>("/me/sessions/revoke-others", { method: "POST", token }),
+  deleteAccount: (token: string, confirmEmail: string, password: string | null) =>
+    request<void>("/me/delete", { method: "POST", body: JSON.stringify({ confirm_email: confirmEmail, password }), token }),
   getState: (token: string) => request<UserState>("/me/state", { token }),
   putProfile: (token: string, profile: Profile) =>
     request<Profile>("/me/profile", { method: "PUT", body: JSON.stringify(profile), token }),

@@ -2,8 +2,8 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-/* Dark mode follows the device setting. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Dark mode follows <html data-theme>, set from the account preference (or the device for "system"). */
+@custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /*
  * SkinRoutine — "ingredient lab" palette.
@@ -57,8 +57,10 @@
   --sidebar-ring: #2e7d6b;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
+/* Chosen in Account > Preferences; "system" resolves to the device setting before the first paint. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  & {
     --background: #0e1a1b;
     --foreground: #e4eeea;
     --card: #142425;
@@ -192,4 +194,14 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* "Reduce motion" chosen in Account > Preferences (the device setting is handled by Motion itself). */
+[data-motion="reduce"] *,
+[data-motion="reduce"] *::before,
+[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
 }

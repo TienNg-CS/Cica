@@ -53,6 +53,8 @@ class UserRow(Base):
     google_sub: Mapped[str | None] = mapped_column(String(255), unique=True, nullable=True)
     # Id of the current profile picture (random, changes on every upload); None = no picture.
     avatar_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    # Language, theme and other choices from the account page (see account.Preferences); None = defaults.
+    preferences: Mapped[dict | None] = mapped_column(JSONType, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -64,6 +66,9 @@ class AuthSessionRow(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    # Browser that signed in (User-Agent, shortened) and when the session was last used, for the device list.
+    user_agent: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class PasswordResetRow(Base):

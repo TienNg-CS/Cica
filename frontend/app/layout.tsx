@@ -16,6 +16,7 @@ import { AuthProvider } from "@/lib/auth";
 import { HtmlLang } from "@/lib/i18n";
 import { MetaProvider } from "@/lib/meta";
 import { MyProductsProvider } from "@/lib/myProducts";
+import { ApplyPrefs, PrefsSync, THEME_BOOT_SCRIPT } from "@/lib/prefs";
 
 export const metadata: Metadata = {
   title: "SkinRoutine",
@@ -32,13 +33,19 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi">
+    <html lang="vi" suppressHydrationWarning>
+      <head>
+        {/* Sets data-theme before the first paint so a dark theme never flashes light. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-dvh">
         <HtmlLang />
+        <ApplyPrefs />
         <MotionProvider>
         <TooltipProvider delayDuration={200}>
           <MetaProvider>
             <AuthProvider>
+              <PrefsSync />
               <MyProductsProvider>
                 <div className="flex min-h-dvh flex-col">
                   <SiteHeader />

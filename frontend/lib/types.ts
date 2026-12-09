@@ -217,6 +217,24 @@ export interface Meta {
   label_reader_enabled: boolean;
 }
 
+export interface Preferences {
+  language: "vi" | "en" | null;
+  theme: "system" | "light" | "dark";
+  motion: "system" | "reduce";
+  show_today: boolean;
+  security_emails: boolean;
+}
+
+export interface DeviceSession {
+  id: string;
+  current: boolean;
+  device: "desktop" | "mobile" | "tablet";
+  browser: string;
+  os: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 export interface User {
   id: number;
   email: string;
