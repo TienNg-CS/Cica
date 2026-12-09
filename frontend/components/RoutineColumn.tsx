@@ -1,10 +1,9 @@
 "use client";
 
-import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, ExternalLinkIcon, MoonIcon, SunIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
-import Link from "next/link";
+import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, FlaskConicalIcon, MoonIcon, SunIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
-import { productHref } from "@/components/catalog/ProductCard";
+import { ProductInciDialog } from "@/components/catalog/ProductInci";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,6 +67,7 @@ export function RoutineColumn({
 }: Props) {
   const { label } = useMeta();
   const [open, setOpen] = useState<string | null>(null);
+  const [inci, setInci] = useState<Product | null>(null);
   const ids = routine[session];
   const showDays = session === "pm" && cycling;
   const Icon = session === "am" ? SunIcon : MoonIcon;
@@ -149,16 +149,9 @@ export function RoutineColumn({
                       </span>
                     )}
                     <div className="flex">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button variant="ghost" size="icon-sm" asChild>
-                            <Link href={productHref(id)} target="_blank" rel="noopener" aria-label={`Xem thành phần ${p?.name ?? id} (mở tab mới)`}>
-                              <ExternalLinkIcon />
-                            </Link>
-                          </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>Xem thành phần</TooltipContent>
-                      </Tooltip>
+                      <IconAction label={`Xem thành phần ${p?.name ?? ""}`.trim()} onClick={() => p && setInci(p)} disabled={!p}>
+                        <FlaskConicalIcon />
+                      </IconAction>
                       <IconAction label="Chuyển lên" onClick={() => onMove(index, -1)} disabled={index === 0}>
                         <ArrowUpIcon />
                       </IconAction>
@@ -246,15 +239,17 @@ export function RoutineColumn({
                       ) : (
                         <span className="text-muted-foreground">Đang chấm điểm...</span>
                       )}
-                      <Link
-                        href={productHref(id)}
-                        target="_blank"
-                        rel="noopener"
-                        className="inline-flex w-fit items-center gap-1 font-medium text-primary hover:underline"
-                      >
-                        Xem giải thích từng thành phần
-                        <ExternalLinkIcon className="size-3" aria-hidden="true" />
-                      </Link>
+                      {p && (
+                        <button
+                          type="button"
+                          onClick={() => setInci(p)}
+                          aria-haspopup="dialog"
+                          className="inline-flex w-fit items-center gap-1 font-medium text-primary hover:underline"
+                        >
+                          <FlaskConicalIcon className="size-3" aria-hidden="true" />
+                          Xem giải thích từng thành phần
+                        </button>
+                      )}
                     </div>
                   )}
                 </li>
@@ -263,6 +258,7 @@ export function RoutineColumn({
           </ol>
         )}
       </CardContent>
+      <ProductInciDialog product={inci} onClose={() => setInci(null)} />
     </Card>
   );
 }

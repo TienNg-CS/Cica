@@ -1,7 +1,5 @@
 "use client";
 
-import Link from "next/link";
-
 import { Badge } from "@/components/ui/badge";
 import { formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
@@ -27,17 +25,14 @@ export function ProductBadges({ product, max }: { product: Product; max?: number
   );
 }
 
-/** Detail page with every INCI ingredient explained; opened in a new tab. */
-export const productHref = (id: string) => `/products/${encodeURIComponent(id)}`;
-
-export function ProductCard({ product: p }: { product: Product }) {
+export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: () => void }) {
   const { label } = useMeta();
   return (
-    <Link
-      href={productHref(p.id)}
-      target="_blank"
-      rel="noopener"
-      aria-label={`Xem thành phần ${p.name} (mở tab mới)`}
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-haspopup="dialog"
+      aria-label={`Xem thành phần ${p.name}`}
       className="group flex h-full w-full flex-col rounded-xl border bg-card p-4 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
@@ -56,6 +51,6 @@ export function ProductCard({ product: p }: { product: Product }) {
       <p className="num mt-auto pt-4 text-lg font-bold" data-testid="product-price">
         {formatVnd(p.price_vnd)}
       </p>
-    </Link>
+    </button>
   );
 }
