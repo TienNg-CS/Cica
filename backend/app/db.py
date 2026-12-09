@@ -101,6 +101,39 @@ class UserStateRow(Base):
     )
 
 
+class UserProductRow(Base):
+    """A product a customer added for themselves. Only its owner can see or use it."""
+
+    __tablename__ = "user_products"
+
+    id: Mapped[str] = mapped_column(String(120), primary_key=True)
+    owner_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(255))
+    brand: Mapped[str] = mapped_column(String(120))
+    category: Mapped[str] = mapped_column(String(40))
+    texture: Mapped[str | None] = mapped_column(String(20))
+    price_vnd: Mapped[int | None] = mapped_column(Integer)
+    size: Mapped[str | None] = mapped_column(String(40))
+    skin_types: Mapped[list] = mapped_column(JSONType, default=list)
+    ingredients: Mapped[list] = mapped_column(JSONType, default=list)
+    actives: Mapped[list] = mapped_column(JSONType, default=list)
+    search_text: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class LabelReadRow(Base):
+    """One call to the AI label reader, for the daily limits."""
+
+    __tablename__ = "label_reads"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
 engine = create_engine(settings.database_url, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 

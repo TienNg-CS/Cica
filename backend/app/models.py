@@ -112,13 +112,88 @@ class Product(BaseModel):
     source_url: str | None = None
 
 
+ProductFlag = Literal["fragrance", "drying_alcohol", "essential_oil", "comedogenic", "harsh_surfactant"]
+
+
 class ProductOut(Product):
     """Product as returned by the API, with what the analyzer detected."""
 
     active_classes: list[ActiveClass] = Field(default_factory=list)
-    flags: list[Literal["fragrance", "drying_alcohol", "essential_oil", "comedogenic", "harsh_surfactant"]] = Field(
-        default_factory=list
-    )
+    flags: list[ProductFlag] = Field(default_factory=list)
+    custom: bool = Field(default=False, description="Sản phẩm khách tự thêm, chỉ chủ sở hữu thấy")
+
+
+# ---------------------------------------------------------------- products customers add themselves
+
+USER_PRODUCT_PREFIX = "u-"
+MAX_INGREDIENTS = 150
+MAX_INGREDIENT_LENGTH = 200
+
+
+def _clean_ingredients(value: list[str]) -> list[str]:
+    cleaned = [item.strip() for item in value if item.strip()]
+    if any(len(item) > MAX_INGREDIENT_LENGTH for item in cleaned):
+        raise ValueError(T(f"Mỗi thành phần tối đa {MAX_INGREDIENT_LENGTH} ký tự", f"Each ingredient can have at most {MAX_INGREDIENT_LENGTH} characters"))
+    if len(cleaned) > MAX_INGREDIENTS:
+        raise ValueError(T(f"Tối đa {MAX_INGREDIENTS} thành phần", f"At most {MAX_INGREDIENTS} ingredients"))
+    return cleaned
+
+
+class UserProductIn(BaseModel):
+    """What a customer sends to add or edit one of their own products."""
+
+    name: str
+    brand: str
+    category: Category
+    texture: Texture | None = None
+    price_vnd: int | None = Field(default=None, ge=0, le=100_000_000)
+    size: str | None = None
+    skin_types: list[SkinType] = Field(default_factory=list)
+    ingredients: list[str]
+    actives: list[ActiveSpec] = Field(default_factory=list, max_length=20)
+
+    @field_validator("name", "brand")
+    @classmethod
+    def _required_text(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError(T("Không được để trống", "This field is required"))
+        if len(value) > 120:
+            raise ValueError(T("Tối đa 120 ký tự", "At most 120 characters"))
+        return value
+
+    @field_validator("size")
+    @classmethod
+    def _size(cls, value: str | None) -> str | None:
+        value = (value or "").strip()
+        if len(value) > 40:
+            raise ValueError(T("Tối đa 40 ký tự", "At most 40 characters"))
+        return value or None
+
+    @field_validator("ingredients")
+    @classmethod
+    def _ingredients(cls, value: list[str]) -> list[str]:
+        cleaned = _clean_ingredients(value)
+        if not cleaned:
+            raise ValueError(T("Cần ít nhất một thành phần", "Add at least one ingredient"))
+        return cleaned
+
+
+class PreviewIn(BaseModel):
+    """Ingredients typed so far, to show detected actives and flags before saving."""
+
+    ingredients: list[str] = Field(default_factory=list)
+    actives: list[ActiveSpec] = Field(default_factory=list, max_length=20)
+
+    @field_validator("ingredients")
+    @classmethod
+    def _ingredients(cls, value: list[str]) -> list[str]:
+        return _clean_ingredients(value)
+
+
+class Detected(BaseModel):
+    active_classes: list[ActiveClass] = Field(default_factory=list)
+    flags: list[ProductFlag] = Field(default_factory=list)
 
 
 class ProductPage(BaseModel):
