@@ -21,7 +21,7 @@ import { photoReadError } from "@/lib/readError";
 import { useMeta } from "@/lib/meta";
 import { useMyProducts } from "@/lib/myProducts";
 import { FLAG_LABELS } from "@/lib/score";
-import type { ActiveSpec, Category, Detected, LabelReadResult, Product, Session, SkinType, UserProductInput } from "@/lib/types";
+import type { ActiveSpec, Category, Detected, LabelReadResult, Product, SkinType, UserProductInput } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const PREVIEW_DEBOUNCE_MS = 400;
@@ -32,8 +32,6 @@ interface Props {
   /** Given: edit this product (no photo step). Not given: add a new one. */
   product?: Product | null;
   onSaved?: (product: Product) => void;
-  /** Given (from the routine builder): the footer offers "Save & add to morning/evening". */
-  onAddToRoutine?: (product: Product, session: Session) => void;
   /** A button shown in the "saved" toast, e.g. a link to the routine builder. */
   savedAction?: { label: string; onClick: () => void };
 }
@@ -71,7 +69,7 @@ function formFrom(product: Product): Form {
   };
 }
 
-export function AddProductDialog({ open, onOpenChange, product, onSaved, onAddToRoutine, savedAction }: Props) {
+export function AddProductDialog({ open, onOpenChange, product, onSaved, savedAction }: Props) {
   const { t, pick } = useI18n();
   const { token } = useAuth();
   const { meta, label } = useMeta();
@@ -208,7 +206,7 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, onAddTo
     ingredients: ingredientList.length === 0,
   };
 
-  const save = async (session?: Session) => {
+  const save = async () => {
     setTried(true);
     setSaveError(null);
     if (!token || Object.values(missing).some(Boolean)) return;
@@ -229,7 +227,6 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, onAddTo
       const saved = product ? await api.updateMyProduct(token, product.id, input) : await api.createMyProduct(token, input);
       upsert(saved);
       onSaved?.(saved);
-      if (session) onAddToRoutine?.(saved, session);
       toast.success(t("Đã lưu sản phẩm", "Product saved"), savedAction ? { action: savedAction } : undefined);
       onOpenChange(false);
     } catch (e) {
@@ -483,22 +480,11 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, onAddTo
         )}
 
         {step === "form" && (
-          <DialogFooter className="gap-2">
-            {onAddToRoutine && !editing ? (
-              <>
-                <Button variant="outline" onClick={() => save("am")} disabled={saving}>
-                  {t("Lưu & thêm buổi sáng", "Save & add to morning")}
-                </Button>
-                <Button onClick={() => save("pm")} disabled={saving}>
-                  {t("Lưu & thêm buổi tối", "Save & add to evening")}
-                </Button>
-              </>
-            ) : (
-              <Button onClick={() => save()} disabled={saving}>
-                {saving && <LoaderCircleIcon className="animate-spin" />}
-                {t("Lưu", "Save")}
-              </Button>
-            )}
+          <DialogFooter>
+            <Button onClick={save} disabled={saving}>
+              {saving && <LoaderCircleIcon className="animate-spin" />}
+              {t("Lưu", "Save")}
+            </Button>
           </DialogFooter>
         )}
       </DialogContent>
