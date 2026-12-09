@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { PageLoading } from "@/components/AuthGate";
+import { useAvoidLabels } from "@/components/AllergyFields";
 import { ScoreLabel } from "@/components/ScoreLabel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,7 +16,7 @@ import { api, formatVnd } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
 import { loadProfile, loadRoutine } from "@/lib/storage";
-import { DEFAULT_PROFILE, type Profile, type Routine, type ScoreResult } from "@/lib/types";
+import { DEFAULT_PROFILE, normalizeProfile, type Profile, type Routine, type ScoreResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -50,6 +51,7 @@ export default function HomePage() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [routine, setRoutine] = useState<Routine | null>(null);
   const [result, setResult] = useState<ScoreResult | null>(null);
+  const avoid = useAvoidLabels(profile);
 
   useEffect(() => {
     let cancelled = false;
@@ -59,7 +61,7 @@ export default function HomePage() {
       if (token) {
         try {
           const state = await api.getState(token);
-          p = state.profile ?? p;
+          p = normalizeProfile(state.profile) ?? p;
           r = state.routine ?? r;
         } catch {
           // fall back to what this browser has
@@ -193,6 +195,11 @@ export default function HomePage() {
                       </Badge>
                     ))}
                   </div>
+                )}
+                {avoid.length > 0 && (
+                  <p className="text-muted-foreground">
+                    <span className="font-medium text-danger">{t("Tránh", "Avoid")}:</span> {avoid.join(", ")}
+                  </p>
                 )}
                 <p className="num text-muted-foreground">
                   {t("Ngân sách", "Budget")}: {profile.budget_vnd ? formatVnd(profile.budget_vnd) : t("không giới hạn", "no limit")}

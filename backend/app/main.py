@@ -7,7 +7,9 @@ from .config import settings
 from .i18n import LanguageMiddleware, T, get_lang
 from .db import UserRow, UserStateRow, get_session
 from .models import (
+    MAX_AVOID_INGREDIENTS,
     ActiveClass,
+    AllergenGroup,
     Concern,
     SkinType,
     Category,
@@ -23,6 +25,7 @@ from .models import (
     UserState,
 )
 from .scoring import UnknownProductsError, analyze, score
+from .scoring.allergens import Avoid
 
 
 def to_out(product: Product) -> ProductOut:
@@ -73,6 +76,9 @@ def products(
     concern: list[Concern] = Query(default=[], description="Có hoạt chất cho từng mối lo"),
     active: list[ActiveClass] = Query(default=[], description="Có tất cả các hoạt chất này"),
     exclude: list[catalog.Flag] = Query(default=[], description="Không chứa: fragrance, drying_alcohol, ..."),
+    allergen: list[AllergenGroup] = Query(default=[], description="Không chứa các nhóm chất gây dị ứng này"),
+    avoid_active: list[ActiveClass] = Query(default=[], description="Không chứa các hoạt chất này"),
+    avoid_ingredient: list[str] = Query(default=[], max_length=MAX_AVOID_INGREDIENTS, description="Không chứa các thành phần (INCI) này"),
     min_price: int | None = Query(default=None, ge=0),
     max_price: int | None = Query(default=None, ge=0),
     sort: catalog.Sort = "name",
@@ -83,6 +89,7 @@ def products(
     filters = catalog.Filters(
         q=q, categories=category, brands=brand, skin_type=skin_type, concerns=concern, actives=active,
         exclude=list(exclude), min_price=min_price, max_price=max_price, sort=sort,
+        avoid=Avoid.build(allergen, avoid_active, [n[:80] for n in avoid_ingredient]),
     )
     items, total = catalog.search(session, filters, limit=limit, offset=offset)
     return ProductPage(items=[to_out(p) for p in items], total=total)
@@ -95,12 +102,21 @@ def product_facets(session: Session = Depends(get_session)) -> catalog.Facets:
 
 
 @app.get("/products/{product_id}/ingredients", response_model=ingredients.ProductDetail)
-def product_ingredients(product_id: str, session: Session = Depends(get_session)) -> ingredients.ProductDetail:
-    """The product plus a plain-language note for every INCI ingredient."""
+def product_ingredients(
+    product_id: str,
+    allergen: list[AllergenGroup] = Query(default=[], description="Không chứa các nhóm chất gây dị ứng này"),
+    avoid_active: list[ActiveClass] = Query(default=[], description="Không chứa các hoạt chất này"),
+    avoid_ingredient: list[str] = Query(default=[], max_length=MAX_AVOID_INGREDIENTS, description="Không chứa các thành phần (INCI) này"),
+    session: Session = Depends(get_session),
+) -> ingredients.ProductDetail:
+    """The product plus a plain-language note for every INCI ingredient.
+
+    Pass the person's allergies to have matching ingredients marked."""
     found = repository.get_products(session, [product_id])
     if product_id not in found:
         raise HTTPException(status_code=404, detail=T("Không tìm thấy sản phẩm", "Product not found"))
-    return ingredients.explain(to_out(found[product_id]))
+    avoid = Avoid.build(allergen, avoid_active, [n[:80] for n in avoid_ingredient])
+    return ingredients.explain(to_out(found[product_id]), avoid)
 
 
 @app.get("/products/{product_id}", response_model=ProductOut)

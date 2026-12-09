@@ -4,7 +4,7 @@ Indexing a `Labels` dict returns the text in the current request's language (see
 """
 
 from .i18n import T, Labels
-from .models import ActiveClass, Category, Concern, Experience, Sensitivity, SkinType, Texture
+from .models import ActiveClass, AllergenGroup, Category, Concern, Experience, Sensitivity, SkinType, Texture
 
 SKIN_TYPE = Labels({
     SkinType.oily: ("Da dầu", "Oily skin"),
@@ -78,6 +78,19 @@ ACTIVE = Labels({
     ActiveClass.zinc: ("Kẽm", "Zinc"),
 })
 
+ALLERGEN = Labels({
+    AllergenGroup.essential_oil: ("Tinh dầu", "Essential oils"),
+    AllergenGroup.drying_alcohol: ("Cồn khô (alcohol denat)", "Drying alcohol (alcohol denat)"),
+    AllergenGroup.paraben: ("Paraben", "Parabens"),
+    AllergenGroup.isothiazolinone: ("MI/MCI (isothiazolinone)", "MI/MCI (isothiazolinones)"),
+    AllergenGroup.formaldehyde_releaser: ("Chất giải phóng formaldehyde", "Formaldehyde releasers"),
+    AllergenGroup.lanolin: ("Lanolin (mỡ cừu)", "Lanolin"),
+    AllergenGroup.propylene_glycol: ("Propylene glycol", "Propylene glycol"),
+    AllergenGroup.cocamidopropyl_betaine: ("Cocamidopropyl betaine", "Cocamidopropyl betaine"),
+    AllergenGroup.sulfate: ("Sulfate tạo bọt (SLS, SLES)", "Foaming sulfates (SLS, SLES)"),
+    AllergenGroup.chemical_uv_filter: ("Màng lọc UV hoá học", "Chemical UV filters"),
+})
+
 SESSION = Labels({"am": ("buổi sáng", "morning"), "pm": ("buổi tối", "evening")})
 
 _DAYS = [("T2", "Mon"), ("T3", "Tue"), ("T4", "Wed"), ("T5", "Thu"), ("T6", "Fri"), ("T7", "Sat"), ("CN", "Sun")]
@@ -108,6 +121,7 @@ def meta() -> dict:
         "categories": CATEGORY.options(),
         "textures": TEXTURE.options(),
         "actives": ACTIVE.options(),
+        "allergens": ALLERGEN.options(),
         "days": [{"value": str(i), "label": day(i)} for i in range(len(_DAYS))],
         "disclaimer": disclaimer(),
     }

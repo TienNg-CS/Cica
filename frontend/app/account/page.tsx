@@ -25,7 +25,7 @@ import { useI18n, type Lang } from "@/lib/i18n";
 import { AvatarError, prepareAvatar } from "@/lib/avatar";
 import { LOCATE_MESSAGES, PROVINCES, locateProvince, type LocateError } from "@/lib/provinces";
 import { loadProfile } from "@/lib/storage";
-import type { Profile } from "@/lib/types";
+import { normalizeProfile, type Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -61,7 +61,7 @@ function AccountContent() {
     if (!token) return;
     api
       .getState(token)
-      .then((s) => s.profile && setProfile(s.profile))
+      .then((s) => s.profile && setProfile(normalizeProfile(s.profile)))
       .catch(() => undefined);
   }, [token]);
 

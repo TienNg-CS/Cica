@@ -69,6 +69,11 @@ export function applyFix(routine: Routine, fix: Fix, products: Record<string, Pr
     }
   }
   for (const [id, days] of Object.entries(fix.pm_days)) next = withDays(next, id, days);
+  for (const id of fix.remove ?? []) {
+    next.am = next.am.filter((x) => x !== id);
+    next.pm = next.pm.filter((x) => x !== id);
+    delete next.pm_days?.[id];
+  }
   return cleanDays(next);
 }
 
@@ -109,14 +114,21 @@ export function nightType(ids: string[], products: Record<string, Product>): Nig
 /** Conflict issues that involve a product in a session, for highlighting. */
 export function conflictsFor(issues: Issue[], id: string, session: "am" | "pm"): Issue[] {
   return issues.filter(
-    (i) => i.session === session && i.product_ids.includes(id) &&
-      (CONFLICT_CODES.has(i.code) || i.code === "retinoid_am" || i.code === "irritation_overload"),
+    (i) =>
+      i.product_ids.includes(id) &&
+      // An allergy applies wherever the product is used.
+      (i.code === "allergen" ||
+        (i.session === session &&
+          (CONFLICT_CODES.has(i.code) || i.code === "retinoid_am" || i.code === "irritation_overload"))),
   );
 }
 
 /** One short line for a routine item; the full explanation stays in the score panel. */
 export function shortConflict(issue: Issue, id: string, products: Record<string, Product>): string {
   const others = issue.product_ids.filter((x) => x !== id).map((x) => products[x]?.name ?? x).join(", ");
+  if (issue.code === "allergen") {
+    return getLang() === "en" ? "Contains something on your allergy/avoid list." : "Chứa thành phần bạn dị ứng hoặc cần tránh.";
+  }
   if (getLang() === "en") {
     const when = issue.session === "am" ? "morning" : issue.days.length ? `evenings ${daysText(issue.days)}` : "every evening";
     switch (issue.code) {

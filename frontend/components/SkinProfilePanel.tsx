@@ -6,6 +6,7 @@ import { CheckCircle2Icon, Loader2Icon, PencilIcon, TriangleAlertIcon } from "lu
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 
+import { useAvoidLabels } from "@/components/AllergyFields";
 import { SkinProfileForm } from "@/components/SkinProfileForm";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +37,7 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
   const { token } = useAuth();
   const { meta, label } = useMeta();
   const { t } = useI18n();
+  const avoid = useAvoidLabels(profile ? { ...DEFAULT_PROFILE, ...profile } : null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Profile>(profile ?? DEFAULT_PROFILE);
   const [busy, setBusy] = useState(false);
@@ -153,8 +155,18 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
                 t("Chưa chọn", "None selected")
               )}
             </Fact>
-            <Fact label={t("Hương liệu", "Fragrance")} wide>
-              {profile.avoid_fragrance ? t("Muốn tránh", "Avoid") : t("Không bận tâm", "No preference")}
+            <Fact label={t("Dị ứng / cần tránh", "Allergies / avoid")} wide>
+              {avoid.length ? (
+                <span className="flex flex-wrap gap-1.5" data-testid="avoid-list">
+                  {avoid.map((a) => (
+                    <Badge key={a} variant="secondary" className="bg-danger-soft text-danger">
+                      {a}
+                    </Badge>
+                  ))}
+                </span>
+              ) : (
+                t("Không có", "None")
+              )}
             </Fact>
           </dl>
         ) : (

@@ -14,6 +14,10 @@ export interface CatalogFilters {
   min_price: number | null;
   max_price: number | null;
   sort: CatalogSort;
+  /** Allergy list from the skin profile: allergen groups, active classes, typed ingredient names. */
+  allergen: string[];
+  avoid_active: string[];
+  avoid_ingredient: string[];
 }
 
 export const EMPTY_FILTERS: CatalogFilters = {
@@ -27,6 +31,9 @@ export const EMPTY_FILTERS: CatalogFilters = {
   min_price: null,
   max_price: null,
   sort: "name",
+  allergen: [],
+  avoid_active: [],
+  avoid_ingredient: [],
 };
 
 export const FREE_FROM: { value: FreeFrom; label: Text }[] = [
@@ -66,6 +73,9 @@ export function filtersFromParams(params: URLSearchParams): CatalogFilters {
     min_price: num(params.get("min_price")),
     max_price: num(params.get("max_price")),
     sort: sort && SORTS.includes(sort) ? sort : "name",
+    allergen: params.getAll("allergen"),
+    avoid_active: params.getAll("avoid_active"),
+    avoid_ingredient: params.getAll("avoid_ingredient"),
   };
 }
 
@@ -81,6 +91,9 @@ export function filtersToParams(f: CatalogFilters): URLSearchParams {
   if (f.min_price !== null) p.set("min_price", String(f.min_price));
   if (f.max_price !== null) p.set("max_price", String(f.max_price));
   if (f.sort !== "name") p.set("sort", f.sort);
+  f.allergen.forEach((v) => p.append("allergen", v));
+  f.avoid_active.forEach((v) => p.append("avoid_active", v));
+  f.avoid_ingredient.forEach((v) => p.append("avoid_ingredient", v));
   return p;
 }
 
@@ -88,7 +101,8 @@ export function filtersToParams(f: CatalogFilters): URLSearchParams {
 export function activeCount(f: CatalogFilters): number {
   return (
     f.category.length + f.brand.length + (f.skin_type ? 1 : 0) + f.concern.length + f.active.length +
-    f.exclude.length + (f.min_price !== null || f.max_price !== null ? 1 : 0)
+    f.exclude.length + (f.min_price !== null || f.max_price !== null ? 1 : 0) +
+    f.allergen.length + f.avoid_active.length + f.avoid_ingredient.length
   );
 }
 

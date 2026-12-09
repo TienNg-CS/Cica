@@ -1,10 +1,23 @@
 "use client";
 
+import { PencilIcon, ShieldAlertIcon } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
+import { AllergyFields, useAvoidLabels } from "@/components/AllergyFields";
 import { ToggleChips } from "@/components/Choices";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
@@ -21,6 +34,8 @@ interface Props {
 export function ProfileBar({ profile, onChange, fromQuiz }: Props) {
   const { meta } = useMeta();
   const { t } = useI18n();
+  const [allergyOpen, setAllergyOpen] = useState(false);
+  const avoid = useAvoidLabels(profile);
   if (!meta) return null;
 
   const update = (patch: Partial<Profile>) => onChange({ ...profile, ...patch });
@@ -89,10 +104,41 @@ export function ProfileBar({ profile, onChange, fromQuiz }: Props) {
           </div>
         </div>
         <ToggleChips label={t("Mối lo", "Concerns")} options={meta.concerns} selected={profile.concerns} onToggle={toggleConcern} />
-        <Label htmlFor="pb-fragrance" className="flex w-fit cursor-pointer items-center gap-2 font-normal">
-          <Checkbox id="pb-fragrance" checked={profile.avoid_fragrance} onCheckedChange={(v) => update({ avoid_fragrance: v === true })} />
-          {t("Tránh hương liệu", "Avoid fragrance")}
-        </Label>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-3" data-testid="pb-allergies">
+          <span className="flex items-center gap-1.5 text-sm font-medium">
+            <ShieldAlertIcon className="size-4 text-danger" aria-hidden="true" />
+            {t("Dị ứng / cần tránh", "Allergies / avoid")}:
+          </span>
+          {avoid.length ? (
+            <span className="flex flex-wrap gap-1.5">
+              {avoid.map((a) => (
+                <Badge key={a} variant="secondary" className="bg-danger-soft text-danger">
+                  {a}
+                </Badge>
+              ))}
+            </span>
+          ) : (
+            <span className="text-sm text-muted-foreground">{t("Chưa có", "None")}</span>
+          )}
+          <Dialog open={allergyOpen} onOpenChange={setAllergyOpen}>
+            <DialogTrigger asChild>
+              <Button size="sm" variant="outline">
+                <PencilIcon />
+                {avoid.length ? t("Sửa", "Edit") : t("Thêm", "Add")}
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>{t("Dị ứng và thành phần cần tránh", "Allergies and ingredients to avoid")}</DialogTitle>
+                <DialogDescription>{t("Điểm routine cập nhật ngay khi bạn thay đổi.", "The routine score updates as you change this.")}</DialogDescription>
+              </DialogHeader>
+              <AllergyFields profile={profile} onChange={onChange} idPrefix="pb-allergy" />
+              <DialogFooter>
+                <Button onClick={() => setAllergyOpen(false)}>{t("Xong", "Done")}</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+        </div>
       </CardContent>
     </Card>
   );

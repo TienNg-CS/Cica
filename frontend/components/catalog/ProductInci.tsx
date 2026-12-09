@@ -3,7 +3,7 @@
 // Popup that explains every INCI ingredient of a product. Opened from the catalog and from the
 // routine builder, in place, without leaving the page.
 
-import { TriangleAlertIcon } from "lucide-react";
+import { ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { ProductBadges } from "@/components/catalog/ProductCard";
@@ -11,8 +11,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, api, formatVnd } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
-import type { IngredientInfo, Product, ProductDetail } from "@/lib/types";
+import { loadProfile } from "@/lib/storage";
+import { normalizeProfile, type IngredientInfo, type Product, type ProductDetail, type Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -57,8 +59,20 @@ function IrritationMeter({ value }: { value: number }) {
   );
 }
 
+/** The person's saved profile: this browser's copy, or the account's when the browser has none. */
+async function savedProfile(token: string | null): Promise<Profile | null> {
+  const local = loadProfile();
+  if (local || !token) return local;
+  try {
+    return normalizeProfile((await api.getState(token)).profile);
+  } catch {
+    return null;
+  }
+}
+
 function useProductDetail(id: string | null) {
   const { lang } = useI18n();
+  const { token } = useAuth();
   const [detail, setDetail] = useState<ProductDetail | null>(null);
   const [error, setError] = useState<"missing" | "failed" | null>(null);
   useEffect(() => {
@@ -66,15 +80,15 @@ function useProductDetail(id: string | null) {
     setError(null);
     if (!id) return;
     const controller = new AbortController();
-    api
-      .productDetail(id, controller.signal)
+    savedProfile(token)
+      .then((profile) => api.productDetail(id, controller.signal, profile))
       .then(setDetail)
       .catch((e) => {
         if (e?.name === "AbortError") return;
         setError(e instanceof ApiError && e.status === 404 ? "missing" : "failed");
       });
     return () => controller.abort();
-  }, [id, lang]);
+  }, [id, lang, token]);
   return { detail, error };
 }
 
@@ -126,9 +140,19 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
   const shown = role ? details.filter((i) => i.role === role) : details;
   const actives = details.filter((i) => i.active || i.role === "active" || i.role === "uv_filter");
   const watch = details.filter((i) => i.flags.length > 0);
+  const mine = details.filter((i) => i.flags.includes("allergen"));
 
   return (
     <>
+      {mine.length > 0 && (
+        <div role="alert" data-testid="allergen-alert" className="flex gap-2.5 rounded-lg border border-danger/40 bg-danger-soft px-3 py-2.5 text-sm">
+          <ShieldAlertIcon className="mt-0.5 size-4 shrink-0 text-danger" />
+          <p>
+            <span className="font-semibold text-danger">{t("Có thành phần bạn cần tránh: ", "Contains ingredients you avoid: ")}</span>
+            {mine.map((i) => i.name).join(", ")}.
+          </p>
+        </div>
+      )}
       <section aria-labelledby="inci-summary" className="grid gap-3">
         <h3 id="inci-summary" className="text-sm font-semibold">
           {t("Công thức gồm", "Formula with")} <span className="num">{details.length}</span> {t("thành phần", "ingredients")}
@@ -215,7 +239,7 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
               data-testid="inci-row"
               className={cn(
                 "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 border-b border-foreground/10 py-2.5 sm:grid-cols-[1.75rem_minmax(0,12rem)_minmax(0,1fr)]",
-                i.flags.length > 0 && "bg-warning-soft/40",
+                i.flags.includes("allergen") ? "bg-danger-soft/70" : i.flags.length > 0 && "bg-warning-soft/40",
               )}
             >
               <span className="num pt-0.5 text-right text-xs text-muted-foreground">{i.position}</span>
@@ -240,12 +264,16 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
                     )}
                   </p>
                 )}
-                {i.notes.map((n) => (
-                  <p key={n} className="flex items-start gap-1.5 text-xs text-warning">
-                    <TriangleAlertIcon className="mt-px size-3.5 shrink-0" />
-                    {n}
-                  </p>
-                ))}
+                {i.notes.map((n, k) => {
+                  // The allergy note, when present, is the first one.
+                  const allergy = k === 0 && i.flags[0] === "allergen";
+                  return (
+                    <p key={n} className={cn("flex items-start gap-1.5 text-xs", allergy ? "font-medium text-danger" : "text-warning")}>
+                      {allergy ? <ShieldAlertIcon className="mt-px size-3.5 shrink-0" /> : <TriangleAlertIcon className="mt-px size-3.5 shrink-0" />}
+                      {n}
+                    </p>
+                  );
+                })}
               </div>
             </li>
           ))}

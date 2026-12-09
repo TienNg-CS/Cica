@@ -4,8 +4,8 @@
 
 import type { ReactNode } from "react";
 
+import { AllergyFields } from "@/components/AllergyFields";
 import { ChoiceCards, ToggleChips } from "@/components/Choices";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatVnd } from "@/lib/api";
@@ -104,7 +104,7 @@ export function SkinProfileForm({
         />
       </Section>
 
-      <Section step={n(5)} title={t("Ngân sách và sở thích", "Budget and preferences")}>
+      <Section step={n(5)} title={t("Ngân sách", "Budget")}>
         <div className="grid max-w-md gap-2">
           <Label htmlFor="budget">{t("Tổng ngân sách cho cả routine", "Total budget for the routine")}</Label>
           <Input
@@ -125,14 +125,14 @@ export function SkinProfileForm({
           selected={profile.budget_vnd ? [String(profile.budget_vnd)] : []}
           onToggle={(v) => update({ budget_vnd: profile.budget_vnd === Number(v) ? null : Number(v) })}
         />
-        <Label htmlFor="avoid-fragrance" className="mt-2 flex w-fit cursor-pointer items-center gap-2.5 font-normal">
-          <Checkbox
-            id="avoid-fragrance"
-            checked={profile.avoid_fragrance}
-            onCheckedChange={(v) => update({ avoid_fragrance: v === true })}
-          />
-          {t("Tôi muốn tránh sản phẩm có hương liệu", "I want to avoid fragranced products")}
-        </Label>
+      </Section>
+
+      <Section
+        step={n(6)}
+        title={t("Dị ứng và thành phần cần tránh", "Allergies and ingredients to avoid")}
+        description={t("Chọn những gì da bạn từng bị dị ứng, kích ứng hoặc bạn không muốn dùng. Bỏ trống nếu không có.", "Pick anything your skin has reacted to or you prefer not to use. Leave it empty if none.")}
+      >
+        <AllergyFields profile={profile} onChange={onChange} />
       </Section>
     </div>
   );

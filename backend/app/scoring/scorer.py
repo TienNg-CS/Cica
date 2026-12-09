@@ -29,7 +29,7 @@ from ..models import (
 )
 from ..models import ALL_DAYS
 from ..models import ActiveClass as A
-from . import kb, rules, schedule
+from . import allergens, kb, rules, schedule
 from .analysis import ProductAnalysis, analyze
 
 ROUTINE_WEIGHTS = {
@@ -226,6 +226,11 @@ def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[i
     def add(delta: int, reason: str):
         notes.append((delta, reason))
 
+    hits = allergens.find(p, allergens.Avoid.of(profile))
+    if hits:
+        found = allergens.summary(hits)
+        add(-50, T(f"Chứa thứ bạn dị ứng hoặc muốn tránh: {found}", f"Contains something you are allergic to or avoid: {found}"))
+
     if p.texture:
         table = TEXTURE_FIT_RINSE_OFF if a.rinse_off else TEXTURE_FIT_LEAVE_ON
         delta = table[st].get(p.texture, 0)
@@ -286,7 +291,28 @@ def product_fit(a: ProductAnalysis, profile: Profile) -> tuple[int, list[str]]:
 # ---------------------------------------------------------------- routine criteria
 
 
+def _allergens(ctx: _Ctx) -> None:
+    """One danger issue per product that contains something on the person's avoid list."""
+    avoid = allergens.Avoid.of(ctx.profile)
+    if not avoid:
+        return
+    for pid, a in ctx.analyses.items():
+        hits = allergens.find(a.product, avoid)
+        if not hits:
+            continue
+        name = a.product.name
+        found = allergens.summary(hits)
+        ctx.issue(
+            "danger", "allergen",
+            T(f"{name} chứa {found}, nằm trong danh sách dị ứng/cần tránh của bạn. Nên đổi sang sản phẩm khác.",
+              f"{name} contains {found}, which is on your allergy/avoid list. Swap it for another product."),
+            ids=[pid],
+            fix=Fix(label=T(f"Bỏ {name} khỏi routine", f"Remove {name} from the routine"), remove=[pid]),
+        )
+
+
 def _skin_fit(ctx: _Ctx) -> CriterionScore:
+    _allergens(ctx)
     fits = ctx.fits
     value = sum(s for s, _ in fits.values()) / len(fits)
     reasons = []

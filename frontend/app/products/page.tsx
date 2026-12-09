@@ -30,7 +30,7 @@ import {
 } from "@/lib/catalog";
 import { useMeta } from "@/lib/meta";
 import { loadProfile } from "@/lib/storage";
-import type { CatalogSort, Facets, FreeFrom, Product } from "@/lib/types";
+import { normalizeProfile, type CatalogSort, type Facets, type FreeFrom, type Product } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
 
 const PAGE_SIZE = 24;
@@ -131,7 +131,7 @@ function Catalog() {
     let profile = loadProfile();
     if (token) {
       try {
-        profile = (await api.getState(token)).profile ?? profile;
+        profile = normalizeProfile((await api.getState(token)).profile) ?? profile;
       } catch {
         // use what this browser has
       }
@@ -144,7 +144,17 @@ function Catalog() {
     if (profile.avoid_fragrance) exclude.add("fragrance");
     if (profile.sensitivity === "high") ["fragrance", "essential_oil", "drying_alcohol"].forEach((f) => exclude.add(f as FreeFrom));
     if (profile.skin_type === "oily" || profile.concerns.includes("acne")) exclude.add("comedogenic");
-    update({ skin_type: profile.skin_type, concern: profile.concerns, exclude: [...exclude] });
+    if (profile.allergens.includes("essential_oil")) exclude.add("essential_oil");
+    if (profile.allergens.includes("drying_alcohol")) exclude.add("drying_alcohol");
+    update({
+      skin_type: profile.skin_type,
+      concern: profile.concerns,
+      exclude: [...exclude],
+      // Groups already covered by the "Free from" checkboxes are not repeated.
+      allergen: profile.allergens.filter((g) => g !== "essential_oil" && g !== "drying_alcohol"),
+      avoid_active: profile.avoid_actives,
+      avoid_ingredient: profile.avoid_ingredients,
+    });
     toast.success(t("Đã lọc theo hồ sơ da của bạn.", "Filtered by your skin profile."));
   };
 
@@ -161,6 +171,16 @@ function Catalog() {
     if (filters.min_price !== null || filters.max_price !== null)
       list.push({ key: "price", text: priceText(filters.min_price, filters.max_price, t), remove: { min_price: null, max_price: null } });
     filters.brand.forEach((v) => list.push({ key: `b-${v}`, text: v, remove: { brand: filters.brand.filter((x) => x !== v) } }));
+    const without = t("Không chứa ", "Free from ");
+    filters.allergen.forEach((v) =>
+      list.push({ key: `g-${v}`, text: without + label("allergens", v), remove: { allergen: filters.allergen.filter((x) => x !== v) } }),
+    );
+    filters.avoid_active.forEach((v) =>
+      list.push({ key: `aa-${v}`, text: without + label("actives", v), remove: { avoid_active: filters.avoid_active.filter((x) => x !== v) } }),
+    );
+    filters.avoid_ingredient.forEach((v) =>
+      list.push({ key: `ai-${v}`, text: without + v, remove: { avoid_ingredient: filters.avoid_ingredient.filter((x) => x !== v) } }),
+    );
     return list;
   }, [filters, label, t, pick]);
 
