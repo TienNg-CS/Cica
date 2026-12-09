@@ -8,6 +8,7 @@ from .i18n import LanguageMiddleware, T, get_lang
 from .db import UserRow, UserStateRow, get_session
 from .models import (
     MAX_AVOID_INGREDIENTS,
+    USER_PRODUCT_PREFIX,
     ActiveClass,
     AllergenGroup,
     Concern,
@@ -47,6 +48,19 @@ def to_out(product: Product, custom: bool = False) -> ProductOut:
     return ProductOut(
         **product.model_dump(), active_classes=sorted(a.active_classes, key=lambda c: c.value), flags=flags, custom=custom
     )
+
+
+def _is_user_product(product_id: str) -> bool:
+    return product_id.startswith(USER_PRODUCT_PREFIX)
+
+
+def _lookup(session: Session, user: UserRow | None, ids: list[str]) -> dict[str, Product]:
+    """Catalog products, plus the signed-in person's own products. Nobody else's are ever found."""
+    found = repository.get_products(session, [i for i in ids if not _is_user_product(i)])
+    own = [i for i in ids if _is_user_product(i)]
+    if user is not None and own:
+        found.update(user_products.get_for(session, user.id, own))
+    return found
 
 
 app =FastAPI(title="Skincare Routine API", version="0.1.0")
@@ -110,16 +124,18 @@ def product_ingredients(
     allergen: list[AllergenGroup] = Query(default=[], description="Không chứa các nhóm chất gây dị ứng này"),
     avoid_active: list[ActiveClass] = Query(default=[], description="Không chứa các hoạt chất này"),
     avoid_ingredient: list[str] = Query(default=[], max_length=MAX_AVOID_INGREDIENTS, description="Không chứa các thành phần (INCI) này"),
+    user: UserRow | None = Depends(auth.optional_user),
     session: Session = Depends(get_session),
 ) -> ingredients.ProductDetail:
     """The product plus a plain-language note for every INCI ingredient.
 
-    Pass the person's allergies to have matching ingredients marked."""
-    found = repository.get_products(session, [product_id])
+    Pass the person's allergies to have matching ingredients marked. A product the
+    signed-in person added themselves is found too, for them only."""
+    found = _lookup(session, user, [product_id])
     if product_id not in found:
         raise HTTPException(status_code=404, detail=T("Không tìm thấy sản phẩm", "Product not found"))
     avoid = Avoid.build(allergen, avoid_active, [n[:80] for n in avoid_ingredient])
-    return ingredients.explain(to_out(found[product_id]), avoid)
+    return ingredients.explain(to_out(found[product_id], custom=_is_user_product(product_id)), avoid)
 
 
 @app.get("/products/{product_id}", response_model=ProductOut)
@@ -131,9 +147,13 @@ def product(product_id: str, session: Session = Depends(get_session)) -> Product
 
 
 @app.post("/score", response_model=ScoreResult)
-def score_routine(request: ScoreRequest, session: Session = Depends(get_session)) -> ScoreResult:
+def score_routine(
+    request: ScoreRequest,
+    user: UserRow | None = Depends(auth.optional_user),
+    session: Session = Depends(get_session),
+) -> ScoreResult:
     ids = list(dict.fromkeys(request.routine.am + request.routine.pm))
-    catalog = repository.get_products(session, ids)
+    catalog = _lookup(session, user, ids)
     try:
         return score(request.profile, request.routine, catalog)
     except UnknownProductsError as exc:

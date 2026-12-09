@@ -207,6 +207,18 @@ def bearer_token(credentials: HTTPAuthorizationCredentials | None = Depends(_bea
     return credentials.credentials
 
 
+def optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer), session: Session = Depends(get_session)
+) -> UserRow | None:
+    """The signed-in user, or None when there is no valid session. Never raises and never deletes anything."""
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        return None
+    row = session.get(AuthSessionRow, _token_hash(credentials.credentials))
+    if row is None or _aware(row.expires_at) <= _now():
+        return None
+    return session.get(UserRow, row.user_id)
+
+
 def current_user(token: str = Depends(bearer_token), session: Session = Depends(get_session)) -> UserRow:
     row = session.get(AuthSessionRow, _token_hash(token))
     if row is None or _aware(row.expires_at) <= _now():
