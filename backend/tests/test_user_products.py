@@ -142,3 +142,53 @@ def test_newest_first(client):
         create(client, token, name=name)
     names = [p["name"] for p in client.get("/me/products", headers=auth(token)).json()]
     assert names == ["E", "D", "C", "B", "A"]
+
+
+def score(client, routine, token=None, headers=None, profile=PROFILE):
+    h = dict(headers or {})
+    if token:
+        h.update(auth(token))
+    return client.post("/score", json={"profile": profile, "routine": routine}, headers=h)
+
+
+def test_score_uses_own_products(client):
+    token = register(client)
+    pid = create(client, token).json()["id"]
+    r = score(client, {"am": [pid], "pm": []}, token)
+    assert r.status_code == 200
+    assert [p["product_id"] for p in r.json()["products"]] == [pid]
+
+
+def test_score_rejects_others_products(client):
+    a = register(client, "a@example.com")
+    b = register(client, "b@example.com")
+    pid = create(client, a).json()["id"]
+    routine = {"am": [pid, "cerave-foaming-cleanser"], "pm": []}
+
+    anonymous = score(client, routine)
+    assert anonymous.status_code == 422 and anonymous.json()["detail"]["unknown_ids"] == [pid]
+    assert score(client, routine, b).status_code == 422
+    assert score(client, routine, headers={"Authorization": "Bearer garbage"}).status_code == 422
+
+
+def test_ingredients_popup_for_own_product(client):
+    a = register(client, "a@example.com")
+    b = register(client, "b@example.com")
+    pid = create(client, a).json()["id"]
+
+    d = client.get(f"/products/{pid}/ingredients", headers=auth(a))
+    assert d.status_code == 200
+    assert [i["name"] for i in d.json()["ingredient_details"]] == ["Aqua", "Niacinamide"]
+    assert d.json()["custom"] is True
+    assert client.get(f"/products/{pid}/ingredients").status_code == 404
+    assert client.get(f"/products/{pid}/ingredients", headers=auth(b)).status_code == 404
+    # Catalog products still work with or without a token.
+    assert client.get("/products/cerave-foaming-cleanser/ingredients", headers=auth(a)).json()["custom"] is False
+
+
+def test_allergy_applies_to_own_product(client):
+    token = register(client)
+    pid = create(client, token, ingredients=["Aqua", "Glycerin", "Methylparaben"]).json()["id"]
+    r = score(client, {"am": [pid], "pm": []}, token, profile={**PROFILE, "allergens": ["paraben"]})
+    issue = next(i for i in r.json()["issues"] if i["code"] == "allergen")
+    assert issue["severity"] == "danger" and issue["product_ids"] == [pid]
