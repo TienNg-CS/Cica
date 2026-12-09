@@ -55,6 +55,32 @@ export interface Product {
   flags: string[];
 }
 
+export type IngredientFlag =
+  | "fragrance"
+  | "fragrance_allergen"
+  | "drying_alcohol"
+  | "essential_oil"
+  | "comedogenic"
+  | "harsh_surfactant";
+
+export interface IngredientInfo {
+  position: number;
+  name: string;
+  role: string;
+  role_label: string;
+  description: string;
+  active: string | null;
+  active_label: string | null;
+  irritation: number | null;
+  flags: IngredientFlag[];
+  notes: string[];
+}
+
+export interface ProductDetail extends Product {
+  ingredient_details: IngredientInfo[];
+  roles: Record<string, string>;
+}
+
 export interface ProductPage {
   items: Product[];
   total: number;

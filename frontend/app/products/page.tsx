@@ -11,7 +11,6 @@ import { toast } from "sonner";
 import { PageLoading } from "@/components/AuthGate";
 import { FilterPanel } from "@/components/catalog/FilterPanel";
 import { ProductCard } from "@/components/catalog/ProductCard";
-import { ProductDialog } from "@/components/catalog/ProductDialog";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,7 +55,6 @@ function Catalog() {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
-  const [selected, setSelected] = useState<Product | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const lastUrl = useRef(params.toString());
 
@@ -284,7 +282,7 @@ function Catalog() {
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
               {items.map((p) => (
                 <li key={p.id} data-testid="product-card">
-                  <ProductCard product={p} onOpen={() => setSelected(p)} />
+                  <ProductCard product={p} />
                 </li>
               ))}
             </ul>
@@ -300,7 +298,6 @@ function Catalog() {
         </div>
       </div>
 
-      <ProductDialog product={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

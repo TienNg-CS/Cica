@@ -4,6 +4,7 @@ import type {
   Facets,
   Meta,
   Product,
+  ProductDetail,
   ProductPage,
   Profile,
   Routine,
@@ -76,6 +77,8 @@ export const api = {
   facets: () => request<Facets>("/products/facets"),
 
   product: (id: string) => request<Product>(`/products/${encodeURIComponent(id)}`),
+  productDetail: (id: string, signal?: AbortSignal) =>
+    request<ProductDetail>(`/products/${encodeURIComponent(id)}/ingredients`, { signal }),
 
   score: (profile: Profile, routine: Routine, signal?: AbortSignal) =>
     request<ScoreResult>("/score", { method: "POST", body: JSON.stringify({ profile, routine }), signal }),

@@ -1,8 +1,10 @@
 "use client";
 
-import { PlusIcon, SearchIcon } from "lucide-react";
+import { ExternalLinkIcon, PlusIcon, SearchIcon } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
+import { productHref } from "@/components/catalog/ProductCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -92,7 +94,16 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
           <li key={p.id} data-testid="product-item" className="grid gap-2 bg-card px-4 py-3">
             <div>
               <p className="text-xs text-muted-foreground">{p.brand}</p>
-              <p className="text-sm leading-snug font-medium">{p.name}</p>
+              <Link
+                href={productHref(p.id)}
+                target="_blank"
+                rel="noopener"
+                className="group/link text-sm leading-snug font-medium outline-none hover:text-primary hover:underline focus-visible:underline"
+                aria-label={`${p.name}, xem thành phần (mở tab mới)`}
+              >
+                {p.name}
+                <ExternalLinkIcon className="ml-1 inline size-3 align-[-1px] text-muted-foreground group-hover/link:text-primary" aria-hidden="true" />
+              </Link>
             </div>
             <div className="flex flex-wrap gap-1">
               <Badge variant="outline" className="font-normal">
