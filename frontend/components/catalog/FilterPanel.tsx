@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { FREE_FROM, PRICE_RANGES, toggle, type CatalogFilters } from "@/lib/catalog";
 import { useMeta } from "@/lib/meta";
+import { matchesQuery } from "@/lib/textSearch";
 import type { Facets, FacetCount } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
@@ -76,8 +77,7 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
   const [brandQuery, setBrandQuery] = useState("");
   if (!meta) return null;
 
-  const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/đ/gi, "d").toLowerCase();
-  const brands = (facets?.brands ?? []).filter((b) => fold(b.value).includes(fold(brandQuery)));
+  const brands = (facets?.brands ?? []).filter((b) => matchesQuery(b.value, brandQuery));
   const priceKey = `${filters.min_price ?? ""}-${filters.max_price ?? ""}`;
 
   return (

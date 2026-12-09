@@ -30,7 +30,9 @@ import {
   type CatalogFilters,
 } from "@/lib/catalog";
 import { useMeta } from "@/lib/meta";
+import { useMyProducts } from "@/lib/myProducts";
 import { loadProfile } from "@/lib/storage";
+import { filterOwn } from "@/lib/textSearch";
 import { normalizeProfile, type CatalogSort, type Facets, type FreeFrom, type Product } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
 
@@ -58,6 +60,7 @@ function Catalog() {
   const [items, setItems] = useState<Product[]>([]);
   const [selected, setSelected] = useState<Product | null>(null);
   const [adding, setAdding] = useState(false);
+  const { items: myProducts } = useMyProducts();
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -187,6 +190,18 @@ function Catalog() {
   }, [filters, label, t, pick]);
 
   const count = activeCount(filters);
+
+  // The person's own products (only they see them), matched on the search box, types and brands.
+  // Hidden while other filters are on: those (skin type, concerns, price...) are applied by the server.
+  const mine = useMemo(() => {
+    const other =
+      filters.skin_type !== null ||
+      filters.concern.length + filters.active.length + filters.exclude.length > 0 ||
+      filters.min_price !== null ||
+      filters.max_price !== null ||
+      filters.allergen.length + filters.avoid_active.length + filters.avoid_ingredient.length > 0;
+    return other ? [] : filterOwn(myProducts, { q: filters.q, categories: filters.category, brands: filters.brand });
+  }, [myProducts, filters]);
   const clearAll = () => update({ ...EMPTY_FILTERS, q: filters.q, sort: filters.sort });
 
   return (
@@ -195,10 +210,16 @@ function Catalog() {
         title={t("Kho sản phẩm", "Products")}
         description={t("Sản phẩm chăm da có bán ở Việt Nam, kèm hoạt chất và những thành phần cần lưu ý.", "Skincare products sold in Vietnam, with their actives and ingredients to watch out for.")}
         actions={
-          <Button variant="outline" onClick={applyMyProfile}>
-            <SparklesIcon />
-            {t("Lọc theo hồ sơ da", "Filter by my skin profile")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={applyMyProfile}>
+              <SparklesIcon />
+              {t("Lọc theo hồ sơ da", "Filter by my skin profile")}
+            </Button>
+            <Button onClick={() => setAdding(true)}>
+              <PackagePlusIcon />
+              {t("Thêm sản phẩm của bạn", "Add your own product")}
+            </Button>
+          </div>
         }
       />
 
@@ -258,7 +279,11 @@ function Catalog() {
 
           <div className="mb-4 flex min-h-8 flex-wrap items-center gap-2">
             <p className="num mr-1 text-sm text-muted-foreground" data-testid="result-count">
-              {loading && items.length === 0 ? t("Đang tìm...", "Searching...") : t(`${total} sản phẩm`, `${total} products`)}
+              {loading && items.length === 0
+                ? t("Đang tìm...", "Searching...")
+                : mine.length > 0
+                  ? t(`${mine.length} của bạn, ${total} trong kho`, `${mine.length} yours, ${total} in the catalog`)
+                  : t(`${total} sản phẩm`, `${total} products`)}
             </p>
             {chips.map((c) => (
               <button
@@ -287,6 +312,23 @@ function Catalog() {
             </p>
           )}
 
+          {mine.length > 0 && (
+            <section className="mb-6" aria-labelledby="own-products-heading" data-testid="own-products">
+              <h2 id="own-products-heading" className="mb-2 text-sm font-semibold">
+                {t("Sản phẩm của bạn", "Your products")}
+                <span className="ml-1.5 font-normal text-muted-foreground">{t("Chỉ bạn thấy", "Only you can see these")}</span>
+              </h2>
+              <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {mine.map((p) => (
+                  <li key={p.id} data-testid="own-product-card">
+                    <ProductCard product={p} onOpen={() => setSelected(p)} />
+                  </li>
+                ))}
+              </ul>
+              <h2 className="mt-6 text-sm font-semibold">{t("Trong kho", "Catalog")}</h2>
+            </section>
+          )}
+
           {loading && items.length === 0 ? (
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
@@ -296,7 +338,9 @@ function Catalog() {
           ) : !error && items.length === 0 ? (
             <div className="grid justify-items-center gap-2 rounded-xl border border-dashed p-12 text-center">
               <FlaskConicalIcon className="size-6 text-muted-foreground" />
-              <p className="font-medium">{t("Không có sản phẩm khớp", "No matching products")}</p>
+              <p className="font-medium">
+                {mine.length > 0 ? t("Không có sản phẩm nào trong kho khớp", "No catalog products match") : t("Không có sản phẩm khớp", "No matching products")}
+              </p>
               <p className="max-w-sm text-sm text-muted-foreground">{t("Bỏ bớt một vài bộ lọc, hoặc tìm bằng tên thương hiệu không dấu.", "Remove a few filters or search by brand name.")}</p>
               <div className="mt-2 flex flex-wrap justify-center gap-2">
                 {count > 0 && (
