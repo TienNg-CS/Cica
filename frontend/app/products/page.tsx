@@ -13,6 +13,7 @@ import { PageLoading } from "@/components/AuthGate";
 import { FilterPanel } from "@/components/catalog/FilterPanel";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductInciDialog } from "@/components/catalog/ProductInci";
+import { EASE, m } from "@/components/motion";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -356,10 +357,17 @@ function Catalog() {
             </div>
           ) : (
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
-              {items.map((p) => (
-                <li key={p.id} data-testid="product-card">
+              {items.map((p, i) => (
+                <m.li
+                  key={p.id}
+                  data-testid="product-card"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  // A short cascade within each page of results.
+                  transition={{ ...EASE, delay: Math.min(i % PAGE_SIZE, 11) * 0.025 }}
+                >
                   <ProductCard product={p} onOpen={() => setSelected(p)} />
-                </li>
+                </m.li>
               ))}
             </ul>
           )}

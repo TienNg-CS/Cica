@@ -9,6 +9,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/AuthGate";
 import { useAvoidLabels } from "@/components/AllergyFields";
 import { ScoreLabel } from "@/components/ScoreLabel";
+import { FadeIn } from "@/components/motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -101,7 +102,7 @@ export default function HomePage() {
 
   return (
     <div className="grid gap-8">
-      <div>
+      <FadeIn>
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("Chào", "Hi")} {name}</h1>
         <p className="mt-1.5 text-muted-foreground">
           {result
@@ -111,9 +112,9 @@ export default function HomePage() {
               )
             : t("Bắt đầu bằng hồ sơ da, rồi dựng routine đầu tiên từ kho sản phẩm.", "Start with your skin profile, then build your first routine from the product catalog.")}
         </p>
-      </div>
+      </FadeIn>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <FadeIn delay={0.06} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         {result && routine ? (
           <div className="grid gap-6 md:grid-cols-[minmax(0,20rem)_1fr]">
             <ScoreLabel total={result.total} grade={result.grade} criteria={result.criteria} costVnd={result.total_cost_vnd} />
@@ -221,7 +222,7 @@ export default function HomePage() {
             ))}
           </nav>
         </div>
-      </div>
+      </FadeIn>
 
     </div>
   );
