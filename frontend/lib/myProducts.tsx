@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { api } from "./api";
 import { useAuth } from "./auth";
@@ -14,7 +14,13 @@ interface MyProductsState {
   /** The last fetch failed: the list may be incomplete, so don't treat missing ids as deleted. */
   failed: boolean;
   byId: Record<string, Product>;
-  reload: () => Promise<void>;
+  /**
+   * Fetch the list again. Pages that trust "missing from the list" to mean "deleted" (the routine
+   * builder, the home page) call this after loading the routine: the list loaded at sign-in can be
+   * hours old and miss products added on another device. Resolves to the fresh list, or null when
+   * the fetch failed (or no one is signed in).
+   */
+  reload: () => Promise<Product[] | null>;
   /** Put a product just created or edited into the list without refetching. */
   upsert: (product: Product) => void;
   remove: (id: string) => Promise<void>;
@@ -28,16 +34,25 @@ export function MyProductsProvider({ children }: { children: ReactNode }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  const reload = useCallback(async () => {
-    if (!token) return;
+  // Only the newest request may set the list: an older response arriving late must not undo a newer one.
+  const latest = useRef(0);
+
+  const reload = useCallback(async (): Promise<Product[] | null> => {
+    if (!token) return null;
+    const request = ++latest.current;
     try {
-      setItems(await api.myProducts(token));
-      setFailed(false);
+      const list = await api.myProducts(token);
+      if (request === latest.current) {
+        setItems(list);
+        setFailed(false);
+      }
+      return list;
     } catch {
       // Keep what we had; callers must not hang waiting, nor drop ids from a routine because of it.
-      setFailed(true);
+      if (request === latest.current) setFailed(true);
+      return null;
     } finally {
-      setLoaded(true);
+      if (request === latest.current) setLoaded(true);
     }
   }, [token]);
 

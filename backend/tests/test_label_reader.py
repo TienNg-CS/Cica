@@ -76,6 +76,18 @@ def test_sends_both_images_in_order_with_schema():
     assert base64.b64decode(second.split(",", 1)[1]) == BACK.data
 
 
+def test_only_routes_to_providers_that_honour_the_schema():
+    # Without this, OpenRouter may pick a provider that ignores response_format and answers free text.
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json=reply(json.dumps(GOOD)))
+
+    read_label(FRONT, BACK, lang="vi", client=client_for(handler))
+    assert json.loads(seen[0].content)["provider"] == {"require_parameters": True}
+
+
 def test_parses_draft():
     draft = draft_with()
     assert draft.ingredients == ["Aqua", "Niacinamide", "1,2-Hexanediol"]

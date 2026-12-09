@@ -152,6 +152,8 @@ def _request_body(front: LabelImage, back: LabelImage, lang: Lang) -> dict[str, 
         },
         "max_tokens": MAX_TOKENS,
         "temperature": 0,
+        # Only providers that support every parameter here (above all the strict JSON schema).
+        "provider": {"require_parameters": True},
     }
 
 
