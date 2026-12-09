@@ -5,9 +5,12 @@
 
 import {
   CheckCircle2Icon,
+  CircleIcon,
   EyeIcon,
   EyeOffIcon,
+  KeyRoundIcon,
   Loader2Icon,
+  LockIcon,
   LogOutIcon,
   MonitorIcon,
   SmartphoneIcon,
@@ -20,6 +23,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState, type ComponentProps, type FormEvent } from "react";
 import { toast } from "sonner";
 
+import { GoogleMark } from "@/components/GoogleSignIn";
 import { SettingRow, SettingsCard } from "@/components/SettingsCard";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
@@ -115,6 +119,39 @@ function StrengthMeter({ password }: { password: string }) {
 
 // ---------------------------------------------------------------- password
 
+/** Live checklist next to the password fields. The first rule is required; the rest make it stronger. */
+function Requirements({ password, confirm }: { password: string; confirm: string }) {
+  const { t } = useI18n();
+  const rules = [
+    { ok: password.length >= 8, label: t("Ít nhất 8 ký tự", "At least 8 characters"), required: true },
+    { ok: /[a-z]/.test(password) && /[A-Z]/.test(password), label: t("Có chữ hoa và chữ thường", "Upper and lower case letters") },
+    { ok: /\d/.test(password), label: t("Có ít nhất một chữ số", "At least one number") },
+    { ok: /[^A-Za-z0-9]/.test(password), label: t("Có ký hiệu, ví dụ ! @ # -", "A symbol, e.g. ! @ # -") },
+    { ok: password.length > 0 && password === confirm, label: t("Hai ô nhập khớp nhau", "Both fields match"), required: true },
+  ];
+  return (
+    <aside className="rounded-lg border bg-muted/40 p-4" aria-label={t("Yêu cầu mật khẩu", "Password requirements")}>
+      <p className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">{t("Yêu cầu mật khẩu", "Password requirements")}</p>
+      <ul className="mt-3 grid gap-2 text-sm" data-testid="password-rules">
+        {rules.map((r) => (
+          <li key={r.label} data-ok={r.ok || undefined} className={cn("flex items-start gap-2", r.ok ? "text-foreground" : "text-muted-foreground")}>
+            {r.ok ? (
+              <CheckCircle2Icon className="mt-0.5 size-4 shrink-0 text-good" aria-hidden="true" />
+            ) : (
+              <CircleIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground/50" aria-hidden="true" />
+            )}
+            <span>
+              {r.label}
+              {r.required && <span className="whitespace-nowrap text-muted-foreground"> {t("(bắt buộc)", "(required)")}</span>}
+              <span className="sr-only">{r.ok ? t(": đạt", ": met") : t(": chưa đạt", ": not met")}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </aside>
+  );
+}
+
 function PasswordCard() {
   const { user, token, refresh } = useAuth();
   const { t } = useI18n();
@@ -127,6 +164,7 @@ function PasswordCard() {
   if (!user || !token) return null;
   const hasPassword = user.has_password;
   const mismatch = confirm.length > 0 && next !== confirm;
+  const canSubmit = next.length >= 8 && next === confirm && (!hasPassword || current.length > 0);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -154,65 +192,95 @@ function PasswordCard() {
   };
 
   return (
-    <form onSubmit={submit} noValidate>
+    <form onSubmit={submit} noValidate data-testid="password-card">
       <SettingsCard
-        title={hasPassword ? t("Đổi mật khẩu", "Change password") : t("Đặt mật khẩu", "Set a password")}
-        description={
-          hasPassword
-            ? t("Sau khi đổi, các thiết bị khác sẽ phải đăng nhập lại.", "After changing it, other devices will need to sign in again.")
-            : t("Tài khoản này đang đăng nhập bằng Google. Đặt thêm mật khẩu để đăng nhập được bằng email.", "This account signs in with Google. Add a password to also sign in with email.")
+        title={
+          <span className="flex items-start gap-3">
+            <span className="mt-0.5 grid size-9 shrink-0 place-items-center rounded-lg bg-accent text-accent-foreground">
+              <KeyRoundIcon className="size-4" aria-hidden="true" />
+            </span>
+            <span className="grid gap-0.5">
+              {hasPassword ? t("Đổi mật khẩu", "Change password") : t("Đặt mật khẩu", "Set a password")}
+              <span className="text-sm font-normal text-muted-foreground">
+                {hasPassword
+                  ? t("Sau khi đổi, các thiết bị khác sẽ phải đăng nhập lại.", "Other devices will need to sign in again afterwards.")
+                  : t("Thêm mật khẩu để đăng nhập được cả khi không dùng Google.", "Add a password so you can also sign in without Google.")}
+              </span>
+            </span>
+          </span>
+        }
+        action={
+          <Badge variant="outline" className={cn("hidden h-6 gap-1.5 sm:inline-flex", hasPassword ? "border-good/40 text-good" : "border-warning/40 text-warning")}>
+            <span className={cn("size-1.5 rounded-full", hasPassword ? "bg-good" : "bg-warning")} aria-hidden="true" />
+            {hasPassword ? t("Đã có mật khẩu", "Password set") : t("Chưa có mật khẩu", "No password yet")}
+          </Badge>
         }
         footer={
           <>
-            {hasPassword ? (
-              <Link href="/forgot-password" className="text-sm text-primary underline-offset-4 hover:underline">
-                {t("Quên mật khẩu hiện tại?", "Forgot your current password?")}
-              </Link>
-            ) : (
-              <span />
-            )}
-            <Button type="submit" disabled={busy || !next || !confirm || mismatch || (hasPassword && !current)}>
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <LockIcon className="size-3.5 shrink-0" aria-hidden="true" />
+              {t("Mật khẩu được mã hoá một chiều, SkinRoutine không đọc được.", "Passwords are hashed; SkinRoutine can never read yours.")}
+            </p>
+            <Button type="submit" disabled={busy || !canSubmit} className="w-full sm:w-auto sm:min-w-36">
               {busy && <Loader2Icon className="animate-spin" />}
-              {hasPassword ? t("Đổi mật khẩu", "Change password") : t("Đặt mật khẩu", "Set a password")}
+              {hasPassword ? t("Cập nhật mật khẩu", "Update password") : t("Đặt mật khẩu", "Set password")}
             </Button>
           </>
         }
       >
-        <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
-          {hasPassword && (
-            <div className="grid content-start gap-2 sm:col-span-2 sm:max-w-[calc(50%-0.5rem)]">
-              <Label htmlFor="current-password">{t("Mật khẩu hiện tại", "Current password")}</Label>
-              <PasswordInput id="current-password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-            </div>
-          )}
-          <div className="grid content-start gap-2">
-            <Label htmlFor="new-password">{t("Mật khẩu mới", "New password")}</Label>
-            <PasswordInput id="new-password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
-            <StrengthMeter password={next} />
+        {!hasPassword && user.has_google && (
+          <div className="flex items-center gap-3 border-b bg-muted/30 px-6 py-3 text-sm">
+            <span className="grid size-8 shrink-0 place-items-center rounded-full border bg-card">
+              <GoogleMark />
+            </span>
+            <p className="min-w-0">
+              {t("Bạn đang đăng nhập bằng Google", "You sign in with Google")}
+              <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+            </p>
           </div>
-          <div className="grid content-start gap-2">
-            <Label htmlFor="confirm-password">{t("Nhập lại mật khẩu mới", "Confirm new password")}</Label>
-            <PasswordInput
-              id="confirm-password"
-              autoComplete="new-password"
-              value={confirm}
-              aria-invalid={mismatch || undefined}
-              onChange={(e) => setConfirm(e.target.value)}
-            />
-            {confirm && (
-              <p className={cn("text-xs", mismatch ? "text-danger" : "text-good")}>
-                {mismatch ? t("Chưa khớp với mật khẩu mới.", "Does not match the new password.") : t("Đã khớp.", "Matches.")}
-              </p>
+        )}
+        <div className="grid gap-6 px-6 py-5 lg:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="grid max-w-md content-start gap-5">
+            {hasPassword && (
+              <div className="grid gap-2">
+                <div className="flex items-baseline justify-between gap-3">
+                  <Label htmlFor="current-password">{t("Mật khẩu hiện tại", "Current password")}</Label>
+                  <Link href="/forgot-password" className="text-xs text-primary underline-offset-4 hover:underline">
+                    {t("Quên mật khẩu?", "Forgot it?")}
+                  </Link>
+                </div>
+                <PasswordInput id="current-password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+              </div>
             )}
+            <div className="grid gap-2">
+              <Label htmlFor="new-password">{t("Mật khẩu mới", "New password")}</Label>
+              <PasswordInput id="new-password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} aria-describedby="password-rules-hint" />
+              <StrengthMeter password={next} />
+            </div>
+            <div className="grid gap-2">
+              <Label htmlFor="confirm-password">{t("Nhập lại mật khẩu mới", "Confirm new password")}</Label>
+              <PasswordInput
+                id="confirm-password"
+                autoComplete="new-password"
+                value={confirm}
+                aria-invalid={mismatch || undefined}
+                onChange={(e) => setConfirm(e.target.value)}
+              />
+              {mismatch && <p className="text-xs text-danger">{t("Chưa khớp với mật khẩu mới.", "Does not match the new password.")}</p>}
+            </div>
+            <p id="password-rules-hint" className="sr-only">
+              {t("Ít nhất 8 ký tự; nên có chữ hoa, chữ thường, số và ký hiệu.", "At least 8 characters; upper and lower case, numbers and symbols make it stronger.")}
+            </p>
           </div>
+          <Requirements password={next} confirm={confirm} />
           {error && (
-            <Alert variant="destructive" role="alert" className="border-danger/30 bg-danger-soft sm:col-span-2">
+            <Alert variant="destructive" role="alert" className="border-danger/30 bg-danger-soft lg:col-span-2">
               <TriangleAlertIcon />
               <AlertDescription>{error}</AlertDescription>
             </Alert>
           )}
           {success && (
-            <p role="status" className="flex items-center gap-2 rounded-lg bg-good-soft px-3 py-2 text-sm sm:col-span-2">
+            <p role="status" className="flex items-center gap-2 rounded-lg bg-good-soft px-3 py-2 text-sm lg:col-span-2">
               <CheckCircle2Icon className="size-4 text-good" />
               {success}
             </p>
