@@ -150,3 +150,5 @@ def test_ai_eval_harness_52_queries(client):
     assert metrics["retrieval_mrr"] >= 0.80, f"Low MRR: {metrics}"
     assert metrics["hard_stop_recall"] == 1.0, f"Missed medical hard-stop: {metrics}"
     assert metrics["refusal_accuracy"] == 1.0, f"Failed out-of-corpus refusal: {metrics}"
+    assert metrics["heldout_recall_at_3"] >= 0.85, f"Low held-out Recall@3: {metrics}"
+    assert metrics["heldout_refusal_accuracy"] == 1.0, f"Answered an off-topic question: {metrics}"

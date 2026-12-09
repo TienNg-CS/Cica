@@ -7,7 +7,7 @@ Follows the 7-layer RAG architecture:
   3. Sparse Retrieval: Accent-folded BM25 + char 3-4-gram TF-IDF (works offline).
   4. Dense Retrieval: OpenRouter /api/v1/embeddings with sha256 drift-checked cache
      (gracefully optional when OPENROUTER_API_KEY is unset).
-  5. Fusion & Rerank: Reciprocal Rank Fusion (k=60) + metadata boost + optional LLM rerank.
+  5. Fusion & Rerank: Reciprocal Rank Fusion (k=10) + metadata boost + optional LLM rerank.
   6. Grounding & Refusal: Relevance threshold detects out-of-corpus queries to prevent hallucination.
 """
 
@@ -19,6 +19,8 @@ import json
 import logging
 import math
 import re
+import threading
+import time
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -35,6 +37,11 @@ log = logging.getLogger(__name__)
 KB_DOCS_DIR = Path(__file__).resolve().parent / "data" / "kb_docs"
 EMBED_CACHE_PATH = Path(__file__).resolve().parent / "data" / ".embeddings_cache.json"
 OPENROUTER_EMBED_URL = "https://openrouter.ai/api/v1/embeddings"
+# Reciprocal Rank Fusion constant. The usual 60 suits lists of thousands; over this ~85-chunk
+# corpus it flattened a clear BM25 lead into a near tie (measured with tests/eval_rag_52.py).
+RRF_K = 10
+# After an embeddings call fails, answer from sparse retrieval only for this long before retrying.
+DENSE_RETRY_AFTER_S = 600.0
 
 STOPWORDS = {
     "la", "gi", "cua", "va", "co", "khong", "duoc", "cho", "minh", "toi", "em", "ban",
@@ -42,6 +49,10 @@ STOPWORDS = {
     "nhung", "cac", "mot", "nhieu", "it", "rat", "hoi", "nen", "can", "phai", "hay",
     "giup", "voi", "ve", "trong", "ngoai", "tren", "duoi", "sau", "truoc", "de",
     "the", "is", "are", "what", "how", "why", "can", "use", "with", "for", "and", "or",
+    # English function words: they carry no meaning against a Vietnamese corpus.
+    "a", "an", "of", "in", "on", "be", "do", "does", "did", "my", "me", "you", "your",
+    "this", "that", "these", "those", "should", "would", "could", "need", "get", "when", "which",
+    "who", "there", "under", "until", "into", "about", "vs", "if", "so", "any", "some",
 }
 
 SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
@@ -66,7 +77,117 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("tham do", "pie gian mao mach"),
     ("tham den", "pih melanin tham mun"),
     ("tham mun", "pih pie mo tham"),
+    # Everyday Vietnamese paraphrases of the terms the documents use.
+    ("may lanh", "dieu hoa"),
+    ("phong lanh", "dieu hoa"),
+    ("thoa", "boi"),
+    ("chong nang", "kem chong nang kcn"),
+    ("lot da", "peel acid tay da chet"),
+    ("rat do", "do rat"),
+    ("vun", "von cuc pilling"),
+    ("danh nen", "trang diem cushion lop nen"),
+    ("thu tu", "thu tu layering tang"),
+    ("cac buoc", "thu tu layering tang"),
+    ("truoc hay sau", "thu tu layering tang"),
+    ("nan mun", "mun dau den soi ba nhon"),
+    ("dau mui", "mun dau den soi ba nhon"),
 ]
+
+# The documents are Vietnamese. Without dense embeddings an English question shares almost no
+# words with them, so English skincare terms are bridged to the Vietnamese ones the documents use.
+EN_BRIDGE: list[tuple[str, str]] = [
+    ("sunscreen", "kem chong nang kcn spf"),
+    ("sunblock", "kem chong nang kcn spf"),
+    ("pill", "von cuc pilling ghet trang"),
+    ("pilling", "von cuc pilling ghet trang"),
+    ("makeup", "trang diem cushion"),
+    ("foundation", "trang diem cushion lop nen"),
+    ("barrier", "hang rao barrier"),
+    ("repair", "phuc hoi"),
+    ("damaged", "ton thuong vo"),
+    ("indoors", "o nha dieu hoa van phong"),
+    ("indoor", "o nha dieu hoa van phong"),
+    ("office", "dieu hoa van phong"),
+    ("air conditioning", "dieu hoa"),
+    ("dehydrated", "thieu nuoc dehydrated"),
+    ("dehydration", "thieu nuoc dehydrated"),
+    ("oily", "da dau"),
+    ("dry skin", "da kho"),
+    ("skin type", "loai da"),
+    ("order", "thu tu layering tang"),
+    ("apply", "thu tu boi"),
+    ("layering", "thu tu layering tang"),
+    ("before or after", "thu tu layering tang"),
+    ("how long", "bao lau thoi gian hieu qua tuan"),
+    ("works", "hieu qua"),
+    ("results", "hieu qua"),
+    ("fungal acne", "mun nam malassezia fa-safe"),
+    ("blackheads", "mun dau den"),
+    ("blackhead", "mun dau den"),
+    ("sebaceous filaments", "soi ba nhon"),
+    ("acne marks", "tham mun pih pie"),
+    ("dark spots", "tham den pih"),
+    ("red marks", "tham do pie"),
+    ("melasma", "nam nong"),
+    ("purging", "purging day mun"),
+    ("breakout", "breakout bung mun"),
+    ("irritation", "kich ung"),
+    ("sensitive", "nhay cam"),
+    ("mask", "khau trang maskne"),
+    ("gym", "tap gym"),
+    ("workout", "tap gym"),
+    ("sweat", "mo hoi tap gym"),
+    ("hot water", "nuoc nong"),
+    ("dairy", "sua bo"),
+    ("sugar", "do ngot"),
+    ("diet", "che do an"),
+    ("fragrance", "huong lieu"),
+    ("alcohol", "con"),
+    ("moisturizer", "kem duong"),
+    ("texture", "ket cau"),
+    ("humid", "nong am"),
+    ("difference", "phan biet"),
+    ("treat", "tri"),
+    ("acne", "mun"),
+]
+
+# Skincare vocabulary for the out-of-corpus gate. HybridRagStore adds every document tag, every
+# active's name and alias, and every English bridge cue to this list, so new documents widen it.
+DOMAIN_TERMS: set[str] = {
+            "skincare", "routine", "retinol", "retinal", "tretinoin", "adapalene", "bakuchiol",
+            "hyaluronic", "niacinamide", "ceramide", "salicylic", "glycolic", "mandelic", "lactic",
+            "azelaic", "tranexamic", "arbutin", "thiamidol", "melasyl", "cetearyl", "cetyl",
+            "avobenzone", "octinoxate", "oxybenzone", "methylisothiazolinone", "mci", "purging",
+            "breakout", "pilling", "malassezia", "fa-safe", "maskne", "spicule", "hocl", "bpo",
+            "sulfur", "bha", "aha", "pha", "lha", "kcn", "srm", "lcl", "spf", "inci", "pie",
+            "pih", "peel", "peptide", "panthenol", "ectoin", "pdrn", "exosome", "galactomyces",
+            "bifida", "collagen", "squalane", "urea", "zinc", "cica", "serum", "toner",
+            "moisturizer", "sunscreen", "cleanser", "parfum", "fragrance", "alcohol", "salicylate",
+            "sandwich", "cycling", "eyecream", "lip", "retinoic", "ghk-cu", "l-aa", "vitamin",
+}
+DOMAIN_PHRASES: list[str] = [
+            "da dau", "da kho", "da hon hop", "da nhay cam", "da thieu nuoc", "hang rao",
+            "mun an", "mun viem", "mun nam", "mun dau den", "mun boc", "mun nang", "len mun", "bi mun",
+            "tham do", "tham den", "tham mun", "nam nong", "nam mang", "tan nhang", "xin mau",
+            "soi ba nhon", "lo chan long", "day mun", "bung mun", "von cuc", "ghet trang",
+            "kem chong nang", "kem duong", "sua rua mat", "tay trang", "te bao chet",
+            "hoat chat", "my pham", "kich ung", "di ung", "hut am nguoc", "con kho", "con beo",
+            "dieu hoa", "tap gym", "khau trang", "duong am", "duong sang", "lao hoa", "cang bong",
+            "rua mat", "thieu nuoc", "tiet dau",
+    "skin", "skincare", "duong da", "cham soc da", "chong nang", "trang diem", "lot da", "dep da",
+    "mun",
+]
+# Tags, aliases and bridge cues that are ordinary words outside skincare ('nam' is also 'năm',
+# 'kem' is also ice cream), so they must not count as evidence on their own.
+GENERIC_TERMS: set[str] = {
+    "nam", "kem", "order", "apply", "results", "works", "difference", "diet", "sugar", "office",
+    "repair", "damaged", "o nha", "mask", "humid", "nong am", "hieu qua", "bao lau", "thoi gian",
+    "ket hop", "dong thoi", "treat", "cac buoc", "thoa", "vun", "danh nen", "phong lanh",
+    "may lanh", "dau mui", "thu tu", "moi dung", "onboarding", "lanh kho", "thoi tiet", "hot water",
+    "makeup", "foundation", "gym", "workout", "sweat", "indoor", "indoors", "alcohol", "dairy",
+    "sua bo", "do ngot", "texture", "ket cau", "che do an", "enzyme", "caffeine", "clay",
+    "glycerin", "collagen", "dieu hoa", "khau trang", "tap gym", "rat do", "lip",
+}
 
 
 @dataclass
@@ -86,15 +207,39 @@ class KnowledgeChunk:
 
 
 def _tokenize(text: str) -> list[str]:
-    folded = fold_vietnamese(text)
-    raw = re.findall(r"[a-z0-9]+(?:-[a-z0-9]+)*", folded)
-    out = [t for t in raw if t not in STOPWORDS and len(t) >= 2]
+    """Accent-folded tokens, plus the accented form when it differs.
+
+    Folding lets people type without accents, but it merges words such as 'nám' (melasma) and
+    'nấm' (fungus) into 'nam'. Keeping the accented form as an extra token lets a query typed with
+    accents prefer the right one, while an unaccented query still matches the folded form.
+    """
+    out: list[str] = []
+    for word in re.findall(r"[^\W_]+(?:-[^\W_]+)*", text.lower()):
+        folded = fold_vietnamese(word)
+        if folded in STOPWORDS or len(folded) < 2 or not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", folded):
+            continue
+        out.append(folded)
+        if word != folded:
+            out.append(word)
     return out
 
 
+def _cue_in(cue: str, folded: str) -> bool:
+    return re.search(r"(?<![a-z0-9])" + re.escape(cue) + r"(?![a-z0-9])", folded) is not None
+
+
 def _expand_query(query: str) -> str:
+    """Append synonym / bridge terms the query does not already contain. Repeating words the
+    person typed would double their weight and pull answers toward them."""
     folded = fold_vietnamese(query)
-    extras = [exp for cue, exp in SYNONYM_EXPANSIONS if cue in folded]
+    present = set(folded.split())
+    extras: list[str] = []
+    for cue, exp in [*SYNONYM_EXPANSIONS, *EN_BRIDGE]:
+        if _cue_in(cue, folded):
+            for word in exp.split():
+                if word not in present:
+                    present.add(word)
+                    extras.append(word)
     return f"{query} {' '.join(extras)}".strip() if extras else query
 
 
@@ -248,6 +393,28 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
     return chunks
 
 
+def _domain_terms(chunks: list[KnowledgeChunk], kb: KnowledgeBase) -> list[str]:
+    from .knowledge import ACTIVE_ALIASES
+
+    terms = set(DOMAIN_TERMS) | set(DOMAIN_PHRASES)
+    terms |= {cue for cue, _ in EN_BRIDGE}
+    terms |= {cue for cue, _ in SYNONYM_EXPANSIONS}
+    for c in chunks:
+        if not c.base_doc_id.startswith("ACT-"):
+            terms |= {fold_vietnamese(t) for t in c.tags}
+    for alias, _ in ACTIVE_ALIASES:
+        terms.add(alias)
+    for name in kb.names.values():
+        first = fold_vietnamese(re.split(r"[(/,]", re.sub(r"^#\d+\s*", "", name))[0]).strip()
+        if first:
+            terms.add(first)
+    # Two-letter terms ('ha', 'mi'), anything starting with a number and everyday words are
+    # too ambiguous to count as evidence.
+    return sorted(
+        t for t in terms if len(t) >= 3 and not t[0].isdigit() and t not in GENERIC_TERMS
+    )
+
+
 class HybridRagStore:
     """In-memory BM25 + Char-Ngram + Optional OpenRouter Dense Embeddings with RRF fusion."""
 
@@ -269,6 +436,10 @@ class HybridRagStore:
         }
         self._dense_vectors: list[list[float]] | None = None
         self._dense_hash: str | None = None
+        self._dense_lock = threading.Lock()
+        self._dense_building = False
+        self._dense_failed_at: float | None = None
+        self.domain_terms = _domain_terms(self.chunks, kb)
 
     def _corpus_fingerprint(self) -> str:
         h = hashlib.sha256()
@@ -278,7 +449,12 @@ class HybridRagStore:
             h.update(c.text.encode("utf-8"))
         return h.hexdigest()[:20]
 
-    def _fetch_embeddings(self, texts: list[str], client: httpx.Client | None = None) -> list[list[float]] | None:
+    def _dense_cooling_down(self) -> bool:
+        return self._dense_failed_at is not None and time.monotonic() - self._dense_failed_at < DENSE_RETRY_AFTER_S
+
+    def _fetch_embeddings(
+        self, texts: list[str], client: httpx.Client | None = None, timeout: float = 20.0
+    ) -> list[list[float]] | None:
         if not settings.openrouter_api_key or not settings.ai_embedding_model:
             return None
         headers = {
@@ -286,7 +462,7 @@ class HybridRagStore:
             "HTTP-Referer": settings.frontend_url,
             "X-Title": "SkinRoutine AI Embeddings",
         }
-        http = client or httpx.Client(timeout=20.0)
+        http = client or httpx.Client(timeout=timeout)
         try:
             vectors: list[list[float]] = []
             # Batch 32 texts per call to respect payload limits cleanly
@@ -296,53 +472,75 @@ class HybridRagStore:
                     OPENROUTER_EMBED_URL,
                     json={"model": settings.ai_embedding_model, "input": batch, "encoding_format": "float"},
                     headers=headers,
-                    timeout=20.0,
+                    timeout=timeout,
                 )
                 if resp.status_code != 200:
                     log.warning("OpenRouter embeddings returned HTTP %s", resp.status_code)
+                    self._dense_failed_at = time.monotonic()
                     return None
                 data = resp.json().get("data", [])
                 if len(data) != len(batch):
+                    self._dense_failed_at = time.monotonic()
                     return None
                 data_sorted = sorted(data, key=lambda x: x.get("index", 0))
                 vectors.extend(item["embedding"] for item in data_sorted)
             return vectors
         except Exception as exc:
             log.warning("OpenRouter embeddings unavailable, falling back to sparse RRF: %s", exc)
+            self._dense_failed_at = time.monotonic()
             return None
         finally:
             if client is None:
                 http.close()
 
-    def _ensure_dense_index(self, client: httpx.Client | None = None) -> list[list[float]] | None:
-        if not settings.openrouter_api_key or not settings.ai_embedding_model:
-            return None
+    def build_dense_index(self, client: httpx.Client | None = None) -> bool:
+        """Embed every chunk (or load the cached vectors). Returns whether dense search is ready."""
         fp = self._corpus_fingerprint()
         if self._dense_vectors is not None and self._dense_hash == fp:
-            return self._dense_vectors
-
+            return True
         if EMBED_CACHE_PATH.exists():
             try:
                 cached = json.loads(EMBED_CACHE_PATH.read_text(encoding="utf-8"))
                 if cached.get("fingerprint") == fp and len(cached.get("vectors", [])) == self.N:
-                    self._dense_vectors = cached["vectors"]
-                    self._dense_hash = fp
-                    return self._dense_vectors
+                    self._dense_vectors, self._dense_hash = cached["vectors"], fp
+                    return True
             except Exception:
                 pass
-
         vectors = self._fetch_embeddings([c.text for c in self.chunks], client=client)
-        if vectors and len(vectors) == self.N:
-            self._dense_vectors = vectors
-            self._dense_hash = fp
-            try:
-                EMBED_CACHE_PATH.write_text(
-                    json.dumps({"fingerprint": fp, "model": settings.ai_embedding_model, "vectors": vectors}),
-                    encoding="utf-8",
-                )
-            except Exception as exc:
-                log.warning("Could not write embedding cache: %s", exc)
+        if not vectors or len(vectors) != self.N:
+            return False
+        self._dense_vectors, self._dense_hash = vectors, fp
+        try:
+            EMBED_CACHE_PATH.write_text(
+                json.dumps({"fingerprint": fp, "model": settings.ai_embedding_model, "vectors": vectors}),
+                encoding="utf-8",
+            )
+        except Exception as exc:
+            log.warning("Could not write embedding cache: %s", exc)
+        return True
+
+    def _ensure_dense_index(self, client: httpx.Client | None = None) -> list[list[float]] | None:
+        """Vectors if the index is ready. Otherwise start building it in the background (unless a
+        recent failure says to wait) and let this request use sparse retrieval only, so a slow or
+        broken embeddings API never holds up an answer."""
+        if not settings.openrouter_api_key or not settings.ai_embedding_model:
+            return None
+        if self._dense_vectors is not None and self._dense_hash == self._corpus_fingerprint():
             return self._dense_vectors
+        if self._dense_cooling_down():
+            return None
+        with self._dense_lock:
+            if self._dense_building:
+                return None
+            self._dense_building = True
+
+        def build() -> None:
+            try:
+                self.build_dense_index(client=client)
+            finally:
+                self._dense_building = False
+
+        threading.Thread(target=build, name="rag-dense-index", daemon=True).start()
         return None
 
     def _bm25_scores(self, query_tokens: list[str]) -> list[float]:
@@ -387,7 +585,7 @@ class HybridRagStore:
         if use_dense and settings.openrouter_api_key and settings.ai_embedding_model:
             corpus_vecs = self._ensure_dense_index(client=client)
             if corpus_vecs is not None:
-                q_vecs = self._fetch_embeddings([query], client=client)
+                q_vecs = self._fetch_embeddings([query], client=client, timeout=8.0)
                 if q_vecs and len(q_vecs) == 1:
                     qv = q_vecs[0]
                     dense_sims = [_cosine_dense(qv, dv) for dv in corpus_vecs]
@@ -402,16 +600,16 @@ class HybridRagStore:
         rrf_scores: dict[int, float] = {i: 0.0 for i in candidate_indices}
         for rank, idx in enumerate(bm25_ranked[:25]):
             if bm25[idx] > 0:
-                rrf_scores[idx] += 1.6 / (rank + 60)
+                rrf_scores[idx] += 1.6 / (rank + RRF_K)
         for rank, idx in enumerate(ng_ranked[:25]):
             if ngram_sims[idx] > 0.05:
-                rrf_scores[idx] += 0.5 / (rank + 60)
+                rrf_scores[idx] += 0.5 / (rank + RRF_K)
 
         if dense_sims is not None:
             dense_ranked = sorted(candidate_indices, key=lambda i: dense_sims[i], reverse=True)
             for rank, idx in enumerate(dense_ranked[:25]):
                 if dense_sims[idx] > 0.25:
-                    rrf_scores[idx] += 1.4 / (rank + 60)
+                    rrf_scores[idx] += 1.4 / (rank + RRF_K)
 
         # Light tie-breaker for curated playbooks & tag/title matches (never overrides strong BM25 rank #1)
         for idx in candidate_indices:
@@ -428,34 +626,12 @@ class HybridRagStore:
         best_ng = max((ngram_sims[i] for i in candidate_indices), default=0.0)
         best_dense = max((dense_sims[i] for i in candidate_indices), default=0.0) if dense_sims is not None else 0.0
 
-        # Domain vocabulary + multi-word skincare phrase check prevents false hits on non-skincare queries
+        # Out-of-corpus gate: the question must use skincare vocabulary AND match the documents.
         folded_q = fold_vietnamese(query)
-        domain_tokens = {
-            "skincare", "routine", "retinol", "retinal", "tretinoin", "adapalene", "bakuchiol",
-            "hyaluronic", "niacinamide", "ceramide", "salicylic", "glycolic", "mandelic", "lactic",
-            "azelaic", "tranexamic", "arbutin", "thiamidol", "melasyl", "cetearyl", "cetyl",
-            "avobenzone", "octinoxate", "oxybenzone", "methylisothiazolinone", "mci", "purging",
-            "breakout", "pilling", "malassezia", "fa-safe", "maskne", "spicule", "hocl", "bpo",
-            "sulfur", "bha", "aha", "pha", "lha", "kcn", "srm", "lcl", "spf", "inci", "pie",
-            "pih", "peel", "peptide", "panthenol", "ectoin", "pdrn", "exosome", "galactomyces",
-            "bifida", "collagen", "squalane", "urea", "zinc", "cica", "serum", "toner",
-            "moisturizer", "sunscreen", "cleanser", "parfum", "fragrance", "alcohol", "salicylate",
-            "sandwich", "cycling", "eyecream", "lip", "retinoic", "ghk-cu", "l-aa", "vitamin",
-        }
-        domain_phrases = [
-            "da dau", "da kho", "da hon hop", "da nhay cam", "da thieu nuoc", "hang rao",
-            "mun an", "mun viem", "mun nam", "mun dau den", "mun boc", "mun nang", "len mun", "bi mun",
-            "tham do", "tham den", "tham mun", "nam nong", "nam mang", "tan nhang", "xin mau",
-            "soi ba nhon", "lo chan long", "day mun", "bung mun", "von cuc", "ghet trang",
-            "kem chong nang", "kem duong", "sua rua mat", "tay trang", "te bao chet",
-            "hoat chat", "my pham", "kich ung", "di ung", "hut am nguoc", "con kho", "con beo",
-            "dieu hoa", "tap gym", "khau trang", "duong am", "duong sang", "lao hoa", "cang bong",
-            "rua mat", "thieu nuoc", "tiet dau",
-        ]
-        has_domain_evidence = bool(raw_q_tokens & domain_tokens) or any(p in folded_q for p in domain_phrases)
+        has_domain_evidence = any(_cue_in(term, folded_q) for term in self.domain_terms)
         sufficient = (
             (best_dense >= 0.55)
-            or (has_domain_evidence and (best_bm25 >= 5.0 or best_ng >= 0.20))
+            or (has_domain_evidence and (best_bm25 >= 3.0 or best_ng >= 0.20))
             or (best_bm25 >= 18.0 and best_ng >= 0.24)
         )
 
