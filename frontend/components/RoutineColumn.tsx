@@ -4,6 +4,7 @@ import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, FlaskConi
 import { useState, type ReactNode } from "react";
 
 import { ProductInciDialog } from "@/components/catalog/ProductInci";
+import { AnimatePresence, Collapse, SPRING, m } from "@/components/motion";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -90,12 +91,14 @@ export function RoutineColumn({
         </CardAction>
       </CardHeader>
       <CardContent>
-        {ids.length === 0 ? (
+        {ids.length === 0 && (
           <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
             {t("Chưa có sản phẩm. Thêm từ danh sách bên cạnh.", "No products yet. Add some from the list.")}
           </div>
-        ) : (
-          <ol className="grid grid-cols-[minmax(0,1fr)] gap-2">
+        )}
+        {/* Always mounted, so even the first product added animates in. */}
+        <ol className="relative grid grid-cols-[minmax(0,1fr)] gap-2">
+            <AnimatePresence initial={false} mode="popLayout">
             {ids.map((id, index) => {
               const p = products[id];
               const s = scores[id];
@@ -109,8 +112,13 @@ export function RoutineColumn({
               const days = daysFor(routine, id);
               const detailId = `${session}-${id}-detail`;
               return (
-                <li
+                <m.li
                   key={id}
+                  layout="position"
+                  initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.16 } }}
+                  transition={SPRING}
                   data-testid="routine-item"
                   data-conflict={worst ?? undefined}
                   className={cn(
@@ -197,7 +205,7 @@ export function RoutineColumn({
                     </div>
                   )}
 
-                  {conflicts.length > 0 && (
+                  <Collapse open={conflicts.length > 0}>
                     <div
                       data-testid="item-conflict"
                       className={cn(
@@ -222,10 +230,10 @@ export function RoutineColumn({
                         </Button>
                       )}
                     </div>
-                  )}
+                  </Collapse>
 
-                  {expanded && (
-                    <div id={detailId} className="grid gap-3 border-t border-dashed px-3 py-3 text-xs">
+                  <Collapse open={expanded} id={detailId}>
+                    <div className="grid gap-3 border-t border-dashed px-3 py-3 text-xs">
                       {p && (
                         <p className="num text-muted-foreground">
                           {formatVnd(p.price_vnd)}
@@ -262,12 +270,12 @@ export function RoutineColumn({
                         </button>
                       )}
                     </div>
-                  )}
-                </li>
+                  </Collapse>
+                </m.li>
               );
             })}
+            </AnimatePresence>
           </ol>
-        )}
       </CardContent>
       <ProductInciDialog product={inci} onClose={() => setInci(null)} />
     </Card>

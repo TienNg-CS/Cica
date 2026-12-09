@@ -23,6 +23,7 @@ import { toast } from "sonner";
 
 import { useAvoidLabels } from "@/components/AllergyFields";
 import { PageLoading } from "@/components/AuthGate";
+import { FadeIn } from "@/components/motion";
 import { MyProductsPanel } from "@/components/MyProductsPanel";
 import { SecurityPanel } from "@/components/SecurityPanel";
 import { SkinProfilePanel } from "@/components/SkinProfilePanel";
@@ -274,7 +275,8 @@ function AccountContent() {
           ))}
         </TabsList>
 
-        <div className="min-w-0">
+        {/* Re-keyed per section so each panel eases in when it opens. */}
+        <FadeIn key={section} className="min-w-0">
           <TabsContent value="info">
             <Card className="gap-0 py-0">
               <form onSubmit={previewSave}>
@@ -415,7 +417,7 @@ function AccountContent() {
               </form>
             </Card>
           </TabsContent>
-        </div>
+        </FadeIn>
       </Tabs>
     </div>
   );

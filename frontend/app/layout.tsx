@@ -8,6 +8,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
 import { AuthGate } from "@/components/AuthGate";
+import { MotionProvider } from "@/components/motion";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="vi">
       <body className="min-h-dvh">
         <HtmlLang />
+        <MotionProvider>
         <TooltipProvider delayDuration={200}>
           <MetaProvider>
             <AuthProvider>
@@ -50,6 +52,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             </AuthProvider>
           </MetaProvider>
         </TooltipProvider>
+        </MotionProvider>
       </body>
     </html>
   );

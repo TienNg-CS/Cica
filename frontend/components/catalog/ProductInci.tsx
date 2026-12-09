@@ -7,6 +7,7 @@ import { ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { ProductBadges } from "@/components/catalog/ProductCard";
+import { SPRING, m } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -238,8 +239,12 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
 
         <ol className="border-t-2 border-foreground" data-testid="inci-list">
           {shown.map((i) => (
-            <li
+            <m.li
               key={i.position}
+              layout="position"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={SPRING}
               data-testid="inci-row"
               className={cn(
                 "grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-3 border-b border-foreground/10 py-2.5 sm:grid-cols-[1.75rem_minmax(0,12rem)_minmax(0,1fr)]",
@@ -279,7 +284,7 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
                   );
                 })}
               </div>
-            </li>
+            </m.li>
           ))}
         </ol>
         <p className="text-xs leading-relaxed text-muted-foreground">
