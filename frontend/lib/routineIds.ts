@@ -20,3 +20,14 @@ export function pruneUserIds(routine: Routine, known: ReadonlySet<string>): Rout
   }
   return next;
 }
+
+/**
+ * The ids a 422 from /score names, when every one of them is the person's own product: those were
+ * most likely deleted on another device, so the caller refreshes the list instead of showing an error.
+ * Any other 422 (catalog ids, bad profile fields) gives [].
+ */
+export function staleUserIds(detail: unknown): string[] {
+  const ids = detail && typeof detail === "object" && !Array.isArray(detail) ? (detail as { unknown_ids?: unknown }).unknown_ids : null;
+  if (!Array.isArray(ids) || ids.length === 0) return [];
+  return ids.every((id) => typeof id === "string" && isUserProductId(id)) ? (ids as string[]) : [];
+}

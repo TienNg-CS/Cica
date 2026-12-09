@@ -17,6 +17,7 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { joinIngredients, splitIngredients } from "@/lib/ingredientsText";
 import { PhotoError, preparePhoto } from "@/lib/labelPhoto";
+import { photoReadError } from "@/lib/readError";
 import { useMeta } from "@/lib/meta";
 import { useMyProducts } from "@/lib/myProducts";
 import { FLAG_LABELS } from "@/lib/score";
@@ -188,7 +189,7 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, onAddTo
     try {
       applyRead(await api.readLabel(token, front.blob, back.blob));
     } catch (e) {
-      setReadError(errorMessage(e, t("Không đọc được ảnh, bạn nhập tay nhé.", "Could not read the photos. Please enter the product by hand.")));
+      setReadError(photoReadError(e, t("Không đọc được ảnh, bạn nhập tay nhé.", "Could not read the photos. Please enter the product by hand.")));
     } finally {
       setReading(false);
       setStep("form");

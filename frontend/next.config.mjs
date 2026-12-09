@@ -8,6 +8,11 @@ const nextConfig = {
   reactStrictMode: true,
   // Opening the dev server through a Codespaces URL (https://<name>-3000.app.github.dev).
   allowedDevOrigins: ["*.app.github.dev"],
+  experimental: {
+    // Next.js cuts proxied /api requests at 30 s by default. Reading label photos with AI can take
+    // up to 45 s on the backend (label_reader.TIMEOUT_SECONDS), so wait a bit longer than that.
+    proxyTimeout: 60_000,
+  },
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${backendUrl}/:path*` }];
   },
