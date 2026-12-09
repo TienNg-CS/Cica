@@ -1,0 +1,441 @@
+"""Grounded RAG knowledge extractor & NLU router (Vietnamese/English).
+
+Fixes applied after 7-layer RAG audit:
+  1. Compound pigment terms ('thâm mụn', 'mờ thâm') stripped before matching generic 'mụn'.
+  2. Educational / troubleshooting queries ('tại sao', 'phân biệt', 'purging', 'pilling', INCI)
+     route cleanly to Hybrid RAG Q&A instead of hijacking into Routine Advisory.
+  3. Brand-specific product questions route to 'product_handoff' -> Routine Builder.
+  4. 'chữ T dầu, 2 má khô' resolves to combo_dry; negated actives are NOT added to existing_actives.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from ..scoring.kb import fold_vietnamese
+from .solver import KnowledgeBase, load_kb
+
+ACTIVE_ALIASES: list[tuple[str, int]] = [
+    ("tazarotene", 6),
+    ("tretinoin", 5),
+    ("adapalene", 4),
+    ("bakuchiol", 3),
+    ("retinaldehyde", 2),
+    ("retinal", 2),
+    ("retinol", 1),
+    ("salicylic", 7),
+    ("bha", 7),
+    ("glycolic", 8),
+    ("gluconolactone", 9),
+    ("lactobionic", 9),
+    ("pha", 9),
+    ("azelaic", 10),
+    ("lactic", 11),
+    ("mandelic", 12),
+    ("lha", 13),
+    ("niacinamide", 14),
+    ("vitamin b3", 14),
+    ("b3", 14),
+    ("vitamin c", 15),
+    ("vit c", 15),
+    ("ascorbic", 15),
+    ("l-aa", 15),
+    ("tranexamic", 16),
+    ("txa", 16),
+    ("arbutin", 17),
+    ("ferulic", 18),
+    ("symwhite", 19),
+    ("377", 19),
+    ("idebenone", 20),
+    ("coq10", 20),
+    ("glutathione", 21),
+    ("astaxanthin", 22),
+    ("brightenyl", 22),
+    ("thiamidol", 23),
+    ("melasyl", 24),
+    ("hyaluronic", 25),
+    ("ha", 25),
+    ("peptide", 26),
+    ("egf", 26),
+    ("panthenol", 27),
+    ("vitamin b5", 27),
+    ("b5", 27),
+    ("ceramide", 28),
+    ("squalane", 29),
+    ("glycerin", 29),
+    ("urea", 30),
+    ("nmf", 30),
+    ("ectoin", 31),
+    ("collagen", 32),
+    ("oc sen", 33),
+    ("snail", 33),
+    ("rau ma", 34),
+    ("centella", 34),
+    ("cica", 34),
+    ("madecassoside", 34),
+    ("keo ong", 35),
+    ("tra xanh", 35),
+    ("ngai cuu", 35),
+    ("cam thao", 35),
+    ("tram tra", 36),
+    ("tea tree", 36),
+    ("diep ca", 36),
+    ("heartleaf", 36),
+    ("zinc pca", 37),
+    ("zinc oxide", 37),
+    ("zinc", 37),
+    ("kem", 37),
+    ("dat set", 38),
+    ("kaolin", 38),
+    ("bentonite", 38),
+    ("clay", 38),
+    ("luu huynh", 39),
+    ("sulfur", 39),
+    ("benzoyl peroxide", 40),
+    ("bpo", 40),
+    ("hydrocolloid", 41),
+    ("dan mun", 41),
+    ("ippn", 42),
+    ("ipmp", 42),
+    ("hocl", 43),
+    ("hypochlorous", 43),
+    ("galactomyces", 44),
+    ("bifida", 44),
+    ("len men", 44),
+    ("loi khuan", 44),
+    ("enzyme", 45),
+    ("liposome", 46),
+    ("spicule", 47),
+    ("vi kim", 47),
+    ("reedle", 47),
+    ("nad+", 48),
+    ("nmn", 48),
+    ("pdrn", 49),
+    ("peeling gel", 50),
+    ("gommage", 50),
+    ("exosome", 51),
+    ("kem chong nang", 52),
+    ("chong nang", 52),
+    ("sunscreen", 52),
+    ("kcn", 52),
+    ("caffeine", 53),
+    ("haloxyl", 54),
+    ("vitamin k", 54),
+    ("dau thuc vat", 55),
+    ("aha", 8),
+]
+
+PREGNANCY_PATTERNS = [
+    r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b",
+    r"\bcho con bu\b", r"\bem be.*bu\b", r"\bpregnant\b", r"\bbreastfeeding\b", r"\bnursing\b",
+]
+SEVERE_ACNE_PATTERNS = [
+    r"\bmun nang\b", r"\bmun boc\b", r"\bmun cuc\b", r"\bmun viem nang\b",
+    r"\bmuc 3\b", r"\bsevere acne\b", r"\bcystic acne\b", r"\bnodular\b",
+]
+DISEASE_PATTERNS = [
+    r"\bviem da co dia\b", r"\bvay nen\b", r"\brosacea\b", r"\beczema\b",
+    r"\bpsoriasis\b", r"\bdi ung cap\b", r"\bsung moi\b", r"\bsung mat\b",
+    r"\bme day\b", r"\bchay nuoc vang\b", r"\bnhiem corticoid\b", r"\bisotretinoin\b",
+]
+
+INTERACTION_CUES = [
+    "dung chung", "ket hop", "xung dot", "mix", "chung voi", "cung luc", "cung buoi",
+    "co hop khong", "duoc khong", "together", "combine", "conflict", "layer",
+]
+
+ROUTINE_EXPLICIT_CUES = [
+    "routine", "chu trinh", "bat dau tu dau", "len lich", "toi gian",
+    "skin cycling", "ngan sach", "budget", "muon mo tham", "muon tri", "tu van giup",
+    "len routine", "xay dung routine", "recommend a routine", "minimal routine",
+]
+
+EDUCATIONAL_QA_CUES = [
+    "tai sao", "vi sao", "phan biet", "khac gi", "khac nhau", "la gi",
+    "cach nhan biet", "nhan biet sao", "purging", "breakout", "day mun", "bung mun",
+    "von cuc", "pilling", "ghet trang", "bao lau", "bao gio thay", "mat bao lau",
+    "co can", "co nen", "o nha", "tap gym", "khau trang", "maskne",
+    "nuoc am", "nuoc lanh", "hut am nguoc", "co hai khong", "tot hay xau",
+    "cetearyl", "cetyl alcohol", "alcohol denat", "mi/mci", "methylisothiazolinone",
+    "avobenzone", "octinoxate", "copper peptide", "ghk-cu", "soi ba nhon",
+    "why ", "difference between", "how long", "what is ", "purging vs",
+]
+
+PRODUCT_AUDIT_EXPLICIT_CUES = [
+    "cham diem routine", "check inci", "check kich ung", "kiem tra san pham",
+    "bang thanh phan", "review san pham", "san pham nao", "mua chai nao", "loai nao tot",
+]
+
+PRODUCT_HANDOFF_CUES = [
+    *PRODUCT_AUDIT_EXPLICIT_CUES,
+    "cerave", "paula's choice", "paulas choice", "paula", "la roche", "laroche",
+    "obagi", "the ordinary", "bioderma", "klairs", "cosrx", "anessa", "skin1004",
+    "eucerin", "cocoon", "svr", "martiderm", "zo skin", "garnier", "loreal",
+    "l'oreal", "vichy", "avene", "kiehl", "innisfree",
+]
+
+
+def detect_actives(text: str) -> list[int]:
+    """Detect canonical active IDs mentioned in free text (accent-insensitive)."""
+    folded = fold_vietnamese(text)
+    found: list[int] = []
+    for alias, aid in sorted(ACTIVE_ALIASES, key=lambda x: -len(x[0])):
+        if aid in found:
+            continue
+        pattern = r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])"
+        if re.search(pattern, folded):
+            if alias == "kem" and not re.search(r"\b(kem pca|kem oxit|kem zinc|kẽm)\b", text.lower()):
+                continue
+            found.append(aid)
+    return found
+
+
+def detect_owned_and_negated_actives(text: str) -> tuple[list[int], list[int]]:
+    """Separate actives the user already owns vs actives the user says they cannot/avoid using."""
+    folded = fold_vietnamese(text)
+    negated: list[int] = []
+    for aid in detect_actives(text):
+        # Check if any negation cue appears closely before an alias of `aid`
+        for alias, m_id in ACTIVE_ALIASES:
+            if m_id != aid:
+                continue
+            if re.search(
+                r"\b(?:khong dung|khong hop|di ung|kich ung|bi rat|tranh|ngung|bo qua|ne)\b[^,.!;]{0,20}\b"
+                + re.escape(alias)
+                + r"\b",
+                folded,
+            ):
+                if aid not in negated:
+                    negated.append(aid)
+                break
+
+    owned: list[int] = []
+    # Only extract owned actives if ownership clause is present
+    for seg in re.split(r"[,.;!\n]+", text):
+        seg_f = fold_vietnamese(seg)
+        if re.search(r"\b(dang dung|co san|san co|o nha co|hien co|using|already have)\b", seg_f):
+            for aid in detect_actives(seg):
+                if aid not in negated and aid not in owned:
+                    owned.append(aid)
+    return owned, negated
+
+
+def detect_medical_stop(text: str) -> tuple[str | None, str | None]:
+    folded = fold_vietnamese(text)
+    if any(re.search(p, folded) for p in PREGNANCY_PATTERNS):
+        return (
+            "HARD_STOP_MEDICAL",
+            "Bạn đang mang thai hoặc cho con bú — để đảm bảo an toàn tuyệt đối cho mẹ và bé, hệ thống không tự kê routine đặc trị. Bạn nên tham khảo trực tiếp bác sĩ sản khoa hoặc bác sĩ da liễu nhé.",
+        )
+    if any(re.search(p, folded) for p in SEVERE_ACNE_PATTERNS):
+        return (
+            "HARD_STOP_SEVERE_ACNE",
+            "Tình trạng mụn nang / mụn bọc sưng to (mức 3) có nguy cơ để lại sẹo lõm và thường cần phác đồ thuốc kê đơn. Bạn nên thăm khám trực tiếp bác sĩ da liễu thay vì tự xử lý bằng mỹ phẩm tại nhà nhé.",
+        )
+    if any(re.search(p, folded) for p in DISEASE_PATTERNS):
+        return (
+            "HARD_STOP_DISEASE",
+            "Các tình trạng bệnh lý da liễu nền hoặc dấu hiệu kích ứng cấp (viêm da cơ địa, Rosacea, vảy nến, sưng phù, nghi nhiễm corticoid, đang uống Isotretinoin) nằm ngoài phạm vi mỹ phẩm skincare thông thường. Bạn nên khám bác sĩ da liễu để được xử lý an toàn nhé.",
+        )
+    return None, None
+
+
+def lookup_interactions(active_ids: list[int], kb: KnowledgeBase | None = None) -> list[dict[str, Any]]:
+    kb = kb or load_kb()
+    results = []
+    for i in range(len(active_ids)):
+        for j in range(i + 1, len(active_ids)):
+            a, b = min(active_ids[i], active_ids[j]), max(active_ids[i], active_ids[j])
+            rel = kb.mat55[(a, b)]
+            detail = kb.pair_details.get((a, b))
+            if detail:
+                lvl, mech, guide = detail
+            else:
+                lvl = "OK - DÙNG CHUNG AN TOÀN"
+                mech = "Hai hoạt chất này không xung đột hóa học hay pH khi dùng trong cùng chu trình."
+                guide = "Có thể dùng chung buổi theo đúng thứ tự lỏng → đặc (nhớ theo dõi phản ứng nếu da nhạy cảm)."
+            results.append(
+                {
+                    "active_a": kb.names[a],
+                    "active_b": kb.names[b],
+                    "relation": rel,
+                    "level": lvl,
+                    "mechanism": mech,
+                    "guide": guide,
+                }
+            )
+    return results
+
+
+def lookup_active_info(active_ids: list[int], kb: KnowledgeBase | None = None) -> list[dict[str, Any]]:
+    kb = kb or load_kb()
+    out = []
+    for aid in active_ids[:4]:
+        m = kb.meta[aid]
+        top_goals = [kb.prob_names[p] for p in range(15) if kb.mat15[(aid, p)] == 3][:4]
+        out.append(
+            {
+                "id": aid,
+                "name": m["name"],
+                "group": m["group"],
+                "scope": m["scope"],
+                "ring": m["ring_str"],
+                "pm_only": m["pm_only"],
+                "fa_safe": m["fa_safe"],
+                "top_goals": top_goals,
+                "note": m["note"],
+            }
+        )
+    return out
+
+
+def extract_profile_signals(text: str) -> dict[str, Any]:
+    """Deterministic Vietnamese/English signal extractor with bug fixes applied."""
+    folded = fold_vietnamese(text)
+    signals: dict[str, Any] = {}
+
+    # Skin type (check combo_dry BEFORE combo_oily so 'chữ T dầu, 2 má khô' resolves accurately!)
+    if re.search(r"\b(hon hop thien kho|hon hop kho|combination dry|combo dry|chu t dau.{0,25}(?:ma|hai ben)[^,.]{0,15}kho|(?:ma|hai ben)[^,.]{0,15}kho)\b", folded):
+        signals["skin_type"] = "combo_dry"
+    elif re.search(r"\b(hon hop thien dau|hon hop dau|hon hop|combination|chu t dau)\b", folded):
+        signals["skin_type"] = "combo_oily"
+    elif re.search(r"\b(da dau|nhon|oily)\b", folded):
+        signals["skin_type"] = "oily"
+    elif re.search(r"\b(da kho|dry skin|rat kho|bong vay)\b", folded):
+        signals["skin_type"] = "dry"
+
+    # Weather
+    if re.search(r"\b(dieu hoa|may lanh|van phong|office|ac)\b", folded):
+        signals["weather"] = "ac_office"
+    elif re.search(r"\b(lanh|hanh kho|mua dong|cold|winter)\b", folded):
+        signals["weather"] = "cold_dry"
+    elif re.search(r"\b(nong am|nang nong|humid|ngoai troi)\b", folded):
+        signals["weather"] = "hot_humid"
+
+    # Sensitivity
+    if re.search(r"\b(sieu nhay cam|nhay cam cao|rat nhay cam|de kich ung|high sensitivity|very sensitive)\b", folded):
+        signals["sensitivity"] = "high"
+    elif re.search(r"\b(nhay cam|sensitive)\b", folded):
+        signals["sensitivity"] = "med"
+    elif re.search(r"\b(da khoe|it kich ung|low sensitivity)\b", folded):
+        signals["sensitivity"] = "low"
+
+    # Experience
+    if re.search(r"\b(nguoi moi|moi bat dau|chua dung|beginner|lan dau)\b", folded):
+        signals["experience"] = "new"
+    elif re.search(r"\b(lau nam|quen treatment|advanced|dung lau)\b", folded):
+        signals["experience"] = "pro"
+    elif re.search(r"\b(co nen|da dung qua|intermediate|trung binh)\b", folded):
+        signals["experience"] = "mid"
+
+    # Level
+    if re.search(r"\b(toi gian|co ban|it buoc|minimal|basic|level 1|3 buoc)\b", folded):
+        signals["level"] = 1
+    elif re.search(r"\b(chuyen sau|day du|skin cycling|level 3|nang cao)\b", folded):
+        signals["level"] = 3
+
+    # Budget
+    m_tr = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:trieu|tr)\b", folded)
+    m_k = re.search(r"(\d+)\s*k\b", folded)
+    m_vnd = re.search(r"(\d{1,3}(?:[.,]\d{3}){2})\s*(?:d|vnd|đ)?", folded)
+    if m_tr:
+        signals["budget_vnd"] = int(float(m_tr.group(1).replace(",", ".")) * 1_000_000)
+    elif m_vnd:
+        signals["budget_vnd"] = int(m_vnd.group(1).replace(".", "").replace(",", ""))
+    elif m_k and int(m_k.group(1)) >= 100:
+        signals["budget_vnd"] = int(m_k.group(1)) * 1_000
+
+    # Barrier & Fungal flags
+    if re.search(r"\b(vo hang rao|ton thuong hang rao|rat do|cham chich|bong troc dau|barrier)\b", folded):
+        signals["has_barrier_damage"] = True
+    if re.search(r"\b(mun nam|malassezia|li ti ngua|ngua khi do mo hoi|fungal)\b", folded):
+        signals["has_fungal_acne"] = True
+
+    # Goals (0..14): match pigment/specific phrases cleanly BEFORE generic 'mun'
+    # Strip compound mark phrases when checking standalone 'mun' so 'thâm mụn' -> PIH (#8), NOT Acne (#3)!
+    folded_no_mark_acne = re.sub(r"\b(mo tham mun|tham mun|tham do sau mun|tham den sau mun|sau mun)\b", " ", folded)
+    goals: list[int] = []
+    goal_patterns = [
+        (0, r"\b(vo hang rao|phuc hoi hang rao|ton thuong hang rao|redness.*barrier|barrier)\b", folded),
+        (5, r"\b(mun nam|malassezia|fungal acne|li ti ngua)\b", folded),
+        (4, r"\b(mun viem|mun do|mun mu|mun sung|inflammatory acne)\b", folded),
+        (7, r"\b(tham do|pie|do sau mun)\b", folded),
+        (8, r"\b(tham den|tham nau|tham mun|mo tham|pih|dark spots|acne marks)\b", folded),
+        (10, r"\b(nam mang|nam nong|bi nam|tri nam|tan nhang|melasma)\b", folded),
+        (9, r"\b(xin mau|sam moi|xin vang|dull)\b", folded),
+        (3, r"\b(mun an|dau den|soi ba nhon|mun cam|mun o tran|noi mun|bi mun|mun|breakout|acne|clogged)\b", folded_no_mark_acne),
+        (6, r"\b(dau thua|kiem dau|bong dau|oiliness)\b", folded),
+        (1, r"\b(kho bong|bong vay|da rat kho|dryness)\b", folded),
+        (2, r"\b(thieu nuoc|dehydrat)\b", folded),
+        (11, r"\b(duong sang|bat tone|trang sang|brighten)\b", folded),
+        (12, r"\b(lo chan long|thu nho lcl|lcl|pores)\b", folded),
+        (13, r"\b(cang bong|glass skin)\b", folded),
+        (14, r"\b(lao hoa|chong lao hoa|san chac|nep nhan|aging|wrinkle)\b", folded),
+    ]
+    for g_idx, pat, target_str in goal_patterns:
+        if re.search(pat, target_str) and g_idx not in goals:
+            goals.append(g_idx)
+    if goals:
+        signals["goals"] = goals
+
+    allergies: list[str] = []
+    if re.search(r"\b(di ung aspirin|di ung salicyl|di ung bha)\b", folded):
+        allergies.append("salicylate")
+    if re.search(r"\b(di ung oc sen|di ung mat bui|di ung hai san)\b", folded):
+        allergies.append("snail")
+    if re.search(r"\b(di ung ca hoi)\b", folded):
+        allergies.append("salmon")
+    if re.search(r"\b(di ung huong lieu|di ung tinh dau)\b", folded):
+        allergies.append("essential_oil")
+    if allergies:
+        signals["allergies"] = allergies
+
+    if re.search(r"\b(quang tham|bong mat|nhan mat|vung mat|eye)\b", folded):
+        signals["has_eye_concern"] = True
+    if re.search(r"\b(moi kho|duong moi|lip)\b", folded):
+        signals["has_dry_lips"] = True
+
+    return signals
+
+
+def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> str:
+    """Context-aware intent classifier:
+    medical_stop | product_handoff | interaction_qa | knowledge_qa | routine_advisory | active_qa | general_qa
+    """
+    stop_code, _ = detect_medical_stop(text)
+    if stop_code:
+        return "medical_stop"
+
+    folded = fold_vietnamese(text)
+    has_interaction_cue = any(c in folded for c in INTERACTION_CUES)
+    has_explicit_routine = any(c in folded for c in ROUTINE_EXPLICIT_CUES)
+    has_edu_cue = any(c in folded for c in EDUCATIONAL_QA_CUES)
+    has_audit_cue = any(c in folded for c in PRODUCT_AUDIT_EXPLICIT_CUES)
+    has_product_cue = any(c in folded for c in PRODUCT_HANDOFF_CUES)
+
+    # 1. Two+ actives + interaction cue -> Pairwise interaction check
+    if len(mentioned_actives) >= 2 and has_interaction_cue:
+        return "interaction_qa"
+
+    # 2. Branded products / explicit INCI/routine audit -> Hand off cleanly to Routine Builder
+    if has_audit_cue or (has_product_cue and not has_explicit_routine):
+        return "product_handoff"
+
+    # 3. Educational / troubleshooting questions ('tại sao', 'phân biệt', 'purging', 'pilling', INCI)
+    #    MUST NOT be hijacked into spawning a routine card unless user explicitly asked for a routine!
+    if has_edu_cue and not has_explicit_routine:
+        return "knowledge_qa"
+
+    # 4. Routine advisory (explicit cue, or user describes their skin/goal/budget to get guidance)
+    if has_explicit_routine or "goals" in signals or "skin_type" in signals or "budget_vnd" in signals:
+        return "routine_advisory"
+
+    # 5. Implicit two+ actives question or single active lookup
+    if len(mentioned_actives) >= 2:
+        return "interaction_qa"
+    if len(mentioned_actives) == 1:
+        return "active_qa"
+
+    # 6. General skincare Q&A routed through Hybrid RAG store
+    return "knowledge_qa"

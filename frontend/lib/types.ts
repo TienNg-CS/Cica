@@ -321,3 +321,131 @@ export interface Facets {
   min_price: number | null;
   max_price: number | null;
 }
+
+// ---------------------------------------------------------------- AI assistant (Hybrid RAG + CP-SAT)
+
+export type AiWeather = "hot_humid" | "ac_office" | "cold_dry";
+
+export interface AiChatTurn {
+  role: "user" | "assistant";
+  text: string;
+}
+
+export interface AiInlinePrompt {
+  question: string;
+  field: string;
+  options: { label: string; value: string }[];
+}
+
+export interface AiRoutineStep {
+  stage: number;
+  lt: string;
+  active_id: number | null;
+  label: string;
+  notes: string[];
+}
+
+export interface AiSynergy {
+  pair: string[];
+  mechanism: string;
+  guide: string;
+}
+
+export interface AiDroppedItem {
+  active: string;
+  reason: string;
+}
+
+export interface AiRoutineCardData {
+  eff_goal_name: string;
+  eff_goal_idx: number;
+  archetype: number;
+  max_ring: number;
+  sandwich_mode: boolean;
+  fa_lock: boolean;
+  skip_sunscreen_mode: boolean;
+  rec_nights: string[];
+  solve_ms: number;
+  sessions: Record<string, AiRoutineStep[]>;
+  synergies: AiSynergy[];
+  kept_existing: string[];
+  dropped_existing: AiDroppedItem[];
+}
+
+export interface AiInteractionFact {
+  active_a: string;
+  active_b: string;
+  relation: string;
+  level: string;
+  mechanism: string;
+  guide: string;
+}
+
+export interface AiCitation {
+  doc_id: string;
+  title: string;
+  section: string;
+  doc_type: string;
+  score: number;
+}
+
+export interface AiFrameLink {
+  id: string;
+  builder_path: string;
+}
+
+export interface AiChatRequest {
+  message: string;
+  history: AiChatTurn[];
+  profile?: Profile | null;
+  weather?: AiWeather;
+  level?: number;
+  existing_actives?: number[];
+  tolerated_existing_actives?: number[];
+  has_barrier_damage?: boolean;
+  has_fungal_acne?: boolean;
+}
+
+export interface AiChatResponse {
+  intent: string;
+  reply: string;
+  hard_stop: boolean;
+  refusal: boolean;
+  routine_card: AiRoutineCardData | null;
+  frame: AiFrameLink | null;
+  builder_handoff_url: string | null;
+  interactions: AiInteractionFact[];
+  citations: AiCitation[];
+  inline_prompt: AiInlinePrompt | null;
+  llm_used: boolean;
+}
+
+export interface AiSolveRequest {
+  active_goal: number;
+  skin_type: "oily" | "combo_oily" | "combo_dry" | "dry";
+  weather: AiWeather;
+  sensitivity: "low" | "med" | "high";
+  experience: "new" | "mid" | "pro";
+  level: number;
+  budget_vnd?: number | null;
+  existing_actives?: number[];
+  has_barrier_damage?: boolean;
+  has_fungal_acne?: boolean;
+  has_eye_concern?: boolean;
+  save_frame?: boolean;
+}
+
+export interface AiSolveResponse {
+  gate_action: string;
+  reason: string | null;
+  routine_card: AiRoutineCardData | null;
+  frame: AiFrameLink | null;
+}
+
+export interface AiMeta {
+  ai_llm_enabled: boolean;
+  ai_embedding_enabled: boolean;
+  kb_chunks_count: number;
+  goals: { idx: number; label: string }[];
+  popular_existing_actives: { id: number; label: string }[];
+}
