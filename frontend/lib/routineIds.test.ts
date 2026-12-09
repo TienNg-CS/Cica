@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { isUserProductId, pruneUserIds } from "./routineIds.ts";
+import { isUserProductId, pruneUserIds, staleUserIds } from "./routineIds.ts";
 
 const known = new Set(["u-a"]);
 
@@ -24,4 +24,16 @@ test("keeps pm_days absent when it was absent", () => {
 test("recognises customer product ids", () => {
   assert.equal(isUserProductId("u-abc"), true);
   assert.equal(isUserProductId("uriage-x"), false);
+});
+
+test("staleUserIds: a 422 that only names own products asks for a refresh", () => {
+  assert.deepEqual(staleUserIds({ message: "Some products do not exist", unknown_ids: ["u-1", "u-2"] }), ["u-1", "u-2"]);
+});
+
+test("staleUserIds: catalog ids, mixed lists and other errors are not refreshed", () => {
+  assert.deepEqual(staleUserIds({ unknown_ids: ["cosrx-snail", "u-1"] }), []);
+  assert.deepEqual(staleUserIds({ unknown_ids: [] }), []);
+  assert.deepEqual(staleUserIds([{ msg: "Field required" }]), []);
+  assert.deepEqual(staleUserIds(null), []);
+  assert.deepEqual(staleUserIds("Some products do not exist"), []);
 });

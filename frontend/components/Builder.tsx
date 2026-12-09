@@ -11,7 +11,7 @@ import { useAuth } from "@/lib/auth";
 import { applyFix, classicCycling, cleanDays, withDays } from "@/lib/cycling";
 import { useMeta } from "@/lib/meta";
 import { useMyProducts } from "@/lib/myProducts";
-import { isUserProductId, pruneUserIds } from "@/lib/routineIds";
+import { isUserProductId, pruneUserIds, staleUserIds } from "@/lib/routineIds";
 import { cn } from "@/lib/utils";
 import { loadProfile, loadRoutine, saveProfile, saveRoutine } from "@/lib/storage";
 import {
@@ -49,7 +49,7 @@ export function Builder() {
   const { error: metaError } = useMeta();
   const { t, lang } = useI18n();
   const { status: authStatus, token } = useAuth();
-  const { byId: myProducts, loaded: myLoaded, failed: myFailed } = useMyProducts();
+  const { byId: myProducts, loaded: myLoaded, failed: myFailed, reload: reloadMine } = useMyProducts();
 
   const [ready, setReady] = useState(false);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
@@ -99,6 +99,12 @@ export function Builder() {
           setSyncError(t("Không tải được dữ liệu từ tài khoản; đang dùng dữ liệu trên máy này.", "Could not load your account data; using the data on this device."));
         }
       }
+      // Refresh the person's own products after the routine is loaded: step 3a treats an own
+      // product missing from that list as deleted, and the list from sign-in can be hours old.
+      if (token) {
+        await reloadMine();
+        if (cancelled) return;
+      }
       initialProfile = initialProfile ?? loadProfile(scope);
       setHasProfile(initialProfile !== null);
       setProfile({ ...DEFAULT_PROFILE, ...initialProfile });
@@ -110,7 +116,7 @@ export function Builder() {
     return () => {
       cancelled = true;
     };
-  }, [frameId, authStatus, token]);
+  }, [frameId, authStatus, token, reloadMine]);
 
   const scope = frame?.id ?? null;
 
@@ -183,6 +189,15 @@ export function Builder() {
         })
         .catch((e) => {
           if (e?.name === "AbortError") return;
+          // Own products deleted on another device while this page was open: refresh the list so
+          // step 3a drops them, and only report an error if they are somehow still listed.
+          const stale = e instanceof ApiError && e.status === 422 ? staleUserIds(e.detail) : [];
+          if (stale.length) {
+            void reloadMine().then((list) => {
+              if (!list || list.some((p) => stale.includes(p.id))) setScoreError(t("Dữ liệu routine hoặc profile không hợp lệ.", "The routine or profile data is invalid."));
+            });
+            return;
+          }
           setScoreError(
             e instanceof ApiError && e.status === 422
               ? t("Dữ liệu routine hoặc profile không hợp lệ.", "The routine or profile data is invalid.")
