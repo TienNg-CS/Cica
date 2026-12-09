@@ -10,6 +10,7 @@ import { formatVnd } from "@/lib/api";
 import { LEVEL_BAR, LEVEL_TEXT, level } from "@/lib/score";
 import type { CriterionScore } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 function useCountUp(target: number): number {
   const [value, setValue] = useState(target);
@@ -51,7 +52,7 @@ interface Props {
 }
 
 export function ScoreLabel({
-  title = "Điểm routine",
+  title,
   total,
   grade,
   criteria,
@@ -61,6 +62,8 @@ export function ScoreLabel({
   expandable = true,
   className,
 }: Props) {
+  const { t } = useI18n();
+  title ??= t("Điểm routine", "Routine score");
   const shown = useCountUp(total);
   const lvl = level(total);
   const [open, setOpen] = useState<string | null>(null);
@@ -73,7 +76,7 @@ export function ScoreLabel({
     >
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-base font-bold tracking-tight">{title}</h2>
-        {busy && <span className="text-xs text-muted-foreground">Đang tính…</span>}
+        {busy && <span className="text-xs text-muted-foreground">{t("Đang tính…", "Calculating…")}</span>}
       </div>
       <div className="mt-2 h-2 bg-foreground" />
 
@@ -89,7 +92,7 @@ export function ScoreLabel({
             {grade}
           </p>
           {costVnd !== undefined && (
-            <p className="num text-xs text-muted-foreground">Tổng chi phí {formatVnd(costVnd)}</p>
+            <p className="num text-xs text-muted-foreground">{t("Tổng chi phí", "Total cost")} {formatVnd(costVnd)}</p>
           )}
         </div>
       </div>
@@ -98,8 +101,8 @@ export function ScoreLabel({
         <>
           <div className="h-1 bg-foreground" />
           <div className="flex justify-between py-1 text-xs font-semibold text-muted-foreground">
-            <span>Tiêu chí</span>
-            <span>Tỷ trọng · Điểm</span>
+            <span>{t("Tiêu chí", "Criterion")}</span>
+            <span>{t("Tỷ trọng · Điểm", "Weight · Score")}</span>
           </div>
           <ul className="border-t border-foreground/80">
             {criteria.map((c) => {

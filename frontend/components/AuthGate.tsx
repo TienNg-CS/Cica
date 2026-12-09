@@ -10,11 +10,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
-export function PageLoading({ label = "Đang tải..." }: { label?: string }) {
+export function PageLoading({ label }: { label?: string }) {
+  const { t } = useI18n();
   return (
     <p role="status" className="py-16 text-center text-sm text-muted-foreground">
-      {label}
+      {label ?? t("Đang tải...", "Loading...")}
     </p>
   );
 }
@@ -31,6 +33,7 @@ function Gate({ children }: { children: ReactNode }) {
   const search = useSearchParams().toString();
   const router = useRouter();
   const open = isPublicPath(pathname);
+  const { t } = useI18n();
 
   useEffect(() => {
     if (status === "signed-out" && !open) {
@@ -40,7 +43,7 @@ function Gate({ children }: { children: ReactNode }) {
   }, [status, open, pathname, search, router]);
 
   if (open || status === "signed-in") return <>{children}</>;
-  return <PageLoading label="Đang kiểm tra đăng nhập..." />;
+  return <PageLoading label={t("Đang kiểm tra đăng nhập...", "Checking sign-in...")} />;
 }
 
 export function AuthGate({ children }: { children: ReactNode }) {

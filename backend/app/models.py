@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from .i18n import T
+
 
 class SkinType(str, Enum):
     oily = "oily"
@@ -153,7 +155,7 @@ class Routine(BaseModel):
     def _valid_days(cls, value: dict[str, list[int]]) -> dict[str, list[int]]:
         for pid, days in value.items():
             if any(d not in ALL_DAYS for d in days):
-                raise ValueError(f"Ngày không hợp lệ cho {pid}: dùng 0 (Thứ 2) đến 6 (Chủ nhật)")
+                raise ValueError(T(f"Ngày không hợp lệ cho {pid}: dùng 0 (Thứ 2) đến 6 (Chủ nhật)", f"Invalid day for {pid}: use 0 (Monday) to 6 (Sunday)"))
         return {pid: sorted(set(days)) for pid, days in value.items()}
 
     @model_validator(mode="after")

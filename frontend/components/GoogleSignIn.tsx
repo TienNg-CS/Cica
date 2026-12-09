@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 
 const GSI_SRC = "https://accounts.google.com/gsi/client";
 
@@ -47,6 +48,7 @@ interface Props {
 
 export function GoogleSignIn({ onSuccess, onError }: Props) {
   const { loginWithGoogle } = useAuth();
+  const { t, lang } = useI18n();
   const ref = useRef<HTMLDivElement>(null);
   const [clientId, setClientId] = useState<string | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
@@ -54,6 +56,8 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
   // Keep the latest callbacks without re-initialising Google on every render.
   const handlers = useRef({ onSuccess, onError, loginWithGoogle });
   handlers.current = { onSuccess, onError, loginWithGoogle };
+  const failMessage = useRef("");
+  failMessage.current = t("Đăng nhập bằng Google không thành công.", "Google sign-in failed.");
 
   useEffect(() => {
     api
@@ -76,16 +80,17 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
               await handlers.current.loginWithGoogle(credential);
               handlers.current.onSuccess();
             } catch (e) {
-              handlers.current.onError(errorMessage(e, "Đăng nhập bằng Google không thành công."));
+              handlers.current.onError(errorMessage(e, failMessage.current));
             }
           },
         });
+        ref.current.replaceChildren();
         gid.renderButton(ref.current, {
           theme: "outline",
           size: "large",
           text: "continue_with",
           shape: "rectangular",
-          locale: "vi",
+          locale: lang,
           width: Math.min(ref.current.offsetWidth || 360, 400),
         });
       })
@@ -93,7 +98,7 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [clientId]);
+  }, [clientId, lang]);
 
   if (clientId === undefined) return null;
 
@@ -102,12 +107,12 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
       <div className="grid gap-1.5">
         <Button type="button" variant="outline" size="lg" className="h-10 w-full" disabled>
           <GoogleMark />
-          Tiếp tục với Google
+          {t("Tiếp tục với Google", "Continue with Google")}
         </Button>
         <p className="text-center text-xs text-muted-foreground">
           {failed
-            ? "Không tải được dịch vụ đăng nhập của Google."
-            : "Đăng nhập Google chưa được cấu hình (cần GOOGLE_CLIENT_ID ở backend)."}
+            ? t("Không tải được dịch vụ đăng nhập của Google.", "Could not load Google sign-in.")
+            : t("Đăng nhập Google chưa được cấu hình (cần GOOGLE_CLIENT_ID ở backend).", "Google sign-in is not configured (set GOOGLE_CLIENT_ID on the backend).")}
         </p>
       </div>
     );

@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from . import auth, avatars, catalog, ingredients, labels, mailer, repository
 from .config import settings
+from .i18n import LanguageMiddleware, T, get_lang
 from .db import UserRow, UserStateRow, get_session
 from .models import (
     ActiveClass,
@@ -43,6 +44,7 @@ def to_out(product: Product) -> ProductOut:
 
 
 app =FastAPI(title="Skincare Routine API", version="0.1.0")
+app.add_middleware(LanguageMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -97,7 +99,7 @@ def product_ingredients(product_id: str, session: Session = Depends(get_session)
     """The product plus a plain-language note for every INCI ingredient."""
     found = repository.get_products(session, [product_id])
     if product_id not in found:
-        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm")
+        raise HTTPException(status_code=404, detail=T("Không tìm thấy sản phẩm", "Product not found"))
     return ingredients.explain(to_out(found[product_id]))
 
 
@@ -105,7 +107,7 @@ def product_ingredients(product_id: str, session: Session = Depends(get_session)
 def product(product_id: str, session: Session = Depends(get_session)) -> ProductOut:
     found = repository.get_products(session, [product_id])
     if product_id not in found:
-        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm")
+        raise HTTPException(status_code=404, detail=T("Không tìm thấy sản phẩm", "Product not found"))
     return to_out(found[product_id])
 
 
@@ -117,7 +119,7 @@ def score_routine(request: ScoreRequest, session: Session = Depends(get_session)
         return score(request.profile, request.routine, catalog)
     except UnknownProductsError as exc:
         raise HTTPException(
-            status_code=422, detail={"message": "Có sản phẩm không tồn tại", "unknown_ids": exc.ids}
+            status_code=422, detail={"message": T("Có sản phẩm không tồn tại", "Some products do not exist"), "unknown_ids": exc.ids}
         ) from exc
 
 
@@ -177,7 +179,6 @@ def change_password(
     return Response(status_code=204)
 
 
-FORGOT_MESSAGE = "Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút."
 
 
 @app.post("/auth/forgot-password", status_code=202)
@@ -188,8 +189,8 @@ def forgot_password(
     link = auth.create_reset_link(session, request.email)
     if link is not None:
         email, url = link
-        background.add_task(mailer.send_password_reset, email, url, int(auth.RESET_TTL.total_seconds() // 60))
-    return {"message": FORGOT_MESSAGE}
+        background.add_task(mailer.send_password_reset, email, url, int(auth.RESET_TTL.total_seconds() // 60), get_lang())
+    return {"message": T("Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút.", "If this email is registered, you will get a password reset link in a few minutes.")}
 
 
 @app.post("/auth/reset-password", status_code=204)
@@ -251,7 +252,7 @@ def delete_avatar(user: UserRow = Depends(auth.current_user), session: Session =
 def get_avatar(avatar_id: str, session: Session = Depends(get_session)) -> Response:
     row = avatars.get(session, avatar_id)
     if row is None:
-        raise HTTPException(status_code=404, detail="Không tìm thấy ảnh")
+        raise HTTPException(status_code=404, detail=T("Không tìm thấy ảnh", "Image not found"))
     # The id changes on every upload, so the image can be cached for good.
     return Response(
         content=row.data,
@@ -264,5 +265,5 @@ def get_avatar(avatar_id: str, session: Session = Depends(get_session)) -> Respo
 def get_frame(frame_id: str, session: Session = Depends(get_session)) -> StoredFrame:
     frame = repository.get_frame(session, frame_id)
     if frame is None:
-        raise HTTPException(status_code=404, detail="Không tìm thấy khung routine")
+        raise HTTPException(status_code=404, detail=T("Không tìm thấy khung routine", "Routine frame not found"))
     return frame

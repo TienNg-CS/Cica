@@ -10,9 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { api, errorMessage } from "@/lib/api";
+import { useI18n } from "@/lib/i18n";
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState("");
+  const { t } = useI18n();
   const [sent, setSent] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -25,7 +27,7 @@ export default function ForgotPasswordPage() {
       const res = await api.forgotPassword(email);
       setSent(res.message);
     } catch (err) {
-      setError(errorMessage(err, "Không gửi được yêu cầu."));
+      setError(errorMessage(err, t("Không gửi được yêu cầu.", "Could not send the request.")));
     } finally {
       setBusy(false);
     }
@@ -33,17 +35,17 @@ export default function ForgotPasswordPage() {
 
   if (sent) {
     return (
-      <AuthCard title="Kiểm tra email của bạn" description={sent}>
+      <AuthCard title={t("Kiểm tra email của bạn", "Check your email")} description={sent}>
         <div className="flex items-start gap-3 rounded-lg bg-good-soft p-3 text-sm">
           <MailCheckIcon className="mt-0.5 size-4 shrink-0 text-good" />
-          <span>Không thấy email? Xem thư mục Spam, hoặc gửi lại sau vài phút. Liên kết có hiệu lực 30 phút.</span>
+          <span>{t("Không thấy email? Xem thư mục Spam, hoặc gửi lại sau vài phút. Liên kết có hiệu lực 30 phút.", "No email? Check your spam folder or resend in a few minutes. The link is valid for 30 minutes.")}</span>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setSent(null)}>
-            Gửi lại
+            {t("Gửi lại", "Resend")}
           </Button>
           <Button asChild>
-            <Link href="/login">Về trang đăng nhập</Link>
+            <Link href="/login">{t("Về trang đăng nhập", "Back to sign in")}</Link>
           </Button>
         </div>
       </AuthCard>
@@ -52,8 +54,8 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthCard
-      title="Quên mật khẩu"
-      description="Nhập email bạn dùng để đăng ký. Chúng tôi sẽ gửi một liên kết để đặt mật khẩu mới."
+      title={t("Quên mật khẩu", "Forgot password")}
+      description={t("Nhập email bạn dùng để đăng ký. Chúng tôi sẽ gửi một liên kết để đặt mật khẩu mới.", "Enter the email you signed up with. We will send a link to set a new password.")}
     >
       <form className="grid gap-5" onSubmit={submit} noValidate>
         <div className="grid gap-2">
@@ -68,10 +70,10 @@ export default function ForgotPasswordPage() {
         )}
         <Button type="submit" size="lg" className="h-10" disabled={busy || !email.trim()}>
           {busy && <Loader2Icon className="animate-spin" />}
-          Gửi liên kết đặt lại
+          {t("Gửi liên kết đặt lại", "Send reset link")}
         </Button>
         <Link href="/login" className="justify-self-center text-sm text-primary underline-offset-4 hover:underline">
-          Quay lại đăng nhập
+          {t("Quay lại đăng nhập", "Back to sign in")}
         </Link>
       </form>
     </AuthCard>

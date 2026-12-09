@@ -14,6 +14,7 @@ import { ApiError, api, formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
 import type { IngredientInfo, Product, ProductDetail } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 // Chip and bar colours per functional group. Related roles share a colour family.
 const ROLE_STYLE: Record<string, { chip: string; bar: string }> = {
@@ -41,20 +42,23 @@ function RoleChip({ info }: { info: Pick<IngredientInfo, "role" | "role_label"> 
 }
 
 function IrritationMeter({ value }: { value: number }) {
-  const label = value <= 1 ? "Dịu" : value <= 2 ? "Trung bình" : value <= 3 ? "Khá mạnh" : "Mạnh";
+  const { t } = useI18n();
+  const label =
+    value <= 1 ? t("Dịu", "Mild") : value <= 2 ? t("Trung bình", "Moderate") : value <= 3 ? t("Khá mạnh", "Fairly strong") : t("Mạnh", "Strong");
   return (
-    <span className="inline-flex items-center gap-1.5" title={`Mức kích ứng ước tính ${value}/4`}>
+    <span className="inline-flex items-center gap-1.5" title={t(`Mức kích ứng ước tính ${value}/4`, `Estimated irritation ${value}/4`)}>
       <span className="flex gap-0.5" aria-hidden="true">
         {[1, 2, 3, 4].map((n) => (
           <span key={n} className={cn("h-2 w-3 rounded-sm", n <= value ? (value >= 3 ? "bg-danger" : "bg-warning") : "bg-muted")} />
         ))}
       </span>
-      <span>Kích ứng: {label}</span>
+      <span>{t("Kích ứng", "Irritation")}: {label}</span>
     </span>
   );
 }
 
 function useProductDetail(id: string | null) {
+  const { lang } = useI18n();
   const [detail, setDetail] = useState<ProductDetail | null>(null);
   const [error, setError] = useState<"missing" | "failed" | null>(null);
   useEffect(() => {
@@ -70,12 +74,13 @@ function useProductDetail(id: string | null) {
         setError(e instanceof ApiError && e.status === 404 ? "missing" : "failed");
       });
     return () => controller.abort();
-  }, [id]);
+  }, [id, lang]);
   return { detail, error };
 }
 
 function Facts({ product }: { product: Product }) {
   const { label } = useMeta();
+  const { t } = useI18n();
   return (
     <>
       {(product.active_classes.length > 0 || product.flags.length > 0) && (
@@ -85,26 +90,27 @@ function Facts({ product }: { product: Product }) {
       )}
       <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3 text-sm sm:grid-cols-3">
         <div>
-          <dt className="text-xs text-muted-foreground">Giá tham khảo</dt>
+          <dt className="text-xs text-muted-foreground">{t("Giá tham khảo", "Reference price")}</dt>
           <dd className="num mt-0.5 font-semibold">{formatVnd(product.price_vnd)}</dd>
         </div>
         <div>
-          <dt className="text-xs text-muted-foreground">Dung tích</dt>
-          <dd className="num mt-0.5 font-semibold">{product.size ?? "Chưa rõ"}</dd>
+          <dt className="text-xs text-muted-foreground">{t("Dung tích", "Size")}</dt>
+          <dd className="num mt-0.5 font-semibold">{product.size ?? t("Chưa rõ", "Unknown")}</dd>
         </div>
         <div className="col-span-2 sm:col-span-1">
-          <dt className="text-xs text-muted-foreground">Loại da khuyên dùng</dt>
+          <dt className="text-xs text-muted-foreground">{t("Loại da khuyên dùng", "Recommended for")}</dt>
           <dd className="mt-0.5 font-semibold">
-            {product.skin_types.length ? product.skin_types.map((s) => label("skin_types", s)).join(", ") : "Mọi loại da"}
+            {product.skin_types.length ? product.skin_types.map((s) => label("skin_types", s)).join(", ") : t("Mọi loại da", "All skin types")}
           </dd>
         </div>
       </dl>
-      {!product.verified && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs">Dữ liệu mẫu, chưa đối chiếu với bao bì chính hãng.</p>}
+      {!product.verified && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs">{t("Dữ liệu mẫu, chưa đối chiếu với bao bì chính hãng.", "Sample data, not yet checked against the official packaging.")}</p>}
     </>
   );
 }
 
 function Ingredients({ detail }: { detail: ProductDetail }) {
+  const { t } = useI18n();
   const [role, setRole] = useState<string | null>(null);
   const details = detail.ingredient_details;
 
@@ -125,7 +131,7 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
     <>
       <section aria-labelledby="inci-summary" className="grid gap-3">
         <h3 id="inci-summary" className="text-sm font-semibold">
-          Công thức gồm <span className="num">{details.length}</span> thành phần
+          {t("Công thức gồm", "Formula with")} <span className="num">{details.length}</span> {t("thành phần", "ingredients")}
         </h3>
         <div className="flex h-2.5 overflow-hidden rounded-full" role="img" aria-label={groups.map((g) => `${g.role_label}: ${g.count}`).join(", ")}>
           {groups.map((g) => (
@@ -134,14 +140,14 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-lg border p-3">
-            <h4 className="text-xs font-semibold">Hoạt chất và màng lọc chính</h4>
+            <h4 className="text-xs font-semibold">{t("Hoạt chất và màng lọc chính", "Key actives and UV filters")}</h4>
             {actives.length ? (
               <ul className="mt-2 grid gap-1.5 text-sm">
                 {actives.map((i) => (
                   <li key={i.position} className="grid gap-0.5">
                     <span className="flex flex-wrap items-baseline gap-x-2">
                       <span className="font-medium">{i.name}</span>
-                      <span className="num text-xs text-muted-foreground">vị trí {i.position}</span>
+                      <span className="num text-xs text-muted-foreground">{t("vị trí", "position")} {i.position}</span>
                     </span>
                     <span className="text-xs text-muted-foreground">
                       {i.irritation ? <IrritationMeter value={i.irritation} /> : (i.active_label ?? i.role_label)}
@@ -150,13 +156,13 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">Không có hoạt chất đặc trị hay màng lọc UV, đây là sản phẩm nền.</p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("Không có hoạt chất đặc trị hay màng lọc UV, đây là sản phẩm nền.", "No treatment actives or UV filters; this is a basic product.")}</p>
             )}
           </div>
           <div className={cn("rounded-lg border p-3", watch.length > 0 && "border-warning/50 bg-warning-soft/50")}>
             <h4 className="flex items-center gap-1.5 text-xs font-semibold">
               {watch.length > 0 && <TriangleAlertIcon className="size-3.5 text-warning" />}
-              Cần lưu ý
+              {t("Cần lưu ý", "Watch out for")}
             </h4>
             {watch.length ? (
               <ul className="mt-2 grid gap-1.5 text-sm">
@@ -168,7 +174,7 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
                 ))}
               </ul>
             ) : (
-              <p className="mt-2 text-sm text-muted-foreground">Không có hương liệu, tinh dầu, cồn khô, chất dễ bít tắc hay chất tẩy rửa mạnh.</p>
+              <p className="mt-2 text-sm text-muted-foreground">{t("Không có hương liệu, tinh dầu, cồn khô, chất dễ bít tắc hay chất tẩy rửa mạnh.", "No fragrance, essential oils, drying alcohol, pore-clogging ingredients or harsh cleansers.")}</p>
             )}
           </div>
         </div>
@@ -177,12 +183,12 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
       <section aria-labelledby="inci-table" className="grid gap-3">
         <div>
           <h3 id="inci-table" className="text-sm font-semibold">
-            Bảng thành phần (INCI)
+            {t("Bảng thành phần (INCI)", "Ingredient list (INCI)")}
           </h3>
-          <p className="text-xs text-muted-foreground">Xếp theo thứ tự trên bao bì, thành phần nhiều nhất đứng đầu.</p>
+          <p className="text-xs text-muted-foreground">{t("Xếp theo thứ tự trên bao bì, thành phần nhiều nhất đứng đầu.", "In label order, highest concentration first.")}</p>
         </div>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Lọc theo công dụng">
-          {[{ role: null as string | null, role_label: "Tất cả", count: details.length }, ...groups].map((g) => {
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Lọc theo công dụng", "Filter by function")}>
+          {[{ role: null as string | null, role_label: t("Tất cả", "All"), count: details.length }, ...groups].map((g) => {
             const on = role === g.role;
             return (
               <button
@@ -225,7 +231,7 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
                 </p>
                 {i.active && (
                   <p className="text-xs text-muted-foreground">
-                    Nhóm {i.active_label}
+                    {t("Nhóm", "Group:")} {i.active_label}
                     {!!i.irritation && (
                       <>
                         {". "}
@@ -245,7 +251,10 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
           ))}
         </ol>
         <p className="text-xs leading-relaxed text-muted-foreground">
-          Mô tả mang tính tham khảo cho chăm sóc da thông thường. Mức kích ứng là ước tính theo loại hoạt chất, phản ứng thực tế tuỳ từng người.
+          {t(
+            "Mô tả mang tính tham khảo cho chăm sóc da thông thường. Mức kích ứng là ước tính theo loại hoạt chất, phản ứng thực tế tuỳ từng người.",
+            "Descriptions are general skincare guidance. Irritation is estimated from the type of active; real reactions vary from person to person.",
+          )}
         </p>
       </section>
     </>
@@ -258,6 +267,7 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
  */
 export function ProductInciDialog({ product, onClose }: { product: Product | null; onClose: () => void }) {
   const { label } = useMeta();
+  const { t } = useI18n();
   const { detail, error } = useProductDetail(product?.id ?? null);
   return (
     <Dialog open={product !== null} onOpenChange={(open) => !open && onClose()}>
@@ -275,12 +285,14 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
             <Facts product={product} />
             {error ? (
               <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm">
-                {error === "missing" ? "Không tìm thấy sản phẩm này." : "Không tải được phần giải thích thành phần. Thử lại sau nhé."}
+                {error === "missing"
+                  ? t("Không tìm thấy sản phẩm này.", "This product was not found.")
+                  : t("Không tải được phần giải thích thành phần. Thử lại sau nhé.", "Could not load the ingredient notes. Please try again later.")}
               </p>
             ) : detail ? (
               <Ingredients detail={detail} />
             ) : (
-              <div className="grid gap-3" aria-busy="true" aria-label="Đang tải thành phần">
+              <div className="grid gap-3" aria-busy="true" aria-label={t("Đang tải thành phần", "Loading ingredients")}>
                 <Skeleton className="h-3 w-full" />
                 <Skeleton className="h-24 w-full" />
                 <Skeleton className="h-64 w-full" />
@@ -288,7 +300,7 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
             )}
             <DialogFooter>
               <Button variant="outline" onClick={onClose}>
-                Đóng
+                {t("Đóng", "Close")}
               </Button>
             </DialogFooter>
           </>

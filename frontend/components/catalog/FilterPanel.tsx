@@ -12,6 +12,7 @@ import { FREE_FROM, PRICE_RANGES, toggle, type CatalogFilters } from "@/lib/cata
 import { useMeta } from "@/lib/meta";
 import type { Facets, FacetCount } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 interface Props {
   filters: CatalogFilters;
@@ -45,6 +46,7 @@ function CheckList({
   limit?: number;
 }) {
   const [all, setAll] = useState(false);
+  const { t } = useI18n();
   // Keep selected options visible even when the list is collapsed.
   const shown = !limit || all ? options : options.filter((o, i) => i < limit || selected.includes(o.value));
   return (
@@ -61,7 +63,7 @@ function CheckList({
       })}
       {limit && options.length > limit && (
         <button type="button" onClick={() => setAll(!all)} className="justify-self-start text-sm text-primary underline-offset-4 hover:underline">
-          {all ? "Thu gọn" : `Xem thêm ${options.length - limit}`}
+          {all ? t("Thu gọn", "Show less") : t(`Xem thêm ${options.length - limit}`, `Show ${options.length - limit} more`)}
         </button>
       )}
     </div>
@@ -70,6 +72,7 @@ function CheckList({
 
 export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props) {
   const { meta, label } = useMeta();
+  const { t, pick } = useI18n();
   const [brandQuery, setBrandQuery] = useState("");
   if (!meta) return null;
 
@@ -79,7 +82,7 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
 
   return (
     <div className="grid gap-5">
-      <Section title="Loại sản phẩm">
+      <Section title={t("Loại sản phẩm", "Product type")}>
         <CheckList
           id={`${idPrefix}-cat`}
           options={facets?.categories ?? []}
@@ -89,9 +92,9 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
         />
       </Section>
 
-      <Section title="Hợp với loại da">
+      <Section title={t("Hợp với loại da", "Suits skin type")}>
         <RadioGroup value={filters.skin_type ?? "all"} onValueChange={(v) => onChange({ skin_type: v === "all" ? null : v })} className="gap-2">
-          {[{ value: "all", label: "Mọi loại da" }, ...meta.skin_types].map((o) => (
+          {[{ value: "all", label: t("Mọi loại da", "All skin types") }, ...meta.skin_types].map((o) => (
             <Label key={o.value} htmlFor={`${idPrefix}-skin-${o.value}`} className="flex cursor-pointer items-center gap-2.5 font-normal">
               <RadioGroupItem id={`${idPrefix}-skin-${o.value}`} value={o.value} />
               {o.label}
@@ -100,11 +103,11 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
         </RadioGroup>
       </Section>
 
-      <Section title="Mối lo">
-        <ToggleChips label="Mối lo" options={meta.concerns} selected={filters.concern} onToggle={(v) => onChange({ concern: toggle(filters.concern, v) })} />
+      <Section title={t("Mối lo", "Concerns")}>
+        <ToggleChips label={t("Mối lo", "Concerns")} options={meta.concerns} selected={filters.concern} onToggle={(v) => onChange({ concern: toggle(filters.concern, v) })} />
       </Section>
 
-      <Section title="Không chứa">
+      <Section title={t("Không chứa", "Free from")}>
         <div className="grid gap-2">
           {FREE_FROM.map((f) => (
             <Label key={f.value} htmlFor={`${idPrefix}-ex-${f.value}`} className="flex cursor-pointer items-center gap-2.5 font-normal">
@@ -113,13 +116,13 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
                 checked={filters.exclude.includes(f.value)}
                 onCheckedChange={() => onChange({ exclude: toggle(filters.exclude, f.value) })}
               />
-              {f.label}
+              {pick(f.label)}
             </Label>
           ))}
         </div>
       </Section>
 
-      <Section title="Hoạt chất">
+      <Section title={t("Hoạt chất", "Actives")}>
         <CheckList
           id={`${idPrefix}-act`}
           options={facets?.actives ?? []}
@@ -130,14 +133,14 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
         />
       </Section>
 
-      <Section title="Giá">
+      <Section title={t("Giá", "Price")}>
         <div className="grid gap-1.5">
           {PRICE_RANGES.map((r) => {
             const key = `${r.min ?? ""}-${r.max ?? ""}`;
             const on = key === priceKey;
             return (
               <button
-                key={r.label}
+                key={key}
                 type="button"
                 aria-pressed={on}
                 onClick={() => onChange(on ? { min_price: null, max_price: null } : { min_price: r.min, max_price: r.max })}
@@ -146,7 +149,7 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
                   on ? "border-primary bg-accent text-accent-foreground" : "bg-card hover:border-primary/50",
                 )}
               >
-                {r.label}
+                {pick(r.label)}
               </button>
             );
           })}
@@ -157,8 +160,8 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
             min={0}
             step={50000}
             inputMode="numeric"
-            placeholder="Từ"
-            aria-label="Giá từ"
+            placeholder={t("Từ", "From")}
+            aria-label={t("Giá từ", "Price from")}
             className="num"
             value={filters.min_price ?? ""}
             onChange={(e) => onChange({ min_price: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })}
@@ -168,8 +171,8 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
             min={0}
             step={50000}
             inputMode="numeric"
-            placeholder="Đến"
-            aria-label="Giá đến"
+            placeholder={t("Đến", "To")}
+            aria-label={t("Giá đến", "Price to")}
             className="num"
             value={filters.max_price ?? ""}
             onChange={(e) => onChange({ max_price: e.target.value === "" ? null : Math.max(0, Number(e.target.value)) })}
@@ -177,11 +180,11 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
         </div>
       </Section>
 
-      <Section title="Thương hiệu">
+      <Section title={t("Thương hiệu", "Brand")}>
         {(facets?.brands.length ?? 0) > 8 && (
           <div className="relative">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-            <Input placeholder="Tìm thương hiệu" aria-label="Tìm thương hiệu" className="h-8 pl-8" value={brandQuery} onChange={(e) => setBrandQuery(e.target.value)} />
+            <Input placeholder={t("Tìm thương hiệu", "Search brands")} aria-label={t("Tìm thương hiệu", "Search brands")} className="h-8 pl-8" value={brandQuery} onChange={(e) => setBrandQuery(e.target.value)} />
           </div>
         )}
         <div className="max-h-64 overflow-y-auto pr-1">
@@ -192,7 +195,7 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
             onToggle={(v) => onChange({ brand: toggle(filters.brand, v) })}
             labelOf={(v) => v}
           />
-          {brands.length === 0 && <p className="text-sm text-muted-foreground">Không có thương hiệu khớp.</p>}
+          {brands.length === 0 && <p className="text-sm text-muted-foreground">{t("Không có thương hiệu khớp.", "No matching brands.")}</p>}
         </div>
       </Section>
     </div>

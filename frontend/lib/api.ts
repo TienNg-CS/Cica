@@ -13,6 +13,7 @@ import type {
   User,
   UserState,
 } from "./types";
+import { getLang } from "./i18n";
 
 // "/api" goes through the Next.js server, which forwards to the backend (see next.config.mjs).
 // Set NEXT_PUBLIC_API_URL only to call a backend directly instead.
@@ -33,6 +34,7 @@ async function request<T>(path: string, init?: RequestInit & { token?: string | 
     ...rest,
     headers: {
       "content-type": "application/json",
+      "accept-language": getLang(),
       ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...rest.headers,
     },
@@ -45,13 +47,16 @@ async function request<T>(path: string, init?: RequestInit & { token?: string | 
   return res.json() as Promise<T>;
 }
 
-/** Turn an API error into a sentence for the person (Vietnamese messages come from the backend). */
+/** Turn an API error into a sentence for the person (the backend answers in the chosen language). */
 export function errorMessage(error: unknown, fallback: string): string {
-  if (!(error instanceof ApiError)) return "Không kết nối được máy chủ.";
+  const en = getLang() === "en";
+  if (!(error instanceof ApiError)) return en ? "Could not reach the server." : "Không kết nối được máy chủ.";
   const detail = error.detail;
   if (typeof detail === "string") return detail;
   if (error.status >= 500) {
-    return `Máy chủ gặp lỗi (mã ${error.status}). Xem terminal đang chạy backend để biết chi tiết.`;
+    return en
+      ? `Server error (code ${error.status}). Check the terminal running the backend for details.`
+      : `Máy chủ gặp lỗi (mã ${error.status}). Xem terminal đang chạy backend để biết chi tiết.`;
   }
   if (Array.isArray(detail) && detail.length > 0) {
     const msg = String(detail[0]?.msg ?? "");
@@ -118,6 +123,7 @@ export const api = {
 };
 
 export function formatVnd(amount: number | null | undefined): string {
+  if (getLang() === "en") return amount == null ? "No price" : amount.toLocaleString("en-US") + " ₫";
   if (amount == null) return "Chưa có giá";
   return amount.toLocaleString("vi-VN") + "đ";
 }

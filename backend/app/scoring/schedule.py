@@ -1,7 +1,8 @@
 """Weekly evening schedule (skin cycling): which products are used on which nights,
 and suggestions for spreading strong actives over the week."""
 
-from ..labels import DAYS
+from ..i18n import T
+from ..labels import day
 from ..models import ALL_DAYS, Experience, Profile, Sensitivity
 from ..models import ActiveClass as A
 
@@ -27,16 +28,17 @@ CYCLE_PATTERNS: dict[int, list[int]] = {
 
 
 def days_text(days: list[int] | set[int]) -> str:
-    return ", ".join(DAYS[d] for d in sorted(days))
+    return ", ".join(day(d) for d in sorted(days))
 
 
 def when(kind: str, days: list[int] | set[int]) -> str:
-    """'buổi sáng', 'buổi tối' (every night) or 'tối T2, T4'."""
+    """'buổi sáng', 'buổi tối' (every night) or 'tối T2, T4'; in English 'morning',
+    'every evening' or 'evenings Mon, Wed'."""
     if kind == "am":
-        return "buổi sáng"
+        return T("buổi sáng", "morning")
     if not days or len(set(days)) == 7:
-        return "buổi tối"
-    return "tối " + days_text(days)
+        return T("buổi tối", "every evening")
+    return T("tối ", "evenings ") + days_text(days)
 
 
 def allowed_active_nights(profile: Profile) -> int:

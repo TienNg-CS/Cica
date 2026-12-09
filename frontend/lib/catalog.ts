@@ -1,5 +1,6 @@
 // Catalog filter state, kept in the page URL so filtered views can be shared and survive Back.
 
+import type { Text } from "./i18n";
 import type { CatalogSort, FreeFrom } from "./types";
 
 export interface CatalogFilters {
@@ -28,19 +29,19 @@ export const EMPTY_FILTERS: CatalogFilters = {
   sort: "name",
 };
 
-export const FREE_FROM: { value: FreeFrom; label: string }[] = [
-  { value: "fragrance", label: "Hương liệu" },
-  { value: "drying_alcohol", label: "Cồn khô" },
-  { value: "essential_oil", label: "Tinh dầu" },
-  { value: "comedogenic", label: "Chất dễ bít tắc" },
-  { value: "harsh_surfactant", label: "SLS (tẩy rửa mạnh)" },
+export const FREE_FROM: { value: FreeFrom; label: Text }[] = [
+  { value: "fragrance", label: { vi: "Hương liệu", en: "Fragrance" } },
+  { value: "drying_alcohol", label: { vi: "Cồn khô", en: "Drying alcohol" } },
+  { value: "essential_oil", label: { vi: "Tinh dầu", en: "Essential oils" } },
+  { value: "comedogenic", label: { vi: "Chất dễ bít tắc", en: "Pore-clogging ingredients" } },
+  { value: "harsh_surfactant", label: { vi: "SLS (tẩy rửa mạnh)", en: "SLS (harsh cleanser)" } },
 ];
 
-export const PRICE_RANGES: { label: string; min: number | null; max: number | null }[] = [
-  { label: "Dưới 200.000đ", min: null, max: 200000 },
-  { label: "200.000 – 400.000đ", min: 200000, max: 400000 },
-  { label: "400.000 – 700.000đ", min: 400000, max: 700000 },
-  { label: "Trên 700.000đ", min: 700000, max: null },
+export const PRICE_RANGES: { label: Text; min: number | null; max: number | null }[] = [
+  { label: { vi: "Dưới 200.000đ", en: "Under 200,000 ₫" }, min: null, max: 200000 },
+  { label: { vi: "200.000 – 400.000đ", en: "200,000 – 400,000 ₫" }, min: 200000, max: 400000 },
+  { label: { vi: "400.000 – 700.000đ", en: "400,000 – 700,000 ₫" }, min: 400000, max: 700000 },
+  { label: { vi: "Trên 700.000đ", en: "Over 700,000 ₫" }, min: 700000, max: null },
 ];
 
 const SORTS: CatalogSort[] = ["name", "price_asc", "price_desc"];

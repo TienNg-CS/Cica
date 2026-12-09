@@ -21,6 +21,7 @@ import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useI18n, type Lang } from "@/lib/i18n";
 import { AvatarError, prepareAvatar } from "@/lib/avatar";
 import { LOCATE_MESSAGES, PROVINCES, locateProvince, type LocateError } from "@/lib/provinces";
 import { loadProfile } from "@/lib/storage";
@@ -28,18 +29,19 @@ import type { Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
-  { id: "info", label: "Thông tin cá nhân" },
-  { id: "skin", label: "Hồ sơ da" },
-  { id: "security", label: "Bảo mật" },
-  { id: "prefs", label: "Tuỳ chọn" },
+  { id: "info", label: { vi: "Thông tin cá nhân", en: "Personal info" } },
+  { id: "skin", label: { vi: "Hồ sơ da", en: "Skin profile" } },
+  { id: "security", label: { vi: "Bảo mật", en: "Security" } },
+  { id: "prefs", label: { vi: "Tuỳ chọn", en: "Preferences" } },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];
 
-const PREVIEW_NOTICE = "Mục này chưa được lưu lên máy chủ (bản xem trước).";
+const PREVIEW_NOTICE = { vi: "Mục này chưa được lưu lên máy chủ (bản xem trước).", en: "This section is not saved to the server yet (preview)." };
 
 function AccountContent() {
   const { user, token, logout, setUser } = useAuth();
+  const { t, pick, lang, setLang } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const router = useRouter();
@@ -48,7 +50,7 @@ function AccountContent() {
   const [section, setSection] = useState<SectionId>(initialTab);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [info, setInfo] = useState({ name: "", birthday: "", gender: "", city: "" });
-  const [prefs, setPrefs] = useState({ email: true, reminders: false, language: "vi" });
+  const [prefs, setPrefs] = useState({ email: true, reminders: false });
   const [locating, setLocating] = useState(false);
   const [locateNote, setLocateNote] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -69,9 +71,13 @@ function AccountContent() {
     try {
       const province = await locateProvince();
       setInfo((current) => ({ ...current, city: province }));
-      setLocateNote({ ok: true, text: `Đã điền theo vị trí hiện tại: ${province}. Toạ độ không được gửi lên máy chủ.` });
+      setLocateNote({ ok: true, text: t(
+          `Đã điền theo vị trí hiện tại: ${province}. Toạ độ không được gửi lên máy chủ.`,
+          `Filled in from your current location: ${province}. Your coordinates are not sent to the server.`,
+        ),
+      });
     } catch (code) {
-      setLocateNote({ ok: false, text: LOCATE_MESSAGES[code as LocateError] ?? LOCATE_MESSAGES.unavailable });
+      setLocateNote({ ok: false, text: pick(LOCATE_MESSAGES[code as LocateError] ?? LOCATE_MESSAGES.unavailable) });
     } finally {
       setLocating(false);
     }
@@ -79,7 +85,7 @@ function AccountContent() {
 
   const previewSave = (e: FormEvent) => {
     e.preventDefault();
-    toast.info(PREVIEW_NOTICE);
+    toast.info(pick(PREVIEW_NOTICE));
   };
 
   const onPickAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -90,9 +96,9 @@ function AccountContent() {
     try {
       const image = await prepareAvatar(file);
       setUser(await api.uploadAvatar(token, image));
-      toast.success("Đã cập nhật ảnh đại diện.");
+      toast.success(t("Đã cập nhật ảnh đại diện.", "Profile picture updated."));
     } catch (err) {
-      toast.error(err instanceof AvatarError ? err.message : errorMessage(err, "Không tải được ảnh lên."));
+      toast.error(err instanceof AvatarError ? err.message : errorMessage(err, t("Không tải được ảnh lên.", "Could not upload the image.")));
     } finally {
       setAvatarBusy(false);
     }
@@ -103,9 +109,9 @@ function AccountContent() {
     setAvatarBusy(true);
     try {
       setUser(await api.deleteAvatar(token));
-      toast.success("Đã xoá ảnh đại diện.");
+      toast.success(t("Đã xoá ảnh đại diện.", "Profile picture removed."));
     } catch (err) {
-      toast.error(errorMessage(err, "Không xoá được ảnh."));
+      toast.error(errorMessage(err, t("Không xoá được ảnh.", "Could not remove the image.")));
     } finally {
       setAvatarBusy(false);
     }
@@ -130,25 +136,25 @@ function AccountContent() {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-bold tracking-tight">{info.name || "Tài khoản của bạn"}</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{info.name || t("Tài khoản của bạn", "Your account")}</h1>
           <p className="truncate text-sm text-muted-foreground">{user.email}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={onPickAvatar} aria-label="Chọn ảnh đại diện" />
+            <input ref={fileRef} type="file" accept="image/*" className="sr-only" onChange={onPickAvatar} aria-label={t("Chọn ảnh đại diện", "Choose a profile picture")} />
             <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()} disabled={avatarBusy}>
               <CameraIcon />
-              {user.avatar_url ? "Đổi ảnh đại diện" : "Thêm ảnh đại diện"}
+              {user.avatar_url ? t("Đổi ảnh đại diện", "Change picture") : t("Thêm ảnh đại diện", "Add a picture")}
             </Button>
             {user.avatar_url && (
               <Button size="sm" variant="ghost" onClick={removeAvatar} disabled={avatarBusy}>
                 <Trash2Icon />
-                Xoá ảnh
+                {t("Xoá ảnh", "Remove picture")}
               </Button>
             )}
           </div>
         </div>
         <Button variant="outline" onClick={signOut}>
           <LogOutIcon />
-          Đăng xuất
+          {t("Đăng xuất", "Sign out")}
         </Button>
       </div>
 
@@ -159,7 +165,7 @@ function AccountContent() {
         className="grid gap-6 md:grid-cols-[13rem_1fr]"
       >
         <TabsList
-          aria-label="Mục tài khoản"
+          aria-label={t("Mục tài khoản", "Account sections")}
           className="h-auto w-full flex-row justify-start overflow-x-auto bg-transparent p-0 md:flex-col md:items-stretch"
         >
           {SECTIONS.map((s) => (
@@ -168,7 +174,7 @@ function AccountContent() {
               value={s.id}
               className="h-9 flex-none justify-start px-3 data-[state=active]:bg-accent data-[state=active]:text-accent-foreground data-[state=active]:shadow-none md:w-full"
             >
-              {s.label}
+              {pick(s.label)}
             </TabsTrigger>
           ))}
         </TabsList>
@@ -178,40 +184,40 @@ function AccountContent() {
             <Card className="[--card-spacing:--spacing(6)]">
               <form onSubmit={previewSave}>
                 <CardHeader>
-                  <CardTitle>Thông tin cá nhân</CardTitle>
-                  <CardDescription>Giúp gợi ý sản phẩm và giá theo nơi bạn sống.</CardDescription>
+                  <CardTitle>{t("Thông tin cá nhân", "Personal info")}</CardTitle>
+                  <CardDescription>{t("Giúp gợi ý sản phẩm và giá theo nơi bạn sống.", "Helps suggest products and prices for where you live.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-5 pt-5 sm:grid-cols-2">
                   <div className="grid gap-2">
-                    <Label htmlFor="name">Tên hiển thị</Label>
-                    <Input id="name" className="h-10" value={info.name} placeholder="Ví dụ: Ngọc Anh" onChange={(e) => setInfo({ ...info, name: e.target.value })} />
+                    <Label htmlFor="name">{t("Tên hiển thị", "Display name")}</Label>
+                    <Input id="name" className="h-10" value={info.name} placeholder={t("Ví dụ: Ngọc Anh", "e.g. Ngoc Anh")} onChange={(e) => setInfo({ ...info, name: e.target.value })} />
                   </div>
                   <div className="grid gap-2">
                     <Label htmlFor="email">Email</Label>
                     <Input id="email" className="h-10" value={user.email} readOnly disabled />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="birthday">Ngày sinh</Label>
+                    <Label htmlFor="birthday">{t("Ngày sinh", "Date of birth")}</Label>
                     <Input id="birthday" type="date" className="h-10" value={info.birthday} onChange={(e) => setInfo({ ...info, birthday: e.target.value })} />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="gender">Giới tính</Label>
+                    <Label htmlFor="gender">{t("Giới tính", "Gender")}</Label>
                     <NativeSelect id="gender" className="w-full [&_select]:h-10" value={info.gender} onChange={(e) => setInfo({ ...info, gender: e.target.value })}>
-                      <NativeSelectOption value="">Không muốn trả lời</NativeSelectOption>
-                      <NativeSelectOption value="female">Nữ</NativeSelectOption>
-                      <NativeSelectOption value="male">Nam</NativeSelectOption>
-                      <NativeSelectOption value="other">Khác</NativeSelectOption>
+                      <NativeSelectOption value="">{t("Không muốn trả lời", "Prefer not to say")}</NativeSelectOption>
+                      <NativeSelectOption value="female">{t("Nữ", "Female")}</NativeSelectOption>
+                      <NativeSelectOption value="male">{t("Nam", "Male")}</NativeSelectOption>
+                      <NativeSelectOption value="other">{t("Khác", "Other")}</NativeSelectOption>
                     </NativeSelect>
                   </div>
                   <div className="grid gap-2 sm:col-span-2">
-                    <Label htmlFor="city">Tỉnh / thành phố</Label>
+                    <Label htmlFor="city">{t("Tỉnh / thành phố", "Province / city")}</Label>
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <Input
                         id="city"
                         className="h-10 flex-1"
                         list="province-list"
                         value={info.city}
-                        placeholder="Ví dụ: TP. Hồ Chí Minh"
+                        placeholder={t("Ví dụ: TP. Hồ Chí Minh", "e.g. TP. Hồ Chí Minh")}
                         autoComplete="address-level1"
                         onChange={(e) => {
                           setInfo({ ...info, city: e.target.value });
@@ -220,7 +226,7 @@ function AccountContent() {
                       />
                       <Button type="button" variant="outline" className="h-10" onClick={fillCityFromLocation} disabled={locating}>
                         {locating ? <Loader2Icon className="animate-spin" /> : <MapPinIcon />}
-                        {locating ? "Đang định vị..." : "Dùng vị trí hiện tại"}
+                        {locating ? t("Đang định vị...", "Locating...") : t("Dùng vị trí hiện tại", "Use my location")}
                       </Button>
                     </div>
                     <datalist id="province-list">
@@ -242,7 +248,7 @@ function AccountContent() {
                   </div>
                 </CardContent>
                 <CardFooter className="mt-2 justify-end bg-transparent">
-                  <Button type="submit">Lưu thay đổi</Button>
+                  <Button type="submit">{t("Lưu thay đổi", "Save changes")}</Button>
                 </CardFooter>
               </form>
             </Card>
@@ -253,41 +259,41 @@ function AccountContent() {
           </TabsContent>
 
           <TabsContent value="security">
-            <SecurityPanel onDeleteRequested={() => toast.info("Chưa xoá được tài khoản (bản xem trước).")} />
+            <SecurityPanel onDeleteRequested={() => toast.info(t("Chưa xoá được tài khoản (bản xem trước).", "Account deletion is not available yet (preview)."))} />
           </TabsContent>
 
           <TabsContent value="prefs">
             <Card className="[--card-spacing:--spacing(6)]">
               <form onSubmit={previewSave}>
                 <CardHeader>
-                  <CardTitle>Tuỳ chọn</CardTitle>
-                  <CardDescription>Thông báo và ngôn ngữ hiển thị.</CardDescription>
+                  <CardTitle>{t("Tuỳ chọn", "Preferences")}</CardTitle>
+                  <CardDescription>{t("Thông báo và ngôn ngữ hiển thị.", "Notifications and display language.")}</CardDescription>
                 </CardHeader>
                 <CardContent className="grid gap-1 pt-4">
                   <Label htmlFor="pref-email" className="flex cursor-pointer items-center justify-between gap-4 border-b py-3 font-normal">
                     <span className="grid gap-0.5">
-                      <span className="font-medium">Nhận email gợi ý</span>
-                      <span className="text-sm text-muted-foreground">Sản phẩm mới hợp với hồ sơ da của bạn</span>
+                      <span className="font-medium">{t("Nhận email gợi ý", "Suggestion emails")}</span>
+                      <span className="text-sm text-muted-foreground">{t("Sản phẩm mới hợp với hồ sơ da của bạn", "New products that suit your skin profile")}</span>
                     </span>
                     <Switch id="pref-email" checked={prefs.email} onCheckedChange={(v) => setPrefs({ ...prefs, email: v })} />
                   </Label>
                   <Label htmlFor="pref-reminders" className="flex cursor-pointer items-center justify-between gap-4 border-b py-3 font-normal">
                     <span className="grid gap-0.5">
-                      <span className="font-medium">Nhắc lịch routine</span>
-                      <span className="text-sm text-muted-foreground">Nhắc tối nào dùng hoạt chất nào theo lịch skin cycling</span>
+                      <span className="font-medium">{t("Nhắc lịch routine", "Routine reminders")}</span>
+                      <span className="text-sm text-muted-foreground">{t("Nhắc tối nào dùng hoạt chất nào theo lịch skin cycling", "Reminders of which active to use each night in your skin cycling plan")}</span>
                     </span>
                     <Switch id="pref-reminders" checked={prefs.reminders} onCheckedChange={(v) => setPrefs({ ...prefs, reminders: v })} />
                   </Label>
                   <div className="grid max-w-xs gap-2 pt-4">
-                    <Label htmlFor="language">Ngôn ngữ</Label>
-                    <NativeSelect id="language" className="w-full [&_select]:h-10" value={prefs.language} onChange={(e) => setPrefs({ ...prefs, language: e.target.value })}>
+                    <Label htmlFor="language">{t("Ngôn ngữ", "Language")}</Label>
+                    <NativeSelect id="language" className="w-full [&_select]:h-10" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
                       <NativeSelectOption value="vi">Tiếng Việt</NativeSelectOption>
                       <NativeSelectOption value="en">English</NativeSelectOption>
                     </NativeSelect>
                   </div>
                 </CardContent>
                 <CardFooter className="mt-2 justify-end bg-transparent">
-                  <Button type="submit">Lưu tuỳ chọn</Button>
+                  <Button type="submit">{t("Lưu tuỳ chọn", "Save preferences")}</Button>
                 </CardFooter>
               </form>
             </Card>
