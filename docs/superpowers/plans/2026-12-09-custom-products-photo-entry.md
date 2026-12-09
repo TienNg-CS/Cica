@@ -347,7 +347,7 @@
 
 - [ ] **Step 3: `app/products/page.tsx`**: trong khối "Không có sản phẩm khớp" thêm nút mở `AddProductDialog`. Lưu xong → toast có hành động `t("Mở trình tạo routine", "Open the routine builder")` dẫn tới `/builder`.
 
-- [ ] **Step 4: `MyProductsPanel` và trang tài khoản**: mục `{ id: "products", label: { vi: "Sản phẩm của tôi", en: "My products" } }` đặt sau mục hồ sơ da. Panel liệt kê `items` (hãng, tên, loại, badge hoạt chất), nút "Thêm", "Sửa" (mở `AddProductDialog` với `product`), "Xoá" (xác nhận bằng `Dialog`: `t("Xoá sản phẩm này? Sản phẩm cũng bị gỡ khỏi routine của bạn.", "Delete this product? It is also removed from your routine.")` → `remove(id)`). Trống thì hiện câu hướng dẫn và nút "Thêm".
+- [ ] **Step 4: `MyProductsPanel` và trang tài khoản**: mục `{ id: "products", icon: PackagePlusIcon, label: { vi: "Sản phẩm của tôi", en: "My products" }, hint: { vi: "Sản phẩm bạn tự thêm", en: "Products you added" } }` đặt sau mục `skin` trong `SECTIONS` (mục có `icon` và `hint` từ lần thiết kế lại `177160d`), và `<TabsContent value="products"><MyProductsPanel /></TabsContent>`. Link `/account?tab=products` mở thẳng mục này. Panel liệt kê `items` (hãng, tên, loại, badge hoạt chất), nút "Thêm", "Sửa" (mở `AddProductDialog` với `product`), "Xoá" (xác nhận bằng `Dialog`: `t("Xoá sản phẩm này? Sản phẩm cũng bị gỡ khỏi routine của bạn.", "Delete this product? It is also removed from your routine.")` → `remove(id)`). Trống thì hiện câu hướng dẫn và nút "Thêm".
 
 - [ ] **Step 5: Kiểm tra kiểu, build và test**
   Run: `cd frontend && npm run typecheck && npm run build && npm test && cd ../backend && python3 -m pytest -q`
