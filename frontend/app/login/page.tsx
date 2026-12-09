@@ -1,13 +1,17 @@
 "use client";
 
-import { Loader2Icon, TriangleAlertIcon } from "lucide-react";
+import { FlaskConicalIcon, Loader2Icon, ShieldAlertIcon, TriangleAlertIcon, WandSparklesIcon, GaugeIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState, type FormEvent } from "react";
 
 import { PageLoading } from "@/components/AuthGate";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
-import { ScoreLabel } from "@/components/ScoreLabel";
+import { Aurora } from "@/components/fx/Aurora";
+import { RevealText } from "@/components/fx/RevealText";
+import { ScoreDemo } from "@/components/fx/ScoreDemo";
+import { TiltCard } from "@/components/fx/TiltCard";
+import { Collapse, FadeIn, m } from "@/components/motion";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,14 +21,22 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { cn } from "@/lib/utils";
 
 type Mode = "login" | "register";
 
-const SAMPLE = [
-  { key: "skin_fit", label: { vi: "Độ hợp da", en: "Skin fit" }, score: 88, weight: 0.25 },
-  { key: "irritation", label: { vi: "Mức kích ứng", en: "Irritation" }, score: 85, weight: 0.2 },
-  { key: "conflicts", label: { vi: "Xung đột hoạt chất", en: "Active conflicts" }, score: 100, weight: 0.2 },
-  { key: "completeness", label: { vi: "Độ đầy đủ các bước", en: "Completeness" }, score: 100, weight: 0.15 },
+const FEATURES = [
+  { icon: GaugeIcon, text: { vi: "Chấm điểm theo làn da", en: "Scored for your skin" } },
+  { icon: ShieldAlertIcon, text: { vi: "Bắt xung đột & chất dị ứng", en: "Catches clashes & allergens" } },
+  { icon: WandSparklesIcon, text: { vi: "Sửa một chạm", en: "One-tap fixes" } },
+];
+
+// Placed around the demo card, in the hero's free space, never over the card.
+const CHIPS = [
+  { label: "Niacinamide", className: "-top-10 right-2" },
+  { label: "Ceramide NP", className: "top-[40%] -right-28" },
+  { label: "Retinol 0.3%", className: "-bottom-11 left-6" },
+  { label: "SPF 50+", className: "bottom-0 -right-20" },
 ];
 
 function LoginForm() {
@@ -73,28 +85,99 @@ function LoginForm() {
 
   return (
     <div className="grid items-stretch gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
-      <section className="hidden flex-col justify-between gap-10 rounded-2xl bg-primary p-10 text-primary-foreground lg:flex">
-        <div className="max-w-md">
-          <h1 className="text-4xl leading-tight font-bold tracking-tight">{t("Biết routine hợp với da bạn đến đâu, trước khi mua.", "Know how well a routine suits your skin before you buy.")}</h1>
-          <p className="mt-4 text-base leading-relaxed text-primary-foreground/85">
-            {t(
-              "Chọn sản phẩm có bán ở Việt Nam, xếp thành routine sáng và tối. SkinRoutine chấm điểm theo làn da của bạn, chỉ ra hoạt chất xung đột và cách sửa.",
-              "Pick products sold in Vietnam and arrange them into a morning and evening routine. SkinRoutine scores it for your skin, points out conflicting actives and how to fix them.",
-            )}
-          </p>
+      <section
+        data-testid="login-hero"
+        className="relative isolate hidden flex-col justify-between gap-8 overflow-hidden rounded-2xl bg-primary p-8 text-primary-foreground shadow-xl shadow-primary/20 lg:flex xl:p-10"
+      >
+        <Aurora className="-z-10" />
+        <div className="max-w-lg">
+          <FadeIn>
+            <span className="inline-flex items-center gap-2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+              <FlaskConicalIcon className="size-3.5" aria-hidden="true" />
+              {t("Phòng lab thành phần cho làn da của bạn", "An ingredient lab for your skin")}
+            </span>
+          </FadeIn>
+          <RevealText
+            delay={0.1}
+            className="mt-4 text-[2.15rem] leading-[1.15] font-bold tracking-tight text-balance xl:text-[2.5rem]"
+            text={t("Biết routine hợp với da bạn đến đâu, trước khi mua.", "Know how well a routine suits your skin before you buy.")}
+          />
+          <FadeIn delay={0.55}>
+            <p className="mt-3 text-[0.95rem] leading-relaxed text-primary-foreground/85">
+              {t(
+                "Chọn sản phẩm có bán ở Việt Nam, xếp thành routine sáng và tối. SkinRoutine chấm điểm theo làn da của bạn, chỉ ra hoạt chất xung đột và cách sửa.",
+                "Pick products sold in Vietnam and arrange them into a morning and evening routine. SkinRoutine scores it for your skin, points out conflicting actives and how to fix them.",
+              )}
+            </p>
+          </FadeIn>
+          <ul className="mt-5 flex flex-wrap gap-2 text-xs font-medium">
+            {FEATURES.map((f, n) => (
+              <m.li
+                key={f.icon.displayName ?? n}
+                className="flex items-center gap-1.5 rounded-full bg-primary-foreground/10 py-1 pr-3 pl-1 ring-1 ring-primary-foreground/20"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.75 + n * 0.12, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <span className="grid size-6 place-items-center rounded-full bg-primary-foreground/15">
+                  <f.icon className="size-3.5" aria-hidden="true" />
+                </span>
+                {pick(f.text)}
+              </m.li>
+            ))}
+          </ul>
         </div>
-        <ScoreLabel
-          total={88}
-          grade={t("Rất phù hợp", "Great fit")}
-          criteria={SAMPLE.map((c) => ({ ...c, label: pick(c.label), reasons: [] }))}
-          expandable={false}
-          className="max-w-sm border-primary-foreground/0 shadow-xl shadow-black/15"
-          footnote={t("Ví dụ: routine tối 4 bước cho da hỗn hợp, mới bắt đầu dùng hoạt chất.", "Example: a 4-step evening routine for combination skin, new to actives.")}
-        />
+
+        <FadeIn delay={0.4} className="relative max-w-sm pb-8">
+          {/* Ingredient names drifting around the demo, like a lab bench. */}
+          {CHIPS.map((c, n) => (
+            <span
+              key={c.label}
+              aria-hidden="true"
+              className={cn(
+                "float-chip absolute z-10 hidden rounded-full border border-primary-foreground/25 bg-primary-foreground/15 px-2.5 py-1 text-[0.7rem] font-medium whitespace-nowrap backdrop-blur-md xl:block",
+                c.className,
+              )}
+              style={{ animationDelay: `${n * -1.3}s` }}
+            >
+              {c.label}
+            </span>
+          ))}
+          <TiltCard>
+            <ScoreDemo />
+          </TiltCard>
+        </FadeIn>
       </section>
 
-      <div className="flex items-center justify-center py-4 lg:py-10">
-        <Card className="w-full max-w-md">
+      <div className="relative flex flex-col items-center justify-center gap-5 py-4 lg:py-10">
+        {/* Phones: a short animated banner instead of the full showcase. */}
+        <section
+          data-testid="login-hero-mobile"
+          className="relative isolate w-full max-w-md overflow-hidden rounded-2xl bg-primary px-5 py-6 text-primary-foreground shadow-lg shadow-primary/20 lg:hidden"
+        >
+          <Aurora className="-z-10" />
+          <RevealText
+            as="p"
+            className="text-2xl leading-tight font-bold tracking-tight text-balance"
+            text={t("Biết routine hợp với da bạn đến đâu, trước khi mua.", "Know how well a routine suits your skin before you buy.")}
+          />
+          <ul className="mt-4 flex flex-wrap gap-1.5 text-[0.7rem] font-medium">
+            {FEATURES.map((f, n) => (
+              <m.li
+                key={n}
+                className="flex items-center gap-1 rounded-full bg-primary-foreground/12 px-2.5 py-1 ring-1 ring-primary-foreground/20"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.5 + n * 0.1 }}
+              >
+                <f.icon className="size-3" aria-hidden="true" />
+                {pick(f.text)}
+              </m.li>
+            ))}
+          </ul>
+        </section>
+        <FadeIn delay={0.15} className="w-full max-w-md">
+        <Card className="w-full max-w-md shadow-lg shadow-primary/5">
           <CardContent>
             <form className="grid gap-5" onSubmit={submit} noValidate>
               <div className="grid gap-1.5">
@@ -147,8 +230,9 @@ function LoginForm() {
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
-              {mode === "register" && (
-                <div className="grid gap-2">
+              {/* Slides open when switching to sign-up. Padding keeps the focus ring inside the clipped area. */}
+              <Collapse open={mode === "register"} className="-m-1">
+                <div className="grid gap-2 p-1">
                   <Label htmlFor="confirm">{t("Nhập lại mật khẩu", "Confirm password")}</Label>
                   <Input
                     id="confirm"
@@ -160,7 +244,7 @@ function LoginForm() {
                     onChange={(e) => setConfirm(e.target.value)}
                   />
                 </div>
-              )}
+              </Collapse>
 
               {error && (
                 <Alert variant="destructive" role="alert" className="border-danger/30 bg-danger-soft">
@@ -183,6 +267,7 @@ function LoginForm() {
             </form>
           </CardContent>
         </Card>
+        </FadeIn>
       </div>
     </div>
   );
