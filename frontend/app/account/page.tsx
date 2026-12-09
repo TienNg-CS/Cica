@@ -1,7 +1,7 @@
 "use client";
 
 // Account page. Email, skin profile (view and edit) and password are real.
-// Profile picture is real too. Personal info, preferences and account deletion have no API yet: saving shows a notice.
+// Profile picture and the person's own products are real too. Personal info, preferences and account deletion have no API yet: saving shows a notice.
 
 import {
   CameraIcon,
@@ -10,6 +10,7 @@ import {
   LogOutIcon,
   MailIcon,
   MapPinIcon,
+  PackagePlusIcon,
   Settings2Icon,
   ShieldCheckIcon,
   SparklesIcon,
@@ -22,6 +23,7 @@ import { toast } from "sonner";
 
 import { useAvoidLabels } from "@/components/AllergyFields";
 import { PageLoading } from "@/components/AuthGate";
+import { MyProductsPanel } from "@/components/MyProductsPanel";
 import { SecurityPanel } from "@/components/SecurityPanel";
 import { SkinProfilePanel } from "@/components/SkinProfilePanel";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -54,6 +56,12 @@ const SECTIONS = [
     icon: SparklesIcon,
     label: { vi: "Hồ sơ da", en: "Skin profile" },
     hint: { vi: "Loại da, mối lo, dị ứng", en: "Skin type, concerns, allergies" },
+  },
+  {
+    id: "products",
+    icon: PackagePlusIcon,
+    label: { vi: "Sản phẩm của tôi", en: "My products" },
+    hint: { vi: "Sản phẩm bạn tự thêm", en: "Products you added" },
   },
   {
     id: "security",
@@ -361,6 +369,10 @@ function AccountContent() {
 
           <TabsContent value="skin">
             <SkinProfilePanel profile={profile} onSaved={setProfile} />
+          </TabsContent>
+
+          <TabsContent value="products">
+            <MyProductsPanel />
           </TabsContent>
 
           <TabsContent value="security">

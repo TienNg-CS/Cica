@@ -134,6 +134,11 @@ export function RoutineColumn({
                         <span className="min-w-0 truncate text-sm font-medium" title={p?.name} data-testid="routine-item-name">
                           {p?.name ?? id}
                         </span>
+                        {p?.custom && (
+                          <span className="shrink-0 rounded-sm bg-primary/10 px-1 py-px text-[0.65rem] font-semibold text-primary" data-testid="routine-item-own">
+                            {t("Của bạn", "Yours")}
+                          </span>
+                        )}
                         <ChevronDownIcon className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")} />
                       </span>
                       <span className="block truncate text-xs text-muted-foreground" data-testid="routine-item-sub">
@@ -225,7 +230,7 @@ export function RoutineColumn({
                         <p className="num text-muted-foreground">
                           {formatVnd(p.price_vnd)}
                           {p.size ? ` / ${p.size}` : ""}
-                          {!p.verified && t(". Dữ liệu mẫu, chưa xác minh", ". Sample data, not verified")}
+                          {p.custom ? t(". Sản phẩm bạn tự thêm", ". Added by you") : !p.verified && t(". Dữ liệu mẫu, chưa xác minh", ". Sample data, not verified")}
                         </p>
                       )}
                       {s ? (

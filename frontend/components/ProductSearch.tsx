@@ -1,8 +1,9 @@
 "use client";
 
-import { PlusIcon, SearchIcon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { PackagePlusIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 
+import { AddProductDialog } from "@/components/AddProductDialog";
 import { ProductInciDialog } from "@/components/catalog/ProductInci";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,11 +12,14 @@ import { Input } from "@/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api, formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
+import { useMyProducts } from "@/lib/myProducts";
 import { FLAG_LABELS } from "@/lib/score";
 import type { Product, Routine, Session } from "@/lib/types";
 import { useI18n } from "@/lib/i18n";
 
 const PAGE_SIZE = 20;
+
+const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
 interface Props {
   category: string;
@@ -32,7 +36,19 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState<Product | null>(null);
-  const { t, pick } = useI18n();
+  const [adding, setAdding] = useState(false);
+  const { t } = useI18n();
+  const { items: myProducts } = useMyProducts();
+
+  // The person's own products, filtered here with the same search box and type.
+  const mine = useMemo(() => {
+    const terms = fold(query).split(/\s+/).filter(Boolean);
+    return myProducts.filter((p) => {
+      if (category && p.category !== category) return false;
+      const text = fold(`${p.brand} ${p.name}`);
+      return terms.every((term) => text.includes(term));
+    });
+  }, [myProducts, query, category]);
 
   // Debounced search; restarts from the first page whenever the query or category changes.
   useEffect(() => {
@@ -88,51 +104,25 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
           ))}
         </NativeSelect>
         {error && <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs">{t("Không tải được danh sách sản phẩm.", "Could not load products.")}</p>}
-        <p className="num text-xs text-muted-foreground">{loading && items.length === 0 ? t("Đang tìm...", "Searching...") : t(`${total} sản phẩm`, `${total} products`)}</p>
+        <p className="num text-xs text-muted-foreground">{loading && items.length === 0
+            ? t("Đang tìm...", "Searching...")
+            : mine.length > 0
+              ? t(`${mine.length} của bạn, ${total} trong kho`, `${mine.length} yours, ${total} in the catalog`)
+              : t(`${total} sản phẩm`, `${total} products`)}</p>
       </CardContent>
 
       <ul className="grid max-h-[min(70vh,44rem)] gap-px overflow-y-auto border-y bg-border">
+        {mine.length > 0 && (
+          <li className="bg-muted/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground">{t("Sản phẩm của bạn", "Your products")}</li>
+        )}
+        {mine.map((p) => (
+          <ProductRow key={p.id} product={p} routine={routine} onAdd={onAdd} onOpen={setSelected} own />
+        ))}
+        {mine.length > 0 && items.length > 0 && (
+          <li className="bg-muted/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground">{t("Trong kho", "Catalog")}</li>
+        )}
         {items.map((p) => (
-          <li key={p.id} data-testid="product-item" className="grid gap-2 bg-card px-4 py-3">
-            <div>
-              <p className="text-xs text-muted-foreground">{p.brand}</p>
-              <button
-                type="button"
-                onClick={() => setSelected(p)}
-                aria-haspopup="dialog"
-                title={t("Xem thành phần", "View ingredients")}
-                className="text-left text-sm leading-snug font-medium underline-offset-2 outline-none hover:text-primary hover:underline focus-visible:underline"
-              >
-                {p.name}
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-1">
-              <Badge variant="outline" className="font-normal">
-                {label("categories", p.category)}
-              </Badge>
-              {p.active_classes.slice(0, 3).map((a) => (
-                <Badge key={a} variant="secondary" className="bg-accent font-normal text-accent-foreground">
-                  {label("actives", a)}
-                </Badge>
-              ))}
-              {p.flags.map((f) => (
-                <Badge key={f} variant="secondary" className="bg-warning-soft font-normal text-warning">
-                  {FLAG_LABELS[f] ? pick(FLAG_LABELS[f]) : f}
-                </Badge>
-              ))}
-            </div>
-            <div className="flex items-center gap-1.5">
-              <span className="num flex-1 text-sm font-semibold">{formatVnd(p.price_vnd)}</span>
-              <Button size="xs" variant="outline" disabled={routine.am.includes(p.id)} onClick={() => onAdd(p, "am")} aria-label={t(`Thêm ${p.name} vào buổi sáng`, `Add ${p.name} to the morning`)}>
-                <PlusIcon />
-                {t("Sáng", "AM")}
-              </Button>
-              <Button size="xs" variant="outline" disabled={routine.pm.includes(p.id)} onClick={() => onAdd(p, "pm")} aria-label={t(`Thêm ${p.name} vào buổi tối`, `Add ${p.name} to the evening`)}>
-                <PlusIcon />
-                {t("Tối", "PM")}
-              </Button>
-            </div>
-          </li>
+          <ProductRow key={p.id} product={p} routine={routine} onAdd={onAdd} onOpen={setSelected} />
         ))}
       </ul>
       {items.length < total && (
@@ -142,7 +132,81 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
           </Button>
         </div>
       )}
+      <div className="grid gap-1.5 px-4">
+        {!loading && !error && total === 0 && mine.length === 0 && (
+          <p className="text-sm text-muted-foreground">{t("Không thấy sản phẩm? Thêm sản phẩm của bạn.", "Can't find your product? Add it yourself.")}</p>
+        )}
+        <Button
+          variant={!loading && !error && total === 0 && mine.length === 0 ? "default" : "outline"}
+          className="w-full"
+          onClick={() => setAdding(true)}
+        >
+          <PackagePlusIcon />
+          {t("Thêm sản phẩm của bạn", "Add your own product")}
+        </Button>
+      </div>
       <ProductInciDialog product={selected} onClose={() => setSelected(null)} />
+      <AddProductDialog open={adding} onOpenChange={setAdding} onAddToRoutine={onAdd} />
     </Card>
+  );
+}
+
+function ProductRow({
+  product: p,
+  routine,
+  onAdd,
+  onOpen,
+  own,
+}: {
+  product: Product;
+  routine: Routine;
+  onAdd: (product: Product, session: Session) => void;
+  onOpen: (product: Product) => void;
+  own?: boolean;
+}) {
+  const { label } = useMeta();
+  const { t, pick } = useI18n();
+  return (
+    <li data-testid={own ? "own-product-item" : "product-item"} className="grid gap-2 bg-card px-4 py-3">
+      <div>
+        <p className="text-xs text-muted-foreground">{p.brand}</p>
+        <button
+          type="button"
+          onClick={() => onOpen(p)}
+          aria-haspopup="dialog"
+          title={t("Xem thành phần", "View ingredients")}
+          className="text-left text-sm leading-snug font-medium underline-offset-2 outline-none hover:text-primary hover:underline focus-visible:underline"
+        >
+          {p.name}
+        </button>
+      </div>
+      <div className="flex flex-wrap gap-1">
+        {own && <Badge className="font-normal">{t("Của bạn", "Yours")}</Badge>}
+        <Badge variant="outline" className="font-normal">
+          {label("categories", p.category)}
+        </Badge>
+        {p.active_classes.slice(0, 3).map((a) => (
+          <Badge key={a} variant="secondary" className="bg-accent font-normal text-accent-foreground">
+            {label("actives", a)}
+          </Badge>
+        ))}
+        {p.flags.map((f) => (
+          <Badge key={f} variant="secondary" className="bg-warning-soft font-normal text-warning">
+            {FLAG_LABELS[f] ? pick(FLAG_LABELS[f]) : f}
+          </Badge>
+        ))}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <span className="num flex-1 text-sm font-semibold">{formatVnd(p.price_vnd)}</span>
+        <Button size="xs" variant="outline" disabled={routine.am.includes(p.id)} onClick={() => onAdd(p, "am")} aria-label={t(`Thêm ${p.name} vào buổi sáng`, `Add ${p.name} to the morning`)}>
+          <PlusIcon />
+          {t("Sáng", "AM")}
+        </Button>
+        <Button size="xs" variant="outline" disabled={routine.pm.includes(p.id)} onClick={() => onAdd(p, "pm")} aria-label={t(`Thêm ${p.name} vào buổi tối`, `Add ${p.name} to the evening`)}>
+          <PlusIcon />
+          {t("Tối", "PM")}
+        </Button>
+      </div>
+    </li>
   );
 }

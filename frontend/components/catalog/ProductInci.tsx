@@ -118,7 +118,11 @@ function Facts({ product }: { product: Product }) {
           </dd>
         </div>
       </dl>
-      {!product.verified && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs">{t("Dữ liệu mẫu, chưa đối chiếu với bao bì chính hãng.", "Sample data, not yet checked against the official packaging.")}</p>}
+      {product.custom ? (
+        <p className="rounded-lg bg-muted px-3 py-2 text-xs">{t("Sản phẩm bạn tự thêm. Thông tin theo những gì bạn nhập.", "A product you added. The details are what you entered.")}</p>
+      ) : (
+        !product.verified && <p className="rounded-lg bg-warning-soft px-3 py-2 text-xs">{t("Dữ liệu mẫu, chưa đối chiếu với bao bì chính hãng.", "Sample data, not yet checked against the official packaging.")}</p>
+      )}
     </>
   );
 }
