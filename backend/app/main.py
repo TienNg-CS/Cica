@@ -2,7 +2,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Req
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import auth, avatars, catalog, ingredients, labels, mailer, repository
+from . import auth, avatars, catalog, ingredients, labels, mailer, repository, user_products
 from .config import settings
 from .i18n import LanguageMiddleware, T, get_lang
 from .db import UserRow, UserStateRow, get_session
@@ -13,6 +13,7 @@ from .models import (
     Concern,
     SkinType,
     Category,
+    Detected,
     FrameCreated,
     Product,
     ProductOut,
@@ -21,14 +22,16 @@ from .models import (
     RoutineFrame,
     ScoreRequest,
     ScoreResult,
+    PreviewIn,
     StoredFrame,
+    UserProductIn,
     UserState,
 )
 from .scoring import UnknownProductsError, analyze, score
 from .scoring.allergens import Avoid
 
 
-def to_out(product: Product) -> ProductOut:
+def to_out(product: Product, custom: bool = False) -> ProductOut:
     a = analyze(product)
     flags = [
         name
@@ -42,7 +45,7 @@ def to_out(product: Product) -> ProductOut:
         if present
     ]
     return ProductOut(
-        **product.model_dump(), active_classes=sorted(a.active_classes, key=lambda c: c.value), flags=flags
+        **product.model_dump(), active_classes=sorted(a.active_classes, key=lambda c: c.value), flags=flags, custom=custom
     )
 
 
@@ -262,6 +265,41 @@ async def put_avatar(
 def delete_avatar(user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)) -> auth.UserOut:
     avatars.remove(session, user)
     return auth.to_out(user)
+
+
+@app.get("/me/products", response_model=list[ProductOut])
+def my_products(user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)) -> list[ProductOut]:
+    return [to_out(p, custom=True) for p in user_products.list_for(session, user.id)]
+
+
+@app.post("/me/products", response_model=ProductOut, status_code=201)
+def create_my_product(
+    data: UserProductIn, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> ProductOut:
+    return to_out(user_products.create(session, user.id, data), custom=True)
+
+
+@app.post("/me/products/preview", response_model=Detected)
+def preview_my_product(data: PreviewIn, user: UserRow = Depends(auth.current_user)) -> Detected:
+    return user_products.detect(data.ingredients, data.actives)
+
+
+@app.put("/me/products/{product_id}", response_model=ProductOut)
+def update_my_product(
+    product_id: str,
+    data: UserProductIn,
+    user: UserRow = Depends(auth.current_user),
+    session: Session = Depends(get_session),
+) -> ProductOut:
+    return to_out(user_products.update(session, user.id, product_id, data), custom=True)
+
+
+@app.delete("/me/products/{product_id}", status_code=204)
+def delete_my_product(
+    product_id: str, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> Response:
+    user_products.delete(session, user.id, product_id)
+    return Response(status_code=204)
 
 
 @app.get("/avatars/{avatar_id}")

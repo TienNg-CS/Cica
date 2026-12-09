@@ -8,7 +8,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .db import FrameRow, ProductRow
-from .models import Category, Product, RoutineFrame, StoredFrame
+from .models import USER_PRODUCT_PREFIX, Category, Product, RoutineFrame, StoredFrame
 from .scoring.kb import fold_vietnamese
 
 SEED_PATH = Path(__file__).parent / "data" / "products.seed.json"
@@ -70,7 +70,11 @@ def upsert_products(session: Session, products: list[Product]) -> int:
 
 def load_seed(path: Path = SEED_PATH) -> list[Product]:
     data = json.loads(path.read_text(encoding="utf-8"))
-    return [Product.model_validate(item) for item in data["products"]]
+    products = [Product.model_validate(item) for item in data["products"]]
+    reserved = [p.id for p in products if p.id.startswith(USER_PRODUCT_PREFIX)]
+    if reserved:
+        raise ValueError(f"Seed ids must not start with {USER_PRODUCT_PREFIX!r} (reserved for customers' products): {reserved}")
+    return products
 
 
 def create_frame(session: Session, frame: RoutineFrame) -> str:
