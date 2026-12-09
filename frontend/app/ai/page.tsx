@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { parseInline } from "@/lib/inlineMarkdown";
 import { loadProfile } from "@/lib/storage";
 import type {
   AiCitation,
@@ -342,7 +343,7 @@ export default function AiPage() {
                       <span>{t("Khuyến nghị thăm khám y khoa", "Medical referral")}</span>
                     </div>
                   )}
-                  {m.id === 0 ? pick(WELCOME_TEXT) : m.text}
+                  {m.id === 0 ? pick(WELCOME_TEXT) : m.role === "assistant" ? <FormattedText text={m.text} /> : m.text}
                 </div>
 
                 {m.interactions && m.interactions.length > 0 && (
@@ -469,5 +470,27 @@ export default function AiPage() {
         </div>
       </Card>
     </div>
+  );
+}
+
+function FormattedText({ text }: { text: string }) {
+  return (
+    <>
+      {parseInline(text).map((seg, i) =>
+        seg.bold ? (
+          <strong key={i} className="font-semibold">
+            {seg.text}
+          </strong>
+        ) : seg.italic ? (
+          <em key={i}>{seg.text}</em>
+        ) : seg.code ? (
+          <code key={i} className="rounded bg-background/70 px-1 font-mono text-[0.85em]">
+            {seg.text}
+          </code>
+        ) : (
+          <span key={i}>{seg.text}</span>
+        ),
+      )}
+    </>
   );
 }

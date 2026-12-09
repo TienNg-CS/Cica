@@ -1,3 +1,9 @@
+import os
+
+# Tests never call the real OpenRouter API, even when backend/.env holds a key: an existing
+# variable wins over the .env file. Tests that need a key patch settings themselves.
+os.environ["OPENROUTER_API_KEY"] = ""
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine

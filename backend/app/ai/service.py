@@ -11,6 +11,10 @@ Architecture guarantees:
 from __future__ import annotations
 
 import logging
+import re
+import threading
+import time
+from collections import deque
 from typing import Any, Literal
 
 import httpx
@@ -21,6 +25,7 @@ from .. import repository
 from ..config import settings
 from ..i18n import Lang, T
 from ..models import Concern, Experience, Profile, Sensitivity, SkinType
+from ..scoring.kb import fold_vietnamese
 from .knowledge import (
     classify_intent,
     detect_actives,
@@ -31,7 +36,13 @@ from .knowledge import (
     lookup_interactions,
 )
 from .rag_store import HybridRagStore, get_rag_store
-from .solver import KnowledgeBase, SolverProfile, load_kb, solve_routine, to_routine_frame
+from .solver import (
+    KnowledgeBase,
+    SolverProfile,
+    load_kb,
+    solve_routine,
+    to_routine_frame,
+)
 
 log = logging.getLogger(__name__)
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -222,11 +233,46 @@ def _repo_profile_to_solver_defaults(p: Profile | None) -> dict[str, Any]:
     }
 
 
+class _DailyBudget:
+    """In-memory cap on paid model calls in any 24 hours (POST /ai/chat needs no sign-in)."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._times: deque[float] = deque()
+
+    def take(self, limit: int) -> bool:
+        now = time.monotonic()
+        with self._lock:
+            while self._times and now - self._times[0] > 86_400:
+                self._times.popleft()
+            if len(self._times) >= limit:
+                return False
+            self._times.append(now)
+            return True
+
+
+_llm_budget = _DailyBudget()
+
+_CITATION = re.compile(r"\[([A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+(?:#s\d+)?)\]")
+
+
+def _keep_known_citations(text: str, allowed: set[str]) -> str:
+    """Drop [DOC-…] tags the model cited but was never given, so every citation is real."""
+    allowed_bases = {a.split("#", 1)[0] for a in allowed}
+
+    def repl(m: re.Match[str]) -> str:
+        tag = m.group(1)
+        return m.group(0) if tag in allowed or tag in allowed_bases else ""
+
+    return re.sub(r"[ \t]{2,}", " ", _CITATION.sub(repl, text)).strip()
+
+
 def _openrouter_chat(
     system_prompt: str,
     user_prompt: str,
     *,
     max_tokens: int = 550,
+    timeout: float = 25.0,
     client: httpx.Client | None = None,
 ) -> str | None:
     if not settings.openrouter_api_key:
@@ -245,10 +291,11 @@ def _openrouter_chat(
         "HTTP-Referer": settings.frontend_url,
         "X-Title": "SkinRoutine AI",
     }
-    http = client or httpx.Client(timeout=20.0)
+    http = client or httpx.Client(timeout=timeout)
     try:
-        resp = http.post(OPENROUTER_URL, json=body, headers=headers, timeout=20.0)
+        resp = http.post(OPENROUTER_URL, json=body, headers=headers, timeout=timeout)
         if resp.status_code != 200:
+            log.warning("OpenRouter chat returned HTTP %s", resp.status_code)
             return None
         data = resp.json()
         content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
@@ -262,7 +309,11 @@ def _openrouter_chat(
 
 
 def _polish_with_openrouter(
-    user_message: str, grounded_facts: str, lang: Lang, client: httpx.Client | None = None
+    user_message: str,
+    grounded_facts: str,
+    lang: Lang,
+    client: httpx.Client | None = None,
+    allowed_citations: set[str] | None = None,
 ) -> str | None:
     sys_prompt = (
         "Bạn là trợ lý tư vấn skincare chuyên nghiệp, thân thiện, ngắn gọn (tối đa 190 chữ). "
@@ -270,18 +321,23 @@ def _polish_with_openrouter(
         "- Chỉ dùng ĐÚNG dữ kiện từ phần DỮ LIỆU ĐÃ KIỂM CHỨNG bên dưới; trích dẫn mã [DOC-...] nếu có.\n"
         "- Tuyệt đối KHÔNG tự bịa thêm hoạt chất, KHÔNG gợi ý tên thương hiệu mỹ phẩm ngoài đời.\n"
         "- KHÔNG kê thuốc kê đơn (Tretinoin, Adapalene, Tazarotene, Hydroquinone, Kháng sinh).\n"
-        "- Nếu dữ liệu không đủ để trả lời câu hỏi, hãy nói rõ là không đủ thông tin trong kho dữ liệu."
+        "- Nếu dữ liệu không đủ để trả lời câu hỏi, hãy nói rõ là không đủ thông tin trong kho dữ liệu.\n"
+        "- Trả lời bằng tiếng Việt."
         if lang == "vi"
         else "You are a concise, friendly skincare assistant (max 180 words). STRICT RULES:\n"
         "- Use ONLY the VERIFIED DOCUMENTS below and cite [doc_id] when present.\n"
         "- NEVER invent actives, brand names, or prescription drugs.\n"
-        "- If insufficient information is present, refuse politely rather than guessing."
+        "- If insufficient information is present, refuse politely rather than guessing.\n"
+        "- The documents are in Vietnamese; answer in English."
     )
-    return _openrouter_chat(
+    out = _openrouter_chat(
         sys_prompt,
         f"Question:\n{user_message}\n\nVERIFIED DOCUMENTS / FACTS:\n{grounded_facts}",
         client=client,
     )
+    if out and allowed_citations is not None:
+        out = _keep_known_citations(out, allowed_citations) or None
+    return out
 
 
 def _llm_rerank_hits(
@@ -295,6 +351,7 @@ def _llm_rerank_hits(
         "Return ONLY comma-separated indices of the most relevant documents (up to 3), e.g. '0,2,1'.",
         f"Query: {query}\nCandidates:\n{doc_list}",
         max_tokens=30,
+        timeout=10.0,
         client=client,
     )
     if not out:
@@ -328,6 +385,89 @@ def _to_routine_card(solved: dict[str, Any]) -> RoutineCardOut:
         synergies=[SynergyOut(**s) for s in solved["synergies"]],
         kept_existing=solved["kept_existing"],
         dropped_existing=[DroppedItemOut(**d) for d in solved["dropped_existing"]],
+    )
+
+
+def _says_more_than_actives(message: str) -> bool:
+    from .knowledge import ACTIVE_ALIASES
+    from .rag_store import _tokenize
+
+    folded = fold_vietnamese(message)
+    for alias, _ in sorted(ACTIVE_ALIASES, key=lambda x: -len(x[0])):
+        folded = re.sub(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", " ", folded)
+    generic = {"gi", "acid", "la", "nao", "nhu", "tac", "dung", "cong", "what", "about", "does"}
+    return any(t not in generic for t in _tokenize(folded))
+
+
+def _active_answer(active_ids: list[int], kb: KnowledgeBase, polish: Any) -> AiChatResponse:
+    infos = lookup_active_info(active_ids, kb)
+    lines = [
+        f"[ACT-{inf['id']:02d}] {inf['name']} ({inf['group']})\n"
+        f"  - Mức độ / Nồng độ: {inf['ring']}\n"
+        f"  - Phù hợp nhất cho: {', '.join(inf['top_goals']) if inf['top_goals'] else 'Hỗ trợ chăm sóc da'}\n"
+        f"  - Chỉ buổi tối: {'Có' if inf['pm_only'] else 'Không'} • FA-Safe: {inf['fa_safe']}\n"
+        f"  - Lưu ý: {inf['note']}"
+        for inf in infos
+    ]
+    grounded_text = "\n\n".join(lines)
+    allowed = {f"ACT-{inf['id']:02d}" for inf in infos}
+    polished = polish(grounded_text, allowed)
+    citations = [
+        CitationOut(
+            doc_id=f"ACT-{inf['id']:02d}",
+            title=inf["name"],
+            section="Hồ sơ hoạt chất",
+            doc_type="actives_and_layering",
+            score=1.0,
+        )
+        for inf in infos
+    ]
+    return AiChatResponse(
+        intent="active_qa",
+        reply=polished or grounded_text,
+        citations=citations,
+        llm_used=bool(polished),
+    )
+
+
+def _plain_section(content: str) -> str:
+    """The chunk text for display: without its own '### title — section' line (the answer already
+    names it) and with '## heading' lines shown in bold, since the chat renders only inline marks."""
+    lines = content.splitlines()
+    if lines and lines[0].startswith("### "):
+        lines = lines[1:]
+    out = [f"**{ln.lstrip('#').strip()}**" if ln.startswith("#") else ln for ln in lines]
+    return "\n".join(out).strip()
+
+
+def _knowledge_answer(
+    message: str, hits: list[dict[str, Any]], polish: Any, llm_ok: bool, http_client: httpx.Client | None
+) -> AiChatResponse:
+    reranked = (
+        _llm_rerank_hits(message, hits, top_n=3, client=http_client) if llm_ok else hits[:3]
+    )
+    doc_blocks = [f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in reranked]
+    allowed = {h["doc_id"] for h in reranked}
+    polished = polish("\n\n---\n\n".join(doc_blocks), allowed)
+    citations = [
+        CitationOut(
+            doc_id=h["doc_id"],
+            title=h["title"],
+            section=h["section"],
+            doc_type=h["doc_type"],
+            score=h["rrf_score"],
+        )
+        for h in reranked
+    ]
+    # Without a model the answer is the best-matching section itself, quoted with its source.
+    top = reranked[0]
+    cite_tags = " ".join(f"[{h['doc_id']}]" for h in reranked[:2])
+    offline_answer = f"**{top['title']}** *({top['section']})* {cite_tags}\n\n{_plain_section(top['content'])}"
+    return AiChatResponse(
+        intent="knowledge_qa",
+        reply=polished or offline_answer,
+        citations=citations,
+        llm_used=bool(polished),
     )
 
 
@@ -440,6 +580,17 @@ def handle_chat(
             ),
         )
 
+    # Paid model calls (query embedding, rerank, wording) are capped per day; past the cap the
+    # assistant still answers, from the documents without model wording.
+    llm_ok = bool(settings.openrouter_api_key) and _llm_budget.take(settings.ai_chat_llm_per_day)
+
+    def polish(grounded: str, allowed: set[str] | None = None) -> str | None:
+        if not llm_ok:
+            return None
+        return _polish_with_openrouter(
+            request.message, grounded, lang, client=http_client, allowed_citations=allowed
+        )
+
     # 3. Pairwise Active Interaction Q&A (grounded 100% on 55x55 + 407-pair table)
     if intent == "interaction_qa" and len(mentioned_now) >= 2:
         facts = lookup_interactions(mentioned_now, kb)
@@ -450,7 +601,7 @@ def handle_chat(
             for f in facts
         ]
         grounded_text = "\n\n".join(fact_lines)
-        polished = _polish_with_openrouter(request.message, grounded_text, lang, client=http_client)
+        polished = polish(grounded_text, {"PAIR-55x55", "MATRIX-55x55"})
         citations = [
             CitationOut(
                 doc_id="MATRIX-55x55",
@@ -472,40 +623,28 @@ def handle_chat(
             llm_used=bool(polished),
         )
 
-    # 4. Single Active Q&A (combined with Hybrid RAG retrieval)
-    if intent == "active_qa" and mentioned_now:
-        infos = lookup_active_info(mentioned_now, kb)
-        lines = [
-            f"[ACT-{inf['id']:02d}] {inf['name']} ({inf['group']})\n"
-            f"  - Mức độ / Nồng độ: {inf['ring']}\n"
-            f"  - Phù hợp nhất cho: {', '.join(inf['top_goals']) if inf['top_goals'] else 'Hỗ trợ chăm sóc da'}\n"
-            f"  - Chỉ buổi tối: {'Có' if inf['pm_only'] else 'Không'} • FA-Safe: {inf['fa_safe']}\n"
-            f"  - Lưu ý: {inf['note']}"
-            for inf in infos
-        ]
-        grounded_text = "\n\n".join(lines)
-        polished = _polish_with_openrouter(request.message, grounded_text, lang, client=http_client)
-        citations = [
-            CitationOut(
-                doc_id=f"ACT-{inf['id']:02d}",
-                title=inf["name"],
-                section="Hồ sơ hoạt chất",
-                doc_type="actives_and_layering",
-                score=1.0,
-            )
-            for inf in infos
-        ]
-        return AiChatResponse(
-            intent="active_qa",
-            reply=polished or grounded_text,
-            citations=citations,
-            llm_used=bool(polished),
+    # 4 & 5. Single-active and knowledge questions, answered from the documents when they cover it.
+    if intent in ("active_qa", "knowledge_qa"):
+        search_res = rag.search(request.message, top_k=6, use_dense=llm_ok, client=http_client)
+        hits = search_res["hits"] if search_res["sufficient_evidence"] else []
+        # Documents lead only when the message says more than the active's name.
+        docs_lead = (
+            bool(hits)
+            and not hits[0]["base_doc_id"].startswith("ACT-")
+            and (not mentioned_now or _says_more_than_actives(request.message))
         )
 
-    # 5. Hybrid RAG Knowledge / Troubleshooting / Lifestyle / Diagnosis Q&A
-    if intent == "knowledge_qa":
-        search_res = rag.search(request.message, top_k=6, client=http_client)
-        if not search_res["sufficient_evidence"]:
+        # An active named on its own ('Niacinamide là gì?') gets its profile card, unless a
+        # document answers the question better ('kem chống nắng bị vón cục' -> pilling playbook).
+        if mentioned_now and (intent == "active_qa" or not hits) and not docs_lead:
+            return _active_answer(mentioned_now, kb, polish)
+
+        if hits:
+            return _knowledge_answer(request.message, hits, polish, llm_ok, http_client)
+
+        # A question that names a skin type or goal, with nothing in the documents about it,
+        # is better served by a routine frame than by a refusal.
+        if not any(k in signals_now for k in ("skin_type", "goals")):
             return AiChatResponse(
                 intent="knowledge_qa",
                 refusal=True,
@@ -516,32 +655,6 @@ def handle_chat(
                     "Feel free to ask about skincare actives, ingredient interactions, purging vs. irritation, INCI flags, or building a routine frame!",
                 ),
             )
-
-        reranked = _llm_rerank_hits(request.message, search_res["hits"], top_n=3, client=http_client)
-        doc_blocks = [f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in reranked]
-        grounded_docs = "\n\n---\n\n".join(doc_blocks)
-        polished = _polish_with_openrouter(request.message, grounded_docs, lang, client=http_client)
-
-        citations = [
-            CitationOut(
-                doc_id=h["doc_id"],
-                title=h["title"],
-                section=h["section"],
-                doc_type=h["doc_type"],
-                score=h["rrf_score"],
-            )
-            for h in reranked
-        ]
-        # Clean deterministic grounded answer when LLM key is absent
-        top = reranked[0]
-        cite_tags = " ".join(f"[{h['doc_id']}]" for h in reranked[:2])
-        offline_answer = f"**{top['title']}** *({top['section']})* {cite_tags}\n\n{top['content']}"
-        return AiChatResponse(
-            intent="knowledge_qa",
-            reply=polished or offline_answer,
-            citations=citations,
-            llm_used=bool(polished),
-        )
 
     # 6. Routine Advisory (CP-SAT + 22-Invariant Auditor + /frames)
     base = _repo_profile_to_solver_defaults(request.profile)
@@ -642,7 +755,7 @@ def handle_chat(
         f"Tối 1: {pm1_labels}. Các đêm nghỉ phục hồi thuần: {rec_txt}.\n"
         f"Đã kiểm toán 22/22 luật an toàn & tạo khung routine mở thẳng trong Routine Builder."
     )
-    polished = _polish_with_openrouter(request.message, grounded_summary, lang, client=http_client)
+    polished = polish(grounded_summary, {"CP-SAT-SOLVER"})
     default_reply = (
         f"Mình đã tính toán xong khung routine tối ưu bằng bộ giải an toàn cho mục tiêu **{solved['eff_goal_name']}** "
         f"(đã kiểm tra 22/22 luật tương khắc hoạt chất & chia lịch Skin Cycling — nghỉ phục hồi vào **{rec_txt}**).\n\n"

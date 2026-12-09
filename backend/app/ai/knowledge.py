@@ -149,6 +149,14 @@ ROUTINE_EXPLICIT_CUES = [
     "routine", "chu trinh", "bat dau tu dau", "len lich", "toi gian",
     "skin cycling", "ngan sach", "budget", "muon mo tham", "muon tri", "tu van giup",
     "len routine", "xay dung routine", "recommend a routine", "minimal routine",
+    "nen dung gi", "dung gi", "dung san pham gi", "recommend", "suggest", "what should i use",
+]
+
+# A message shaped like a question ('... là sao?', 'how do I ...') asks for an explanation, even
+# when it names a skin type or goal; it should not silently turn into a generated routine.
+QUESTION_CUES = [
+    "la sao", "the nao", "lam sao", "tai sao", "vi sao", "co nen", "co can", "co phai", "khac gi",
+    "how ", "what ", "why ", "is my ", "should i ", "do i ", "can i ", " vs ", "difference",
 ]
 
 EDUCATIONAL_QA_CUES = [
@@ -176,12 +184,22 @@ PRODUCT_HANDOFF_CUES = [
 ]
 
 
+# Aliases that are also everyday Vietnamese words ('Hà Nội' folds to 'ha noi', 'pha' means 'to mix'):
+# they only count when typed as the upper-case abbreviation.
+UPPERCASE_ONLY_ALIASES = {"ha": "HA", "pha": "PHA"}
+
+
 def detect_actives(text: str) -> list[int]:
     """Detect canonical active IDs mentioned in free text (accent-insensitive)."""
     folded = fold_vietnamese(text)
     found: list[int] = []
     for alias, aid in sorted(ACTIVE_ALIASES, key=lambda x: -len(x[0])):
         if aid in found:
+            continue
+        if alias in UPPERCASE_ONLY_ALIASES:
+            abbr = UPPERCASE_ONLY_ALIASES[alias]
+            if re.search(r"(?<![A-Za-z0-9])" + abbr + r"(?![A-Za-z0-9])", text):
+                found.append(aid)
             continue
         pattern = r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])"
         if re.search(pattern, folded):
@@ -399,6 +417,11 @@ def extract_profile_signals(text: str) -> dict[str, Any]:
     return signals
 
 
+def is_question(text: str) -> bool:
+    folded = f" {fold_vietnamese(text)} "
+    return text.strip().endswith("?") or any(c in folded for c in QUESTION_CUES)
+
+
 def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> str:
     """Context-aware intent classifier:
     medical_stop | product_handoff | interaction_qa | knowledge_qa | routine_advisory | active_qa | general_qa
@@ -427,7 +450,12 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     if has_edu_cue and not has_explicit_routine:
         return "knowledge_qa"
 
-    # 4. Routine advisory (explicit cue, or user describes their skin/goal/budget to get guidance)
+    # 4. A question that names a skin type or goal is still a question: answer it from the documents
+    #    (handle_chat falls back to routine advisory when the documents have nothing on it).
+    if not has_explicit_routine and is_question(text):
+        return "knowledge_qa"
+
+    # 5. Routine advisory (explicit cue, or user describes their skin/goal/budget to get guidance)
     if has_explicit_routine or "goals" in signals or "skin_type" in signals or "budget_vnd" in signals:
         return "routine_advisory"
 

@@ -6,7 +6,7 @@
 - **Công cụ build routine**: tìm sản phẩm (gõ không dấu vẫn tìm được), thêm vào buổi sáng/tối, sắp xếp thứ tự.
 - **Chấm điểm động**: đổi một sản phẩm hay một mục trong profile, điểm tính lại ngay, kèm lý do và cảnh báo.
 - **Tài khoản**: đăng ký / đăng nhập bằng email và mật khẩu; profile và routine được lưu theo tài khoản, mở trên máy khác vẫn còn.
-- **Cổng nhận khung từ RAG**: trợ lý tư vấn (xây ở repo khác) gửi khung routine qua `POST /frames`.
+- **Trợ lý AI** (`/ai`): hỏi đáp có trích nguồn từ kho kiến thức (RAG) và lên khung routine bằng bộ giải OR-Tools CP-SAT; khung mở thẳng trong Routine builder qua `POST /frames`.
 
 Phạm vi: chăm sóc da thông thường. Mang thai, cho con bú, thuốc da liễu kê đơn hoặc bệnh da nền nặng nằm ngoài phạm vi; app chỉ khuyến cáo gặp bác sĩ da liễu.
 
@@ -190,6 +190,26 @@ Sau khi lưu, sản phẩm hiện ở mục **"Sản phẩm của bạn"** trong
 | `LABEL_READS_GLOBAL_PER_DAY` | `200` | Trần cho cả hệ thống trong 24 giờ, vì đăng ký tài khoản không cần xác minh email |
 
 Test không bao giờ gọi API thật (`httpx.MockTransport`).
+
+## Trợ lý AI
+
+Trang `/ai` (`POST /ai/chat`) trả lời từ `backend/app/ai/`:
+
+- **Kho kiến thức**: 10 tài liệu markdown trong `data/kb_docs/` (chia theo mục `##`) và hồ sơ 55 hoạt chất. Mọi câu trả lời kèm nguồn `[DOC-…]` / `[ACT-…]`; câu hỏi ngoài chăm sóc da bị từ chối thay vì bịa.
+- **Tìm kiếm lai**: BM25 + n-gram ký tự (chạy offline, gõ không dấu vẫn tìm được), thêm embedding OpenRouter khi có key; trộn bằng Reciprocal Rank Fusion. Câu hỏi tiếng Anh được nối sang từ tiếng Việt của tài liệu.
+- **Lên routine**: mô tả làn da/mục tiêu (hoặc nói rõ "lên routine") thì bộ giải CP-SAT chọn hoạt chất và lịch skin cycling, kiểm 22 luật an toàn. Câu hỏi dạng "… là sao?", "how do I …" được trả lời từ tài liệu, không tự tạo routine.
+- Mang thai/cho con bú, mụn nang, bệnh da nền: dừng và khuyên gặp bác sĩ.
+
+Không có key OpenRouter thì trợ lý vẫn chạy: trả nguyên đoạn tài liệu phù hợp nhất. Có key thì model viết lại câu trả lời gọn hơn, chỉ từ các đoạn đã tìm được; trích dẫn nào không nằm trong các đoạn đó bị xoá.
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `AI_CHAT_MODEL` | `google/gemini-3.8-flash` | Model viết câu trả lời |
+| `AI_EMBEDDING_MODEL` | `google/gemini-embedding-2` | Để trống để chỉ dùng tìm kiếm offline. Lỗi embedding thì tự quay về offline và 10 phút sau mới thử lại |
+| `AI_RERANK_ENABLED` | `false` | Cho model xếp lại thứ tự các đoạn tìm được |
+| `AI_CHAT_LLM_PER_DAY` | `500` | Số câu trả lời được gọi model trong 24 giờ cho cả hệ thống (`/ai/chat` không cần đăng nhập); quá mức thì trả lời offline |
+
+Đánh giá chất lượng tìm kiếm: `cd backend && python tests/eval_rag_52.py` (bộ câu gốc, bộ câu diễn đạt khác + tiếng Anh, và câu lạc đề).
 
 ## Tài khoản
 

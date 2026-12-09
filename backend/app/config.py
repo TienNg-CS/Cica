@@ -54,9 +54,11 @@ class Settings:
     # Reading product labels from photos (OpenRouter). Photo reading is off when the key is empty.
     openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "")
     label_reader_model: str = os.getenv("LABEL_READER_MODEL", "google/gemini-3.8-flash")
-    ai_chat_model: str = os.getenv("AI_CHAT_MODEL", "google/gemini-2.5-flash")
+    ai_chat_model: str = os.getenv("AI_CHAT_MODEL", "google/gemini-3.8-flash")
     ai_embedding_model: str = os.getenv("AI_EMBEDDING_MODEL", "google/gemini-embedding-2")
     ai_rerank_enabled: bool = os.getenv("AI_RERANK_ENABLED", "false").lower() in ("1", "true", "yes")
+    # AI chat answers that may use paid model calls, for everyone together, in any 24 hours.
+    ai_chat_llm_per_day: int = int(os.getenv("AI_CHAT_LLM_PER_DAY", "500"))
     label_reads_per_day: int = int(os.getenv("LABEL_READS_PER_DAY", "20"))
     label_reads_global_per_day: int = int(os.getenv("LABEL_READS_GLOBAL_PER_DAY", "200"))
 

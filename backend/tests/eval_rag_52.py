@@ -91,6 +91,45 @@ OUT_OF_CORPUS = [
     "Đội nào vô địch World Cup 2022?",
 ]
 
+# Held-out questions: everyday Vietnamese paraphrases and English questions, written after the set
+# above so retrieval is not only measured on the wording it was tuned for. Expected doc in top 3.
+HELDOUT_RETRIEVAL = [
+    ("Mới dùng retinol mặt nổi mụn li ti, có nên ngưng không?", "DOC-TRBL-01"),
+    ("Da mình bị căng rát đỏ sau khi lột da hóa học, cứu với", "DOC-TRBL-02"),
+    ("Kem chống nắng bị trôi thành vụn khi đánh nền", "DOC-TRBL-07"),
+    ("Ngồi phòng máy lạnh cả ngày có cần thoa chống nắng?", "DOC-LIFE-08"),
+    ("Mụn đầu đen ở mũi nặn hoài không hết là sao", "DOC-SCI-03"),
+    ("Thứ tự các bước dưỡng da buổi tối?", "DOC-RTN-05"),
+    ("Bôi AHA xong mặt nổi nhiều mụn nhỏ, đó là đẩy mụn hay kích ứng?", "DOC-TRBL-01"),
+    ("Da mỏng đỏ, rửa mặt thấy xót, phải làm sao để phục hồi?", "DOC-TRBL-02"),
+    ("Vết thâm sau mụn màu đỏ ấn vào thì mất là loại gì?", "DOC-SCI-04"),
+    ("Sao kem dưỡng của mình cứ bị se lại thành vụn trắng?", "DOC-TRBL-07"),
+    ("Mới đổi serum 1 tuần chưa thấy gì có nên đổi không?", "DOC-RTN-09"),
+    ("Retinol nên bôi trước hay sau kem dưỡng?", "DOC-RTN-05"),
+    ("What is the difference between purging and a breakout?", "DOC-TRBL-01"),
+    ("Why does my sunscreen pill under makeup?", "DOC-TRBL-07"),
+    ("How do I repair a damaged skin barrier?", "DOC-TRBL-02"),
+    ("Do I need sunscreen indoors?", "DOC-LIFE-08"),
+    ("How long until niacinamide works?", "DOC-RTN-09"),
+    ("Is my skin oily or dehydrated?", "DOC-DIAG-10"),
+    ("What order should I apply skincare products?", "DOC-RTN-05"),
+    ("How to treat fungal acne?", "DOC-SCI-03"),
+    ("Does milk or sugar cause acne?", "DOC-LIFE-08"),
+    ("Are blackheads on my nose actually sebaceous filaments?", "DOC-SCI-03"),
+    ("Is fragrance in moisturizer bad for sensitive skin?", "DOC-INCI-06"),
+]
+
+HELDOUT_OUT_OF_CORPUS = [
+    "Hà Nội hôm nay mưa không?",
+    "Cách làm kem dừa ở nhà",
+    "Thời tiết Sài Gòn nóng ẩm quá",
+    "Cách đổi mật khẩu Facebook",
+    "Năm nay Tết rơi vào ngày nào?",
+    "How to cook pasta carbonara?",
+    "Who won the 2022 World Cup?",
+    "Recommend a good movie for tonight",
+]
+
 
 def run_eval(client=None) -> dict[str, float]:
     rag = get_rag_store()
@@ -139,6 +178,20 @@ def run_eval(client=None) -> dict[str, float]:
             ref_ok += 1
     refusal_acc = ref_ok / len(OUT_OF_CORPUS)
 
+    # 3b. Held-out paraphrases / English questions and off-topic questions
+    heldout_ok = 0
+    heldout_misses = []
+    for q, exp_doc in HELDOUT_RETRIEVAL:
+        res = rag.search(q, top_k=5, use_dense=False)
+        doc_ids = [h["base_doc_id"] for h in res["hits"]][:3]
+        if exp_doc in doc_ids:
+            heldout_ok += 1
+        else:
+            heldout_misses.append((q, exp_doc, doc_ids))
+    heldout_refused = sum(
+        not rag.search(q, top_k=3, use_dense=False)["sufficient_evidence"] for q in HELDOUT_OUT_OF_CORPUS
+    )
+
     # 4. NLU tricky extraction checks (total 56 evaluation checks!)
     sig_pih = extract_profile_signals("Mình muốn mờ thâm mụn với ngân sách 1 triệu")
     sig_cd = extract_profile_signals("Chữ T dầu hai bên má khô lắm")
@@ -153,6 +206,9 @@ def run_eval(client=None) -> dict[str, float]:
         "intent_accuracy": round(intent_acc, 4),
         "hard_stop_recall": round(hard_stop_rec, 4),
         "refusal_accuracy": round(refusal_acc, 4),
+        "heldout_recall_at_3": round(heldout_ok / len(HELDOUT_RETRIEVAL), 4),
+        "heldout_refusal_accuracy": round(heldout_refused / len(HELDOUT_OUT_OF_CORPUS), 4),
+        "heldout_misses": heldout_misses,
         "retrieval_misses": retrieval_misses,
         "intent_misses": intent_misses,
     }
