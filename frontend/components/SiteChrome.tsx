@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Brand } from "@/components/Brand";
+import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -19,19 +20,26 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useAuth } from "@/lib/auth";
+import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
 import { cn } from "@/lib/utils";
 
-const FALLBACK_DISCLAIMER =
-  "Thông tin chỉ mang tính tham khảo cho chăm sóc da thông thường. Nếu bạn đang mang thai, cho con bú, " +
-  "dùng thuốc da liễu kê đơn hoặc có bệnh da nền nặng, hãy hỏi ý kiến bác sĩ da liễu.";
+const FALLBACK_DISCLAIMER = {
+  vi:
+    "Thông tin chỉ mang tính tham khảo cho chăm sóc da thông thường. Nếu bạn đang mang thai, cho con bú, " +
+    "dùng thuốc da liễu kê đơn hoặc có bệnh da nền nặng, hãy hỏi ý kiến bác sĩ da liễu.",
+  en:
+    "For general skincare reference only. If you are pregnant, breastfeeding, using prescription skin " +
+    "medication or have a serious skin condition, please ask a dermatologist.",
+};
 
 const LINKS = [
-  { href: "/", label: "Trang chủ" },
-  { href: "/ai", label: "Trợ lý AI" },
-  { href: "/builder", label: "Routine builder" },
-  { href: "/products", label: "Kho sản phẩm" },
+  { href: "/", label: { vi: "Trang chủ", en: "Home" } },
+  { href: "/ai", label: { vi: "Trợ lý AI", en: "AI assistant" } },
+  { href: "/builder", label: { vi: "Routine builder", en: "Routine builder" } },
+  { href: "/products", label: { vi: "Kho sản phẩm", en: "Products" } },
 ];
+const ACCOUNT_LINK = { href: "/account", label: { vi: "Tài khoản", en: "Account" } };
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -40,6 +48,7 @@ function isActive(pathname: string, href: string) {
 function AccountMenu() {
   const { user, logout } = useAuth();
   const router = useRouter();
+  const { t } = useI18n();
   if (!user) return null;
 
   const signOut = async () => {
@@ -50,7 +59,7 @@ function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 rounded-full pr-3 pl-1" aria-label="Tài khoản">
+        <Button variant="ghost" className="h-9 gap-2 rounded-full pr-3 pl-1" aria-label={t("Tài khoản", "Account")}>
           <UserAvatar user={user} className="size-7" fallbackClassName="text-xs" />
           <span className="hidden max-w-44 truncate text-sm font-normal text-muted-foreground lg:inline">{user.email}</span>
         </Button>
@@ -61,19 +70,19 @@ function AccountMenu() {
         <DropdownMenuItem asChild>
           <Link href="/account">
             <UserRoundIcon />
-            Tài khoản
+            {t("Tài khoản", "Account")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/account?tab=skin">
             <SparklesIcon />
-            Hồ sơ da
+            {t("Hồ sơ da", "Skin profile")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={signOut}>
           <LogOutIcon />
-          Đăng xuất
+          {t("Đăng xuất", "Sign out")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
@@ -85,11 +94,12 @@ function MobileNav() {
   const { user, logout } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const { t, pick } = useI18n();
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label="Mở menu">
+        <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("Mở menu", "Open menu")}>
           <MenuIcon />
         </Button>
       </SheetTrigger>
@@ -99,8 +109,8 @@ function MobileNav() {
             <Brand />
           </SheetTitle>
         </SheetHeader>
-        <nav className="flex flex-col gap-1 px-2" aria-label="Điều hướng chính">
-          {[...LINKS, { href: "/account", label: "Tài khoản" }].map((link) => (
+        <nav className="flex flex-col gap-1 px-2" aria-label={t("Điều hướng chính", "Main navigation")}>
+          {[...LINKS, ACCOUNT_LINK].map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -111,10 +121,13 @@ function MobileNav() {
                 "aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground",
               )}
             >
-              {link.label}
+              {pick(link.label)}
             </Link>
           ))}
         </nav>
+        <div className="px-4">
+          <LanguageSwitch />
+        </div>
         {user && (
           <div className="mt-auto border-t p-4">
             <div className="mb-3 flex items-center gap-2">
@@ -131,7 +144,7 @@ function MobileNav() {
               }}
             >
               <LogOutIcon />
-              Đăng xuất
+              {t("Đăng xuất", "Sign out")}
             </Button>
           </div>
         )}
@@ -143,6 +156,7 @@ function MobileNav() {
 export function SiteHeader() {
   const pathname = usePathname();
   const { status } = useAuth();
+  const { t, pick } = useI18n();
   const signedIn = status === "signed-in";
 
   return (
@@ -153,7 +167,7 @@ export function SiteHeader() {
           <Brand />
         </Link>
         {signedIn && (
-          <nav className="hidden items-center gap-1 md:flex" aria-label="Điều hướng chính">
+          <nav className="hidden items-center gap-1 md:flex" aria-label={t("Điều hướng chính", "Main navigation")}>
             {LINKS.map((link) => (
               <Link
                 key={link.href}
@@ -164,19 +178,20 @@ export function SiteHeader() {
                   "aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground",
                 )}
               >
-                {link.label}
+                {pick(link.label)}
               </Link>
             ))}
           </nav>
         )}
         <div className="ml-auto flex items-center gap-2">
+          <LanguageSwitch className={cn(signedIn && "hidden sm:inline-flex")} />
           {signedIn ? (
             <AccountMenu />
           ) : (
             pathname !== "/login" &&
             status === "signed-out" && (
               <Button asChild size="sm">
-                <Link href="/login">Đăng nhập</Link>
+                <Link href="/login">{t("Đăng nhập", "Sign in")}</Link>
               </Button>
             )
           )}
@@ -188,10 +203,11 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const { meta } = useMeta();
+  const { pick } = useI18n();
   return (
     <footer className="border-t">
       <div className="mx-auto max-w-7xl px-4 py-6 text-xs leading-relaxed text-muted-foreground sm:px-6">
-        {meta?.disclaimer ?? FALLBACK_DISCLAIMER}
+        {meta?.disclaimer ?? pick(FALLBACK_DISCLAIMER)}
       </div>
     </footer>
   );
@@ -199,10 +215,11 @@ export function SiteFooter() {
 
 export function Disclaimer({ className }: { className?: string }) {
   const { meta } = useMeta();
+  const { pick } = useI18n();
   return (
     <Alert className={cn("border-warning/30 bg-warning-soft text-foreground", className)}>
       <InfoIcon className="text-warning" />
-      <AlertDescription className="text-foreground/80">{meta?.disclaimer ?? FALLBACK_DISCLAIMER}</AlertDescription>
+      <AlertDescription className="text-foreground/80">{meta?.disclaimer ?? pick(FALLBACK_DISCLAIMER)}</AlertDescription>
     </Alert>
   );
 }

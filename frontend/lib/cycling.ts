@@ -1,8 +1,14 @@
 // Weekly evening schedule (skin cycling) helpers. Mirrors backend/app/scoring/schedule.py.
 
+import { getLang } from "./i18n";
 import { CATEGORY_RANK, type Fix, type Issue, type Product, type Routine } from "./types";
 
-export const DAYS = ["T2", "T3", "T4", "T5", "T6", "T7", "CN"];
+const DAY_NAMES = {
+  vi: ["T2", "T3", "T4", "T5", "T6", "T7", "CN"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+};
+/** Short weekday name, Monday = 0, in the current language. */
+export const dayName = (d: number) => DAY_NAMES[getLang()][d];
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6];
 
 const NIGHT_ACTIVES = ["retinoid", "aha", "bha", "benzoyl_peroxide"];
@@ -31,8 +37,8 @@ export function nightOf(routine: Routine, day: number): string[] {
 }
 
 export function daysText(days: number[]): string {
-  if (days.length === 0 || days.length === 7) return "mỗi tối";
-  return [...days].sort((a, b) => a - b).map((d) => DAYS[d]).join(", ");
+  if (days.length === 0 || days.length === 7) return getLang() === "en" ? "every evening" : "mỗi tối";
+  return [...days].sort((a, b) => a - b).map(dayName).join(", ");
 }
 
 /** Set the nights for one evening product; "every night" is stored as no entry. */
@@ -63,6 +69,11 @@ export function applyFix(routine: Routine, fix: Fix, products: Record<string, Pr
     }
   }
   for (const [id, days] of Object.entries(fix.pm_days)) next = withDays(next, id, days);
+  for (const id of fix.remove ?? []) {
+    next.am = next.am.filter((x) => x !== id);
+    next.pm = next.pm.filter((x) => x !== id);
+    delete next.pm_days?.[id];
+  }
   return cleanDays(next);
 }
 
@@ -92,24 +103,45 @@ export function nightType(ids: string[], products: Record<string, Product>): Nig
   const retinoid = list.some((p) => hasAny(p, ["retinoid"]));
   const exfoliant = list.some((p) => hasAny(p, EXFOLIANTS));
   const bpo = list.some((p) => hasAny(p, ["benzoyl_peroxide"]));
-  if (retinoid && (exfoliant || bpo)) return { label: "Quá nhiều hoạt chất", tone: "bad" };
+  const en = getLang() === "en";
+  if (retinoid && (exfoliant || bpo)) return { label: en ? "Too many actives" : "Quá nhiều hoạt chất", tone: "bad" };
   if (retinoid) return { label: "Retinoid", tone: "active" };
-  if (exfoliant) return { label: "Tẩy da chết", tone: "active" };
-  if (bpo) return { label: "Trị mụn (BPO)", tone: "active" };
-  return { label: "Phục hồi", tone: "rest" };
+  if (exfoliant) return { label: en ? "Exfoliation" : "Tẩy da chết", tone: "active" };
+  if (bpo) return { label: en ? "Acne (BPO)" : "Trị mụn (BPO)", tone: "active" };
+  return { label: en ? "Recovery" : "Phục hồi", tone: "rest" };
 }
 
 /** Conflict issues that involve a product in a session, for highlighting. */
 export function conflictsFor(issues: Issue[], id: string, session: "am" | "pm"): Issue[] {
   return issues.filter(
-    (i) => i.session === session && i.product_ids.includes(id) &&
-      (CONFLICT_CODES.has(i.code) || i.code === "retinoid_am" || i.code === "irritation_overload"),
+    (i) =>
+      i.product_ids.includes(id) &&
+      // An allergy applies wherever the product is used.
+      (i.code === "allergen" ||
+        (i.session === session &&
+          (CONFLICT_CODES.has(i.code) || i.code === "retinoid_am" || i.code === "irritation_overload"))),
   );
 }
 
 /** One short line for a routine item; the full explanation stays in the score panel. */
 export function shortConflict(issue: Issue, id: string, products: Record<string, Product>): string {
   const others = issue.product_ids.filter((x) => x !== id).map((x) => products[x]?.name ?? x).join(", ");
+  if (issue.code === "allergen") {
+    return getLang() === "en" ? "Contains something on your allergy/avoid list." : "Chứa thành phần bạn dị ứng hoặc cần tránh.";
+  }
+  if (getLang() === "en") {
+    const when = issue.session === "am" ? "morning" : issue.days.length ? `evenings ${daysText(issue.days)}` : "every evening";
+    switch (issue.code) {
+      case "retinoid_am":
+        return "Retinoids break down in sunlight; use it in the evening.";
+      case "irritation_overload":
+        return others ? `With ${others} (${when}): too many irritating products.` : `Too many irritating products (${when}).`;
+      case "duplicate_active":
+        return `Same active as ${others} (${when}).`;
+      default:
+        return `Conflicts with ${others} (${when}).`;
+    }
+  }
   const when = issue.session === "am" ? "buổi sáng" : issue.days.length ? `tối ${daysText(issue.days)}` : "mỗi tối";
   switch (issue.code) {
     case "retinoid_am":

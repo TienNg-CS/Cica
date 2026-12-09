@@ -53,7 +53,7 @@ def test_change_password_validation(client):
 @pytest.fixture
 def outbox(monkeypatch):
     sent = []
-    monkeypatch.setattr(main.mailer, "send_password_reset", lambda to, link, minutes: sent.append((to, link)))
+    monkeypatch.setattr(main.mailer, "send_password_reset", lambda to, link, minutes, *rest: sent.append((to, link)))
     return sent
 
 

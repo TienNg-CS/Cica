@@ -1,17 +1,20 @@
 "use client";
 
-import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, MoonIcon, SunIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, FlaskConicalIcon, MoonIcon, SunIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
+
+import { ProductInciDialog } from "@/components/catalog/ProductInci";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatVnd } from "@/lib/api";
-import { ALL_DAYS, DAYS, conflictsFor, daysFor, daysText, shortConflict } from "@/lib/cycling";
+import { ALL_DAYS, conflictsFor, dayName, daysFor, daysText, shortConflict } from "@/lib/cycling";
 import { useMeta } from "@/lib/meta";
 import { LEVEL_BADGE, LEVEL_TEXT, level } from "@/lib/score";
 import type { Fix, Issue, Product, ProductScore, Routine, Session } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 interface Props {
   session: Session;
@@ -28,7 +31,7 @@ interface Props {
   onApplyFix: (fix: Fix) => void;
 }
 
-const TITLES: Record<Session, string> = { am: "Buổi sáng", pm: "Buổi tối" };
+const TITLES: Record<Session, { vi: string; en: string }> = { am: { vi: "Buổi sáng", en: "Morning" }, pm: { vi: "Buổi tối", en: "Evening" } };
 
 /** The most useful single fix among an item's issues: the most severe one that has a fix. */
 function fixFor(issues: Issue[]): Fix | null {
@@ -64,7 +67,9 @@ export function RoutineColumn({
   onApplyFix,
 }: Props) {
   const { label } = useMeta();
+  const { t, pick } = useI18n();
   const [open, setOpen] = useState<string | null>(null);
+  const [inci, setInci] = useState<Product | null>(null);
   const ids = routine[session];
   const showDays = session === "pm" && cycling;
   const Icon = session === "am" ? SunIcon : MoonIcon;
@@ -74,12 +79,12 @@ export function RoutineColumn({
       <CardHeader>
         <CardTitle id={`${session}-heading`} className="flex items-center gap-2">
           <Icon className={cn("size-4", session === "am" ? "text-warning" : "text-info")} aria-hidden="true" />
-          {TITLES[session]}
-          <span className="num text-sm font-normal text-muted-foreground">{ids.length} bước</span>
+          {pick(TITLES[session])}
+          <span className="num text-sm font-normal text-muted-foreground">{t(`${ids.length} bước`, `${ids.length} ${ids.length === 1 ? "step" : "steps"}`)}</span>
         </CardTitle>
         <CardAction className="flex items-center gap-1">
           {headerExtra}
-          <IconAction label="Sắp xếp tự động" onClick={onAutoSort} disabled={ids.length < 2}>
+          <IconAction label={t("Sắp xếp tự động", "Sort automatically")} onClick={onAutoSort} disabled={ids.length < 2}>
             <ArrowUpDownIcon />
           </IconAction>
         </CardAction>
@@ -87,7 +92,7 @@ export function RoutineColumn({
       <CardContent>
         {ids.length === 0 ? (
           <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            Chưa có sản phẩm. Thêm từ danh sách bên cạnh.
+            {t("Chưa có sản phẩm. Thêm từ danh sách bên cạnh.", "No products yet. Add some from the list.")}
           </div>
         ) : (
           <ol className="grid grid-cols-[minmax(0,1fr)] gap-2">
@@ -132,34 +137,37 @@ export function RoutineColumn({
                         <ChevronDownIcon className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")} />
                       </span>
                       <span className="block truncate text-xs text-muted-foreground" data-testid="routine-item-sub">
-                        {p ? `${p.brand}, ${label("categories", p.category).toLowerCase()}` : "Đang tải..."}
+                        {p ? `${p.brand}, ${label("categories", p.category).toLowerCase()}` : t("Đang tải...", "Loading...")}
                         {showDays && <span data-testid="routine-item-days">{`; ${daysText(days)}`}</span>}
                       </span>
                     </button>
                     {s && (
                       <span
                         className={cn("num rounded-md px-1.5 py-0.5 text-xs font-bold", LEVEL_BADGE[level(s.total)])}
-                        title="Điểm sản phẩm trong routine này"
+                        title={t("Điểm sản phẩm trong routine này", "Product score in this routine")}
                         data-testid="product-score"
                       >
                         {s.total}
                       </span>
                     )}
                     <div className="flex">
-                      <IconAction label="Chuyển lên" onClick={() => onMove(index, -1)} disabled={index === 0}>
+                      <IconAction label={t(`Xem thành phần ${p?.name ?? ""}`, `View ingredients of ${p?.name ?? ""}`).trim()} onClick={() => p && setInci(p)} disabled={!p}>
+                        <FlaskConicalIcon />
+                      </IconAction>
+                      <IconAction label={t("Chuyển lên", "Move up")} onClick={() => onMove(index, -1)} disabled={index === 0}>
                         <ArrowUpIcon />
                       </IconAction>
-                      <IconAction label="Chuyển xuống" onClick={() => onMove(index, 1)} disabled={index === ids.length - 1}>
+                      <IconAction label={t("Chuyển xuống", "Move down")} onClick={() => onMove(index, 1)} disabled={index === ids.length - 1}>
                         <ArrowDownIcon />
                       </IconAction>
-                      <IconAction label="Xoá" onClick={() => onRemove(index)}>
+                      <IconAction label={t("Xoá", "Remove")} onClick={() => onRemove(index)}>
                         <XIcon />
                       </IconAction>
                     </div>
                   </div>
 
                   {showDays && (
-                    <div className="flex flex-wrap gap-1 px-3 pb-2.5" role="group" aria-label={`Ngày dùng ${p?.name ?? id}`}>
+                    <div className="flex flex-wrap gap-1 px-3 pb-2.5" role="group" aria-label={t(`Ngày dùng ${p?.name ?? id}`, `Nights for ${p?.name ?? id}`)}>
                       {ALL_DAYS.map((d) => {
                         const on = days.includes(d);
                         const last = on && days.length === 1;
@@ -169,7 +177,7 @@ export function RoutineColumn({
                             type="button"
                             aria-pressed={on}
                             disabled={last}
-                            title={last ? "Cần dùng ít nhất một tối" : undefined}
+                            title={last ? t("Cần dùng ít nhất một tối", "Needs at least one night") : undefined}
                             onClick={() => onSetDays(id, on ? days.filter((x) => x !== d) : [...days, d])}
                             className={cn(
                               "h-7 w-9 rounded-md border text-xs font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -177,7 +185,7 @@ export function RoutineColumn({
                               last && "cursor-not-allowed",
                             )}
                           >
-                            {DAYS[d]}
+                            {dayName(d)}
                           </button>
                         );
                       })}
@@ -201,7 +209,11 @@ export function RoutineColumn({
                       {fixFor(conflicts) && (
                         <Button size="xs" variant="outline" className="bg-card" onClick={() => onApplyFix(fixFor(conflicts)!)}>
                           <WandSparklesIcon />
-                          {fixFor(conflicts)!.move_to_pm.length ? "Chuyển sang tối" : "Tách sang ngày khác"}
+                          {fixFor(conflicts)!.remove?.length
+                            ? t("Bỏ khỏi routine", "Remove from routine")
+                            : fixFor(conflicts)!.move_to_pm.length
+                              ? t("Chuyển sang tối", "Move to evening")
+                              : t("Tách sang ngày khác", "Split across nights")}
                         </Button>
                       )}
                     </div>
@@ -213,7 +225,7 @@ export function RoutineColumn({
                         <p className="num text-muted-foreground">
                           {formatVnd(p.price_vnd)}
                           {p.size ? ` / ${p.size}` : ""}
-                          {!p.verified && ". Dữ liệu mẫu, chưa xác minh"}
+                          {!p.verified && t(". Dữ liệu mẫu, chưa xác minh", ". Sample data, not verified")}
                         </p>
                       )}
                       {s ? (
@@ -231,13 +243,18 @@ export function RoutineColumn({
                           </div>
                         ))
                       ) : (
-                        <span className="text-muted-foreground">Đang chấm điểm...</span>
+                        <span className="text-muted-foreground">{t("Đang chấm điểm...", "Scoring...")}</span>
                       )}
-                      {p && p.ingredients.length > 0 && (
-                        <details>
-                          <summary className="cursor-pointer text-muted-foreground">Thành phần</summary>
-                          <p className="mt-1 leading-relaxed text-muted-foreground">{p.ingredients.join(", ")}</p>
-                        </details>
+                      {p && (
+                        <button
+                          type="button"
+                          onClick={() => setInci(p)}
+                          aria-haspopup="dialog"
+                          className="inline-flex w-fit items-center gap-1 font-medium text-primary hover:underline"
+                        >
+                          <FlaskConicalIcon className="size-3" aria-hidden="true" />
+                          {t("Xem giải thích từng thành phần", "See what each ingredient does")}
+                        </button>
                       )}
                     </div>
                   )}
@@ -247,6 +264,7 @@ export function RoutineColumn({
           </ol>
         )}
       </CardContent>
+      <ProductInciDialog product={inci} onClose={() => setInci(null)} />
     </Card>
   );
 }

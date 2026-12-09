@@ -2,11 +2,14 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Req
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import auth, avatars, catalog, labels, mailer, repository
+from . import auth, avatars, catalog, ingredients, labels, mailer, repository
 from .config import settings
+from .i18n import LanguageMiddleware, T, get_lang
 from .db import UserRow, UserStateRow, get_session
 from .models import (
+    MAX_AVOID_INGREDIENTS,
     ActiveClass,
+    AllergenGroup,
     Concern,
     SkinType,
     Category,
@@ -22,6 +25,7 @@ from .models import (
     UserState,
 )
 from .scoring import UnknownProductsError, analyze, score
+from .scoring.allergens import Avoid
 
 
 def to_out(product: Product) -> ProductOut:
@@ -43,6 +47,7 @@ def to_out(product: Product) -> ProductOut:
 
 
 app =FastAPI(title="Skincare Routine API", version="0.1.0")
+app.add_middleware(LanguageMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
@@ -71,6 +76,9 @@ def products(
     concern: list[Concern] = Query(default=[], description="Có hoạt chất cho từng mối lo"),
     active: list[ActiveClass] = Query(default=[], description="Có tất cả các hoạt chất này"),
     exclude: list[catalog.Flag] = Query(default=[], description="Không chứa: fragrance, drying_alcohol, ..."),
+    allergen: list[AllergenGroup] = Query(default=[], description="Không chứa các nhóm chất gây dị ứng này"),
+    avoid_active: list[ActiveClass] = Query(default=[], description="Không chứa các hoạt chất này"),
+    avoid_ingredient: list[str] = Query(default=[], max_length=MAX_AVOID_INGREDIENTS, description="Không chứa các thành phần (INCI) này"),
     min_price: int | None = Query(default=None, ge=0),
     max_price: int | None = Query(default=None, ge=0),
     sort: catalog.Sort = "name",
@@ -81,6 +89,7 @@ def products(
     filters = catalog.Filters(
         q=q, categories=category, brands=brand, skin_type=skin_type, concerns=concern, actives=active,
         exclude=list(exclude), min_price=min_price, max_price=max_price, sort=sort,
+        avoid=Avoid.build(allergen, avoid_active, [n[:80] for n in avoid_ingredient]),
     )
     items, total = catalog.search(session, filters, limit=limit, offset=offset)
     return ProductPage(items=[to_out(p) for p in items], total=total)
@@ -92,11 +101,29 @@ def product_facets(session: Session = Depends(get_session)) -> catalog.Facets:
     return catalog.facets(session)
 
 
+@app.get("/products/{product_id}/ingredients", response_model=ingredients.ProductDetail)
+def product_ingredients(
+    product_id: str,
+    allergen: list[AllergenGroup] = Query(default=[], description="Không chứa các nhóm chất gây dị ứng này"),
+    avoid_active: list[ActiveClass] = Query(default=[], description="Không chứa các hoạt chất này"),
+    avoid_ingredient: list[str] = Query(default=[], max_length=MAX_AVOID_INGREDIENTS, description="Không chứa các thành phần (INCI) này"),
+    session: Session = Depends(get_session),
+) -> ingredients.ProductDetail:
+    """The product plus a plain-language note for every INCI ingredient.
+
+    Pass the person's allergies to have matching ingredients marked."""
+    found = repository.get_products(session, [product_id])
+    if product_id not in found:
+        raise HTTPException(status_code=404, detail=T("Không tìm thấy sản phẩm", "Product not found"))
+    avoid = Avoid.build(allergen, avoid_active, [n[:80] for n in avoid_ingredient])
+    return ingredients.explain(to_out(found[product_id]), avoid)
+
+
 @app.get("/products/{product_id}", response_model=ProductOut)
 def product(product_id: str, session: Session = Depends(get_session)) -> ProductOut:
     found = repository.get_products(session, [product_id])
     if product_id not in found:
-        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm")
+        raise HTTPException(status_code=404, detail=T("Không tìm thấy sản phẩm", "Product not found"))
     return to_out(found[product_id])
 
 
@@ -108,7 +135,7 @@ def score_routine(request: ScoreRequest, session: Session = Depends(get_session)
         return score(request.profile, request.routine, catalog)
     except UnknownProductsError as exc:
         raise HTTPException(
-            status_code=422, detail={"message": "Có sản phẩm không tồn tại", "unknown_ids": exc.ids}
+            status_code=422, detail={"message": T("Có sản phẩm không tồn tại", "Some products do not exist"), "unknown_ids": exc.ids}
         ) from exc
 
 
@@ -168,7 +195,6 @@ def change_password(
     return Response(status_code=204)
 
 
-FORGOT_MESSAGE = "Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút."
 
 
 @app.post("/auth/forgot-password", status_code=202)
@@ -179,8 +205,8 @@ def forgot_password(
     link = auth.create_reset_link(session, request.email)
     if link is not None:
         email, url = link
-        background.add_task(mailer.send_password_reset, email, url, int(auth.RESET_TTL.total_seconds() // 60))
-    return {"message": FORGOT_MESSAGE}
+        background.add_task(mailer.send_password_reset, email, url, int(auth.RESET_TTL.total_seconds() // 60), get_lang())
+    return {"message": T("Nếu email này đã đăng ký, bạn sẽ nhận được liên kết đặt lại mật khẩu trong vài phút.", "If this email is registered, you will get a password reset link in a few minutes.")}
 
 
 @app.post("/auth/reset-password", status_code=204)
@@ -242,7 +268,7 @@ def delete_avatar(user: UserRow = Depends(auth.current_user), session: Session =
 def get_avatar(avatar_id: str, session: Session = Depends(get_session)) -> Response:
     row = avatars.get(session, avatar_id)
     if row is None:
-        raise HTTPException(status_code=404, detail="Không tìm thấy ảnh")
+        raise HTTPException(status_code=404, detail=T("Không tìm thấy ảnh", "Image not found"))
     # The id changes on every upload, so the image can be cached for good.
     return Response(
         content=row.data,
@@ -255,5 +281,5 @@ def get_avatar(avatar_id: str, session: Session = Depends(get_session)) -> Respo
 def get_frame(frame_id: str, session: Session = Depends(get_session)) -> StoredFrame:
     frame = repository.get_frame(session, frame_id)
     if frame is None:
-        raise HTTPException(status_code=404, detail="Không tìm thấy khung routine")
+        raise HTTPException(status_code=404, detail=T("Không tìm thấy khung routine", "Routine frame not found"))
     return frame

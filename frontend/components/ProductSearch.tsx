@@ -3,6 +3,7 @@
 import { PlusIcon, SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
+import { ProductInciDialog } from "@/components/catalog/ProductInci";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +13,7 @@ import { api, formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
 import { FLAG_LABELS } from "@/lib/score";
 import type { Product, Routine, Session } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 const PAGE_SIZE = 20;
 
@@ -29,6 +31,8 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [selected, setSelected] = useState<Product | null>(null);
+  const { t, pick } = useI18n();
 
   // Debounced search; restarts from the first page whenever the query or category changes.
   useEffect(() => {
@@ -68,23 +72,23 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
   return (
     <Card className="gap-3" aria-labelledby="search-heading">
       <CardHeader>
-        <CardTitle id="search-heading">Thêm sản phẩm</CardTitle>
+        <CardTitle id="search-heading">{t("Thêm sản phẩm", "Add products")}</CardTitle>
       </CardHeader>
       <CardContent className="grid gap-2">
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" placeholder="Tên hoặc thương hiệu..." className="pl-8" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Tìm sản phẩm" />
+          <Input type="search" placeholder={t("Tên hoặc thương hiệu...", "Name or brand...")} className="pl-8" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("Tìm sản phẩm", "Search products")} />
         </div>
-        <NativeSelect className="w-full" value={category} onChange={(e) => onCategoryChange(e.target.value)} aria-label="Lọc theo loại sản phẩm">
-          <NativeSelectOption value="">Tất cả loại</NativeSelectOption>
+        <NativeSelect className="w-full" value={category} onChange={(e) => onCategoryChange(e.target.value)} aria-label={t("Lọc theo loại sản phẩm", "Filter by product type")}>
+          <NativeSelectOption value="">{t("Tất cả loại", "All types")}</NativeSelectOption>
           {meta?.categories.map((o) => (
             <NativeSelectOption key={o.value} value={o.value}>
               {o.label}
             </NativeSelectOption>
           ))}
         </NativeSelect>
-        {error && <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs">Không tải được danh sách sản phẩm.</p>}
-        <p className="num text-xs text-muted-foreground">{loading && items.length === 0 ? "Đang tìm..." : `${total} sản phẩm`}</p>
+        {error && <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs">{t("Không tải được danh sách sản phẩm.", "Could not load products.")}</p>}
+        <p className="num text-xs text-muted-foreground">{loading && items.length === 0 ? t("Đang tìm...", "Searching...") : t(`${total} sản phẩm`, `${total} products`)}</p>
       </CardContent>
 
       <ul className="grid max-h-[min(70vh,44rem)] gap-px overflow-y-auto border-y bg-border">
@@ -92,7 +96,15 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
           <li key={p.id} data-testid="product-item" className="grid gap-2 bg-card px-4 py-3">
             <div>
               <p className="text-xs text-muted-foreground">{p.brand}</p>
-              <p className="text-sm leading-snug font-medium">{p.name}</p>
+              <button
+                type="button"
+                onClick={() => setSelected(p)}
+                aria-haspopup="dialog"
+                title={t("Xem thành phần", "View ingredients")}
+                className="text-left text-sm leading-snug font-medium underline-offset-2 outline-none hover:text-primary hover:underline focus-visible:underline"
+              >
+                {p.name}
+              </button>
             </div>
             <div className="flex flex-wrap gap-1">
               <Badge variant="outline" className="font-normal">
@@ -105,19 +117,19 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
               ))}
               {p.flags.map((f) => (
                 <Badge key={f} variant="secondary" className="bg-warning-soft font-normal text-warning">
-                  {FLAG_LABELS[f] ?? f}
+                  {FLAG_LABELS[f] ? pick(FLAG_LABELS[f]) : f}
                 </Badge>
               ))}
             </div>
             <div className="flex items-center gap-1.5">
               <span className="num flex-1 text-sm font-semibold">{formatVnd(p.price_vnd)}</span>
-              <Button size="xs" variant="outline" disabled={routine.am.includes(p.id)} onClick={() => onAdd(p, "am")} aria-label={`Thêm ${p.name} vào buổi sáng`}>
+              <Button size="xs" variant="outline" disabled={routine.am.includes(p.id)} onClick={() => onAdd(p, "am")} aria-label={t(`Thêm ${p.name} vào buổi sáng`, `Add ${p.name} to the morning`)}>
                 <PlusIcon />
-                Sáng
+                {t("Sáng", "AM")}
               </Button>
-              <Button size="xs" variant="outline" disabled={routine.pm.includes(p.id)} onClick={() => onAdd(p, "pm")} aria-label={`Thêm ${p.name} vào buổi tối`}>
+              <Button size="xs" variant="outline" disabled={routine.pm.includes(p.id)} onClick={() => onAdd(p, "pm")} aria-label={t(`Thêm ${p.name} vào buổi tối`, `Add ${p.name} to the evening`)}>
                 <PlusIcon />
-                Tối
+                {t("Tối", "PM")}
               </Button>
             </div>
           </li>
@@ -126,10 +138,11 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
       {items.length < total && (
         <div className="px-4">
           <Button variant="ghost" className="w-full" onClick={loadMore} disabled={loading}>
-            Xem thêm
+            {t("Xem thêm", "Show more")}
           </Button>
         </div>
       )}
+      <ProductInciDialog product={selected} onClose={() => setSelected(null)} />
     </Card>
   );
 }

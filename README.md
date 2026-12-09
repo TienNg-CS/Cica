@@ -136,6 +136,16 @@ npx shadcn@latest add accordion
 
 Component được chép vào `components/ui/` và sửa được như code của mình.
 
+## Ngôn ngữ (Tiếng Việt / English)
+
+Nút **VI / EN** trên thanh điều hướng (trong menu trên điện thoại, và trong Tài khoản → Tuỳ chọn) đổi ngôn ngữ ngay, không cần tải lại trang. Lựa chọn được lưu trong trình duyệt; mặc định là tiếng Việt.
+
+- **Frontend:** chữ được viết ngay tại chỗ dùng, hai ngôn ngữ cạnh nhau: `t("Kho sản phẩm", "Products")` (`lib/i18n.tsx`, hook `useI18n()`). Hằng số đặt ngoài component dùng dạng `{ vi: "...", en: "..." }` và `pick(...)`.
+- **Backend:** mọi request gửi kèm `Accept-Language: vi|en` (hoặc `?lang=en`). `LanguageMiddleware` (`app/i18n.py`) ghi lại ngôn ngữ, và code ở đâu cũng gọi được `T("tiếng Việt", "English")`. Nhãn trong `GET /meta`, lý do và cảnh báo khi chấm điểm, giải thích thành phần INCI, thông báo lỗi và email đặt lại mật khẩu đều trả về theo ngôn ngữ đó. Điểm số không phụ thuộc ngôn ngữ.
+- Tên sản phẩm, thương hiệu và tên tỉnh/thành giữ nguyên như trên bao bì.
+
+Thêm câu mới: viết cả hai ngôn ngữ ở cùng một chỗ. `tests/test_i18n.py` kiểm tra kết quả chấm điểm và giải thích thành phần bằng tiếng Anh không còn sót chữ tiếng Việt.
+
 ## Kho sản phẩm
 
 `GET /products` lọc và phân trang sản phẩm. Các tham số có thể lặp lại để chọn nhiều giá trị (`?category=serum&category=toner`):
@@ -151,6 +161,8 @@ Component được chép vào `components/ui/` và sửa được như code củ
 | `min_price`, `max_price` | Khoảng giá (VND) |
 | `sort` | `name`, `price_asc`, `price_desc` |
 | `limit`, `offset` | Phân trang; phản hồi có `total` |
+
+`GET /products/{id}/ingredients` trả về sản phẩm kèm giải thích từng thành phần INCI: nhóm công dụng (cấp ẩm, làm mềm, màng lọc UV, bảo quản…), mô tả ngắn tiếng Việt, hoạt chất và mức kích ứng ước tính, các lưu ý (hương liệu, chất tạo mùi dễ dị ứng, cồn khô, tinh dầu, chất dễ bít tắc, chất tẩy rửa mạnh). Mô tả nằm trong `backend/app/ingredients.py`, thêm thành phần mới bằng cách thêm một dòng `E(...)`; phần nhận diện hoạt chất và lưu ý dùng chung `scoring/kb.py` với bộ chấm điểm. Bấm vào sản phẩm trong kho hoặc trong Routine builder sẽ mở thông tin này trong một cửa sổ nhỏ ngay trên trang (`components/catalog/ProductInci.tsx`).
 
 `GET /products/facets` trả về số sản phẩm theo từng loại, thương hiệu, hoạt chất và khoảng giá để dựng bộ lọc. Trang `/products` giữ bộ lọc trên URL (chia sẻ link và nút Back đều đúng), có nút "Lọc theo hồ sơ da", và trên điện thoại bộ lọc mở trong một ngăn trượt.
 
@@ -202,6 +214,19 @@ Khi chưa có `GOOGLE_CLIENT_ID`, nút Google hiện ở trạng thái tắt. Đ
 | Ngân sách | 5% | Tổng giá so với ngân sách |
 
 Routine có vấn đề mức **nguy cơ** bị ép vào khoảng 50-69 điểm, có **lưu ý** thì vào khoảng 70-84. Điểm vẫn thay đổi theo từng chỉnh sửa, nhưng mức "Rất phù hợp" chỉ dành cho routine không còn cảnh báo. Mỗi sản phẩm cũng có điểm riêng trong routine: độ hợp da, mức tương thích với các bước khác, mức đáp ứng mối lo và giá so với ngân sách.
+
+### Dị ứng và thành phần cần tránh
+
+Hồ sơ da có thêm mục "Dị ứng và thành phần cần tránh" (quiz, Tài khoản → Hồ sơ da, nút "Sửa" trên thanh hồ sơ trong builder):
+
+- `avoid_fragrance`: hương liệu (như trước).
+- `allergens`: nhóm chất dễ gây dị ứng: tinh dầu, cồn khô, paraben, MI/MCI, chất giải phóng formaldehyde, lanolin, propylene glycol, cocamidopropyl betaine, sulfate tạo bọt, màng lọc UV hoá học (`app/scoring/allergens.py`).
+- `avoid_actives`: hoạt chất da bị kích ứng (retinoid, AHA, niacinamide, ...).
+- `avoid_ingredients`: tên thành phần tự nhập, khớp một phần tên INCI ("paraben" khớp Methylparaben). Tối đa 30, mỗi tên ít nhất 3 ký tự.
+
+Sản phẩm chứa thứ trong danh sách bị trừ 50 điểm "Độ hợp da" và tạo cảnh báo **Nguy cơ** (`allergen`) kèm gợi ý một chạm "Bỏ khỏi routine" (`Fix.remove`). Vì là cảnh báo nguy cơ, tổng điểm routine bị kéo về khoảng 50–69. Kho sản phẩm lọc được bằng `allergen`, `avoid_active`, `avoid_ingredient` (nút "Lọc theo hồ sơ da" tự điền), và `GET /products/{id}/ingredients` nhận cùng các tham số đó để đánh dấu đỏ thành phần khớp. Hồ sơ cũ không có các trường này vẫn đọc được bình thường.
+
+Danh sách chỉ dò theo tên thành phần, không thay cho xét nghiệm dị ứng; giao diện nhắc người dùng hỏi bác sĩ da liễu nếu từng bị dị ứng nặng.
 
 ### Xung đột hoạt chất và skin cycling
 

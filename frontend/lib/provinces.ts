@@ -4,6 +4,9 @@
 // The nearest reference point is used, so results near a border can be off; the person can always edit.
 // Coordinates never leave the browser.
 
+import type { Text } from "./i18n";
+
+
 export const PROVINCES = [
   "Hà Nội",
   "Huế",
@@ -145,13 +148,31 @@ export function provinceAt(lat: number, lon: number): Province | null {
 
 export type LocateError = "unsupported" | "insecure" | "denied" | "unavailable" | "timeout" | "outside";
 
-export const LOCATE_MESSAGES: Record<LocateError, string> = {
-  unsupported: "Trình duyệt này không hỗ trợ lấy vị trí. Hãy chọn tỉnh/thành bằng tay.",
-  insecure: "Chỉ lấy được vị trí khi trang mở bằng https hoặc localhost.",
-  denied: "Bạn chưa cho phép truy cập vị trí. Bật lại trong cài đặt trình duyệt (biểu tượng ổ khoá cạnh địa chỉ trang).",
-  unavailable: "Không xác định được vị trí lúc này. Hãy thử lại hoặc chọn bằng tay.",
-  timeout: "Lấy vị trí quá lâu. Hãy thử lại hoặc chọn bằng tay.",
-  outside: "Vị trí hiện tại không ở Việt Nam. Hãy chọn tỉnh/thành bằng tay.",
+export const LOCATE_MESSAGES: Record<LocateError, Text> = {
+  unsupported: {
+    vi: "Trình duyệt này không hỗ trợ lấy vị trí. Hãy chọn tỉnh/thành bằng tay.",
+    en: "This browser cannot share your location. Please pick a province yourself.",
+  },
+  insecure: {
+    vi: "Chỉ lấy được vị trí khi trang mở bằng https hoặc localhost.",
+    en: "Location only works when the page is opened over https or on localhost.",
+  },
+  denied: {
+    vi: "Bạn chưa cho phép truy cập vị trí. Bật lại trong cài đặt trình duyệt (biểu tượng ổ khoá cạnh địa chỉ trang).",
+    en: "Location access is blocked. Allow it in your browser settings (the lock icon next to the address).",
+  },
+  unavailable: {
+    vi: "Không xác định được vị trí lúc này. Hãy thử lại hoặc chọn bằng tay.",
+    en: "Your location is not available right now. Try again or pick a province yourself.",
+  },
+  timeout: {
+    vi: "Lấy vị trí quá lâu. Hãy thử lại hoặc chọn bằng tay.",
+    en: "Getting your location took too long. Try again or pick a province yourself.",
+  },
+  outside: {
+    vi: "Vị trí hiện tại không ở Việt Nam. Hãy chọn tỉnh/thành bằng tay.",
+    en: "Your current location is outside Vietnam. Please pick a province yourself.",
+  },
 };
 
 /** Ask the browser for the current position and turn it into a province. */

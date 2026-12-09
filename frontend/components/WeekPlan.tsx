@@ -1,9 +1,10 @@
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { DAYS, daysFor, nightOf, nightType } from "@/lib/cycling";
+import { ALL_DAYS, dayName, daysFor, nightOf, nightType } from "@/lib/cycling";
 import type { Issue, Product, Routine } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 interface Props {
   routine: Routine;
@@ -28,16 +29,18 @@ export function WeekPlan({ routine, products, issues }: Props) {
   }
   // Products used every night are listed once under the grid, so each night shows what is special about it.
   const everyNight = routine.pm.filter((id) => daysFor(routine, id).length === 7);
+  const { t } = useI18n();
 
   return (
     <Card aria-labelledby="week-heading">
       <CardHeader>
-        <CardTitle id="week-heading">Lịch buổi tối trong tuần</CardTitle>
-        <CardDescription>Xen kẽ tối dùng hoạt chất mạnh với tối phục hồi để da kịp nghỉ.</CardDescription>
+        <CardTitle id="week-heading">{t("Lịch buổi tối trong tuần", "Weekly evening plan")}</CardTitle>
+        <CardDescription>{t("Xen kẽ tối dùng hoạt chất mạnh với tối phục hồi để da kịp nghỉ.", "Alternate strong-active nights with recovery nights so your skin can rest.")}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
         <ol className="grid grid-cols-2 gap-1.5 sm:grid-cols-4 xl:grid-cols-7">
-          {DAYS.map((label, day) => {
+          {ALL_DAYS.map((day) => {
+            const label = dayName(day);
             const ids = nightOf(routine, day);
             const type = nightType(ids, products);
             const bad = flagged.has(day) || type.tone === "bad";
@@ -46,10 +49,10 @@ export function WeekPlan({ routine, products, issues }: Props) {
                 <p className="text-sm font-bold">{label}</p>
                 <p data-testid="week-type" className={cn("font-semibold", bad ? "text-danger" : type.tone === "rest" ? "text-good" : "")}>
                   {type.label}
-                  {bad && type.tone !== "bad" && ", cần xem lại"}
+                  {bad && type.tone !== "bad" && t(", cần xem lại", ", needs a look")}
                 </p>
                 <ul className="mt-1.5 grid gap-0.5 leading-snug">
-                  {ids.length === 0 && <li className="text-muted-foreground">Trống</li>}
+                  {ids.length === 0 && <li className="text-muted-foreground">{t("Trống", "Empty")}</li>}
                   {ids
                     .filter((id) => !everyNight.includes(id))
                     .map((id) => (
@@ -63,7 +66,7 @@ export function WeekPlan({ routine, products, issues }: Props) {
           })}
         </ol>
         {everyNight.length > 0 && (
-          <p className="text-xs text-muted-foreground">Mỗi tối: {everyNight.map((id) => products[id]?.name ?? id).join(", ")}</p>
+          <p className="text-xs text-muted-foreground">{t("Mỗi tối", "Every evening")}: {everyNight.map((id) => products[id]?.name ?? id).join(", ")}</p>
         )}
       </CardContent>
     </Card>

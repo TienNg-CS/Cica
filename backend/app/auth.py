@@ -24,6 +24,7 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from .i18n import T
 from .config import settings
 from .db import AuthSessionRow, PasswordResetRow, UserRow, get_session
 
@@ -51,7 +52,7 @@ class Credentials(BaseModel):
     def _normalize_email(cls, value: str) -> str:
         value = value.strip().lower()
         if not _EMAIL_RE.match(value):
-            raise ValueError("Email không hợp lệ")
+            raise ValueError(T("Email không hợp lệ", "Invalid email"))
         return value
 
 
@@ -60,7 +61,7 @@ class RegisterRequest(Credentials):
     @classmethod
     def _strong_enough(cls, value: str) -> str:
         if len(value) < MIN_PASSWORD_LENGTH:
-            raise ValueError(f"Mật khẩu cần ít nhất {MIN_PASSWORD_LENGTH} ký tự")
+            raise ValueError(T(f"Mật khẩu cần ít nhất {MIN_PASSWORD_LENGTH} ký tự", f"Password needs at least {MIN_PASSWORD_LENGTH} characters"))
         return value
 
 
@@ -74,7 +75,7 @@ class UserOut(BaseModel):
 
 def _check_new_password(value: str) -> str:
     if len(value) < MIN_PASSWORD_LENGTH:
-        raise ValueError(f"Mật khẩu cần ít nhất {MIN_PASSWORD_LENGTH} ký tự")
+        raise ValueError(T(f"Mật khẩu cần ít nhất {MIN_PASSWORD_LENGTH} ký tự", f"Password needs at least {MIN_PASSWORD_LENGTH} characters"))
     return value
 
 
@@ -174,14 +175,14 @@ def revoke_token(session: Session, token: str) -> None:
 def register(session: Session, request: RegisterRequest) -> UserRow:
     exists = session.scalar(select(func.count()).select_from(UserRow).where(UserRow.email == request.email))
     if exists:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email này đã được đăng ký")
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=T("Email này đã được đăng ký", "This email is already registered"))
     user = UserRow(email=request.email, password_hash=hash_password(request.password))
     session.add(user)
     try:
         session.commit()
     except IntegrityError:  # two sign-ups with the same email at the same time
         session.rollback()
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Email này đã được đăng ký") from None
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=T("Email này đã được đăng ký", "This email is already registered")) from None
     return user
 
 
@@ -189,7 +190,7 @@ def authenticate(session: Session, credentials: Credentials) -> UserRow:
     user = session.scalar(select(UserRow).where(UserRow.email == credentials.email))
     valid = verify_password(credentials.password, user.password_hash if user else _DUMMY_HASH)
     if user is None or not valid:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email hoặc mật khẩu không đúng")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=T("Email hoặc mật khẩu không đúng", "Wrong email or password"))
     return user
 
 
@@ -200,7 +201,7 @@ def bearer_token(credentials: HTTPAuthorizationCredentials | None = Depends(_bea
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Bạn cần đăng nhập",
+            detail=T("Bạn cần đăng nhập", "Please sign in"),
             headers={"WWW-Authenticate": "Bearer"},
         )
     return credentials.credentials
@@ -214,12 +215,12 @@ def current_user(token: str = Depends(bearer_token), session: Session = Depends(
             session.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Phiên đăng nhập đã hết hạn",
+            detail=T("Phiên đăng nhập đã hết hạn", "Your session has expired"),
             headers={"WWW-Authenticate": "Bearer"},
         )
     user = session.get(UserRow, row.user_id)
     if user is None:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Tài khoản không tồn tại")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=T("Tài khoản không tồn tại", "Account not found"))
     return user
 
 
@@ -244,7 +245,7 @@ def change_password(session: Session, user: UserRow, request: ChangePasswordRequ
     """Set a new password. Requires the current one unless the account has none yet (Google-only)."""
     if has_password(user):
         if not request.current_password or not verify_password(request.current_password, user.password_hash):
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Mật khẩu hiện tại không đúng")
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=T("Mật khẩu hiện tại không đúng", "Current password is wrong"))
     user.password_hash = hash_password(request.new_password)
     # Sign out every other device; the one making the change stays signed in.
     session.execute(
@@ -283,11 +284,11 @@ def reset_password(session: Session, request: ResetPasswordRequest) -> None:
             session.commit()
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.",
+            detail=T("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn. Hãy yêu cầu liên kết mới.", "This reset link is invalid or expired. Please request a new one."),
         )
     user = session.get(UserRow, row.user_id)
     if user is None:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Tài khoản không tồn tại")
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=T("Tài khoản không tồn tại", "Account not found"))
     user.password_hash = hash_password(request.new_password)
     # Single use, and sign out everywhere: whoever had the old password loses access.
     session.execute(delete(PasswordResetRow).where(PasswordResetRow.user_id == user.id))
@@ -314,7 +315,7 @@ def verify_google_credential(credential: str) -> dict:
         from google.oauth2 import id_token
     except ImportError:
         raise GoogleSetupError(
-            "Máy chủ thiếu thư viện google-auth. Chạy lại: pip install -r requirements.txt"
+            T("Máy chủ thiếu thư viện google-auth. Chạy lại: pip install -r requirements.txt", "The server is missing google-auth. Run: pip install -r requirements.txt")
         ) from None
     try:
         return id_token.verify_oauth2_token(
@@ -322,7 +323,7 @@ def verify_google_credential(credential: str) -> dict:
         )
     except google_exceptions.TransportError:
         raise GoogleSetupError(
-            "Máy chủ không kết nối được tới Google để kiểm tra đăng nhập. Kiểm tra mạng của máy chạy backend."
+            T("Máy chủ không kết nối được tới Google để kiểm tra đăng nhập. Kiểm tra mạng của máy chạy backend.", "The server cannot reach Google to verify the sign-in. Check the backend machine's network.")
         ) from None
     except google_exceptions.GoogleAuthError as exc:  # e.g. wrong issuer
         raise ValueError(str(exc)) from None
@@ -331,16 +332,16 @@ def verify_google_credential(credential: str) -> dict:
 def _google_reason(message: str) -> str:
     text = message.lower()
     if "audience" in text:
-        return "Client ID của token không khớp GOOGLE_CLIENT_ID ở backend"
+        return T("Client ID của token không khớp GOOGLE_CLIENT_ID ở backend", "the token's client ID does not match GOOGLE_CLIENT_ID on the backend")
     if "too early" in text or "expired" in text:
-        return "token hết hạn hoặc đồng hồ máy chủ bị lệch"
-    return "token không hợp lệ"
+        return T("token hết hạn hoặc đồng hồ máy chủ bị lệch", "the token expired or the server clock is off")
+    return T("token không hợp lệ", "invalid token")
 
 
 def google_login(session: Session, credential: str) -> UserRow:
     if not settings.google_client_id:
         raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail="Đăng nhập bằng Google chưa được cấu hình"
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=T("Đăng nhập bằng Google chưa được cấu hình", "Google sign-in is not configured")
         )
     try:
         info = verify_google_credential(credential)
@@ -351,12 +352,12 @@ def google_login(session: Session, credential: str) -> UserRow:
         log.warning("Rejected Google token: %s", exc)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=f"Không xác thực được tài khoản Google ({_google_reason(str(exc))}).",
+            detail=T("Không xác thực được tài khoản Google", "Could not verify the Google account") + f" ({_google_reason(str(exc))}).",
         ) from None
     email = str(info.get("email", "")).strip().lower()
     sub = str(info.get("sub", ""))
     if not sub or not email or not info.get("email_verified"):
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Email Google chưa được xác minh")
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=T("Email Google chưa được xác minh", "This Google email is not verified"))
 
     user = session.scalar(select(UserRow).where(UserRow.google_sub == sub))
     if user is None:
@@ -370,5 +371,5 @@ def google_login(session: Session, credential: str) -> UserRow:
             session.commit()
         except IntegrityError:
             session.rollback()
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Không liên kết được tài khoản Google") from None
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=T("Không liên kết được tài khoản Google", "Could not link the Google account")) from None
     return user

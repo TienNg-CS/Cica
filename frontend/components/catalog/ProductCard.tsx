@@ -5,9 +5,11 @@ import { formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
 import { FLAG_LABELS } from "@/lib/score";
 import type { Product } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 export function ProductBadges({ product, max }: { product: Product; max?: number }) {
   const { label } = useMeta();
+  const { pick } = useI18n();
   const actives = max ? product.active_classes.slice(0, max) : product.active_classes;
   return (
     <>
@@ -18,7 +20,7 @@ export function ProductBadges({ product, max }: { product: Product; max?: number
       ))}
       {product.flags.map((f) => (
         <Badge key={f} variant="secondary" className="bg-warning-soft font-medium text-warning">
-          {FLAG_LABELS[f] ?? f}
+          {FLAG_LABELS[f] ? pick(FLAG_LABELS[f]) : f}
         </Badge>
       ))}
     </>
@@ -27,11 +29,13 @@ export function ProductBadges({ product, max }: { product: Product; max?: number
 
 export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: () => void }) {
   const { label } = useMeta();
+  const { t } = useI18n();
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`Xem chi tiết ${p.name}`}
+      aria-haspopup="dialog"
+      aria-label={t(`Xem thành phần ${p.name}`, `View ingredients of ${p.name}`)}
       className="group flex h-full w-full flex-col rounded-xl border bg-card p-4 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
