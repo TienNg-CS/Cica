@@ -31,7 +31,8 @@ Kho hiện có 43 sản phẩm (`backend/app/data/products.seed.json`). Khi khá
 ## 3. Ràng buộc
 
 - Backend FastAPI + SQLAlchemy + Alembic (migration tiếp theo là `0005`). DB: SQLite khi test và dev, PostgreSQL khi chạy docker.
-- Frontend Next.js + Tailwind v4 + shadcn/ui. Chữ hiển thị cho người dùng bằng tiếng Việt.
+- Frontend Next.js + Tailwind v4 + shadcn/ui. App có **hai ngôn ngữ Việt/Anh** (`frontend/lib/i18n.tsx`): mọi chữ mới viết dạng `t("Tiếng Việt", "English")`; backend nhận ngôn ngữ qua header `Accept-Language`, nên thông báo lỗi (`detail`) và `warnings` của AI trả theo ngôn ngữ đó (prompt dặn AI viết `warnings` bằng ngôn ngữ yêu cầu).
+- Hồ sơ da đã có dị ứng / chất cần tránh (commit `3bdd099`). Sản phẩm tự thêm được kiểm tra dị ứng tự động vì dùng cùng bộ chấm điểm trên `ingredients`; không cần làm gì thêm, nhưng test nên có một ca.
 - Cấu hình đọc từ biến môi trường hoặc `backend/.env`, mẫu ở `backend/.env.example`. Theo quy ước sẵn có (Google, SMTP): **để trống thì tính năng tắt** và app vẫn chạy.
 - AI gọi qua **OpenRouter** (`https://openrouter.ai/api/v1/chat/completions`, giao diện kiểu OpenAI), model mặc định `google/gemini-3.8-flash` (giá khoảng $0,75 / $3,75 cho 1 triệu token in/out, ~0,005 USD mỗi lần đọc). Dùng `httpx`, đã có trong `requirements.txt`, **không thêm thư viện**.
 - Ảnh được thu nhỏ **ngay trên trình duyệt** trước khi tải lên, giống cách làm ảnh đại diện (`AvatarRow`: "already resized in the browser"). Backend không cần Pillow.
