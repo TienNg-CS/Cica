@@ -11,6 +11,7 @@ import { LEVEL_BAR, LEVEL_TEXT, level } from "@/lib/score";
 import type { CriterionScore } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
+import { Collapse } from "@/components/motion";
 
 function useCountUp(target: number): number {
   const [value, setValue] = useState(target);
@@ -142,13 +143,13 @@ export function ScoreLabel({
                   <div className="mb-2 h-1 overflow-hidden rounded-full bg-muted" aria-hidden="true">
                     <div className={cn("h-full rounded-full transition-[width] duration-500", LEVEL_BAR[l])} style={{ width: `${c.score}%` }} />
                   </div>
-                  {expanded && (
+                  <Collapse open={expanded}>
                     <ul className="mb-3 list-disc space-y-1 pl-5 text-xs leading-relaxed text-muted-foreground">
                       {c.reasons.map((r) => (
                         <li key={r}>{r}</li>
                       ))}
                     </ul>
-                  )}
+                  </Collapse>
                 </li>
               );
             })}

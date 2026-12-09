@@ -5,7 +5,8 @@ import { WandSparklesIcon } from "lucide-react";
 import { ScoreLabel } from "@/components/ScoreLabel";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import type { Fix, ScoreResult } from "@/lib/types";
+import type { Fix, Issue, ScoreResult } from "@/lib/types";
+import { AnimatePresence, SPRING, m } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -21,6 +22,17 @@ const SEVERITY = {
   warning: { label: { vi: "Lưu ý", en: "Note" }, box: "border-warning/40 bg-warning-soft", text: "text-warning" },
   info: { label: { vi: "Gợi ý", en: "Tip" }, box: "border-info/30 bg-info-soft", text: "text-info" },
 } as const;
+
+/** Stable keys, so an issue that stays across re-scores is not animated out and back in. */
+function issueKeys(issues: Issue[]): [string, Issue][] {
+  const seen = new Map<string, number>();
+  return issues.map((i) => {
+    const base = [i.code, i.session ?? "", i.product_ids.join(","), i.days.join(",")].join("|");
+    const n = seen.get(base) ?? 0;
+    seen.set(base, n + 1);
+    return [n ? `${base}#${n}` : base, i];
+  });
+}
 
 export function ScorePanel({ result, loading, error, onApplyFix }: Props) {
   const { t, pick } = useI18n();
@@ -39,16 +51,28 @@ export function ScorePanel({ result, loading, error, onApplyFix }: Props) {
         />
       )}
 
-      {result && result.issues.length > 0 && (
-        <section aria-labelledby="issues-heading" className="grid gap-2">
+      {result && (
+        // Stays mounted while the score is shown, so the first warnings animate in too.
+        <section aria-labelledby="issues-heading" className={cn("grid gap-2", result.issues.length === 0 && "hidden")}>
           <h2 id="issues-heading" className="text-sm font-semibold">
             {t("Cần chú ý", "Needs attention")}
           </h2>
-          <ul className="grid gap-2">
-            {result.issues.map((issue, i) => {
+          <ul className="relative grid gap-2">
+            <AnimatePresence initial={false} mode="popLayout">
+            {issueKeys(result.issues).map(([key, issue]) => {
               const s = SEVERITY[issue.severity];
               return (
-                <li key={`${issue.code}-${i}`} data-testid="issue" data-severity={issue.severity} className={cn("rounded-lg border px-3 py-2.5 text-sm leading-snug", s.box)}>
+                <m.li
+                  key={key}
+                  layout="position"
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, transition: { duration: 0.12 } }}
+                  transition={SPRING}
+                  data-testid="issue"
+                  data-severity={issue.severity}
+                  className={cn("rounded-lg border px-3 py-2.5 text-sm leading-snug", s.box)}
+                >
                   <span className={cn("font-semibold", s.text)}>{pick(s.label)}: </span>
                   {issue.message}
                   {issue.fix && onApplyFix && (
@@ -60,9 +84,10 @@ export function ScorePanel({ result, loading, error, onApplyFix }: Props) {
                       </Button>
                     </div>
                   )}
-                </li>
+                </m.li>
               );
             })}
+            </AnimatePresence>
           </ul>
         </section>
       )}
