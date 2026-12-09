@@ -170,12 +170,12 @@ Thêm câu mới: viết cả hai ngôn ngữ ở cùng một chỗ. `tests/test
 
 ## Sản phẩm tự thêm
 
-Không tìm thấy sản phẩm đang dùng, người dùng bấm **"Thêm sản phẩm của bạn"** (trong Routine builder, khi trang Kho sản phẩm không có kết quả, hoặc ở Tài khoản → Sản phẩm của tôi). Có hai cách:
+Không tìm thấy sản phẩm đang dùng, người dùng bấm **"Thêm sản phẩm của bạn"** (dưới ô tìm của Routine builder, ở đầu trang Kho sản phẩm, hoặc ở Tài khoản → Sản phẩm của tôi). Có hai cách:
 
 - **Chụp 2 mặt sản phẩm**: AI đọc nhãn và điền sẵn tên, hãng, loại, dung tích, bảng thành phần; người dùng xem lại rồi mới lưu. Hiện **chỉ đọc nhãn tiếng Anh** (bảng INCI); nhãn chỉ có tiếng Hàn, Nhật, Trung... thì nhập tay. Ảnh được thu nhỏ trên trình duyệt, gửi cho AI rồi bỏ đi, không lưu lại.
 - **Nhập tay**: dán bảng thành phần (cách nhau bằng dấu phẩy hoặc xuống dòng).
 
-Sản phẩm tự thêm chỉ người đó thấy, được chấm điểm và kiểm tra dị ứng giống hệt sản phẩm trong kho. Chi tiết API ở [`docs/schema.md`](docs/schema.md#4-sản-phẩm-của-người-dùng).
+Sau khi lưu, sản phẩm hiện ở mục **"Sản phẩm của bạn"** trong ô tìm của Routine builder (bấm Sáng/Tối để thêm vào routine) và ở đầu trang Kho sản phẩm. Sản phẩm tự thêm chỉ người đó thấy (sửa hay xoá cũng chỉ ảnh hưởng tới người đó, không đổi kho chung), được chấm điểm và kiểm tra dị ứng giống hệt sản phẩm trong kho. Chi tiết API ở [`docs/schema.md`](docs/schema.md#4-sản-phẩm-của-người-dùng).
 
 ### Bật tính năng đọc ảnh (OpenRouter)
 
