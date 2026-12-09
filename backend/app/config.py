@@ -51,6 +51,11 @@ class Settings:
     smtp_user: str = os.getenv("SMTP_USER", "")
     smtp_password: str = os.getenv("SMTP_PASSWORD", "")
     smtp_from: str = os.getenv("SMTP_FROM", "SkinRoutine <no-reply@skinroutine.local>")
+    # Reading product labels from photos (OpenRouter). Photo reading is off when the key is empty.
+    openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "")
+    label_reader_model: str = os.getenv("LABEL_READER_MODEL", "google/gemini-3.8-flash")
+    label_reads_per_day: int = int(os.getenv("LABEL_READS_PER_DAY", "20"))
+    label_reads_global_per_day: int = int(os.getenv("LABEL_READS_GLOBAL_PER_DAY", "200"))
 
 
 settings = Settings()
