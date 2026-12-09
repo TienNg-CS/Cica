@@ -9,6 +9,8 @@ import { useEffect, useState, type ReactNode } from "react";
 import { PageLoading } from "@/components/AuthGate";
 import { useAvoidLabels } from "@/components/AllergyFields";
 import { ScoreLabel } from "@/components/ScoreLabel";
+import { TodayCard } from "@/components/TodayCard";
+import { usePrefs } from "@/lib/prefs";
 import { FadeIn } from "@/components/motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -55,6 +57,7 @@ export default function HomePage() {
   const [routine, setRoutine] = useState<Routine | null>(null);
   const [result, setResult] = useState<ScoreResult | null>(null);
   const avoid = useAvoidLabels(profile);
+  const { prefs } = usePrefs();
   const { reload: reloadMine } = useMyProducts();
 
   useEffect(() => {
@@ -179,6 +182,7 @@ export default function HomePage() {
         )}
 
         <div className="grid gap-6">
+          {prefs.show_today && routine && routine.am.length + routine.pm.length > 0 && <TodayCard routine={routine} />}
           <Card>
             <CardHeader>
               <CardTitle>{t("Hồ sơ da", "Skin profile")}</CardTitle>

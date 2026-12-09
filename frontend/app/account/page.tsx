@@ -25,6 +25,7 @@ import { useAvoidLabels } from "@/components/AllergyFields";
 import { PageLoading } from "@/components/AuthGate";
 import { FadeIn } from "@/components/motion";
 import { MyProductsPanel } from "@/components/MyProductsPanel";
+import { PreferencesPanel } from "@/components/PreferencesPanel";
 import { SecurityPanel } from "@/components/SecurityPanel";
 import { SkinProfilePanel } from "@/components/SkinProfilePanel";
 import { UserAvatar } from "@/components/UserAvatar";
@@ -33,12 +34,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
-import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
-import { useI18n, type Lang } from "@/lib/i18n";
+import { useI18n } from "@/lib/i18n";
 import { AvatarError, prepareAvatar } from "@/lib/avatar";
 import { LOCATE_MESSAGES, PROVINCES, locateProvince, type LocateError } from "@/lib/provinces";
 import { loadProfile } from "@/lib/storage";
@@ -68,13 +68,13 @@ const SECTIONS = [
     id: "security",
     icon: ShieldCheckIcon,
     label: { vi: "Bảo mật", en: "Security" },
-    hint: { vi: "Mật khẩu, cách đăng nhập", en: "Password, sign-in methods" },
+    hint: { vi: "Mật khẩu, thiết bị, xoá tài khoản", en: "Password, devices, delete account" },
   },
   {
     id: "prefs",
     icon: Settings2Icon,
     label: { vi: "Tuỳ chọn", en: "Preferences" },
-    hint: { vi: "Thông báo, ngôn ngữ", en: "Notifications, language" },
+    hint: { vi: "Ngôn ngữ, giao diện, trang chủ", en: "Language, theme, home page" },
   },
 ] as const;
 
@@ -99,7 +99,7 @@ const PREVIEW_NOTICE = { vi: "Mục này chưa được lưu lên máy chủ (b�
 
 function AccountContent() {
   const { user, token, logout, setUser } = useAuth();
-  const { t, pick, lang, setLang } = useI18n();
+  const { t, pick } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
   const [avatarBusy, setAvatarBusy] = useState(false);
   const router = useRouter();
@@ -108,7 +108,6 @@ function AccountContent() {
   const [section, setSection] = useState<SectionId>(initialTab);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [info, setInfo] = useState({ name: "", birthday: "", gender: "", city: "" });
-  const [prefs, setPrefs] = useState({ email: true, reminders: false });
   const [locating, setLocating] = useState(false);
   const [locateNote, setLocateNote] = useState<{ ok: boolean; text: string } | null>(null);
   const { label } = useMeta();
@@ -378,44 +377,11 @@ function AccountContent() {
           </TabsContent>
 
           <TabsContent value="security">
-            <SecurityPanel onDeleteRequested={() => toast.info(t("Chưa xoá được tài khoản (bản xem trước).", "Account deletion is not available yet (preview)."))} />
+            <SecurityPanel />
           </TabsContent>
 
           <TabsContent value="prefs">
-            <Card className="gap-0 py-0">
-              <form onSubmit={previewSave}>
-                <CardHeader className="border-b py-5 [--card-spacing:--spacing(6)]">
-                  <CardTitle className="text-lg">{t("Tuỳ chọn", "Preferences")}</CardTitle>
-                  <CardDescription>{t("Thông báo và ngôn ngữ hiển thị.", "Notifications and display language.")}</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-1 px-6 py-2">
-                  <Label htmlFor="pref-email" className="flex cursor-pointer items-center justify-between gap-4 border-b py-3 font-normal">
-                    <span className="grid gap-0.5">
-                      <span className="font-medium">{t("Nhận email gợi ý", "Suggestion emails")}</span>
-                      <span className="text-sm text-muted-foreground">{t("Sản phẩm mới hợp với hồ sơ da của bạn", "New products that suit your skin profile")}</span>
-                    </span>
-                    <Switch id="pref-email" checked={prefs.email} onCheckedChange={(v) => setPrefs({ ...prefs, email: v })} />
-                  </Label>
-                  <Label htmlFor="pref-reminders" className="flex cursor-pointer items-center justify-between gap-4 border-b py-3 font-normal">
-                    <span className="grid gap-0.5">
-                      <span className="font-medium">{t("Nhắc lịch routine", "Routine reminders")}</span>
-                      <span className="text-sm text-muted-foreground">{t("Nhắc tối nào dùng hoạt chất nào theo lịch skin cycling", "Reminders of which active to use each night in your skin cycling plan")}</span>
-                    </span>
-                    <Switch id="pref-reminders" checked={prefs.reminders} onCheckedChange={(v) => setPrefs({ ...prefs, reminders: v })} />
-                  </Label>
-                  <div className="grid max-w-xs gap-2 pt-4">
-                    <Label htmlFor="language">{t("Ngôn ngữ", "Language")}</Label>
-                    <NativeSelect id="language" className="w-full [&_select]:h-10" value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-                      <NativeSelectOption value="vi">Tiếng Việt</NativeSelectOption>
-                      <NativeSelectOption value="en">English</NativeSelectOption>
-                    </NativeSelect>
-                  </div>
-                </CardContent>
-                <div className="mt-2 flex justify-end border-t bg-muted/40 px-6 py-4">
-                  <Button type="submit">{t("Lưu tuỳ chọn", "Save preferences")}</Button>
-                </div>
-              </form>
-            </Card>
+            <PreferencesPanel />
           </TabsContent>
         </FadeIn>
       </Tabs>

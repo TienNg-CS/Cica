@@ -4,7 +4,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Req
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
+from . import account, auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
 from .config import settings
 from .i18n import LanguageMiddleware, T, get_lang
 from .db import UserRow, UserStateRow, get_session
@@ -179,15 +179,15 @@ def create_frame(frame: RoutineFrame, session: Session = Depends(get_session)) -
 
 
 @app.post("/auth/register", response_model=auth.AuthResponse, status_code=201)
-def register(request: auth.RegisterRequest, session: Session = Depends(get_session)) -> auth.AuthResponse:
+def register(request: auth.RegisterRequest, http: Request, session: Session = Depends(get_session)) -> auth.AuthResponse:
     user = auth.register(session, request)
-    return auth.AuthResponse(token=auth.issue_token(session, user), user=auth.to_out(user))
+    return auth.AuthResponse(token=auth.issue_token(session, user, http.headers.get("user-agent")), user=auth.to_out(user))
 
 
 @app.post("/auth/login", response_model=auth.AuthResponse)
-def login(credentials: auth.Credentials, session: Session = Depends(get_session)) -> auth.AuthResponse:
+def login(credentials: auth.Credentials, http: Request, session: Session = Depends(get_session)) -> auth.AuthResponse:
     user = auth.authenticate(session, credentials)
-    return auth.AuthResponse(token=auth.issue_token(session, user), user=auth.to_out(user))
+    return auth.AuthResponse(token=auth.issue_token(session, user, http.headers.get("user-agent")), user=auth.to_out(user))
 
 
 @app.post("/auth/logout", status_code=204)
@@ -208,19 +208,24 @@ def auth_config() -> dict:
 
 
 @app.post("/auth/google", response_model=auth.AuthResponse)
-def google_login(request: auth.GoogleLoginRequest, session: Session = Depends(get_session)) -> auth.AuthResponse:
+def google_login(
+    request: auth.GoogleLoginRequest, http: Request, session: Session = Depends(get_session)
+) -> auth.AuthResponse:
     user = auth.google_login(session, request.credential)
-    return auth.AuthResponse(token=auth.issue_token(session, user), user=auth.to_out(user))
+    return auth.AuthResponse(token=auth.issue_token(session, user, http.headers.get("user-agent")), user=auth.to_out(user))
 
 
 @app.post("/auth/change-password", status_code=204)
 def change_password(
     request: auth.ChangePasswordRequest,
+    background: BackgroundTasks,
     token: str = Depends(auth.bearer_token),
     user: UserRow = Depends(auth.current_user),
     session: Session = Depends(get_session),
 ) -> Response:
     auth.change_password(session, user, request, keep_token=token)
+    if account.get_preferences(user).security_emails:
+        background.add_task(mailer.send_password_changed, user.email, get_lang())
     return Response(status_code=204)
 
 
@@ -239,8 +244,59 @@ def forgot_password(
 
 
 @app.post("/auth/reset-password", status_code=204)
-def reset_password(request: auth.ResetPasswordRequest, session: Session = Depends(get_session)) -> Response:
-    auth.reset_password(session, request)
+def reset_password(
+    request: auth.ResetPasswordRequest, background: BackgroundTasks, session: Session = Depends(get_session)
+) -> Response:
+    user = auth.reset_password(session, request)
+    if account.get_preferences(user).security_emails:
+        background.add_task(mailer.send_password_changed, user.email, get_lang())
+    return Response(status_code=204)
+
+
+# ---------------------------------------------------------------- account settings
+
+
+@app.get("/me/preferences", response_model=account.Preferences)
+def get_preferences(user: UserRow = Depends(auth.current_user)) -> account.Preferences:
+    return account.get_preferences(user)
+
+
+@app.put("/me/preferences", response_model=account.Preferences)
+def put_preferences(
+    prefs: account.Preferences, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> account.Preferences:
+    return account.set_preferences(session, user, prefs)
+
+
+@app.get("/me/sessions", response_model=list[account.DeviceSession])
+def list_sessions(
+    token: str = Depends(auth.bearer_token), user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> list[account.DeviceSession]:
+    """Devices signed in to this account, this one first."""
+    return account.list_sessions(session, user, token)
+
+
+@app.delete("/me/sessions/{session_id}", status_code=204)
+def revoke_session(
+    session_id: str, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> Response:
+    account.revoke_session(session, user, session_id)
+    return Response(status_code=204)
+
+
+@app.post("/me/sessions/revoke-others")
+def revoke_other_sessions(
+    token: str = Depends(auth.bearer_token), user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> dict:
+    return {"revoked": account.revoke_other_sessions(session, user, token)}
+
+
+@app.post("/me/delete", status_code=204)
+def delete_account(
+    request: account.DeleteAccountRequest, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> Response:
+    """Delete the account and everything saved with it. Asks for the email, and the password if there is one."""
+    account.delete_account(session, user, request)
     return Response(status_code=204)
 
 

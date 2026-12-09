@@ -48,3 +48,27 @@ def send_password_reset(to: str, link: str, minutes: int, lang: str = "vi") -> N
             "Nếu bạn không yêu cầu, hãy bỏ qua email này; mật khẩu của bạn không thay đổi.\n"
         )
     send(to, subject, body)
+
+
+def send_password_changed(to: str, lang: str = "vi") -> None:
+    """Security notice after a password change or reset, so an unexpected change gets noticed."""
+    if lang == "en":
+        send(
+            to,
+            "Your SkinRoutine password was changed",
+            "Hello,\n\n"
+            "The password of the SkinRoutine account that uses this email was just changed.\n"
+            "If this was you, there is nothing to do.\n"
+            "If it was not, reset your password right away with \"Forgot password\" on the sign-in page.\n\n"
+            "You can turn these emails off in Account > Security.\n",
+        )
+    else:
+        send(
+            to,
+            "Mật khẩu SkinRoutine của bạn vừa được đổi",
+            "Chào bạn,\n\n"
+            "Mật khẩu của tài khoản SkinRoutine dùng email này vừa được thay đổi.\n"
+            "Nếu đó là bạn, bạn không cần làm gì thêm.\n"
+            "Nếu không phải bạn, hãy đặt lại mật khẩu ngay bằng \"Quên mật khẩu\" ở trang đăng nhập.\n\n"
+            "Bạn có thể tắt loại email này trong Tài khoản > Bảo mật.\n",
+        )

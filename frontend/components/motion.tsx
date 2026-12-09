@@ -7,6 +7,8 @@ import { AnimatePresence, LazyMotion, MotionConfig, type Transition } from "moti
 import * as m from "motion/react-m";
 import type { ReactNode } from "react";
 
+import { usePrefs } from "@/lib/prefs";
+
 const loadFeatures = () => import("@/lib/motion-features").then((mod) => mod.default);
 
 /** Quick, soft easing used everywhere so the app feels consistent. */
@@ -14,9 +16,11 @@ export const EASE: Transition = { duration: 0.22, ease: [0.22, 1, 0.36, 1] };
 export const SPRING: Transition = { type: "spring", stiffness: 520, damping: 40, mass: 0.8 };
 
 export function MotionProvider({ children }: { children: ReactNode }) {
+  // "Reduce motion" can also be chosen in Account > Preferences, on top of the device setting.
+  const { prefs } = usePrefs();
   return (
     <LazyMotion features={loadFeatures} strict>
-      <MotionConfig reducedMotion="user" transition={EASE}>
+      <MotionConfig reducedMotion={prefs.motion === "reduce" ? "always" : "user"} transition={EASE}>
         {children}
       </MotionConfig>
     </LazyMotion>

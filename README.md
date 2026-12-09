@@ -200,6 +200,12 @@ Test không bao giờ gọi API thật (`httpx.MockTransport`).
 - `GET /me/state`, `PUT /me/state` đọc và lưu profile + routine của người dùng.
 - `PUT /me/avatar` (thân request là ảnh JPEG/PNG/WebP, tối đa 300KB), `DELETE /me/avatar`; ảnh được phục vụ ở `GET /avatars/{id}` (id ngẫu nhiên, đổi sau mỗi lần tải lên). Trình duyệt tự cắt vuông, thu về 256px và nén JPEG trước khi gửi, việc này cũng xoá thông tin vị trí GPS có trong ảnh chụp.
 - `PUT /me/profile` chỉ cập nhật hồ sơ da, giữ nguyên routine đã lưu (dùng ở trang Tài khoản và Quiz).
+- `GET /me/sessions` liệt kê thiết bị đang đăng nhập (trình duyệt, hệ điều hành, lần hoạt động gần nhất; thiết bị hiện tại đứng đầu). `DELETE /me/sessions/{id}` đăng xuất một thiết bị, `POST /me/sessions/revoke-others` đăng xuất mọi thiết bị khác. `id` chỉ là 16 ký tự đầu của bản băm token, không dùng để đăng nhập được.
+- `GET /me/preferences`, `PUT /me/preferences`: ngôn ngữ, giao diện (`system` / `light` / `dark`), giảm chuyển động, ô "Hôm nay dùng gì" ở trang chủ và email bảo mật. Trình duyệt áp dụng ngay (lưu trong localStorage) rồi đồng bộ lên tài khoản, nên thiết bị mới đăng nhập cũng nhận đúng lựa chọn.
+- Khi đổi hoặc đặt lại mật khẩu, backend gửi email báo (tắt được ở Tài khoản → Bảo mật).
+- `POST /me/delete` với `{confirm_email, password}` xoá tài khoản và mọi dữ liệu gắn với nó (hồ sơ, routine, ảnh, sản phẩm tự thêm, phiên đăng nhập). Tài khoản chỉ có Google không cần mật khẩu, chỉ cần nhập đúng email.
+
+Migration `0006` thêm cột `user_agent`, `last_used_at` cho phiên đăng nhập và `preferences` cho người dùng: chạy `alembic upgrade head` sau khi kéo code.
 
 Mật khẩu được mã hoá bằng scrypt (có salt riêng). Token đăng nhập và token đặt lại mật khẩu là chuỗi ngẫu nhiên, database chỉ lưu bản băm sha256. Khi đăng xuất, dữ liệu lưu trên trình duyệt cũng bị xoá.
 
