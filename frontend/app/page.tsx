@@ -54,11 +54,9 @@ export default function HomePage() {
   const [routine, setRoutine] = useState<Routine | null>(null);
   const [result, setResult] = useState<ScoreResult | null>(null);
   const avoid = useAvoidLabels(profile);
-  const { items: myProducts, loaded: myLoaded, failed: myFailed } = useMyProducts();
+  const { reload: reloadMine } = useMyProducts();
 
   useEffect(() => {
-    // Wait for the person's own products, so one deleted on another device is left out of the score.
-    if (!myLoaded) return;
     let cancelled = false;
     (async () => {
       let p = loadProfile();
@@ -72,8 +70,11 @@ export default function HomePage() {
           // fall back to what this browser has
         }
       }
+      // A fresh list of the person's own products (the one from sign-in can be hours old), so one
+      // deleted on another device is left out of the score. If it cannot be fetched, keep every id.
+      const mine = token ? await reloadMine() : null;
       if (cancelled) return;
-      if (r && !myFailed) r = pruneUserIds(r, new Set(myProducts.map((item) => item.id)));
+      if (r && mine) r = pruneUserIds(r, new Set(mine.map((item) => item.id)));
       setProfile(p);
       setRoutine(r);
       if (r && r.am.length + r.pm.length > 0) {
@@ -89,7 +90,7 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [token, lang, myLoaded, myFailed, myProducts]);
+  }, [token, lang, reloadMine]);
 
   if (!user || loading) return <PageLoading />;
 
