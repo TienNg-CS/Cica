@@ -82,8 +82,15 @@ export const api = {
   facets: () => request<Facets>("/products/facets"),
 
   product: (id: string) => request<Product>(`/products/${encodeURIComponent(id)}`),
-  productDetail: (id: string, signal?: AbortSignal) =>
-    request<ProductDetail>(`/products/${encodeURIComponent(id)}/ingredients`, { signal }),
+  /** Ingredient explanations; pass the person's profile to have their allergies marked. */
+  productDetail: (id: string, signal?: AbortSignal, avoid?: Profile | null) => {
+    const search = new URLSearchParams();
+    avoid?.allergens.forEach((v) => search.append("allergen", v));
+    avoid?.avoid_actives.forEach((v) => search.append("avoid_active", v));
+    avoid?.avoid_ingredients.forEach((v) => search.append("avoid_ingredient", v));
+    const qs = search.toString();
+    return request<ProductDetail>(`/products/${encodeURIComponent(id)}/ingredients${qs ? `?${qs}` : ""}`, { signal });
+  },
 
   score: (profile: Profile, routine: Routine, signal?: AbortSignal) =>
     request<ScoreResult>("/score", { method: "POST", body: JSON.stringify({ profile, routine }), signal }),

@@ -209,7 +209,11 @@ export function RoutineColumn({
                       {fixFor(conflicts) && (
                         <Button size="xs" variant="outline" className="bg-card" onClick={() => onApplyFix(fixFor(conflicts)!)}>
                           <WandSparklesIcon />
-                          {fixFor(conflicts)!.move_to_pm.length ? t("Chuyển sang tối", "Move to evening") : t("Tách sang ngày khác", "Split across nights")}
+                          {fixFor(conflicts)!.remove?.length
+                            ? t("Bỏ khỏi routine", "Remove from routine")
+                            : fixFor(conflicts)!.move_to_pm.length
+                              ? t("Chuyển sang tối", "Move to evening")
+                              : t("Tách sang ngày khác", "Split across nights")}
                         </Button>
                       )}
                     </div>

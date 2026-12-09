@@ -215,6 +215,19 @@ Khi chưa có `GOOGLE_CLIENT_ID`, nút Google hiện ở trạng thái tắt. Đ
 
 Routine có vấn đề mức **nguy cơ** bị ép vào khoảng 50-69 điểm, có **lưu ý** thì vào khoảng 70-84. Điểm vẫn thay đổi theo từng chỉnh sửa, nhưng mức "Rất phù hợp" chỉ dành cho routine không còn cảnh báo. Mỗi sản phẩm cũng có điểm riêng trong routine: độ hợp da, mức tương thích với các bước khác, mức đáp ứng mối lo và giá so với ngân sách.
 
+### Dị ứng và thành phần cần tránh
+
+Hồ sơ da có thêm mục "Dị ứng và thành phần cần tránh" (quiz, Tài khoản → Hồ sơ da, nút "Sửa" trên thanh hồ sơ trong builder):
+
+- `avoid_fragrance`: hương liệu (như trước).
+- `allergens`: nhóm chất dễ gây dị ứng: tinh dầu, cồn khô, paraben, MI/MCI, chất giải phóng formaldehyde, lanolin, propylene glycol, cocamidopropyl betaine, sulfate tạo bọt, màng lọc UV hoá học (`app/scoring/allergens.py`).
+- `avoid_actives`: hoạt chất da bị kích ứng (retinoid, AHA, niacinamide, ...).
+- `avoid_ingredients`: tên thành phần tự nhập, khớp một phần tên INCI ("paraben" khớp Methylparaben). Tối đa 30, mỗi tên ít nhất 3 ký tự.
+
+Sản phẩm chứa thứ trong danh sách bị trừ 50 điểm "Độ hợp da" và tạo cảnh báo **Nguy cơ** (`allergen`) kèm gợi ý một chạm "Bỏ khỏi routine" (`Fix.remove`). Vì là cảnh báo nguy cơ, tổng điểm routine bị kéo về khoảng 50–69. Kho sản phẩm lọc được bằng `allergen`, `avoid_active`, `avoid_ingredient` (nút "Lọc theo hồ sơ da" tự điền), và `GET /products/{id}/ingredients` nhận cùng các tham số đó để đánh dấu đỏ thành phần khớp. Hồ sơ cũ không có các trường này vẫn đọc được bình thường.
+
+Danh sách chỉ dò theo tên thành phần, không thay cho xét nghiệm dị ứng; giao diện nhắc người dùng hỏi bác sĩ da liễu nếu từng bị dị ứng nặng.
+
 ### Xung đột hoạt chất và skin cycling
 
 Buổi tối có thể đặt lịch theo tuần: `routine.pm_days` ghi mỗi sản phẩm dùng vào tối nào (0 = T2 … 6 = CN; không ghi = mọi tối). Điểm được chấm cho buổi sáng và cho từng nhóm tối giống nhau, nên xung đột chỉ tính khi hai chất thật sự dùng chung một tối.

@@ -14,6 +14,7 @@ from .i18n import T, Labels
 from .labels import ACTIVE
 from .models import ActiveClass, ProductOut
 from .scoring import kb
+from .scoring.allergens import Avoid
 
 Role = Literal[
     "active",
@@ -57,7 +58,9 @@ ROLE_LABELS = Labels({
     "other": ("Khác", "Other"),
 })
 
-Flag = Literal["fragrance", "fragrance_allergen", "drying_alcohol", "essential_oil", "comedogenic", "harsh_surfactant"]
+Flag = Literal[
+    "fragrance", "fragrance_allergen", "drying_alcohol", "essential_oil", "comedogenic", "harsh_surfactant", "allergen"
+]
 
 FLAG_NOTES = Labels({
     "fragrance": ("Hương liệu là nguyên nhân kích ứng hay gặp ở da nhạy cảm.", "Fragrance is a common cause of irritation for sensitive skin."),
@@ -251,7 +254,7 @@ def _lookup(ing: str) -> Entry | None:
     return next((e for e in ENTRIES if e.matches(ing)), None)
 
 
-def explain_one(raw: str, position: int, declared: dict[ActiveClass, float | None]) -> IngredientInfo:
+def explain_one(raw: str, position: int, declared: dict[ActiveClass, float | None], avoid: Avoid | None = None) -> IngredientInfo:
     """`position` is 0-based; the result uses 1-based positions like a label."""
     ing = kb.normalize_inci(raw)
     flags: list[str] = []
@@ -271,6 +274,11 @@ def explain_one(raw: str, position: int, declared: dict[ActiveClass, float | Non
     entry = _lookup(ing)
     active = kb.match_active(ing)
     notes = [FLAG_NOTES[f] for f in flags]
+    mine = avoid.reasons(raw) if avoid else []
+    if mine:
+        # The person's own allergy list comes first: it matters more than general notes.
+        flags.insert(0, "allergen")
+        notes.insert(0, T("Bạn đã đánh dấu dị ứng hoặc cần tránh: ", "On your allergy/avoid list: ") + ", ".join(mine) + ".")
 
     if "fragrance" in flags:
         role, text = "fragrance", T("Hương liệu tổng hợp, chỉ tạo mùi, không có lợi cho da.", "Added fragrance; only for scent, no benefit to the skin.")
@@ -302,7 +310,7 @@ def explain_one(raw: str, position: int, declared: dict[ActiveClass, float | Non
     return info
 
 
-def explain(product: ProductOut) -> ProductDetail:
+def explain(product: ProductOut, avoid: Avoid | None = None) -> ProductDetail:
     declared = {spec.name: spec.percent for spec in product.actives}
-    details = [explain_one(raw, i, declared) for i, raw in enumerate(product.ingredients) if raw.strip()]
+    details = [explain_one(raw, i, declared, avoid) for i, raw in enumerate(product.ingredients) if raw.strip()]
     return ProductDetail(**product.model_dump(), ingredient_details=details, roles={k: ROLE_LABELS[k] for k in ROLE_LABELS})

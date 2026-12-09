@@ -4,7 +4,7 @@
 // Each frame sent by the RAG service gets its own scope, so opening a frame link never
 // overwrites the routine a person was building on their own.
 
-import type { Profile, Routine } from "./types";
+import { normalizeProfile, type Profile, type Routine } from "./types";
 
 const PROFILE_KEY = "skincare.profile.v1";
 const ROUTINE_KEY = "skincare.routine.v1";
@@ -28,7 +28,7 @@ function write(key: string, value: unknown): void {
 
 const scoped = (key: string, frameId?: string | null) => (frameId ? `${key}.frame.${frameId}` : key);
 
-export const loadProfile = (frameId?: string | null) => read<Profile>(scoped(PROFILE_KEY, frameId));
+export const loadProfile = (frameId?: string | null) => normalizeProfile(read<Profile>(scoped(PROFILE_KEY, frameId)));
 export const saveProfile = (profile: Profile, frameId?: string | null) => write(scoped(PROFILE_KEY, frameId), profile);
 
 export function loadRoutine(frameId?: string | null): Routine | null {

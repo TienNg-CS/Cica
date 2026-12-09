@@ -119,6 +119,20 @@ export function FilterPanel({ filters, facets, onChange, idPrefix = "f" }: Props
               {pick(f.label)}
             </Label>
           ))}
+          <p className="mt-1 text-xs font-medium text-muted-foreground">{t("Chất dễ gây dị ứng", "Common allergens")}</p>
+          {meta.allergens
+            // Essential oils and drying alcohol are already in the list above.
+            .filter((g) => g.value !== "essential_oil" && g.value !== "drying_alcohol")
+            .map((g) => (
+              <Label key={g.value} htmlFor={`${idPrefix}-al-${g.value}`} className="flex cursor-pointer items-center gap-2.5 font-normal">
+                <Checkbox
+                  id={`${idPrefix}-al-${g.value}`}
+                  checked={filters.allergen.includes(g.value)}
+                  onCheckedChange={() => onChange({ allergen: toggle(filters.allergen, g.value) })}
+                />
+                {g.label}
+              </Label>
+            ))}
         </div>
       </Section>
 

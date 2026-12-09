@@ -31,6 +31,12 @@ export interface Profile {
   experience: Experience;
   budget_vnd: number | null;
   avoid_fragrance: boolean;
+  /** Allergen groups to avoid (paraben, isothiazolinone, ...); see GET /meta "allergens". */
+  allergens: string[];
+  /** Active classes the skin reacts to (retinoid, aha, ...). */
+  avoid_actives: string[];
+  /** Ingredient names typed by the person (INCI), matched anywhere in the ingredient list. */
+  avoid_ingredients: string[];
 }
 
 export interface Routine {
@@ -61,7 +67,8 @@ export type IngredientFlag =
   | "drying_alcohol"
   | "essential_oil"
   | "comedogenic"
-  | "harsh_surfactant";
+  | "harsh_surfactant"
+  | "allergen";
 
 export interface IngredientInfo {
   position: number;
@@ -90,6 +97,7 @@ export interface Fix {
   label: string;
   pm_days: Record<string, number[]>;
   move_to_pm: string[];
+  remove?: string[];
 }
 
 export interface Issue {
@@ -155,6 +163,7 @@ export interface Meta {
   categories: Option[];
   textures: Option[];
   actives: Option[];
+  allergens: Option[];
   disclaimer: string;
 }
 
@@ -184,7 +193,20 @@ export const DEFAULT_PROFILE: Profile = {
   experience: "beginner",
   budget_vnd: null,
   avoid_fragrance: false,
+  allergens: [],
+  avoid_actives: [],
+  avoid_ingredients: [],
 };
+
+/** Fill in fields that profiles saved before they existed are missing. */
+export function normalizeProfile(p: Partial<Profile> | null | undefined): Profile | null {
+  if (!p || !p.skin_type) return null;
+  return { ...DEFAULT_PROFILE, ...p } as Profile;
+}
+
+/** Whether a profile has anything on its allergy/avoid list (fragrance aside). */
+export const hasAvoidList = (p: Profile) =>
+  p.allergens.length + p.avoid_actives.length + p.avoid_ingredients.length > 0;
 
 // Layering order, same as backend/app/scoring/rules.py CATEGORY_RANK.
 export const CATEGORY_RANK: Record<Category, number> = {
@@ -214,6 +236,9 @@ export interface CatalogQuery {
   min_price?: number | null;
   max_price?: number | null;
   sort?: CatalogSort;
+  allergen?: string[];
+  avoid_active?: string[];
+  avoid_ingredient?: string[];
 }
 
 export interface FacetCount {
