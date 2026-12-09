@@ -1,6 +1,7 @@
 "use client";
 
-import { PackagePlusIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { useDraggable } from "@dnd-kit/core";
+import { GripVerticalIcon, PackagePlusIcon, PlusIcon, SearchIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { AddProductDialog } from "@/components/AddProductDialog";
@@ -14,7 +15,9 @@ import { api, formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
 import { useMyProducts } from "@/lib/myProducts";
 import { FLAG_LABELS } from "@/lib/score";
+import type { DragItem } from "@/lib/dnd";
 import type { Product, Routine, Session } from "@/lib/types";
+import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
 const PAGE_SIZE = 20;
@@ -109,6 +112,10 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
             : mine.length > 0
               ? t(`${mine.length} của bạn, ${total} trong kho`, `${mine.length} yours, ${total} in the catalog`)
               : t(`${total} sản phẩm`, `${total} products`)}</p>
+        <p className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="drag-hint">
+          <GripVerticalIcon className="size-3.5 shrink-0" aria-hidden="true" />
+          {t("Kéo sản phẩm thả vào Buổi sáng hoặc Buổi tối, hoặc bấm + Sáng / + Tối.", "Drag a product into Morning or Evening, or use + AM / + PM.")}
+        </p>
       </CardContent>
 
       <ul className="grid max-h-[min(70vh,44rem)] gap-px overflow-y-auto border-y bg-border">
@@ -166,9 +173,21 @@ function ProductRow({
 }) {
   const { label } = useMeta();
   const { t, pick } = useI18n();
+  const item: DragItem = { kind: "new", product: p };
+  const { setNodeRef, listeners, isDragging } = useDraggable({ id: `new:${p.id}`, data: item });
   return (
-    <li data-testid={own ? "own-product-item" : "product-item"} className="grid gap-2 bg-card px-4 py-3">
-      <div>
+    <li
+      ref={setNodeRef}
+      {...listeners}
+      data-testid={own ? "own-product-item" : "product-item"}
+      data-drag-product={p.id}
+      className={cn("group/drag relative grid cursor-grab touch-manipulation gap-2 bg-card px-4 py-3 select-none active:cursor-grabbing [-webkit-touch-callout:none]", isDragging && "opacity-50")}
+    >
+      <GripVerticalIcon
+        className="absolute top-3 right-2 size-4 text-muted-foreground/40 transition-colors group-hover/drag:text-muted-foreground"
+        aria-hidden="true"
+      />
+      <div className="pr-4">
         <p className="text-xs text-muted-foreground">{p.brand}</p>
         <button
           type="button"

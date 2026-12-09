@@ -1,14 +1,31 @@
 "use client";
 
-import { CalendarDaysIcon, Trash2Icon } from "lucide-react";
+import {
+  DndContext,
+  DragOverlay,
+  MouseSensor,
+  TouchSensor,
+  pointerWithin,
+  rectIntersection,
+  type CollisionDetection,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+  type DragMoveEvent,
+  type DragOverEvent,
+  type DragStartEvent,
+} from "@dnd-kit/core";
+import { CalendarDaysIcon, GripVerticalIcon, Trash2Icon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
 
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { applyFix, classicCycling, cleanDays, withDays } from "@/lib/cycling";
+import { dropInto, indexAt, isDuplicate, type DragItem, type DropTarget } from "@/lib/dnd";
 import { useMeta } from "@/lib/meta";
 import { useMyProducts } from "@/lib/myProducts";
 import { isUserProductId, pruneUserIds, staleUserIds } from "@/lib/routineIds";
@@ -271,6 +288,85 @@ export function Builder() {
     }
   };
 
+  // ---------------------------------------------------------------- drag and drop
+
+  // The column under the pointer; in the gap between columns, the one the dragged card overlaps.
+  const collision: CollisionDetection = (args) => {
+    const hits = pointerWithin(args);
+    return hits.length ? hits : rectIntersection(args);
+  };
+
+  // Mouse: a 6px move starts a drag, so clicks on buttons inside a row still work.
+  // Touch: press and hold briefly, so swiping still scrolls the page.
+  const sensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 220, tolerance: 8 } }),
+  );
+  const [dragging, setDragging] = useState<DragItem | null>(null);
+  const [drop, setDrop] = useState<DropTarget | null>(null);
+  const pointerY = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!dragging) return;
+    const onMouse = (e: MouseEvent) => (pointerY.current = e.clientY);
+    const onTouch = (e: TouchEvent) => (pointerY.current = e.touches[0]?.clientY ?? pointerY.current);
+    window.addEventListener("mousemove", onMouse);
+    window.addEventListener("touchmove", onTouch, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", onMouse);
+      window.removeEventListener("touchmove", onTouch);
+    };
+  }, [dragging]);
+
+  const onDragStart = (e: DragStartEvent) => {
+    const item = e.active.data.current as DragItem | undefined;
+    if (!item) return;
+    const start = e.activatorEvent as MouseEvent | TouchEvent;
+    pointerY.current = "touches" in start ? (start.touches[0]?.clientY ?? null) : start.clientY;
+    setDragging(item);
+  };
+
+  /** Where the item would land now: the column under it and the slot under the pointer. */
+  const targetOf = (item: DragItem | null | undefined, over: { data: { current?: Record<string, unknown> } } | null): DropTarget | null => {
+    const session = over?.data.current?.session as Session | undefined;
+    if (!item || !session || pointerY.current === null) return null;
+    const skip = item.kind === "step" && item.session === session ? item.id : null;
+    return { session, index: indexAt(session, pointerY.current, skip) };
+  };
+
+  // Recomputed on every move and whenever the column under the pointer changes.
+  const onDragMove = (e: DragMoveEvent | DragOverEvent) => {
+    const next = targetOf(e.active.data.current as DragItem | undefined, e.over);
+    if (next?.session !== drop?.session || next?.index !== drop?.index) setDrop(next);
+  };
+
+  const endDrag = () => {
+    setDragging(null);
+    setDrop(null);
+    pointerY.current = null;
+  };
+
+  const onDragEnd = (e: DragEndEvent) => {
+    const item = e.active.data.current as DragItem | undefined;
+    // Measured at the moment of release, not from the last move: the page may have scrolled since.
+    const target = targetOf(item, e.over);
+    endDrag();
+    if (!item || !target || !e.over) return;
+    if (isDuplicate(routine, item, target)) {
+      const name = item.kind === "new" ? item.product.name : (products[item.id]?.name ?? item.id);
+      toast.info(
+        target.session === "am"
+          ? t(`${name} đã có trong buổi sáng.`, `${name} is already in the morning.`)
+          : t(`${name} đã có trong buổi tối.`, `${name} is already in the evening.`),
+      );
+      return;
+    }
+    if (item.kind === "new") setProducts((prev) => ({ ...prev, [item.product.id]: item.product }));
+    setRoutine((r) => dropInto(r, item, target));
+  };
+
+  const draggedProduct = dragging ? (dragging.kind === "new" ? dragging.product : (dragging.product ?? products[dragging.id])) : null;
+
   const autoSort = (session: Session) =>
     setRoutine((r) => ({
       ...r,
@@ -288,7 +384,7 @@ export function Builder() {
       <PageHeader
         className="mb-0"
         title="Routine builder"
-        description={t("Thêm sản phẩm vào buổi sáng và buổi tối. Điểm được tính lại sau mỗi thay đổi.", "Add products to your morning and evening. The score updates after every change.")}
+        description={t("Kéo sản phẩm vào buổi sáng và buổi tối, kéo để đổi thứ tự. Điểm được tính lại sau mỗi thay đổi.", "Drag products into your morning and evening, and drag to reorder. The score updates after every change.")}
         actions={
           <Button variant="outline" size="sm" onClick={clearAll} disabled={routine.am.length + routine.pm.length === 0}>
             <Trash2Icon />
@@ -302,6 +398,31 @@ export function Builder() {
 
       <ProfileBar profile={profile} onChange={setProfile} fromQuiz={hasProfile} />
 
+      <DndContext
+        id="routine-builder-dnd"
+        sensors={sensors}
+        collisionDetection={collision}
+        onDragStart={onDragStart}
+        onDragMove={onDragMove}
+        onDragOver={onDragMove}
+        onDragEnd={onDragEnd}
+        onDragCancel={endDrag}
+        accessibility={{
+          screenReaderInstructions: {
+            draggable: t(
+              "Dùng nút Thêm hoặc các nút lên, xuống để sắp xếp bằng bàn phím.",
+              "Use the add buttons or the up and down buttons to arrange with a keyboard.",
+            ),
+          },
+          announcements: {
+            onDragStart: () => t("Đang kéo sản phẩm.", "Dragging a product."),
+            onDragOver: ({ over }) =>
+              over ? (over.data.current?.session === "am" ? t("Trên buổi sáng.", "Over the morning.") : t("Trên buổi tối.", "Over the evening.")) : undefined,
+            onDragEnd: ({ over }) => (over ? t("Đã thả sản phẩm.", "Product dropped.") : t("Đã huỷ kéo.", "Drag cancelled.")),
+            onDragCancel: () => t("Đã huỷ kéo.", "Drag cancelled."),
+          },
+        }}
+      >
       <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_21rem]">
         <div className="min-w-0 lg:sticky lg:top-20">
           <ProductSearch category={category} onCategoryChange={setCategory} routine={routine} onAdd={add} />
@@ -339,6 +460,8 @@ export function Builder() {
                 onAutoSort={() => autoSort(session)}
                 onSetDays={setDays}
                 onApplyFix={fix}
+                dropIndex={drop?.session === session ? drop.index : null}
+                draggingId={dragging?.kind === "step" && dragging.session === session ? dragging.id : null}
               />
             ))}
           </div>
@@ -362,6 +485,29 @@ export function Builder() {
         <div className="min-w-0 lg:col-span-2 xl:sticky xl:top-20 xl:col-span-1 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pb-2">
           <ScorePanel result={result} loading={scoring} error={scoreError} onApplyFix={fix} />
         </div>
+      </div>
+      <DragOverlay dropAnimation={null}>
+        {draggedProduct && <DragPreview product={draggedProduct} />}
+      </DragOverlay>
+      </DndContext>
+    </div>
+  );
+}
+
+/** The card that follows the pointer while dragging. */
+function DragPreview({ product }: { product: Product }) {
+  const { label } = useMeta();
+  return (
+    <div
+      data-testid="drag-preview"
+      className="flex w-64 cursor-grabbing items-center gap-2.5 rounded-lg border-2 border-primary bg-card px-3 py-2 shadow-xl shadow-black/15 rotate-1"
+    >
+      <GripVerticalIcon className="size-4 shrink-0 text-primary" aria-hidden="true" />
+      <div className="min-w-0">
+        <p className="truncate text-xs text-muted-foreground">
+          {product.brand}, {label("categories", product.category).toLowerCase()}
+        </p>
+        <p className="truncate text-sm font-medium">{product.name}</p>
       </div>
     </div>
   );
