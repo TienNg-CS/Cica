@@ -16,13 +16,13 @@ import { useMeta } from "@/lib/meta";
 import { useMyProducts } from "@/lib/myProducts";
 import { FLAG_LABELS } from "@/lib/score";
 import type { DragItem } from "@/lib/dnd";
+import { filterOwn } from "@/lib/textSearch";
 import type { Product, Routine, Session } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
 const PAGE_SIZE = 20;
 
-const fold = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase();
 
 interface Props {
   category: string;
@@ -44,14 +44,7 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
   const { items: myProducts } = useMyProducts();
 
   // The person's own products, filtered here with the same search box and type.
-  const mine = useMemo(() => {
-    const terms = fold(query).split(/\s+/).filter(Boolean);
-    return myProducts.filter((p) => {
-      if (category && p.category !== category) return false;
-      const text = fold(`${p.brand} ${p.name}`);
-      return terms.every((term) => text.includes(term));
-    });
-  }, [myProducts, query, category]);
+  const mine = useMemo(() => filterOwn(myProducts, { q: query, categories: category ? [category] : [] }), [myProducts, query, category]);
 
   // Debounced search; restarts from the first page whenever the query or category changes.
   useEffect(() => {
@@ -153,7 +146,7 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
         </Button>
       </div>
       <ProductInciDialog product={selected} onClose={() => setSelected(null)} />
-      <AddProductDialog open={adding} onOpenChange={setAdding} onAddToRoutine={onAdd} />
+      <AddProductDialog open={adding} onOpenChange={setAdding} />
     </Card>
   );
 }
