@@ -1,6 +1,7 @@
 "use client";
 
-import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, FlaskConicalIcon, MoonIcon, SunIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
+import { useDraggable, useDroppable } from "@dnd-kit/core";
+import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, FlaskConicalIcon, GripVerticalIcon, MoonIcon, SunIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 
 import { ProductInciDialog } from "@/components/catalog/ProductInci";
@@ -14,6 +15,7 @@ import { ALL_DAYS, conflictsFor, dayName, daysFor, daysText, shortConflict } fro
 import { useMeta } from "@/lib/meta";
 import { LEVEL_BADGE, LEVEL_TEXT, level } from "@/lib/score";
 import type { Fix, Issue, Product, ProductScore, Routine, Session } from "@/lib/types";
+import type { DragItem } from "@/lib/dnd";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -30,6 +32,20 @@ interface Props {
   onAutoSort: () => void;
   onSetDays: (id: string, days: number[]) => void;
   onApplyFix: (fix: Fix) => void;
+  /** While something is dragged over this column: where it would land. */
+  dropIndex?: number | null;
+  /** Id of the step being dragged, if it comes from this column. */
+  draggingId?: string | null;
+}
+
+/** The top row of a step doubles as its drag handle (a short press-and-move starts a drag). */
+function StepDragRow({ item, className, children }: { item: Extract<DragItem, { kind: "step" }>; className: string; children: ReactNode }) {
+  const { setNodeRef, listeners } = useDraggable({ id: `step:${item.session}:${item.id}`, data: item });
+  return (
+    <div ref={setNodeRef} {...listeners} className={cn(className, "cursor-grab touch-manipulation select-none active:cursor-grabbing [-webkit-touch-callout:none]")}>
+      {children}
+    </div>
+  );
 }
 
 const TITLES: Record<Session, { vi: string; en: string }> = { am: { vi: "Buổi sáng", en: "Morning" }, pm: { vi: "Buổi tối", en: "Evening" } };
@@ -66,6 +82,8 @@ export function RoutineColumn({
   onAutoSort,
   onSetDays,
   onApplyFix,
+  dropIndex = null,
+  draggingId = null,
 }: Props) {
   const { label } = useMeta();
   const { t, pick } = useI18n();
@@ -74,9 +92,25 @@ export function RoutineColumn({
   const ids = routine[session];
   const showDays = session === "pm" && cycling;
   const Icon = session === "am" ? SunIcon : MoonIcon;
+  const { setNodeRef, isOver, active } = useDroppable({ id: `column-${session}`, data: { session } });
+  // Steps other than the one being dragged, in order: the drop line goes before visible[dropIndex].
+  const visible = ids.filter((id) => id !== draggingId);
+  const dropBefore = isOver && dropIndex !== null && dropIndex < visible.length ? visible[dropIndex] : null;
+  const dropAtEnd = isOver && dropIndex !== null && dropIndex >= visible.length && visible.length > 0;
 
   return (
-    <Card aria-labelledby={`${session}-heading`} data-testid={`session-${session}`} className="min-w-0 gap-3">
+    <Card
+      ref={setNodeRef}
+      aria-labelledby={`${session}-heading`}
+      data-testid={`session-${session}`}
+      data-drop-column={session}
+      data-drop-over={isOver || undefined}
+      className={cn(
+        "min-w-0 gap-3 transition-[box-shadow,background-color]",
+        active && "outline-2 outline-offset-2 outline-primary/30 outline-dashed",
+        isOver && "bg-accent/30 ring-2 ring-primary/60",
+      )}
+    >
       <CardHeader>
         <CardTitle id={`${session}-heading`} className="flex items-center gap-2">
           <Icon className={cn("size-4", session === "am" ? "text-warning" : "text-info")} aria-hidden="true" />
@@ -92,8 +126,15 @@ export function RoutineColumn({
       </CardHeader>
       <CardContent>
         {ids.length === 0 && (
-          <div className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            {t("Chưa có sản phẩm. Thêm từ danh sách bên cạnh.", "No products yet. Add some from the list.")}
+          <div
+            className={cn(
+              "rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground transition-colors",
+              isOver && "border-primary bg-card text-primary",
+            )}
+          >
+            {isOver
+              ? t("Thả vào đây", "Drop it here")
+              : t("Chưa có sản phẩm. Kéo từ danh sách bên cạnh hoặc bấm nút thêm.", "No products yet. Drag one from the list or use the add buttons.")}
           </div>
         )}
         {/* Always mounted, so even the first product added animates in. */}
@@ -120,14 +161,20 @@ export function RoutineColumn({
                   exit={{ opacity: 0, scale: 0.96, transition: { duration: 0.16 } }}
                   transition={SPRING}
                   data-testid="routine-item"
+                  data-step-id={id}
                   data-conflict={worst ?? undefined}
                   className={cn(
-                    "rounded-lg border bg-card transition-colors",
+                    "relative rounded-lg border bg-card transition-[colors,opacity]",
+                    draggingId === id && "opacity-40",
+                    // Drop line shown in the gap above, or below the last step.
+                    dropBefore === id && "before:absolute before:inset-x-1 before:-top-[5px] before:h-0.5 before:rounded-full before:bg-primary",
+                    dropAtEnd && id === visible[visible.length - 1] && "after:absolute after:inset-x-1 after:-bottom-[5px] after:h-0.5 after:rounded-full after:bg-primary",
                     worst === "danger" && "border-danger/60 shadow-[inset_3px_0_0_var(--danger)]",
                     worst === "warning" && "border-warning/60 shadow-[inset_3px_0_0_var(--warning)]",
                   )}
                 >
-                  <div className="flex items-center gap-2 py-2 pr-1.5 pl-3">
+                  <StepDragRow item={{ kind: "step", session, id, product: p }} className="group/row flex items-center gap-2 py-2 pr-1.5 pl-1.5">
+                    <GripVerticalIcon className="size-3.5 shrink-0 text-muted-foreground/50 group-hover/row:text-muted-foreground" aria-hidden="true" />
                     <span className="num grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[0.7rem] text-muted-foreground">
                       {index + 1}
                     </span>
@@ -177,7 +224,7 @@ export function RoutineColumn({
                         <XIcon />
                       </IconAction>
                     </div>
-                  </div>
+                  </StepDragRow>
 
                   {showDays && (
                     <div className="flex flex-wrap gap-1 px-3 pb-2.5" role="group" aria-label={t(`Ngày dùng ${p?.name ?? id}`, `Nights for ${p?.name ?? id}`)}>
