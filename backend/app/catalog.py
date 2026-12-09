@@ -5,6 +5,8 @@ Text, category, brand and price are filtered in SQL. Actives, concerns, skin typ
 that is fine for a catalog of a few hundred products.
 """
 
+from .scoring import allergens
+from .scoring.allergens import Avoid
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -49,6 +51,7 @@ class Filters:
     min_price: int | None = None
     max_price: int | None = None
     sort: Sort = "name"
+    avoid: Avoid = field(default_factory=Avoid)
 
 
 def _base_query(f: Filters):
@@ -78,6 +81,8 @@ def _matches(p: Product, a: ProductAnalysis, f: Filters) -> bool:
         if not classes & set(kb.CONCERN_ACTIVES[concern]):
             return False
     if f.exclude and set(f.exclude) & set(flags_of(a)):
+        return False
+    if f.avoid and allergens.find(p, f.avoid):
         return False
     return True
 

@@ -1,5 +1,7 @@
 // Score levels and their colours. Status colours are only used for scores and warnings.
 
+import type { Text } from "./i18n";
+
 export type Level = "good" | "ok" | "warn" | "bad";
 
 export function level(score: number): Level {
@@ -38,10 +40,10 @@ export const LEVEL_BADGE: Record<Level, string> = {
   bad: "bg-danger-soft text-danger",
 };
 
-export const FLAG_LABELS: Record<string, string> = {
-  fragrance: "Hương liệu",
-  drying_alcohol: "Cồn khô",
-  essential_oil: "Tinh dầu",
-  comedogenic: "Dễ bít tắc",
-  harsh_surfactant: "SLS",
+export const FLAG_LABELS: Record<string, Text> = {
+  fragrance: { vi: "Hương liệu", en: "Fragrance" },
+  drying_alcohol: { vi: "Cồn khô", en: "Drying alcohol" },
+  essential_oil: { vi: "Tinh dầu", en: "Essential oils" },
+  comedogenic: { vi: "Dễ bít tắc", en: "Pore-clogging" },
+  harsh_surfactant: { vi: "SLS", en: "SLS" },
 };

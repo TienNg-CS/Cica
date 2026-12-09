@@ -15,10 +15,12 @@ import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
 import { loadProfile, saveProfile } from "@/lib/storage";
 import { DEFAULT_PROFILE, type Profile } from "@/lib/types";
+import { useI18n } from "@/lib/i18n";
 
 export default function QuizPage() {
   const router = useRouter();
   const { meta, error } = useMeta();
+  const { t } = useI18n();
   const { token } = useAuth();
   const [saving, setSaving] = useState(false);
   const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
@@ -56,14 +58,14 @@ export default function QuizPage() {
     router.push("/builder");
   };
 
-  if (error) return <p className="py-16 text-center text-danger">Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy.</p>;
+  if (error) return <p className="py-16 text-center text-danger">{t("Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy.", "Could not reach the server. Check that the backend is running.")}</p>;
   if (!meta) return <PageLoading />;
 
   return (
     <form className="mx-auto max-w-3xl" onSubmit={submit}>
       <PageHeader
-        title="Quiz làn da"
-        description="Năm câu hỏi ngắn để điểm routine sát với làn da của bạn. Sửa lại lúc nào cũng được."
+        title={t("Quiz làn da", "Skin quiz")}
+        description={t("Năm câu hỏi ngắn để điểm routine sát với làn da của bạn. Sửa lại lúc nào cũng được.", "Five short questions so your routine is scored for your skin. You can change them any time.")}
       />
       <Disclaimer className="mb-6" />
       <Card>
@@ -74,7 +76,7 @@ export default function QuizPage() {
       <div className="sticky bottom-4 z-10 mt-6 flex justify-end">
         <Button type="submit" size="lg" className="h-11 px-6 shadow-lg" disabled={saving}>
           {saving && <Loader2Icon className="animate-spin" />}
-          Lưu và mở Routine builder
+          {t("Lưu và mở Routine builder", "Save and open the Routine builder")}
         </Button>
       </div>
     </form>

@@ -6,6 +6,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from .i18n import T
+
 
 class SkinType(str, Enum):
     oily = "oily"
@@ -127,6 +129,24 @@ class ProductPage(BaseModel):
 # ---------------------------------------------------------------- profile & routine
 
 
+class AllergenGroup(str, Enum):
+    """Common contact allergens and irritants a person can mark to avoid (fragrance has its own flag)."""
+
+    essential_oil = "essential_oil"
+    drying_alcohol = "drying_alcohol"
+    paraben = "paraben"
+    isothiazolinone = "isothiazolinone"
+    formaldehyde_releaser = "formaldehyde_releaser"
+    lanolin = "lanolin"
+    propylene_glycol = "propylene_glycol"
+    cocamidopropyl_betaine = "cocamidopropyl_betaine"
+    sulfate = "sulfate"
+    chemical_uv_filter = "chemical_uv_filter"
+
+
+MAX_AVOID_INGREDIENTS = 30
+
+
 class Profile(BaseModel):
     skin_type: SkinType
     sensitivity: Sensitivity = Sensitivity.low
@@ -134,6 +154,23 @@ class Profile(BaseModel):
     experience: Experience = Experience.beginner
     budget_vnd: int | None = Field(default=None, ge=0, description="Tổng ngân sách cho cả routine")
     avoid_fragrance: bool = False
+    allergens: list[AllergenGroup] = Field(default_factory=list, description="Nhóm chất bị dị ứng hoặc muốn tránh")
+    avoid_actives: list[ActiveClass] = Field(default_factory=list, description="Hoạt chất da bị kích ứng hoặc dị ứng")
+    avoid_ingredients: list[str] = Field(
+        default_factory=list, description="Tên thành phần (INCI) tự nhập, ví dụ Lanolin, Niacinamide"
+    )
+
+    @field_validator("avoid_ingredients")
+    @classmethod
+    def _clean_ingredients(cls, names: list[str]) -> list[str]:
+        cleaned: list[str] = []
+        for name in names:
+            name = " ".join(name.split())[:80]
+            if len(name) >= 3 and name.lower() not in {n.lower() for n in cleaned}:
+                cleaned.append(name)
+        if len(cleaned) > MAX_AVOID_INGREDIENTS:
+            raise ValueError(T(f"Tối đa {MAX_AVOID_INGREDIENTS} thành phần", f"At most {MAX_AVOID_INGREDIENTS} ingredients"))
+        return cleaned
 
 
 ALL_DAYS: tuple[int, ...] = tuple(range(7))  # 0 = Thứ 2 ... 6 = Chủ nhật
@@ -153,7 +190,7 @@ class Routine(BaseModel):
     def _valid_days(cls, value: dict[str, list[int]]) -> dict[str, list[int]]:
         for pid, days in value.items():
             if any(d not in ALL_DAYS for d in days):
-                raise ValueError(f"Ngày không hợp lệ cho {pid}: dùng 0 (Thứ 2) đến 6 (Chủ nhật)")
+                raise ValueError(T(f"Ngày không hợp lệ cho {pid}: dùng 0 (Thứ 2) đến 6 (Chủ nhật)", f"Invalid day for {pid}: use 0 (Monday) to 6 (Sunday)"))
         return {pid: sorted(set(days)) for pid, days in value.items()}
 
     @model_validator(mode="after")
@@ -190,6 +227,7 @@ class Fix(BaseModel):
     label: str
     pm_days: dict[str, list[int]] = Field(default_factory=dict, description="Đặt lịch tuần mới cho các sản phẩm này")
     move_to_pm: list[str] = Field(default_factory=list, description="Chuyển các sản phẩm này từ sáng sang tối")
+    remove: list[str] = Field(default_factory=list, description="Bỏ các sản phẩm này khỏi routine")
 
 
 class Issue(BaseModel):

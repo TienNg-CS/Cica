@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useState, type ReactNode } from "react";
 
 import { PageLoading } from "@/components/AuthGate";
+import { useAvoidLabels } from "@/components/AllergyFields";
 import { ScoreLabel } from "@/components/ScoreLabel";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,13 +16,29 @@ import { api, formatVnd } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
 import { loadProfile, loadRoutine } from "@/lib/storage";
-import { DEFAULT_PROFILE, type Profile, type Routine, type ScoreResult } from "@/lib/types";
+import { DEFAULT_PROFILE, normalizeProfile, type Profile, type Routine, type ScoreResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 const TOOLS = [
-  { href: "/ai", icon: SparklesIcon, title: "Hỏi trợ lý AI", text: "Kể về làn da, nhận khung routine gợi ý." },
-  { href: "/products", icon: FlaskConicalIcon, title: "Tra cứu kho sản phẩm", text: "Hoạt chất, thành phần cần lưu ý và giá." },
-  { href: "/quiz", icon: ListChecksIcon, title: "Làm lại quiz làn da", text: "Cập nhật khi da bạn thay đổi theo mùa." },
+  {
+    href: "/ai",
+    icon: SparklesIcon,
+    title: { vi: "Hỏi trợ lý AI", en: "Ask the AI assistant" },
+    text: { vi: "Kể về làn da, nhận khung routine gợi ý.", en: "Describe your skin and get a suggested routine frame." },
+  },
+  {
+    href: "/products",
+    icon: FlaskConicalIcon,
+    title: { vi: "Tra cứu kho sản phẩm", en: "Browse products" },
+    text: { vi: "Hoạt chất, thành phần cần lưu ý và giá.", en: "Actives, ingredients to watch and prices." },
+  },
+  {
+    href: "/quiz",
+    icon: ListChecksIcon,
+    title: { vi: "Làm lại quiz làn da", en: "Retake the skin quiz" },
+    text: { vi: "Cập nhật khi da bạn thay đổi theo mùa.", en: "Update it when your skin changes with the seasons." },
+  },
 ];
 
 const SEVERITY_DOT = { danger: "bg-danger", warning: "bg-warning", info: "bg-info" } as const;
@@ -29,10 +46,12 @@ const SEVERITY_DOT = { danger: "bg-danger", warning: "bg-warning", info: "bg-inf
 export default function HomePage() {
   const { user, token } = useAuth();
   const { label } = useMeta();
+  const { t, pick, lang } = useI18n();
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [routine, setRoutine] = useState<Routine | null>(null);
   const [result, setResult] = useState<ScoreResult | null>(null);
+  const avoid = useAvoidLabels(profile);
 
   useEffect(() => {
     let cancelled = false;
@@ -42,7 +61,7 @@ export default function HomePage() {
       if (token) {
         try {
           const state = await api.getState(token);
-          p = state.profile ?? p;
+          p = normalizeProfile(state.profile) ?? p;
           r = state.routine ?? r;
         } catch {
           // fall back to what this browser has
@@ -64,7 +83,7 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [token]);
+  }, [token, lang]);
 
   if (!user || loading) return <PageLoading />;
 
@@ -76,11 +95,14 @@ export default function HomePage() {
   return (
     <div className="grid gap-8">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">Chào {name}</h1>
+        <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("Chào", "Hi")} {name}</h1>
         <p className="mt-1.5 text-muted-foreground">
           {result
-            ? `Routine của bạn đang ở mức ${result.grade.toLowerCase()}, ${result.total} trên 100 điểm.`
-            : "Bắt đầu bằng hồ sơ da, rồi dựng routine đầu tiên từ kho sản phẩm."}
+            ? t(
+                `Routine của bạn đang ở mức ${result.grade.toLowerCase()}, ${result.total} trên 100 điểm.`,
+                `Your routine is rated "${result.grade.toLowerCase()}", ${result.total} out of 100.`,
+              )
+            : t("Bắt đầu bằng hồ sơ da, rồi dựng routine đầu tiên từ kho sản phẩm.", "Start with your skin profile, then build your first routine from the product catalog.")}
         </p>
       </div>
 
@@ -90,14 +112,14 @@ export default function HomePage() {
             <ScoreLabel total={result.total} grade={result.grade} criteria={result.criteria} costVnd={result.total_cost_vnd} />
             <div className="grid content-start gap-5">
               <dl className="grid grid-cols-3 divide-x rounded-xl border bg-card">
-                <Stat label="Buổi sáng" value={`${routine.am.length} bước`} />
-                <Stat label="Buổi tối" value={`${routine.pm.length} bước`} />
-                <Stat label="Lịch tuần" value={cycling ? "Skin cycling" : "Mỗi tối"} />
+                <Stat label={t("Buổi sáng", "Morning")} value={t(`${routine.am.length} bước`, `${routine.am.length} steps`)} />
+                <Stat label={t("Buổi tối", "Evening")} value={t(`${routine.pm.length} bước`, `${routine.pm.length} steps`)} />
+                <Stat label={t("Lịch tuần", "Weekly plan")} value={cycling ? "Skin cycling" : t("Mỗi tối", "Every night")} />
               </dl>
               {attention.length > 0 ? (
                 <section aria-labelledby="attention-heading">
                   <h2 id="attention-heading" className="mb-2 text-sm font-semibold">
-                    Cần chú ý
+                    {t("Cần chú ý", "Needs attention")}
                   </h2>
                   <ul className="grid gap-2">
                     {attention.map((i, n) => (
@@ -109,14 +131,14 @@ export default function HomePage() {
                   </ul>
                 </section>
               ) : (
-                <p className="rounded-lg bg-good-soft px-3 py-2.5 text-sm">Không có cảnh báo nào. Routine của bạn đang ổn định.</p>
+                <p className="rounded-lg bg-good-soft px-3 py-2.5 text-sm">{t("Không có cảnh báo nào. Routine của bạn đang ổn định.", "No warnings. Your routine looks steady.")}</p>
               )}
               <div className="flex flex-wrap gap-2">
                 <Button asChild size="lg" className="h-10">
-                  <Link href="/builder">Mở Routine builder</Link>
+                  <Link href="/builder">{t("Mở Routine builder", "Open the Routine builder")}</Link>
                 </Button>
                 {attention.some((i) => i.fix) && (
-                  <span className="self-center text-sm text-muted-foreground">Có gợi ý sửa nhanh trong builder.</span>
+                  <span className="self-center text-sm text-muted-foreground">{t("Có gợi ý sửa nhanh trong builder.", "Quick fixes are available in the builder.")}</span>
                 )}
               </div>
             </div>
@@ -128,17 +150,20 @@ export default function HomePage() {
                 <ListChecksIcon />
               </span>
               <div>
-                <h2 className="text-lg font-semibold">{steps ? "Routine chưa được chấm điểm" : "Bạn chưa có routine nào"}</h2>
+                <h2 className="text-lg font-semibold">{steps ? t("Routine chưa được chấm điểm", "Your routine has not been scored") : t("Bạn chưa có routine nào", "You have no routine yet")}</h2>
                 <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                  Thêm sữa rửa mặt, kem dưỡng và kem chống nắng là đủ một routine cơ bản. Điểm sẽ hiện ngay khi bạn thêm sản phẩm.
+                  {t(
+                    "Thêm sữa rửa mặt, kem dưỡng và kem chống nắng là đủ một routine cơ bản. Điểm sẽ hiện ngay khi bạn thêm sản phẩm.",
+                    "A cleanser, moisturizer and sunscreen make a basic routine. The score appears as soon as you add products.",
+                  )}
                 </p>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button asChild size="lg" className="h-10">
-                  <Link href="/builder">Dựng routine đầu tiên</Link>
+                  <Link href="/builder">{t("Dựng routine đầu tiên", "Build your first routine")}</Link>
                 </Button>
                 <Button asChild size="lg" variant="outline" className="h-10">
-                  <Link href="/ai">Hỏi trợ lý AI</Link>
+                  <Link href="/ai">{t("Hỏi trợ lý AI", "Ask the AI assistant")}</Link>
                 </Button>
               </div>
             </CardContent>
@@ -148,11 +173,11 @@ export default function HomePage() {
         <div className="grid gap-6">
           <Card>
             <CardHeader>
-              <CardTitle>Hồ sơ da</CardTitle>
-              <CardDescription>{profile ? "Điểm routine được tính theo hồ sơ này." : "Chưa có hồ sơ da."}</CardDescription>
+              <CardTitle>{t("Hồ sơ da", "Skin profile")}</CardTitle>
+              <CardDescription>{profile ? t("Điểm routine được tính theo hồ sơ này.", "Your routine is scored with this profile.") : t("Chưa có hồ sơ da.", "No skin profile yet.")}</CardDescription>
               <CardAction>
                 <Button asChild size="sm" variant="outline">
-                  <Link href={profile ? "/account?tab=skin" : "/quiz"}>{profile ? "Chỉnh sửa" : "Làm quiz"}</Link>
+                  <Link href={profile ? "/account?tab=skin" : "/quiz"}>{profile ? t("Chỉnh sửa", "Edit") : t("Làm quiz", "Take the quiz")}</Link>
                 </Button>
               </CardAction>
             </CardHeader>
@@ -171,16 +196,21 @@ export default function HomePage() {
                     ))}
                   </div>
                 )}
+                {avoid.length > 0 && (
+                  <p className="text-muted-foreground">
+                    <span className="font-medium text-danger">{t("Tránh", "Avoid")}:</span> {avoid.join(", ")}
+                  </p>
+                )}
                 <p className="num text-muted-foreground">
-                  Ngân sách: {profile.budget_vnd ? formatVnd(profile.budget_vnd) : "không giới hạn"}
+                  {t("Ngân sách", "Budget")}: {profile.budget_vnd ? formatVnd(profile.budget_vnd) : t("không giới hạn", "no limit")}
                 </p>
               </CardContent>
             )}
           </Card>
 
-          <nav aria-label="Công cụ" className="grid divide-y overflow-hidden rounded-xl border bg-card">
-            {TOOLS.map((t) => (
-              <ToolLink key={t.href} href={t.href} icon={<t.icon className="size-4" />} title={t.title} text={t.text} />
+          <nav aria-label={t("Công cụ", "Tools")} className="grid divide-y overflow-hidden rounded-xl border bg-card">
+            {TOOLS.map((tool) => (
+              <ToolLink key={tool.href} href={tool.href} icon={<tool.icon className="size-4" />} title={pick(tool.title)} text={pick(tool.text)} />
             ))}
           </nav>
         </div>

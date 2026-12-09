@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n";
 
 interface Message {
   id: number;
@@ -22,28 +23,34 @@ interface Message {
 }
 
 const SUGGESTIONS = [
-  "Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?",
-  "Mình muốn mờ thâm mụn với ngân sách 1 triệu",
-  "Dùng retinol chung với BHA được không?",
-  "Routine tối giản cho người mới",
+  { vi: "Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?", en: "My skin is oily with forehead breakouts. Where do I start?" },
+  { vi: "Mình muốn mờ thâm mụn với ngân sách 1 triệu", en: "I want to fade acne marks on a 1,000,000 ₫ budget" },
+  { vi: "Dùng retinol chung với BHA được không?", en: "Can I use retinol together with BHA?" },
+  { vi: "Routine tối giản cho người mới", en: "A minimal routine for beginners" },
 ];
 
-const RECENT = ["Routine cho da dầu mụn", "Hỏi về retinol", "Kem chống nắng nâng tông"];
+const RECENT = [
+  { vi: "Routine cho da dầu mụn", en: "Routine for oily, acne-prone skin" },
+  { vi: "Hỏi về retinol", en: "Questions about retinol" },
+  { vi: "Kem chống nắng nâng tông", en: "Tone-up sunscreen" },
+];
 
-const WELCOME: Message = {
-  id: 0,
-  role: "assistant",
-  text: "Chào bạn. Hãy kể về làn da, mối lo và ngân sách của bạn, mình sẽ gợi ý khung routine phù hợp.",
+// The greeting is shown in whichever language is active, so it is stored as a marker.
+const WELCOME: Message = { id: 0, role: "assistant", text: "" };
+const WELCOME_TEXT = {
+  vi: "Chào bạn. Hãy kể về làn da, mối lo và ngân sách của bạn, mình sẽ gợi ý khung routine phù hợp.",
+  en: "Hi! Tell me about your skin, your concerns and your budget, and I will suggest a routine frame for you.",
 };
-
-function previewReply(): string {
-  return "Trợ lý AI đang được phát triển. Khi hoàn thiện, mình sẽ phân tích câu hỏi của bạn và gợi ý khung routine để bạn mở thẳng trong Routine builder.";
-}
+const PREVIEW_REPLY = {
+  vi: "Trợ lý AI đang được phát triển. Khi hoàn thiện, mình sẽ phân tích câu hỏi của bạn và gợi ý khung routine để bạn mở thẳng trong Routine builder.",
+  en: "The AI assistant is still in development. When it is ready, it will analyse your question and suggest a routine frame you can open straight in the Routine builder.",
+};
 
 export default function AiPage() {
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
+  const { t, pick } = useI18n();
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -57,7 +64,7 @@ export default function AiPage() {
     setInput("");
     setThinking(true);
     setTimeout(() => {
-      setMessages((m) => [...m, { id: Date.now() + 1, role: "assistant", text: previewReply() }]);
+      setMessages((m) => [...m, { id: Date.now() + 1, role: "assistant", text: pick(PREVIEW_REPLY) }]);
       setThinking(false);
     }, 700);
   };
@@ -71,28 +78,28 @@ export default function AiPage() {
 
   return (
     <div className="grid h-[calc(100dvh-9.5rem)] min-h-[32rem] gap-4 md:grid-cols-[15rem_1fr]">
-      <aside className="hidden min-h-0 flex-col gap-3 md:flex" aria-label="Cuộc trò chuyện">
+      <aside className="hidden min-h-0 flex-col gap-3 md:flex" aria-label={t("Cuộc trò chuyện", "Conversations")}>
         <Button onClick={() => setMessages([WELCOME])}>
           <PlusIcon />
-          Cuộc trò chuyện mới
+          {t("Cuộc trò chuyện mới", "New conversation")}
         </Button>
-        <p className="mt-2 px-1 text-xs font-medium text-muted-foreground">Gần đây</p>
+        <p className="mt-2 px-1 text-xs font-medium text-muted-foreground">{t("Gần đây", "Recent")}</p>
         <ul className="grid gap-0.5">
           {RECENT.map((c) => (
-            <li key={c}>
+            <li key={c.vi}>
               <button
                 type="button"
                 disabled
-                title="Bản xem trước"
+                title={t("Bản xem trước", "Preview")}
                 className="w-full truncate rounded-md px-2 py-1.5 text-left text-sm text-muted-foreground disabled:cursor-default"
               >
-                {c}
+                {pick(c)}
               </button>
             </li>
           ))}
         </ul>
         <p className="mt-auto border-t px-1 pt-3 text-xs leading-relaxed text-muted-foreground">
-          Khung routine trợ lý gợi ý sẽ mở được trong{" "}
+          {t("Khung routine trợ lý gợi ý sẽ mở được trong", "Routine frames from the assistant will open in the")}{" "}
           <Link href="/builder" className="text-primary underline-offset-4 hover:underline">
             Routine builder
           </Link>
@@ -100,16 +107,16 @@ export default function AiPage() {
         </p>
       </aside>
 
-      <Card className="min-h-0 gap-0 py-0" aria-label="Trợ lý AI">
+      <Card className="min-h-0 gap-0 py-0" aria-label={t("Trợ lý AI", "AI assistant")}>
         <header className="flex items-center gap-3 border-b px-4 py-3">
           <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden="true">
             <SparklesIcon className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">Trợ lý chăm sóc da</p>
-            <p className="text-xs text-muted-foreground">Gợi ý khung routine từ câu chuyện về làn da của bạn</p>
+            <p className="font-semibold">{t("Trợ lý chăm sóc da", "Skincare assistant")}</p>
+            <p className="text-xs text-muted-foreground">{t("Gợi ý khung routine từ câu chuyện về làn da của bạn", "Routine frames suggested from what you tell it about your skin")}</p>
           </div>
-          <Badge variant="outline">Bản xem trước</Badge>
+          <Badge variant="outline">{t("Bản xem trước", "Preview")}</Badge>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
@@ -125,11 +132,11 @@ export default function AiPage() {
                     : "justify-self-start rounded-bl-md bg-muted",
                 )}
               >
-                {m.text}
+                {m.id === 0 ? pick(WELCOME_TEXT) : m.text}
               </div>
             ))}
             {thinking && (
-              <div className="flex gap-1 justify-self-start rounded-2xl rounded-bl-md bg-muted px-4 py-3.5" aria-label="Trợ lý đang trả lời">
+              <div className="flex gap-1 justify-self-start rounded-2xl rounded-bl-md bg-muted px-4 py-3.5" aria-label={t("Trợ lý đang trả lời", "The assistant is replying")}>
                 {[0, 1, 2].map((i) => (
                   <span key={i} className="size-1.5 animate-pulse rounded-full bg-muted-foreground" style={{ animationDelay: `${i * 150}ms` }} />
                 ))}
@@ -139,12 +146,12 @@ export default function AiPage() {
               <div className="mt-2 grid gap-2 sm:grid-cols-2" data-testid="ai-suggestions">
                 {SUGGESTIONS.map((s) => (
                   <button
-                    key={s}
+                    key={s.vi}
                     type="button"
-                    onClick={() => send(s)}
+                    onClick={() => send(pick(s))}
                     className="rounded-xl border bg-card px-3 py-2.5 text-left text-sm transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                   >
-                    {s}
+                    {pick(s)}
                   </button>
                 ))}
               </div>
@@ -157,7 +164,7 @@ export default function AiPage() {
           <div className="mx-auto flex max-w-2xl items-end gap-2">
             <Textarea
               rows={1}
-              placeholder="Nhập câu hỏi của bạn..."
+              placeholder={t("Nhập câu hỏi của bạn...", "Type your question...")}
               className="max-h-36 min-h-10 resize-none"
               value={input}
               onChange={(e) => setInput(e.target.value)}
@@ -167,9 +174,9 @@ export default function AiPage() {
                   send(input);
                 }
               }}
-              aria-label="Tin nhắn"
+              aria-label={t("Tin nhắn", "Message")}
             />
-            <Button type="submit" size="icon-lg" className="size-10" disabled={!input.trim() || thinking} aria-label="Gửi">
+            <Button type="submit" size="icon-lg" className="size-10" disabled={!input.trim() || thinking} aria-label={t("Gửi", "Send")}>
               <SendHorizontalIcon />
             </Button>
           </div>

@@ -1,5 +1,6 @@
 // Catalog filter state, kept in the page URL so filtered views can be shared and survive Back.
 
+import type { Text } from "./i18n";
 import type { CatalogSort, FreeFrom } from "./types";
 
 export interface CatalogFilters {
@@ -13,6 +14,10 @@ export interface CatalogFilters {
   min_price: number | null;
   max_price: number | null;
   sort: CatalogSort;
+  /** Allergy list from the skin profile: allergen groups, active classes, typed ingredient names. */
+  allergen: string[];
+  avoid_active: string[];
+  avoid_ingredient: string[];
 }
 
 export const EMPTY_FILTERS: CatalogFilters = {
@@ -26,21 +31,24 @@ export const EMPTY_FILTERS: CatalogFilters = {
   min_price: null,
   max_price: null,
   sort: "name",
+  allergen: [],
+  avoid_active: [],
+  avoid_ingredient: [],
 };
 
-export const FREE_FROM: { value: FreeFrom; label: string }[] = [
-  { value: "fragrance", label: "Hương liệu" },
-  { value: "drying_alcohol", label: "Cồn khô" },
-  { value: "essential_oil", label: "Tinh dầu" },
-  { value: "comedogenic", label: "Chất dễ bít tắc" },
-  { value: "harsh_surfactant", label: "SLS (tẩy rửa mạnh)" },
+export const FREE_FROM: { value: FreeFrom; label: Text }[] = [
+  { value: "fragrance", label: { vi: "Hương liệu", en: "Fragrance" } },
+  { value: "drying_alcohol", label: { vi: "Cồn khô", en: "Drying alcohol" } },
+  { value: "essential_oil", label: { vi: "Tinh dầu", en: "Essential oils" } },
+  { value: "comedogenic", label: { vi: "Chất dễ bít tắc", en: "Pore-clogging ingredients" } },
+  { value: "harsh_surfactant", label: { vi: "SLS (tẩy rửa mạnh)", en: "SLS (harsh cleanser)" } },
 ];
 
-export const PRICE_RANGES: { label: string; min: number | null; max: number | null }[] = [
-  { label: "Dưới 200.000đ", min: null, max: 200000 },
-  { label: "200.000 – 400.000đ", min: 200000, max: 400000 },
-  { label: "400.000 – 700.000đ", min: 400000, max: 700000 },
-  { label: "Trên 700.000đ", min: 700000, max: null },
+export const PRICE_RANGES: { label: Text; min: number | null; max: number | null }[] = [
+  { label: { vi: "Dưới 200.000đ", en: "Under 200,000 ₫" }, min: null, max: 200000 },
+  { label: { vi: "200.000 – 400.000đ", en: "200,000 – 400,000 ₫" }, min: 200000, max: 400000 },
+  { label: { vi: "400.000 – 700.000đ", en: "400,000 – 700,000 ₫" }, min: 400000, max: 700000 },
+  { label: { vi: "Trên 700.000đ", en: "Over 700,000 ₫" }, min: 700000, max: null },
 ];
 
 const SORTS: CatalogSort[] = ["name", "price_asc", "price_desc"];
@@ -65,6 +73,9 @@ export function filtersFromParams(params: URLSearchParams): CatalogFilters {
     min_price: num(params.get("min_price")),
     max_price: num(params.get("max_price")),
     sort: sort && SORTS.includes(sort) ? sort : "name",
+    allergen: params.getAll("allergen"),
+    avoid_active: params.getAll("avoid_active"),
+    avoid_ingredient: params.getAll("avoid_ingredient"),
   };
 }
 
@@ -80,6 +91,9 @@ export function filtersToParams(f: CatalogFilters): URLSearchParams {
   if (f.min_price !== null) p.set("min_price", String(f.min_price));
   if (f.max_price !== null) p.set("max_price", String(f.max_price));
   if (f.sort !== "name") p.set("sort", f.sort);
+  f.allergen.forEach((v) => p.append("allergen", v));
+  f.avoid_active.forEach((v) => p.append("avoid_active", v));
+  f.avoid_ingredient.forEach((v) => p.append("avoid_ingredient", v));
   return p;
 }
 
@@ -87,7 +101,8 @@ export function filtersToParams(f: CatalogFilters): URLSearchParams {
 export function activeCount(f: CatalogFilters): number {
   return (
     f.category.length + f.brand.length + (f.skin_type ? 1 : 0) + f.concern.length + f.active.length +
-    f.exclude.length + (f.min_price !== null || f.max_price !== null ? 1 : 0)
+    f.exclude.length + (f.min_price !== null || f.max_price !== null ? 1 : 0) +
+    f.allergen.length + f.avoid_active.length + f.avoid_ingredient.length
   );
 }
 

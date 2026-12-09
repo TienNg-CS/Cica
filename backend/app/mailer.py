@@ -30,12 +30,21 @@ def send(to: str, subject: str, body: str) -> None:
         log.exception("Could not send email to %s", to)
 
 
-def send_password_reset(to: str, link: str, minutes: int) -> None:
-    send(
-        to,
-        "Đặt lại mật khẩu SkinRoutine",
-        "Chào bạn,\n\n"
-        "Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản SkinRoutine dùng email này.\n"
-        f"Mở liên kết sau để đặt mật khẩu mới (hiệu lực trong {minutes} phút):\n\n{link}\n\n"
-        "Nếu bạn không yêu cầu, hãy bỏ qua email này; mật khẩu của bạn không thay đổi.\n",
-    )
+def send_password_reset(to: str, link: str, minutes: int, lang: str = "vi") -> None:
+    if lang == "en":
+        subject = "Reset your SkinRoutine password"
+        body = (
+            "Hello,\n\n"
+            "You (or someone else) asked to reset the password of the SkinRoutine account that uses this email.\n"
+            f"Open this link to set a new password (valid for {minutes} minutes):\n\n{link}\n\n"
+            "If you did not ask for this, ignore this email; your password stays the same.\n"
+        )
+    else:
+        subject = "Đặt lại mật khẩu SkinRoutine"
+        body = (
+            "Chào bạn,\n\n"
+            "Bạn (hoặc ai đó) vừa yêu cầu đặt lại mật khẩu cho tài khoản SkinRoutine dùng email này.\n"
+            f"Mở liên kết sau để đặt mật khẩu mới (hiệu lực trong {minutes} phút):\n\n{link}\n\n"
+            "Nếu bạn không yêu cầu, hãy bỏ qua email này; mật khẩu của bạn không thay đổi.\n"
+        )
+    send(to, subject, body)

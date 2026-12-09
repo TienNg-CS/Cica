@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { api } from "./api";
+import { useI18n } from "./i18n";
 import type { Meta } from "./types";
 
 interface MetaState {
@@ -16,10 +17,19 @@ const MetaContext = createContext<MetaState>({ meta: null, error: false, label: 
 export function MetaProvider({ children }: { children: ReactNode }) {
   const [meta, setMeta] = useState<Meta | null>(null);
   const [error, setError] = useState(false);
+  const { lang } = useI18n();
 
+  // Labels come from the backend in the chosen language, so reload them when it changes.
   useEffect(() => {
-    api.meta().then(setMeta).catch(() => setError(true));
-  }, []);
+    let live = true;
+    api
+      .meta()
+      .then((m) => live && (setMeta(m), setError(false)))
+      .catch(() => live && setError(true));
+    return () => {
+      live = false;
+    };
+  }, [lang]);
 
   const label: MetaState["label"] = (group, value) =>
     meta?.[group].find((o) => o.value === value)?.label ?? value;
