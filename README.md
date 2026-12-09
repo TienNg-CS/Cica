@@ -152,7 +152,7 @@ Component được chép vào `components/ui/` và sửa được như code củ
 | `sort` | `name`, `price_asc`, `price_desc` |
 | `limit`, `offset` | Phân trang; phản hồi có `total` |
 
-`GET /products/{id}/ingredients` trả về sản phẩm kèm giải thích từng thành phần INCI: nhóm công dụng (cấp ẩm, làm mềm, màng lọc UV, bảo quản…), mô tả ngắn tiếng Việt, hoạt chất và mức kích ứng ước tính, các lưu ý (hương liệu, chất tạo mùi dễ dị ứng, cồn khô, tinh dầu, chất dễ bít tắc, chất tẩy rửa mạnh). Mô tả nằm trong `backend/app/ingredients.py`, thêm thành phần mới bằng cách thêm một dòng `E(...)`; phần nhận diện hoạt chất và lưu ý dùng chung `scoring/kb.py` với bộ chấm điểm. Trang `/products/{id}` hiển thị thông tin này và được mở ở tab mới khi bấm vào sản phẩm trong kho hoặc trong Routine builder.
+`GET /products/{id}/ingredients` trả về sản phẩm kèm giải thích từng thành phần INCI: nhóm công dụng (cấp ẩm, làm mềm, màng lọc UV, bảo quản…), mô tả ngắn tiếng Việt, hoạt chất và mức kích ứng ước tính, các lưu ý (hương liệu, chất tạo mùi dễ dị ứng, cồn khô, tinh dầu, chất dễ bít tắc, chất tẩy rửa mạnh). Mô tả nằm trong `backend/app/ingredients.py`, thêm thành phần mới bằng cách thêm một dòng `E(...)`; phần nhận diện hoạt chất và lưu ý dùng chung `scoring/kb.py` với bộ chấm điểm. Bấm vào sản phẩm trong kho hoặc trong Routine builder sẽ mở thông tin này trong một cửa sổ nhỏ ngay trên trang (`components/catalog/ProductInci.tsx`).
 
 `GET /products/facets` trả về số sản phẩm theo từng loại, thương hiệu, hoạt chất và khoảng giá để dựng bộ lọc. Trang `/products` giữ bộ lọc trên URL (chia sẻ link và nút Back đều đúng), có nút "Lọc theo hồ sơ da", và trên điện thoại bộ lọc mở trong một ngăn trượt.
 

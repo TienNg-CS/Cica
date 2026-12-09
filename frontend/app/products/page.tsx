@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import { PageLoading } from "@/components/AuthGate";
 import { FilterPanel } from "@/components/catalog/FilterPanel";
 import { ProductCard } from "@/components/catalog/ProductCard";
+import { ProductInciDialog } from "@/components/catalog/ProductInci";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -52,6 +53,7 @@ function Catalog() {
   const [filters, setFilters] = useState<CatalogFilters>(() => filtersFromParams(new URLSearchParams(params.toString())));
   const [facets, setFacets] = useState<Facets | null>(null);
   const [items, setItems] = useState<Product[]>([]);
+  const [selected, setSelected] = useState<Product | null>(null);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -282,7 +284,7 @@ function Catalog() {
             <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy={loading}>
               {items.map((p) => (
                 <li key={p.id} data-testid="product-card">
-                  <ProductCard product={p} />
+                  <ProductCard product={p} onOpen={() => setSelected(p)} />
                 </li>
               ))}
             </ul>
@@ -298,6 +300,7 @@ function Catalog() {
         </div>
       </div>
 
+      <ProductInciDialog product={selected} onClose={() => setSelected(null)} />
     </div>
   );
 }

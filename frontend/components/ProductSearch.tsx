@@ -1,10 +1,9 @@
 "use client";
 
-import { ExternalLinkIcon, PlusIcon, SearchIcon } from "lucide-react";
-import Link from "next/link";
+import { PlusIcon, SearchIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { productHref } from "@/components/catalog/ProductCard";
+import { ProductInciDialog } from "@/components/catalog/ProductInci";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -31,6 +30,7 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [selected, setSelected] = useState<Product | null>(null);
 
   // Debounced search; restarts from the first page whenever the query or category changes.
   useEffect(() => {
@@ -94,16 +94,15 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
           <li key={p.id} data-testid="product-item" className="grid gap-2 bg-card px-4 py-3">
             <div>
               <p className="text-xs text-muted-foreground">{p.brand}</p>
-              <Link
-                href={productHref(p.id)}
-                target="_blank"
-                rel="noopener"
-                className="group/link text-sm leading-snug font-medium outline-none hover:text-primary hover:underline focus-visible:underline"
-                aria-label={`${p.name}, xem thành phần (mở tab mới)`}
+              <button
+                type="button"
+                onClick={() => setSelected(p)}
+                aria-haspopup="dialog"
+                title="Xem thành phần"
+                className="text-left text-sm leading-snug font-medium underline-offset-2 outline-none hover:text-primary hover:underline focus-visible:underline"
               >
                 {p.name}
-                <ExternalLinkIcon className="ml-1 inline size-3 align-[-1px] text-muted-foreground group-hover/link:text-primary" aria-hidden="true" />
-              </Link>
+              </button>
             </div>
             <div className="flex flex-wrap gap-1">
               <Badge variant="outline" className="font-normal">
@@ -141,6 +140,7 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
           </Button>
         </div>
       )}
+      <ProductInciDialog product={selected} onClose={() => setSelected(null)} />
     </Card>
   );
 }
