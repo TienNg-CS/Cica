@@ -9,7 +9,7 @@ import type { Meta } from "./types";
 interface MetaState {
   meta: Meta | null;
   error: boolean;
-  label: (group: keyof Omit<Meta, "disclaimer">, value: string) => string;
+  label: (group: keyof Omit<Meta, "disclaimer" | "label_reader_enabled">, value: string) => string;
 }
 
 const MetaContext = createContext<MetaState>({ meta: null, error: false, label: (_, v) => v });

@@ -57,8 +57,56 @@ export interface Product {
   skin_types: SkinType[];
   ingredients: string[];
   verified: boolean;
+  /** Declared concentrations, e.g. { name: "niacinamide", percent: 10 }. */
+  actives?: ActiveSpec[];
   active_classes: string[];
   flags: string[];
+  /** True for a product the signed-in person added themselves (only they can see it). */
+  custom?: boolean;
+}
+
+export interface ActiveSpec {
+  name: string;
+  percent: number | null;
+}
+
+/** Body of POST/PUT /me/products. */
+export interface UserProductInput {
+  name: string;
+  brand: string;
+  category: Category;
+  texture: string | null;
+  price_vnd: number | null;
+  size: string | null;
+  skin_types: SkinType[];
+  ingredients: string[];
+  actives: ActiveSpec[];
+}
+
+/** What the analyzer finds in an ingredient list (POST /me/products/preview). */
+export interface Detected {
+  active_classes: string[];
+  flags: string[];
+}
+
+/** What the AI read from the two photos; the person checks it before saving. */
+export interface LabelDraft {
+  is_skincare_product: boolean;
+  /** False when the label has no English ingredient list (ingredients is then empty). */
+  english_label: boolean;
+  name: string | null;
+  brand: string | null;
+  category: Category | null;
+  texture: string | null;
+  size: string | null;
+  skin_types: SkinType[];
+  ingredients: string[];
+  actives: ActiveSpec[];
+  warnings: string[];
+}
+
+export interface LabelReadResult extends Detected {
+  draft: LabelDraft;
 }
 
 export type IngredientFlag =
@@ -165,6 +213,8 @@ export interface Meta {
   actives: Option[];
   allergens: Option[];
   disclaimer: string;
+  /** Photo label reading is configured on the server (OPENROUTER_API_KEY). */
+  label_reader_enabled: boolean;
 }
 
 export interface User {

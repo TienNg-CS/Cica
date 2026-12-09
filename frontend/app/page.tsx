@@ -15,6 +15,8 @@ import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle }
 import { api, formatVnd } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
+import { useMyProducts } from "@/lib/myProducts";
+import { pruneUserIds } from "@/lib/routineIds";
 import { loadProfile, loadRoutine } from "@/lib/storage";
 import { DEFAULT_PROFILE, normalizeProfile, type Profile, type Routine, type ScoreResult } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -52,8 +54,11 @@ export default function HomePage() {
   const [routine, setRoutine] = useState<Routine | null>(null);
   const [result, setResult] = useState<ScoreResult | null>(null);
   const avoid = useAvoidLabels(profile);
+  const { items: myProducts, loaded: myLoaded, failed: myFailed } = useMyProducts();
 
   useEffect(() => {
+    // Wait for the person's own products, so one deleted on another device is left out of the score.
+    if (!myLoaded) return;
     let cancelled = false;
     (async () => {
       let p = loadProfile();
@@ -68,11 +73,12 @@ export default function HomePage() {
         }
       }
       if (cancelled) return;
+      if (r && !myFailed) r = pruneUserIds(r, new Set(myProducts.map((item) => item.id)));
       setProfile(p);
       setRoutine(r);
       if (r && r.am.length + r.pm.length > 0) {
         try {
-          const scored = await api.score({ ...DEFAULT_PROFILE, ...p }, r);
+          const scored = await api.score({ ...DEFAULT_PROFILE, ...p }, r, undefined, token);
           if (!cancelled) setResult(scored);
         } catch {
           // the routine is still shown without a score
@@ -83,7 +89,7 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-  }, [token, lang]);
+  }, [token, lang, myLoaded, myFailed, myProducts]);
 
   if (!user || loading) return <PageLoading />;
 
