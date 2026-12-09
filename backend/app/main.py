@@ -2,7 +2,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Req
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import auth, avatars, catalog, labels, mailer, repository
+from . import auth, avatars, catalog, ingredients, labels, mailer, repository
 from .config import settings
 from .db import UserRow, UserStateRow, get_session
 from .models import (
@@ -90,6 +90,15 @@ def products(
 def product_facets(session: Session = Depends(get_session)) -> catalog.Facets:
     """Options and counts for the catalog filter panel."""
     return catalog.facets(session)
+
+
+@app.get("/products/{product_id}/ingredients", response_model=ingredients.ProductDetail)
+def product_ingredients(product_id: str, session: Session = Depends(get_session)) -> ingredients.ProductDetail:
+    """The product plus a plain-language note for every INCI ingredient."""
+    found = repository.get_products(session, [product_id])
+    if product_id not in found:
+        raise HTTPException(status_code=404, detail="Không tìm thấy sản phẩm")
+    return ingredients.explain(to_out(found[product_id]))
 
 
 @app.get("/products/{product_id}", response_model=ProductOut)

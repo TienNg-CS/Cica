@@ -1,7 +1,10 @@
 "use client";
 
-import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, MoonIcon, SunIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
+import { ArrowDownIcon, ArrowUpIcon, ArrowUpDownIcon, ChevronDownIcon, ExternalLinkIcon, MoonIcon, SunIcon, TriangleAlertIcon, WandSparklesIcon, XIcon } from "lucide-react";
+import Link from "next/link";
 import { useState, type ReactNode } from "react";
+
+import { productHref } from "@/components/catalog/ProductCard";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -146,6 +149,16 @@ export function RoutineColumn({
                       </span>
                     )}
                     <div className="flex">
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <Button variant="ghost" size="icon-sm" asChild>
+                            <Link href={productHref(id)} target="_blank" rel="noopener" aria-label={`Xem thành phần ${p?.name ?? id} (mở tab mới)`}>
+                              <ExternalLinkIcon />
+                            </Link>
+                          </Button>
+                        </TooltipTrigger>
+                        <TooltipContent>Xem thành phần</TooltipContent>
+                      </Tooltip>
                       <IconAction label="Chuyển lên" onClick={() => onMove(index, -1)} disabled={index === 0}>
                         <ArrowUpIcon />
                       </IconAction>
@@ -233,12 +246,15 @@ export function RoutineColumn({
                       ) : (
                         <span className="text-muted-foreground">Đang chấm điểm...</span>
                       )}
-                      {p && p.ingredients.length > 0 && (
-                        <details>
-                          <summary className="cursor-pointer text-muted-foreground">Thành phần</summary>
-                          <p className="mt-1 leading-relaxed text-muted-foreground">{p.ingredients.join(", ")}</p>
-                        </details>
-                      )}
+                      <Link
+                        href={productHref(id)}
+                        target="_blank"
+                        rel="noopener"
+                        className="inline-flex w-fit items-center gap-1 font-medium text-primary hover:underline"
+                      >
+                        Xem giải thích từng thành phần
+                        <ExternalLinkIcon className="size-3" aria-hidden="true" />
+                      </Link>
                     </div>
                   )}
                 </li>
