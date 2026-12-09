@@ -1,11 +1,14 @@
+import logging
+
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import auth, avatars, catalog, ingredients, labels, mailer, repository, user_products
+from . import auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
 from .config import settings
 from .i18n import LanguageMiddleware, T, get_lang
 from .db import UserRow, UserStateRow, get_session
+from .label_reader import LabelReadError, read_label
 from .models import (
     MAX_AVOID_INGREDIENTS,
     USER_PRODUCT_PREFIX,
@@ -50,6 +53,9 @@ def to_out(product: Product, custom: bool = False) -> ProductOut:
     )
 
 
+log = logging.getLogger(__name__)
+
+
 def _is_user_product(product_id: str) -> bool:
     return product_id.startswith(USER_PRODUCT_PREFIX)
 
@@ -80,8 +86,8 @@ def health() -> dict:
 
 @app.get("/meta")
 def meta() -> dict:
-    """Enum values with Vietnamese labels, plus the fixed disclaimer."""
-    return labels.meta()
+    """Enum values with Vietnamese labels, the fixed disclaimer, and which optional features are on."""
+    return {**labels.meta(), "label_reader_enabled": bool(settings.openrouter_api_key)}
 
 
 @app.get("/products", response_model=ProductPage)
@@ -302,6 +308,31 @@ def create_my_product(
 @app.post("/me/products/preview", response_model=Detected)
 def preview_my_product(data: PreviewIn, user: UserRow = Depends(auth.current_user)) -> Detected:
     return user_products.detect(data.ingredients, data.actives)
+
+
+@app.post("/me/products/read-label", response_model=label_reads.LabelReadResult)
+def read_product_label(
+    request: label_reads.LabelReadRequest,
+    user: UserRow = Depends(auth.current_user),
+    session: Session = Depends(get_session),
+) -> label_reads.LabelReadResult:
+    """Read the label from a front and a back photo. Returns a draft for the person to check; saves nothing."""
+    if not settings.openrouter_api_key:
+        raise HTTPException(status_code=503, detail=T("Tính năng đọc ảnh đang tắt.", "Photo reading is turned off."))
+    front = label_reads.decode_image(request.front)
+    back = label_reads.decode_image(request.back)
+    label_reads.check_quota(session, user.id)
+    label_reads.record(session, user.id)  # counted even if the read fails: the provider may still charge
+    try:
+        draft = read_label(front, back, lang=get_lang())
+    except LabelReadError as exc:
+        log.warning("label read failed for user %s: %s", user.id, exc)
+        raise HTTPException(
+            status_code=502, detail=T("Không đọc được ảnh, bạn nhập tay nhé.", "Could not read the photos. Please enter the product by hand.")
+        ) from exc
+    draft = draft.model_copy(update={"actives": user_products.clean_actives(draft.ingredients, draft.actives)})
+    found = user_products.detect(draft.ingredients, draft.actives)
+    return label_reads.LabelReadResult(draft=draft, **found.model_dump())
 
 
 @app.put("/me/products/{product_id}", response_model=ProductOut)

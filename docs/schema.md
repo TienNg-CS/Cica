@@ -88,3 +88,32 @@ Quy tắc:
 - `category` và `suggested_actives` phải nằm trong các enum ở trên, nếu không API trả `422`.
 - Mọi trường trong `profile` ngoài `skin_type` đều có giá trị mặc định.
 - Các ca ngoài phạm vi (mang thai, cho con bú, thuốc kê đơn, bệnh da nền nặng) thì RAG khuyên gặp bác sĩ da liễu và không tạo khung.
+
+## 4. Sản phẩm của người dùng
+
+Khi không tìm thấy sản phẩm trong kho, người dùng đã đăng nhập tự thêm sản phẩm của mình. Sản phẩm này **chỉ chủ sở hữu thấy và dùng được**: nó nằm trong bảng `user_products`, không xuất hiện ở `GET /products`, `GET /products/{id}` hay `GET /products/facets`.
+
+Body thêm/sửa (`UserProductIn`) gồm các trường của `Product` trừ `id`, `verified`, `source_url`:
+
+| Trường | Ràng buộc |
+|---|---|
+| `name`, `brand` | Bắt buộc, 1–120 ký tự (khoảng trắng đầu cuối bị bỏ). |
+| `category` | Bắt buộc, một trong 9 loại. |
+| `texture`, `price_vnd` (0–100.000.000), `size` (≤ 40 ký tự), `skin_types` | Tuỳ chọn. |
+| `ingredients` | Bắt buộc, 1–150 thành phần, mỗi thành phần ≤ 200 ký tự. Phần tử rỗng bị bỏ. |
+| `actives` | Tuỳ chọn, ≤ 20. Khi lưu, server **bỏ mọi hoạt chất không nhận ra được từ `ingredients`**, để ảnh chụp đọc sai không tự thêm hoạt chất. |
+
+Server tự tạo `id` dạng `u-` + 32 ký tự hex (seed của kho không được dùng tiền tố `u-`). Phản hồi là `ProductOut` như kho, với `custom: true`, `verified: false`, `source_url: null`. Mỗi tài khoản có tối đa 100 sản phẩm.
+
+| Method | Đường dẫn | Việc | Lỗi |
+|---|---|---|---|
+| `GET` | `/me/products` | Danh sách sản phẩm của mình, mới nhất trước | 401 |
+| `POST` | `/me/products` | Thêm (201) | 400 đã đủ 100, 401, 422 |
+| `PUT` | `/me/products/{id}` | Sửa | 401, 404 không phải của mình, 422 |
+| `DELETE` | `/me/products/{id}` | Xoá (204), đồng thời gỡ id khỏi routine đã lưu | 401, 404 |
+| `POST` | `/me/products/preview` | Body `{ingredients, actives}`; trả `{active_classes, flags}` để xem trước, không lưu | 401, 422 |
+| `POST` | `/me/products/read-label` | Body `{front, back}`, mỗi ảnh `{media_type, data}` (`data` là base64 của JPEG/PNG/WebP ≤ 4MB). Trả `{draft, active_classes, flags}`; không lưu gì | 400 ảnh hỏng, 401, 413 ảnh quá lớn, 415 sai loại, 429 hết lượt, 502 AI lỗi, 503 tính năng tắt |
+
+`draft` gồm `is_skincare_product`, `english_label` (false khi nhãn không có bảng thành phần tiếng Anh; khi đó `ingredients` rỗng), `name`, `brand`, `category`, `texture`, `size`, `skin_types`, `ingredients`, `actives`, `warnings` (viết theo ngôn ngữ của request).
+
+`POST /score` và `GET /products/{id}/ingredients` nhận token **không bắt buộc**: id `u-…` chỉ được tìm thấy khi có token của chủ sở hữu; không có token hoặc token người khác thì `/score` trả `422` (`unknown_ids`) và trang thành phần trả `404`. `GET /meta` có thêm `label_reader_enabled`.

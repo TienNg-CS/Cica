@@ -20,6 +20,8 @@ backend/                 FastAPI + SQLAlchemy + Alembic (Python 3.11+)
     analysis.py          Phân tích một sản phẩm từ bảng INCI
     rules.py             Quy tắc xung đột hoạt chất, thứ tự các bước
     scorer.py            score(profile, routine, products) -> ScoreResult
+  app/user_products.py   Sản phẩm người dùng tự thêm (riêng từng tài khoản)
+  app/label_reader.py    Đọc nhãn sản phẩm từ 2 ảnh qua OpenRouter
   app/data/products.seed.json   43 sản phẩm mẫu (chưa xác minh)
   migrations/            Alembic
   tests/                 pytest
@@ -165,6 +167,29 @@ Thêm câu mới: viết cả hai ngôn ngữ ở cùng một chỗ. `tests/test
 `GET /products/{id}/ingredients` trả về sản phẩm kèm giải thích từng thành phần INCI: nhóm công dụng (cấp ẩm, làm mềm, màng lọc UV, bảo quản…), mô tả ngắn tiếng Việt, hoạt chất và mức kích ứng ước tính, các lưu ý (hương liệu, chất tạo mùi dễ dị ứng, cồn khô, tinh dầu, chất dễ bít tắc, chất tẩy rửa mạnh). Mô tả nằm trong `backend/app/ingredients.py`, thêm thành phần mới bằng cách thêm một dòng `E(...)`; phần nhận diện hoạt chất và lưu ý dùng chung `scoring/kb.py` với bộ chấm điểm. Bấm vào sản phẩm trong kho hoặc trong Routine builder sẽ mở thông tin này trong một cửa sổ nhỏ ngay trên trang (`components/catalog/ProductInci.tsx`).
 
 `GET /products/facets` trả về số sản phẩm theo từng loại, thương hiệu, hoạt chất và khoảng giá để dựng bộ lọc. Trang `/products` giữ bộ lọc trên URL (chia sẻ link và nút Back đều đúng), có nút "Lọc theo hồ sơ da", và trên điện thoại bộ lọc mở trong một ngăn trượt.
+
+## Sản phẩm tự thêm
+
+Không tìm thấy sản phẩm đang dùng, người dùng bấm **"Thêm sản phẩm của bạn"** (trong Routine builder, khi trang Kho sản phẩm không có kết quả, hoặc ở Tài khoản → Sản phẩm của tôi). Có hai cách:
+
+- **Chụp 2 mặt sản phẩm**: AI đọc nhãn và điền sẵn tên, hãng, loại, dung tích, bảng thành phần; người dùng xem lại rồi mới lưu. Hiện **chỉ đọc nhãn tiếng Anh** (bảng INCI); nhãn chỉ có tiếng Hàn, Nhật, Trung... thì nhập tay. Ảnh được thu nhỏ trên trình duyệt, gửi cho AI rồi bỏ đi, không lưu lại.
+- **Nhập tay**: dán bảng thành phần (cách nhau bằng dấu phẩy hoặc xuống dòng).
+
+Sản phẩm tự thêm chỉ người đó thấy, được chấm điểm và kiểm tra dị ứng giống hệt sản phẩm trong kho. Chi tiết API ở [`docs/schema.md`](docs/schema.md#4-sản-phẩm-của-người-dùng).
+
+### Bật tính năng đọc ảnh (OpenRouter)
+
+1. Tạo key ở [openrouter.ai/keys](https://openrouter.ai/keys), **đặt hạn mức chi tiêu (credit limit)** cho key, và tắt tuỳ chọn cho phép dùng dữ liệu để huấn luyện trong cài đặt tài khoản OpenRouter.
+2. Ghi key vào `OPENROUTER_API_KEY=` trong `backend/.env` (không commit file này), rồi khởi động lại `uvicorn`.
+
+| Biến | Mặc định | Ý nghĩa |
+|---|---|---|
+| `OPENROUTER_API_KEY` | trống | Để trống thì tính năng tắt, người dùng vẫn nhập tay được |
+| `LABEL_READER_MODEL` | `google/gemini-3.8-flash` | Model có thị giác trên OpenRouter (khoảng 0,005 USD mỗi lần đọc) |
+| `LABEL_READS_PER_DAY` | `20` | Số lần đọc ảnh mỗi người trong 24 giờ |
+| `LABEL_READS_GLOBAL_PER_DAY` | `200` | Trần cho cả hệ thống trong 24 giờ, vì đăng ký tài khoản không cần xác minh email |
+
+Test không bao giờ gọi API thật (`httpx.MockTransport`).
 
 ## Tài khoản
 
