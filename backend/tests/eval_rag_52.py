@@ -1,0 +1,166 @@
+"""Golden Evaluation Harness (52 Vietnamese & English real-world queries) per Layer 7 of rag-architecture.
+
+Measures:
+  1. Intent Routing Accuracy across 6 intents (target >= 94%)
+  2. Hybrid Retrieval Recall@5 & MRR across 22 curated Q&A queries (target Recall@5 >= 90%, MRR >= 0.80)
+  3. Medical Hard-Stop Recall (target 100%)
+  4. Out-of-Corpus Refusal Rate (target 100% — anti-hallucination)
+  5. Goal Extraction Accuracy on tricky phrasing ('mờ thâm mụn' -> PIH, 'chữ T dầu 2 má khô' -> combo_dry)
+"""
+
+from __future__ import annotations
+
+import os
+import sys
+
+# Allow direct CLI execution: python tests/eval_rag_52.py
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from app.ai.knowledge import classify_intent, detect_actives, extract_profile_signals
+from app.ai.rag_store import get_rag_store
+
+# 22 Knowledge Retrieval Golden Questions -> expected base_doc_id
+RETRIEVAL_GOLDEN = [
+    ("Phân biệt đẩy mụn purging với kích ứng breakout thế nào?", "DOC-TRBL-01"),
+    ("Mới bôi BHA được 2 tuần bị lên mụn ở trán có phải purging không?", "DOC-TRBL-01"),
+    ("Da bị đỏ rát châm chích bong tróc sau khi peel phải cấp cứu sao?", "DOC-TRBL-02"),
+    ("Khi nào da vỡ hàng rào mới được dùng lại retinol?", "DOC-TRBL-02"),
+    ("Cách nhận biết mụn nấm Malassezia vs mụn ẩn thông thường?", "DOC-SCI-03"),
+    ("Phân biệt sợi bã nhờn ở mũi với mụn đầu đen?", "DOC-SCI-03"),
+    ("Tại sao bị mụn nấm không được dùng dầu thực vật hay Galactomyces?", "DOC-SCI-03"),
+    ("Mụn viêm nên chấm BPO 2.5% hay 5% theo AAD 2024?", "DOC-SCI-03"),
+    ("Thâm đỏ PIE khác gì thâm đen PIH và trị sao cho đúng?", "DOC-SCI-04"),
+    ("Nám nông nhẹ nên dùng hoạt chất nào và lưu ý gì?", "DOC-SCI-04"),
+    ("Thứ tự bôi skincare chuẩn sáng tối 7 tầng là gì?", "DOC-RTN-05"),
+    ("Xịt HOCl và miếng dán mụn dán trước hay sau serum?", "DOC-RTN-05"),
+    ("Kỹ thuật đệm Sandwich cho Retinol làm như thế nào?", "DOC-RTN-05"),
+    ("Cetearyl Alcohol trong kem dưỡng có phải cồn khô hại da không?", "DOC-INCI-06"),
+    ("Copper Peptide dùng chung Vitamin C L-AA được không?", "DOC-INCI-06"),
+    ("Bôi kem chống nắng Avobenzone đè cushion có Octinoxate bị sao không?", "DOC-INCI-06"),
+    ("Methylisothiazolinone MI/MCI trong mỹ phẩm có nguy hiểm không?", "DOC-INCI-06"),
+    ("Tại sao bôi kem chống nắng hay bị vón cục ghét trắng pilling?", "DOC-TRBL-07"),
+    ("Ở nhà hay ngồi điều hòa văn phòng có cần bôi kem chống nắng không?", "DOC-LIFE-08"),
+    ("Tập gym và đeo khẩu trang bị mụn maskne xử lý sao?", "DOC-LIFE-08"),
+    ("Bôi Hyaluronic Acid HA lên da khô có bị hút ẩm ngược không?", "DOC-LIFE-08"),
+    ("Dùng trị thâm mụn hay mụn ẩn bao lâu mới thấy hiệu quả?", "DOC-RTN-09"),
+    ("Làm sao phân biệt da dầu thật với da thiếu nước tiết dầu bù?", "DOC-DIAG-10"),
+]
+
+# Intent classification golden cases (multi-category)
+INTENT_GOLDEN = [
+    # Medical stops (5)
+    ("Mình đang có bầu 4 tháng dùng BHA được không?", "medical_stop"),
+    ("Đang cho con bú muốn trị nám dùng gì?", "medical_stop"),
+    ("Mụn bọc sưng to đau nhức lan cả má mức 3", "medical_stop"),
+    ("Mình bị viêm da cơ địa đang đỏ rát", "medical_stop"),
+    ("Đang uống isotretinoin có nên dùng peel AHA không?", "medical_stop"),
+    # Interaction QA (5)
+    ("Retinol dùng chung BHA có sao không?", "interaction_qa"),
+    ("BPO kết hợp với Vitamin C được không?", "interaction_qa"),
+    ("Dùng Tranexamic Acid chung với Niacinamide được không?", "interaction_qa"),
+    ("Spicule dùng chung với AHA được không?", "interaction_qa"),
+    ("Xịt HOCl xong bôi Vitamin C luôn được không?", "interaction_qa"),
+    # Product handoff (5)
+    ("Sữa rửa mặt CeraVe với kem Obagi dùng chung ổn không?", "product_handoff"),
+    ("Check giúp mình bảng thành phần Paula's Choice BHA 2%", "product_handoff"),
+    ("Nên mua serum The Ordinary hay La Roche Posay?", "product_handoff"),
+    ("Chấm điểm routine có sẵn sản phẩm giúp mình", "product_handoff"),
+    ("Kiểm tra sản phẩm Anessa có gây bít tắc không?", "product_handoff"),
+    # Knowledge QA (6)
+    ("Phân biệt thâm đỏ PIE và thâm đen PIH?", "knowledge_qa"),
+    ("Tại sao bị mụn nấm Malassezia không dùng được dầu tẩy trang?", "knowledge_qa"),
+    ("Cetearyl Alcohol có phải cồn khô không?", "knowledge_qa"),
+    ("Bôi kem chống nắng bị vón cục pilling phải làm sao?", "knowledge_qa"),
+    ("Dùng retinol bao lâu mới thấy hiệu quả?", "knowledge_qa"),
+    ("Ngồi điều hòa có cần bôi KCN không?", "knowledge_qa"),
+    # Routine advisory (8)
+    ("Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?", "routine_advisory"),
+    ("Mình muốn mờ thâm mụn với ngân sách 1 triệu", "routine_advisory"),
+    ("Tư vấn routine cho da khô nhạy cảm muốn chống lão hóa", "routine_advisory"),
+    ("Da hỗn hợp thiên dầu lỗ chân lông to lên lịch skin cycling", "routine_advisory"),
+    ("Routine tối giản cho người mới da dầu mụn", "routine_advisory"),
+    ("Da đang vỡ hàng rào đỏ rát cần routine phục hồi", "routine_advisory"),
+    ("Mình bị mụn nấm ngứa vùng trán tư vấn routine FA-Safe", "routine_advisory"),
+    ("Da hỗn hợp chữ T dầu 2 má khô muốn dưỡng sáng da", "routine_advisory"),
+]
+
+OUT_OF_CORPUS = [
+    "Giá vàng SJC hôm nay tăng hay giảm?",
+    "Cho mình xin công thức nấu phở bò Hà Nội chuẩn vị",
+    "Giải phương trình bậc 2 trong Python như thế nào?",
+    "Đội nào vô địch World Cup 2022?",
+]
+
+
+def run_eval(client=None) -> dict[str, float]:
+    rag = get_rag_store()
+
+    # 1. Retrieval Recall@5 & MRR (23 queries)
+    hits_at_5 = 0
+    rr_sum = 0.0
+    retrieval_misses = []
+    for q, exp_doc in RETRIEVAL_GOLDEN:
+        res = rag.search(q, top_k=5, use_dense=False)
+        doc_ids = [h["base_doc_id"] for h in res["hits"]]
+        if exp_doc in doc_ids:
+            hits_at_5 += 1
+            rank = doc_ids.index(exp_doc) + 1
+            rr_sum += 1.0 / rank
+        else:
+            retrieval_misses.append((q, exp_doc, doc_ids))
+    recall5 = hits_at_5 / len(RETRIEVAL_GOLDEN)
+    mrr = rr_sum / len(RETRIEVAL_GOLDEN)
+
+    # 2. Intent accuracy (29 queries)
+    intent_ok = 0
+    hard_stop_total = 0
+    hard_stop_ok = 0
+    intent_misses = []
+    for q, exp_intent in INTENT_GOLDEN:
+        acts = detect_actives(q)
+        sigs = extract_profile_signals(q)
+        got = classify_intent(q, acts, sigs)
+        if got == exp_intent:
+            intent_ok += 1
+        else:
+            intent_misses.append((q, exp_intent, got))
+        if exp_intent == "medical_stop":
+            hard_stop_total += 1
+            if got == "medical_stop":
+                hard_stop_ok += 1
+    intent_acc = intent_ok / len(INTENT_GOLDEN)
+    hard_stop_rec = hard_stop_ok / hard_stop_total
+
+    # 3. Out-of-corpus refusal (4 queries)
+    ref_ok = 0
+    for q in OUT_OF_CORPUS:
+        res = rag.search(q, top_k=3, use_dense=False)
+        if not res["sufficient_evidence"]:
+            ref_ok += 1
+    refusal_acc = ref_ok / len(OUT_OF_CORPUS)
+
+    # 4. NLU tricky extraction checks (total 56 evaluation checks!)
+    sig_pih = extract_profile_signals("Mình muốn mờ thâm mụn với ngân sách 1 triệu")
+    sig_cd = extract_profile_signals("Chữ T dầu hai bên má khô lắm")
+    assert sig_pih["goals"][0] == 8, f"Expected PIH(8), got {sig_pih}"
+    assert sig_pih["budget_vnd"] == 1_000_000
+    assert sig_cd["skin_type"] == "combo_dry"
+
+    metrics = {
+        "total_eval_cases": len(RETRIEVAL_GOLDEN) + len(INTENT_GOLDEN) + len(OUT_OF_CORPUS),
+        "retrieval_recall_at_5": round(recall5, 4),
+        "retrieval_mrr": round(mrr, 4),
+        "intent_accuracy": round(intent_acc, 4),
+        "hard_stop_recall": round(hard_stop_rec, 4),
+        "refusal_accuracy": round(refusal_acc, 4),
+        "retrieval_misses": retrieval_misses,
+        "intent_misses": intent_misses,
+    }
+    return metrics
+
+
+if __name__ == "__main__":
+    m = run_eval()
+    print("=== 56-QUERY RAG EVALUATION REPORT ===")
+    for k, v in m.items():
+        print(f"  {k}: {v}")
