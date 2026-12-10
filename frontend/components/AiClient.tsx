@@ -1,10 +1,11 @@
 "use client";
 
-import { AlertTriangleIcon, ArrowRightIcon, BookOpenIcon, PlusIcon, SendHorizontalIcon, SlidersHorizontalIcon, SparklesIcon } from "lucide-react";
+import { AlertTriangleIcon, ArrowRightIcon, BookOpenIcon, ClipboardListIcon, PlusIcon, SendHorizontalIcon, SlidersHorizontalIcon, SparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AiRoutineCard } from "@/components/AiRoutineCard";
+import { AiSkinQuizDialog, type AiQuizResult, type QuizSkinType } from "@/components/AiSkinQuizDialog";
 import { Disclaimer } from "@/components/SiteChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,7 +17,7 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { parseInline } from "@/lib/inlineMarkdown";
-import { loadProfile } from "@/lib/storage";
+import { loadProfile, saveProfile } from "@/lib/storage";
 import type {
   AiCitation,
   AiFrameLink,
@@ -79,6 +80,13 @@ export function AiClient({
   const [weather, setWeather] = useState<AiWeather>("hot_humid");
   const [level, setLevel] = useState<number>(2);
   const [quickGoal, setQuickGoal] = useState<number>(3);
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [aiSkinType, setAiSkinType] = useState<QuizSkinType | null>(null);
+  const [existingActives, setExistingActives] = useState<number[]>([]);
+  const [hasBarrierDamage, setHasBarrierDamage] = useState(false);
+  const [hasFungalAcne, setHasFungalAcne] = useState(false);
+  const [hasEyeConcern, setHasEyeConcern] = useState(false);
+  const [quizSummary, setQuizSummary] = useState<string | null>(null);
   const { t, pick } = useI18n();
   const { status } = useAuth();
   const signedIn = status === "signed-in";
@@ -124,6 +132,9 @@ export function AiClient({
         profile,
         weather,
         level,
+        existing_actives: existingActives,
+        has_barrier_damage: hasBarrierDamage,
+        has_fungal_acne: hasFungalAcne,
       });
       setMessages((m) => [
         ...m,
@@ -178,12 +189,16 @@ export function AiClient({
     try {
       const res = await api.aiSolve({
         active_goal: quickGoal,
-        skin_type: profile ? skinMap[profile.skin_type] ?? "combo_oily" : "combo_oily",
+        skin_type: aiSkinType ?? (profile ? skinMap[profile.skin_type] ?? "combo_oily" : "combo_oily"),
         weather,
         sensitivity: profile ? sensMap[profile.sensitivity] ?? "med" : "med",
         experience: profile ? expMap[profile.experience] ?? "new" : "new",
         level,
         budget_vnd: profile?.budget_vnd ?? null,
+        existing_actives: existingActives,
+        has_barrier_damage: hasBarrierDamage,
+        has_fungal_acne: hasFungalAcne,
+        has_eye_concern: hasEyeConcern,
         save_frame: true,
       });
       setMessages((m) => [
@@ -210,6 +225,116 @@ export function AiClient({
           id: Date.now() + 1,
           role: "assistant",
           text: errorMessage(err, t("Không thể tính routine lúc này.", "Could not solve routine right now.")),
+        },
+      ]);
+    } finally {
+      setThinking(false);
+    }
+  };
+
+  const handleQuizComplete = async (res: AiQuizResult, solveImmediately: boolean) => {
+    setProfile(res.profile);
+    setAiSkinType(res.aiSkinType);
+    setWeather(res.weather);
+    setLevel(res.level);
+    setQuickGoal(res.activeGoal);
+    setExistingActives(res.existingActives);
+    setHasBarrierDamage(res.hasBarrierDamage);
+    setHasFungalAcne(res.hasFungalAcne);
+    setHasEyeConcern(res.hasEyeConcern);
+    setQuizSummary(res.summaryText);
+
+    saveProfile(res.profile);
+    if (signedIn) {
+      api.putProfile(res.profile).catch(() => undefined);
+    }
+
+    if (!solveImmediately) {
+      setMessages((m) => [
+        ...m,
+        {
+          id: Date.now(),
+          role: "user",
+          text: t(`Đã hoàn thành Skin Quiz: ${res.summaryText}`, `Completed Skin Quiz: ${res.summaryText}`),
+        },
+        {
+          id: Date.now() + 1,
+          role: "assistant",
+          text: t(
+            `Mình đã lưu và đồng bộ hồ sơ làn da của bạn (**${res.summaryText}**). Từ giờ mọi câu hỏi về hoạt chất, thứ tự thoa hay xử lý kích ứng đều sẽ được cá nhân hóa theo đúng nền da này! Bạn muốn hỏi gì trước?`,
+            `Saved and synced your skin profile (**${res.summaryText}**). All answers about actives, layering, and troubleshooting will now be tailored to your skin! What would you like to ask first?`,
+          ),
+          inlinePrompt: {
+            question: "",
+            field: "quiz_next",
+            options: [
+              {
+                label: t("Thứ tự thoa chuẩn cho nền da mình", "Best layering order for my skin"),
+                value: t("Thứ tự bôi skincare chuẩn 7 tầng cho nền da mình là gì?", "What is the proper skincare layering order for my skin?"),
+              },
+              {
+                label: t("Hoạt chất nào hợp mục tiêu của mình?", "Which actives fit my goal?"),
+                value: t("Với hồ sơ da vừa làm quiz, mình nên ưu tiên những hoạt chất nào và cần tránh chất nào?", "Based on my quiz profile, which actives should I prioritize and avoid?"),
+              },
+              {
+                label: t("Lộ trình làm quen hoạt chất an toàn", "Safe onboarding plan"),
+                value: t("Cách làm quen hoạt chất mới và Patch Test an toàn cho da mình?", "How should I safely patch test and onboard new actives for my skin?"),
+              },
+            ],
+          },
+        },
+      ]);
+      return;
+    }
+
+    setMessages((m) => [
+      ...m,
+      {
+        id: Date.now(),
+        role: "user",
+        text: t(`Hoàn thành Skin Quiz & lên khung routine: ${res.summaryText}`, `Completed Skin Quiz & solve routine: ${res.summaryText}`),
+      },
+    ]);
+    setThinking(true);
+    try {
+      const solved = await api.aiSolve({
+        active_goal: res.activeGoal,
+        skin_type: res.aiSkinType,
+        weather: res.weather,
+        sensitivity: res.sensitivity,
+        experience: res.experience,
+        level: res.level,
+        budget_vnd: res.profile.budget_vnd ?? null,
+        existing_actives: res.existingActives,
+        has_barrier_damage: res.hasBarrierDamage,
+        has_fungal_acne: res.hasFungalAcne,
+        has_eye_concern: res.hasEyeConcern,
+        save_frame: true,
+      });
+      setMessages((m) => [
+        ...m,
+        {
+          id: Date.now() + 1,
+          role: "assistant",
+          hardStop: solved.gate_action !== "PROCEED",
+          text:
+            solved.gate_action !== "PROCEED"
+              ? solved.reason || t("Cần tham khảo bác sĩ da liễu.", "Please consult a dermatologist.")
+              : t(
+                  `Đã đồng bộ hồ sơ Skin Quiz và giải xong khung routine an toàn 22/22 luật cho mục tiêu **${solved.routine_card?.eff_goal_name}**. Bạn có thể xem chi tiết bên dưới hoặc mở thẳng trong Routine builder!`,
+                  `Synced your Skin Quiz profile and solved a verified 22/22-invariant routine for **${solved.routine_card?.eff_goal_name}**. Review it below or open it in the Routine builder!`,
+                ),
+          routineCard: solved.routine_card,
+          frame: solved.frame,
+        },
+      ]);
+    } catch (err) {
+      setMessages((m) => [
+        ...m,
+        {
+          id: Date.now() + 1,
+          role: "assistant",
+          text: errorMessage(err, t("Đã lưu hồ sơ Quiz nhưng chưa tính được khung routine lúc này.", "Saved your quiz profile, but could not solve a routine right now.")),
         },
       ]);
     } finally {
@@ -284,8 +409,13 @@ export function AiClient({
             </div>
           )}
 
-          <div className="border-t pt-2 text-xs text-muted-foreground">
-            {profile ? (
+          <div className="grid gap-2 border-t pt-2.5 text-xs text-muted-foreground">
+            {quizSummary ? (
+              <p className="leading-relaxed">
+                {t("Hồ sơ AI Skin Quiz:", "AI Skin Quiz profile:")}{" "}
+                <strong className="text-foreground">{quizSummary}</strong>
+              </p>
+            ) : profile ? (
               <p>
                 {t("Đã đồng bộ hồ sơ Quiz:", "Synced Quiz profile:")}{" "}
                 <strong className="text-foreground">
@@ -293,13 +423,12 @@ export function AiClient({
                 </strong>
               </p>
             ) : (
-              <p>
-                {t("Chưa có hồ sơ da?", "No skin profile yet?")}{" "}
-                <Link href="/quiz" className="text-primary underline-offset-4 hover:underline">
-                  {t("Làm Quiz 1 phút", "Take 1-min quiz")}
-                </Link>
-              </p>
+              <p>{t("Chưa có hồ sơ da — làm nhanh Skin Quiz 1 phút để AI tư vấn sát hơn.", "No skin profile yet — take the 1-min Skin Quiz for tailored advice.")}</p>
             )}
+            <Button type="button" size="sm" variant="outline" className="w-full" onClick={() => setQuizOpen(true)}>
+              <ClipboardListIcon className="size-3.5" />
+              {quizSummary || profile ? t("Cập nhật Skin Quiz", "Update Skin Quiz") : t("Làm Skin Quiz (1 phút)", "Take 1-min Skin Quiz")}
+            </Button>
           </div>
         </Card>
 
@@ -323,9 +452,15 @@ export function AiClient({
               {t("CP-SAT 55 hoạt chất • Kiểm toán 22 luật an toàn • Tra cứu 407 cặp tương khắc", "CP-SAT 55 actives • 22 safety invariants • 407 interaction pairs")}
             </p>
           </div>
-          <Badge variant="secondary">
-            {aiMeta?.ai_llm_enabled ? "CP-SAT + LLM" : "CP-SAT + KB"}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => setQuizOpen(true)}>
+              <ClipboardListIcon className="size-3.5" />
+              <span>{t("Skin Quiz", "Skin Quiz")}</span>
+            </Button>
+            <Badge variant="secondary" className="hidden sm:inline-flex">
+              {aiMeta?.ai_llm_enabled ? "CP-SAT + LLM" : "CP-SAT + KB"}
+            </Badge>
+          </div>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
@@ -439,17 +574,34 @@ export function AiClient({
             )}
 
             {fresh && (
-              <div className="mt-2 grid gap-2 sm:grid-cols-2" data-testid="ai-suggestions">
-                {SUGGESTIONS.map((s) => (
-                  <button
-                    key={s.vi}
-                    type="button"
-                    onClick={() => void send(pick(s))}
-                    className="rounded-xl border bg-card px-3 py-2.5 text-left text-sm transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  >
-                    {pick(s)}
-                  </button>
-                ))}
+              <div className="mt-2 grid gap-3">
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
+                  <div className="grid gap-0.5">
+                    <p className="text-sm font-semibold">
+                      {t("Chưa rõ nền da hoặc muốn AI cá nhân hóa chuẩn xác?", "Want personalized answers tailored to your skin?")}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {t("Trả lời 6 bước Skin Quiz nhanh (kiểm tra an toàn, loại da, thời tiết, mục tiêu & dị ứng) ngay tại đây.", "Complete the 6-step Skin Quiz (safety gate, skin type, climate, goals & allergies) right here.")}
+                    </p>
+                  </div>
+                  <Button type="button" size="sm" onClick={() => setQuizOpen(true)}>
+                    <ClipboardListIcon className="size-3.5" />
+                    {t("Bắt đầu Skin Quiz", "Start Skin Quiz")}
+                  </Button>
+                </div>
+
+                <div className="grid gap-2 sm:grid-cols-2" data-testid="ai-suggestions">
+                  {SUGGESTIONS.map((s) => (
+                    <button
+                      key={s.vi}
+                      type="button"
+                      onClick={() => void send(pick(s))}
+                      className="rounded-xl border bg-card px-3 py-2.5 text-left text-sm transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    >
+                      {pick(s)}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
             <div ref={endRef} />
@@ -481,6 +633,16 @@ export function AiClient({
           <Disclaimer className="py-2 text-xs [&_svg]:size-3.5" />
         </div>
       </Card>
+
+      <AiSkinQuizDialog
+        open={quizOpen}
+        onOpenChange={setQuizOpen}
+        initialProfile={profile}
+        initialWeather={weather}
+        initialLevel={level}
+        aiMeta={aiMeta}
+        onComplete={(res, solveNow) => void handleQuizComplete(res, solveNow)}
+      />
     </div>
   );
 }
