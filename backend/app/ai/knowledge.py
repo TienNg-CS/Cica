@@ -151,6 +151,13 @@ COMPARE_CUES = [
     "better than", "which is better", "chon giua", "manh hon", "em hon",
 ]
 
+SKIN_QUIZ_CUES = [
+    "lam quiz", "skin quiz", "quiz lan da", "mo quiz", "bat dau quiz",
+    "lam bai test", "bai test da", "test lan da", "test da", "khao sat da",
+    "trac nghiem da", "trac nghiem lan da", "kiem tra loai da", "do loai da",
+    "start quiz", "take quiz", "open quiz", "skin test",
+]
+
 ROUTINE_EXPLICIT_CUES = [
     "routine", "chu trinh", "bat dau tu dau", "len lich", "toi gian",
     "skin cycling", "ngan sach", "budget", "muon mo tham", "muon tri", "tu van giup",
@@ -557,16 +564,19 @@ def is_question(text: str) -> bool:
 
 def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> str:
     """Context-aware intent classifier:
-    medical_stop | chitchat | product_handoff | interaction_qa | compare_qa | knowledge_qa | routine_advisory | active_qa
+    medical_stop | skin_quiz | chitchat | product_handoff | interaction_qa | compare_qa | knowledge_qa | routine_advisory | active_qa
     """
     stop_code, _ = detect_medical_stop(text)
     if stop_code:
         return "medical_stop"
 
+    folded = fold_vietnamese(text)
+    if any(c in folded for c in SKIN_QUIZ_CUES):
+        return "skin_quiz"
+
     if is_chitchat(text, mentioned_actives, signals):
         return "chitchat"
 
-    folded = fold_vietnamese(text)
     has_interaction_cue = any(c in folded for c in INTERACTION_CUES)
     has_compare_cue = any(c in folded for c in COMPARE_CUES)
     has_explicit_routine = any(c in folded for c in ROUTINE_EXPLICIT_CUES)
