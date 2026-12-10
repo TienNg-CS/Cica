@@ -42,7 +42,7 @@ export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: 
         <span className="flex items-center gap-1.5">
           {label("categories", p.category)}
           {p.custom && (
-            <span className="rounded-sm bg-primary/10 px-1 py-px text-[0.65rem] font-semibold text-primary" data-testid="product-card-own">
+            <span className="rounded-sm bg-primary/10 px-1 py-px text-xs font-semibold text-primary" data-testid="product-card-own">
               {t("Của bạn", "Yours")}
             </span>
           )}

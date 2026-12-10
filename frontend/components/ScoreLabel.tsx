@@ -158,7 +158,7 @@ export function ScoreLabel({
         </>
       )}
 
-      {footnote && <div className="pt-2 text-[0.7rem] leading-snug text-muted-foreground">{footnote}</div>}
+      {footnote && <div className="pt-2 text-xs leading-snug text-muted-foreground">{footnote}</div>}
     </section>
   );
 }

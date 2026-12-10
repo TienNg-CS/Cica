@@ -356,7 +356,7 @@ function DevicesCard() {
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium">
                     {t(`${d.browser} trên ${d.os}`, `${d.browser} on ${d.os}`)}
-                    {d.current && <Badge className="h-5 text-[0.7rem]">{t("Thiết bị này", "This device")}</Badge>}
+                    {d.current && <Badge className="h-5 text-xs">{t("Thiết bị này", "This device")}</Badge>}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {d.current ? t("Đang hoạt động", "Active now") : `${t("Hoạt động", "Active")} ${relativeTime(when, locale)}`}

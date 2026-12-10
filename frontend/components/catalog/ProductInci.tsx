@@ -38,7 +38,7 @@ const style = (role: string) => ROLE_STYLE[role] ?? DEFAULT_STYLE;
 
 function RoleChip({ info }: { info: Pick<IngredientInfo, "role" | "role_label"> }) {
   return (
-    <span className={cn("inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[0.7rem] font-medium", style(info.role).chip)}>
+    <span className={cn("inline-flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium", style(info.role).chip)}>
       {info.role_label}
     </span>
   );

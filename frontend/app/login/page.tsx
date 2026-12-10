@@ -135,7 +135,7 @@ function LoginForm() {
               key={c.label}
               aria-hidden="true"
               className={cn(
-                "float-chip absolute z-10 hidden rounded-full border border-primary-foreground/25 bg-primary-foreground/15 px-2.5 py-1 text-[0.7rem] font-medium whitespace-nowrap backdrop-blur-md xl:block",
+                "float-chip absolute z-10 hidden rounded-full border border-primary-foreground/25 bg-primary-foreground/15 px-2.5 py-1 text-xs font-medium whitespace-nowrap backdrop-blur-md xl:block",
                 c.className,
               )}
               style={{ animationDelay: `${n * -1.3}s` }}
@@ -161,7 +161,7 @@ function LoginForm() {
             className="text-2xl leading-tight font-bold tracking-tight text-balance"
             text={t("Biết routine hợp với da bạn đến đâu, trước khi mua.", "Know how well a routine suits your skin before you buy.")}
           />
-          <ul className="mt-4 flex flex-wrap gap-1.5 text-[0.7rem] font-medium">
+          <ul className="mt-4 flex flex-wrap gap-1.5 text-xs font-medium">
             {FEATURES.map((f, n) => (
               <m.li
                 key={n}

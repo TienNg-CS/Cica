@@ -229,7 +229,7 @@ export default function AiPage() {
           </div>
 
           <div className="grid gap-1">
-            <Label htmlFor="ai-weather" className="text-[11px] text-muted-foreground">
+            <Label htmlFor="ai-weather" className="text-xs text-muted-foreground">
               {t("Môi trường / Thời tiết VN", "Environment / Weather")}
             </Label>
             <NativeSelect id="ai-weather" className="h-8 w-full text-xs" value={weather} onChange={(e) => setWeather(e.target.value as AiWeather)}>
@@ -240,7 +240,7 @@ export default function AiPage() {
           </div>
 
           <div className="grid gap-1">
-            <Label htmlFor="ai-level" className="text-[11px] text-muted-foreground">
+            <Label htmlFor="ai-level" className="text-xs text-muted-foreground">
               {t("Độ dài chu trình", "Routine level")}
             </Label>
             <NativeSelect id="ai-level" className="h-8 w-full text-xs" value={String(level)} onChange={(e) => setLevel(Number(e.target.value))}>
@@ -252,7 +252,7 @@ export default function AiPage() {
 
           {aiMeta && (
             <div className="grid gap-1.5 border-t pt-2.5">
-              <Label htmlFor="ai-quick-goal" className="text-[11px] text-muted-foreground">
+              <Label htmlFor="ai-quick-goal" className="text-xs text-muted-foreground">
                 {t("Hoặc chọn nhanh mục tiêu", "Or quick-pick a goal")}
               </Label>
               <NativeSelect
@@ -274,7 +274,7 @@ export default function AiPage() {
             </div>
           )}
 
-          <div className="border-t pt-2 text-[11px] text-muted-foreground">
+          <div className="border-t pt-2 text-xs text-muted-foreground">
             {profile ? (
               <p>
                 {t("Đã đồng bộ hồ sơ Quiz:", "Synced Quiz profile:")}{" "}
@@ -356,7 +356,7 @@ export default function AiPage() {
                           <span>
                             {item.active_a} + {item.active_b}
                           </span>
-                          <Badge variant="outline" className="text-[10px]">
+                          <Badge variant="outline" className="text-xs">
                             {item.level}
                           </Badge>
                         </div>
@@ -404,7 +404,7 @@ export default function AiPage() {
                     <ul className="mt-1.5 grid gap-1 border-t pt-1.5">
                       {m.citations.map((c, idx) => (
                         <li key={idx}>
-                          <span className="font-mono text-[11px] text-primary">[{c.doc_id}]</span>{" "}
+                          <span className="font-mono text-xs text-primary">[{c.doc_id}]</span>{" "}
                           <span className="font-medium text-foreground">{c.title}</span> — {c.section}
                         </li>
                       ))}
