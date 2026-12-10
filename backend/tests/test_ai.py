@@ -7,7 +7,7 @@ def test_ai_meta(client):
     data = r.json()
     assert len(data["goals"]) == 15
     assert len(data["popular_existing_actives"]) >= 10
-    assert data["kb_chunks_count"] >= 70
+    assert data["kb_chunks_count"] >= 100
 
 
 def test_ai_chat_medical_hard_stops_including_history(client):
@@ -140,11 +140,62 @@ def test_ai_solve_fungal_acne_and_barrier(client):
     assert len(d2["routine_card"]["rec_nights"]) == 4
 
 
+def test_ai_chat_compare_qa_active_qa_and_multiturn_followup(client):
+    # 1. Side-by-side active comparison Q&A
+    r_cmp = client.post("/ai/chat", json={"message": "So sánh Retinol và Retinal khác nhau chỗ nào?"})
+    assert r_cmp.status_code == 200
+    b_cmp = r_cmp.json()
+    assert b_cmp["intent"] == "compare_qa"
+    assert b_cmp["routine_card"] is None
+    assert len(b_cmp["interactions"]) == 1
+    assert any(c["doc_id"] == "ACT-01" for c in b_cmp["citations"])
+    assert any(c["doc_id"] == "ACT-02" for c in b_cmp["citations"])
+    assert any("DOC-CMP-13" in c["doc_id"] for c in b_cmp["citations"])
+
+    # 2. Single active Q&A enriched with top relations + KB docs
+    r_act = client.post("/ai/chat", json={"message": "Retinol"})
+    assert r_act.status_code == 200
+    b_act = r_act.json()
+    assert b_act["intent"] == "active_qa"
+    assert "Hợp ghép (++ HỢP)" in b_act["reply"]
+    assert any(c["doc_id"] == "ACT-01" for c in b_act["citations"])
+
+    # 3. Multi-turn follow-up Q&A carries over prior active ('Retinol') into Turn 2 ('B5')!
+    r_fu = client.post(
+        "/ai/chat",
+        json={
+            "message": "Vậy dùng chung với B5 được không?",
+            "history": [
+                {"role": "user", "text": "Cho mình hỏi về Retinol"},
+                {"role": "assistant", "text": "Retinol là hoạt chất nhóm Retinoids..."},
+            ],
+        },
+    )
+    assert r_fu.status_code == 200
+    b_fu = r_fu.json()
+    assert b_fu["intent"] == "interaction_qa"
+    assert b_fu["interactions"][0]["relation"] == "++ HỢP"
+
+    # 4. New KB docs (Sunscreen, Double Cleansing, Acne Troubleshooting, VN Myths)
+    for q, expected_doc in [
+        ("Cách nhũ hóa dầu tẩy trang để không bị bùng mụn ẩn?", "DOC-CLN-12"),
+        ("Bôi kem chống nắng lượng 2 ngón tay và dặm lại khi makeup sao?", "DOC-SUN-11"),
+        ("Mỹ phẩm có trị được sẹo rỗ không?", "DOC-ACNE-15"),
+        ("Chấm kem đánh răng lên mụn có hết không?", "DOC-MYTH-16"),
+    ]:
+        r = client.post("/ai/chat", json={"message": q})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["intent"] == "knowledge_qa", f"Wrong intent for {q}: {body['intent']}"
+        assert any(expected_doc in c["doc_id"] for c in body["citations"]), f"Missing {expected_doc} in {body['citations']}"
+
+
 def test_ai_eval_harness_52_queries(client):
-    """Run automated 52-query Golden Eval Harness verifying Recall@5, MRR, Intent & Hard-Stop accuracy."""
+    """Run automated 87-query Golden Eval Harness verifying Recall@5, MRR, Intent & Hard-Stop accuracy."""
     from tests.eval_rag_52 import run_eval
 
     metrics = run_eval(client)
+    assert metrics["total_eval_cases"] >= 85
     assert metrics["intent_accuracy"] >= 0.94, f"Low intent accuracy: {metrics}"
     assert metrics["retrieval_recall_at_5"] >= 0.90, f"Low Recall@5: {metrics}"
     assert metrics["retrieval_mrr"] >= 0.80, f"Low MRR: {metrics}"

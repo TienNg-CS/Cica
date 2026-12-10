@@ -22,6 +22,8 @@ from ..config import settings
 from ..i18n import Lang, T
 from ..models import Concern, Experience, Profile, Sensitivity, SkinType
 from .knowledge import (
+    COMPARE_CUES,
+    INTERACTION_CUES,
     classify_intent,
     detect_actives,
     detect_medical_stop,
@@ -29,7 +31,9 @@ from .knowledge import (
     extract_profile_signals,
     lookup_active_info,
     lookup_interactions,
+    lookup_top_active_relations,
 )
+from ..scoring.kb import fold_vietnamese
 from .rag_store import HybridRagStore, get_rag_store
 from .solver import KnowledgeBase, SolverProfile, load_kb, solve_routine, to_routine_frame
 
@@ -265,14 +269,14 @@ def _polish_with_openrouter(
     user_message: str, grounded_facts: str, lang: Lang, client: httpx.Client | None = None
 ) -> str | None:
     sys_prompt = (
-        "Bạn là trợ lý tư vấn skincare chuyên nghiệp, thân thiện, ngắn gọn (tối đa 190 chữ). "
+        "Bạn là trợ lý hỏi đáp skincare chuyên nghiệp, thân thiện, rõ ràng, có cấu trúc gạch đầu dòng gọn gàng (tối đa 240 chữ). "
         "QUY TẮC CỨNG:\n"
-        "- Chỉ dùng ĐÚNG dữ kiện từ phần DỮ LIỆU ĐÃ KIỂM CHỨNG bên dưới; trích dẫn mã [DOC-...] nếu có.\n"
+        "- Chỉ dùng ĐÚNG dữ kiện từ phần DỮ LIỆU ĐÃ KIỂM CHỨNG bên dưới; trích dẫn mã [DOC-...] / [ACT-...] / [PAIR-55x55] khi có.\n"
         "- Tuyệt đối KHÔNG tự bịa thêm hoạt chất, KHÔNG gợi ý tên thương hiệu mỹ phẩm ngoài đời.\n"
         "- KHÔNG kê thuốc kê đơn (Tretinoin, Adapalene, Tazarotene, Hydroquinone, Kháng sinh).\n"
         "- Nếu dữ liệu không đủ để trả lời câu hỏi, hãy nói rõ là không đủ thông tin trong kho dữ liệu."
         if lang == "vi"
-        else "You are a concise, friendly skincare assistant (max 180 words). STRICT RULES:\n"
+        else "You are a concise, friendly skincare assistant using clean bullet points (max 220 words). STRICT RULES:\n"
         "- Use ONLY the VERIFIED DOCUMENTS below and cite [doc_id] when present.\n"
         "- NEVER invent actives, brand names, or prescription drugs.\n"
         "- If insufficient information is present, refuse politely rather than guessing."
@@ -280,8 +284,64 @@ def _polish_with_openrouter(
     return _openrouter_chat(
         sys_prompt,
         f"Question:\n{user_message}\n\nVERIFIED DOCUMENTS / FACTS:\n{grounded_facts}",
+        max_tokens=650,
         client=client,
     )
+
+
+FOLLOWUP_CUES = (
+    "vay ", "the ", "con ", "chat nay", "cai do", "cai nay", "no ", "dung chung voi",
+    "ket hop voi", "mix voi", "so voi", "bao lau", "nong do", "cach dung", "may lan",
+    "co bi", "dung buoi", "sang hay toi", "what about", "how about", "can i mix",
+)
+
+
+def _resolve_followup_context(
+    message: str,
+    history: list[ChatTurn],
+    mentioned_now: list[int],
+    kb: KnowledgeBase,
+) -> tuple[list[int], str]:
+    """Carry over active/topic context from the last 1-2 user turns for short multi-turn Q&A follow-ups."""
+    if not history:
+        return mentioned_now, message
+
+    folded = fold_vietnamese(message)
+    is_followup = len(folded.split()) <= 14 and any(cue in folded for cue in FOLLOWUP_CUES)
+    wants_pair_from_prev = (
+        len(mentioned_now) == 1
+        and (any(c in folded for c in INTERACTION_CUES) or any(c in folded for c in COMPARE_CUES))
+    )
+    if not (is_followup or wants_pair_from_prev):
+        return mentioned_now, message
+
+    prior_user_msgs = [t.text for t in reversed(history) if t.role == "user"][:2]
+    prior_actives: list[int] = []
+    for ptxt in prior_user_msgs:
+        for aid in detect_actives(ptxt):
+            if aid not in prior_actives:
+                prior_actives.append(aid)
+        if prior_actives:
+            break
+
+    eff_actives = list(mentioned_now)
+    if prior_actives:
+        if wants_pair_from_prev:
+            for pa in prior_actives:
+                if pa not in eff_actives:
+                    eff_actives.insert(0, pa)
+                    break
+        elif not eff_actives:
+            eff_actives = prior_actives[:2]
+
+    if prior_actives and not mentioned_now:
+        ctx_names = " ".join(kb.names[a] for a in prior_actives[:2])
+        rag_query = f"{ctx_names} {message}".strip()
+    elif not mentioned_now and prior_user_msgs:
+        rag_query = f"{prior_user_msgs[0]} {message}".strip()
+    else:
+        rag_query = message
+    return eff_actives, rag_query
 
 
 def _llm_rerank_hits(
@@ -417,12 +477,13 @@ def handle_chat(
             hard_stop=True,
         )
 
-    mentioned_now = detect_actives(request.message)
+    mentioned_raw = detect_actives(request.message)
+    mentioned_now, rag_query = _resolve_followup_context(request.message, request.history, mentioned_raw, kb)
     signals_now = extract_profile_signals(request.message)
     intent = classify_intent(request.message, mentioned_now, signals_now)
 
     # Multi-turn continuity: if user just replied to an inline_prompt with only skin_type/goal, keep in routine_advisory
-    if request.history and any(k in signals_now for k in ("skin_type", "goals")) and intent not in ("interaction_qa", "product_handoff"):
+    if request.history and any(k in signals_now for k in ("skin_type", "goals")) and intent not in ("interaction_qa", "compare_qa", "product_handoff"):
         last_asst = next((t.text for t in reversed(request.history) if t.role == "assistant"), "")
         if "loại da" in last_asst.lower() or "mục tiêu" in last_asst.lower() or "skin type" in last_asst.lower():
             intent = "routine_advisory"
@@ -472,18 +533,88 @@ def handle_chat(
             llm_used=bool(polished),
         )
 
-    # 4. Single Active Q&A (combined with Hybrid RAG retrieval)
-    if intent == "active_qa" and mentioned_now:
-        infos = lookup_active_info(mentioned_now, kb)
-        lines = [
-            f"[ACT-{inf['id']:02d}] {inf['name']} ({inf['group']})\n"
-            f"  - Mức độ / Nồng độ: {inf['ring']}\n"
-            f"  - Phù hợp nhất cho: {', '.join(inf['top_goals']) if inf['top_goals'] else 'Hỗ trợ chăm sóc da'}\n"
+    # 3B. Active Comparison Q&A (compare 2-3 actives side-by-side + 55x55 note + Hybrid RAG context)
+    if intent == "compare_qa" and len(mentioned_now) >= 2:
+        infos = lookup_active_info(mentioned_now[:3], kb)
+        facts = lookup_interactions(mentioned_now[:3], kb)
+        cmp_lines = [
+            f"[ACT-{inf['id']:02d}] **{inf['name']}** ({inf['group']})\n"
+            f"  - Độ khỏe & Nồng độ: {inf['ring']}\n"
+            f"  - Hợp nhất loại da: {', '.join(inf['best_skins']) if inf['best_skins'] else 'Tùy cơ địa'}\n"
+            f"  - Mạnh nhất cho: {', '.join(inf['top_goals']) if inf['top_goals'] else 'Hỗ trợ chăm sóc da'}\n"
             f"  - Chỉ buổi tối: {'Có' if inf['pm_only'] else 'Không'} • FA-Safe: {inf['fa_safe']}\n"
-            f"  - Lưu ý: {inf['note']}"
+            f"  - Ghi chú lâm sàng: {inf['note']}"
             for inf in infos
         ]
-        grounded_text = "\n\n".join(lines)
+        inter_lines = [
+            f"[PAIR-55x55] Phối hợp {f['active_a']} + {f['active_b']}: [{f['level']}] — {f['guide']}"
+            for f in facts[:3]
+        ]
+        search_res = rag.search(rag_query, top_k=4, client=http_client)
+        extra_hits = [h for h in search_res["hits"] if not h["base_doc_id"].startswith("ACT-")][:2]
+        doc_lines = [f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in extra_hits]
+
+        grounded_text = "\n\n".join(cmp_lines + inter_lines + doc_lines)
+        polished = _polish_with_openrouter(request.message, grounded_text, lang, client=http_client)
+        citations = [
+            CitationOut(
+                doc_id=f"ACT-{inf['id']:02d}",
+                title=inf["name"],
+                section="So sánh hoạt chất",
+                doc_type="actives_and_layering",
+                score=1.0,
+            )
+            for inf in infos
+        ] + [
+            CitationOut(
+                doc_id=h["doc_id"],
+                title=h["title"],
+                section=h["section"],
+                doc_type=h["doc_type"],
+                score=h["rrf_score"],
+            )
+            for h in extra_hits
+        ]
+        offline_cmp = "\n\n".join(cmp_lines + inter_lines)
+        return AiChatResponse(
+            intent="compare_qa",
+            reply=polished or (
+                f"So sánh nhanh các hoạt chất bạn hỏi:\n\n{offline_cmp}"
+                if lang == "vi"
+                else f"Side-by-side active comparison:\n\n{offline_cmp}"
+            ),
+            interactions=[InteractionFactOut(**f) for f in facts],
+            citations=citations,
+            llm_used=bool(polished),
+        )
+
+    # 4. Single Active Q&A (profile + top 55x55 relations + Hybrid RAG retrieval)
+    if intent == "active_qa" and mentioned_now:
+        infos = lookup_active_info(mentioned_now, kb)
+        lines = []
+        for inf in infos:
+            rels = lookup_top_active_relations(inf["id"], kb)
+            rel_parts = []
+            if rels["synergies"]:
+                rel_parts.append(f"Hợp ghép (++ HỢP): {', '.join(rels['synergies'])}")
+            if rels["avoids"]:
+                rel_parts.append(f"Tránh cùng buổi (X TRÁNH): {', '.join(rels['avoids'])}")
+            elif rels["splits"]:
+                rel_parts.append(f"Nên tách buổi (! TÁCH): {', '.join(rels['splits'])}")
+            rel_txt = ("\n  - " + "\n  - ".join(rel_parts)) if rel_parts else ""
+            lines.append(
+                f"[ACT-{inf['id']:02d}] {inf['name']} ({inf['group']})\n"
+                f"  - Mức độ / Nồng độ: {inf['ring']}\n"
+                f"  - Hợp nhất loại da: {', '.join(inf['best_skins']) if inf['best_skins'] else 'Tùy cơ địa'}\n"
+                f"  - Phù hợp nhất cho: {', '.join(inf['top_goals']) if inf['top_goals'] else 'Hỗ trợ chăm sóc da'}\n"
+                f"  - Chỉ buổi tối: {'Có' if inf['pm_only'] else 'Không'} • FA-Safe: {inf['fa_safe']}\n"
+                f"  - Lưu ý: {inf['note']}{rel_txt}"
+            )
+        search_res = rag.search(rag_query, top_k=4, client=http_client)
+        extra_hits = [h for h in search_res["hits"] if not h["base_doc_id"].startswith("ACT-")][:2]
+        doc_lines = [f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in extra_hits]
+
+        grounded_text = "\n\n".join(lines + doc_lines)
         polished = _polish_with_openrouter(request.message, grounded_text, lang, client=http_client)
         citations = [
             CitationOut(
@@ -494,17 +625,26 @@ def handle_chat(
                 score=1.0,
             )
             for inf in infos
+        ] + [
+            CitationOut(
+                doc_id=h["doc_id"],
+                title=h["title"],
+                section=h["section"],
+                doc_type=h["doc_type"],
+                score=h["rrf_score"],
+            )
+            for h in extra_hits
         ]
         return AiChatResponse(
             intent="active_qa",
-            reply=polished or grounded_text,
+            reply=polished or "\n\n".join(lines),
             citations=citations,
             llm_used=bool(polished),
         )
 
     # 5. Hybrid RAG Knowledge / Troubleshooting / Lifestyle / Diagnosis Q&A
     if intent == "knowledge_qa":
-        search_res = rag.search(request.message, top_k=6, client=http_client)
+        search_res = rag.search(rag_query, top_k=6, client=http_client)
         if not search_res["sufficient_evidence"]:
             return AiChatResponse(
                 intent="knowledge_qa",

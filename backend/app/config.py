@@ -55,7 +55,7 @@ class Settings:
     openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "")
     label_reader_model: str = os.getenv("LABEL_READER_MODEL", "google/gemini-3.8-flash")
     ai_chat_model: str = os.getenv("AI_CHAT_MODEL", "google/gemini-2.5-flash")
-    ai_embedding_model: str = os.getenv("AI_EMBEDDING_MODEL", "google/gemini-embedding-2")
+    ai_embedding_model: str = os.getenv("AI_EMBEDDING_MODEL", "google/gemini-embedding-001")
     ai_rerank_enabled: bool = os.getenv("AI_RERANK_ENABLED", "false").lower() in ("1", "true", "yes")
     label_reads_per_day: int = int(os.getenv("LABEL_READS_PER_DAY", "20"))
     label_reads_global_per_day: int = int(os.getenv("LABEL_READS_GLOBAL_PER_DAY", "200"))

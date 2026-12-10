@@ -66,6 +66,20 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("tham do", "pie gian mao mach"),
     ("tham den", "pih melanin tham mun"),
     ("tham mun", "pih pie mo tham"),
+    ("nhu hoa", "dau tay trang sua trang mun an double cleansing"),
+    ("dam lai", "kem chong nang kcn thoa lai sunstick makeup"),
+    ("2 ngon tay", "luong boi kem chong nang 2mg spf"),
+    ("cay mat", "avobenzone oxybenzone kcn vat ly zinc oxide"),
+    ("vet trang", "white cast kcn vat ly mang loc"),
+    ("seo ro", "seo lom seo loi thu thuat da lieu laser"),
+    ("seo loi", "seo ro seo lom thu thuat da lieu"),
+    ("mun vo", "hydrocolloid dan mun hocl"),
+    ("kem danh rang", "lam tuong fluoride bong hoa chat"),
+    ("kem tron", "corticoid ruou thuoc teo da"),
+    ("quang tham", "bong mat caffeine vitamin k haloxyl lt18"),
+    ("patch test", "quai ham 24 48 gio kich ung"),
+    ("retinization", "bong troc lam quen retinol sandwich"),
+    ("oxy hoa", "doi mau nau vang vitamin c l-aa"),
 ]
 
 
@@ -441,6 +455,9 @@ class HybridRagStore:
             "bifida", "collagen", "squalane", "urea", "zinc", "cica", "serum", "toner",
             "moisturizer", "sunscreen", "cleanser", "parfum", "fragrance", "alcohol", "salicylate",
             "sandwich", "cycling", "eyecream", "lip", "retinoic", "ghk-cu", "l-aa", "vitamin",
+            "ppd", "uva", "uvb", "hev", "tinosorb", "uvinul", "mexoryl", "triasorb", "sunstick",
+            "retinization", "corticoid", "fluoride", "aloin", "haloxyl", "caffeine", "hydrocolloid",
+            "micellar", "surfactant", "sls", "sles", "glucoside", "comedogenic", "non-comedogenic",
         }
         domain_phrases = [
             "da dau", "da kho", "da hon hop", "da nhay cam", "da thieu nuoc", "hang rao",
@@ -450,7 +467,12 @@ class HybridRagStore:
             "kem chong nang", "kem duong", "sua rua mat", "tay trang", "te bao chet",
             "hoat chat", "my pham", "kich ung", "di ung", "hut am nguoc", "con kho", "con beo",
             "dieu hoa", "tap gym", "khau trang", "duong am", "duong sang", "lao hoa", "cang bong",
-            "rua mat", "thieu nuoc", "tiet dau",
+            "rua mat", "thieu nuoc", "tiet dau", "nhu hoa", "dam lai", "2 ngon tay", "cay mat",
+            "vet trang", "seo ro", "seo loi", "mun vo", "nan mun", "lot mun", "tam giac nguy hiem",
+            "kem danh rang", "nuoc vo gao", "kem tron", "ruou thuoc", "baking soda", "chuom da",
+            "quang tham", "bong mat", "vung mat", "vung co", "duong moi", "day thi", "nam gioi",
+            "patch test", "short contact", "short-contact", "double cleansing", "lam sach",
+            "nong do", "oxy hoa", "doi mau",
         ]
         has_domain_evidence = bool(raw_q_tokens & domain_tokens) or any(p in folded_q for p in domain_phrases)
         sufficient = (
@@ -462,6 +484,7 @@ class HybridRagStore:
         hits = []
         if sufficient:
             act_count = 0
+            doc_counts: Counter[str] = Counter()
             for idx in final_ranked:
                 if len(hits) >= top_k:
                     break
@@ -472,6 +495,11 @@ class HybridRagStore:
                     if act_count >= 2:
                         continue
                     act_count += 1
+                else:
+                    # Per-document diversity cap: max 2 sections from the same KB doc in top_k
+                    if doc_counts[c.base_doc_id] >= 2:
+                        continue
+                    doc_counts[c.base_doc_id] += 1
                 hits.append(
                     {
                         "doc_id": c.doc_id,
