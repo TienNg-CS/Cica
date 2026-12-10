@@ -31,6 +31,7 @@ class ProductRow(Base):
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
     source_url: Mapped[str | None] = mapped_column(Text)
     shopee_url: Mapped[str | None] = mapped_column(Text)
+    image_url: Mapped[str | None] = mapped_column(Text)
     # accent-folded "brand name" for search ("bi dao" finds "Bí Đao")
     search_text: Mapped[str] = mapped_column(Text, default="")
 

@@ -178,6 +178,17 @@ export function RoutineColumn({
                     <span className="num grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs text-muted-foreground">
                       {index + 1}
                     </span>
+                    {p?.image_url && (
+                      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/60 bg-white p-0.5">
+                        <img
+                          src={p.image_url}
+                          alt={p.name}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-contain"
+                        />
+                      </div>
+                    )}
                     <button
                       type="button"
                       className="min-w-0 flex-1 text-left outline-none focus-visible:underline"
