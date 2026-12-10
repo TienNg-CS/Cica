@@ -1,7 +1,7 @@
 "use client";
 
 // Account page. Email, skin profile (view and edit) and password are real.
-// Profile picture and the person's own products are real too. Personal info, preferences and account deletion have no API yet: saving shows a notice.
+// Profile picture, personal info and the person's own products are saved to the account too.
 
 import {
   CameraIcon,
@@ -42,7 +42,7 @@ import { useI18n } from "@/lib/i18n";
 import { AvatarError, prepareAvatar } from "@/lib/avatar";
 import { LOCATE_MESSAGES, PROVINCES, locateProvince, type LocateError } from "@/lib/provinces";
 import { loadProfile } from "@/lib/storage";
-import { normalizeProfile, type Profile } from "@/lib/types";
+import { normalizeProfile, type PersonalInfo, type Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const SECTIONS = [
@@ -95,8 +95,6 @@ function FormRow({ title, hint, children }: { title: string; hint?: string; chil
 
 type SectionId = (typeof SECTIONS)[number]["id"];
 
-const PREVIEW_NOTICE = { vi: "Mục này chưa được lưu lên máy chủ (bản xem trước).", en: "This section is not saved to the server yet (preview)." };
-
 function AccountContent() {
   const { user, token, logout, setUser } = useAuth();
   const { t, pick } = useI18n();
@@ -107,7 +105,10 @@ function AccountContent() {
   const initialTab = SECTIONS.some((s) => s.id === params.get("tab")) ? (params.get("tab") as SectionId) : "info";
   const [section, setSection] = useState<SectionId>(initialTab);
   const [profile, setProfile] = useState<Profile | null>(null);
-  const [info, setInfo] = useState({ name: "", birthday: "", gender: "", city: "" });
+  const [info, setInfo] = useState<PersonalInfo>({ name: "", birthday: null, gender: "", city: "" });
+  // The form stays locked until the saved values arrive, so saving can't overwrite them with blanks.
+  const [infoLoaded, setInfoLoaded] = useState(false);
+  const [savingInfo, setSavingInfo] = useState(false);
   const [locating, setLocating] = useState(false);
   const [locateNote, setLocateNote] = useState<{ ok: boolean; text: string } | null>(null);
   const { label } = useMeta();
@@ -122,6 +123,13 @@ function AccountContent() {
       .getState(token)
       .then((s) => s.profile && setProfile(normalizeProfile(s.profile)))
       .catch(() => undefined);
+    api
+      .getInfo(token)
+      .then((saved) => {
+        setInfo(saved);
+        setInfoLoaded(true);
+      })
+      .catch(() => toast.error(t("Không tải được thông tin cá nhân.", "Could not load your personal info.")));
   }, [token]);
 
   const fillCityFromLocation = async () => {
@@ -142,9 +150,18 @@ function AccountContent() {
     }
   };
 
-  const previewSave = (e: FormEvent) => {
+  const saveInfo = async (e: FormEvent) => {
     e.preventDefault();
-    toast.info(pick(PREVIEW_NOTICE));
+    if (!token) return;
+    setSavingInfo(true);
+    try {
+      setInfo(await api.putInfo(token, info));
+      toast.success(t("Đã lưu thông tin cá nhân.", "Personal info saved."));
+    } catch (err) {
+      toast.error(errorMessage(err, t("Không lưu được thông tin.", "Could not save your info.")));
+    } finally {
+      setSavingInfo(false);
+    }
   };
 
   const onPickAvatar = async (e: ChangeEvent<HTMLInputElement>) => {
@@ -278,7 +295,7 @@ function AccountContent() {
         <FadeIn key={section} className="min-w-0">
           <TabsContent value="info">
             <Card className="gap-0 py-0">
-              <form onSubmit={previewSave}>
+              <form onSubmit={saveInfo}>
                 <CardHeader className="border-b py-5 [--card-spacing:--spacing(6)]">
                   <CardTitle className="text-lg">{t("Thông tin cá nhân", "Personal info")}</CardTitle>
                   <CardDescription>{t("Giúp gợi ý sản phẩm và giá theo nơi bạn sống.", "Helps suggest products and prices for where you live.")}</CardDescription>
@@ -288,7 +305,7 @@ function AccountContent() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="grid content-start gap-2">
                       <Label htmlFor="name">{t("Tên hiển thị", "Display name")}</Label>
-                      <Input id="name" className="h-10" value={info.name} placeholder={t("Ví dụ: Ngọc Anh", "e.g. Ngoc Anh")} onChange={(e) => setInfo({ ...info, name: e.target.value })} />
+                      <Input id="name" maxLength={80} className="h-10" value={info.name} placeholder={t("Ví dụ: Ngọc Anh", "e.g. Ngoc Anh")} onChange={(e) => setInfo({ ...info, name: e.target.value })} />
                     </div>
                     <div className="grid content-start gap-2">
                       <Label htmlFor="email">Email</Label>
@@ -307,11 +324,11 @@ function AccountContent() {
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div className="grid content-start gap-2">
                       <Label htmlFor="birthday">{t("Ngày sinh", "Date of birth")}</Label>
-                      <Input id="birthday" type="date" className="h-10" value={info.birthday} onChange={(e) => setInfo({ ...info, birthday: e.target.value })} />
+                      <Input id="birthday" type="date" className="h-10" value={info.birthday ?? ""} onChange={(e) => setInfo({ ...info, birthday: e.target.value || null })} />
                     </div>
                     <div className="grid content-start gap-2">
                       <Label htmlFor="gender">{t("Giới tính", "Gender")}</Label>
-                      <NativeSelect id="gender" className="w-full [&_select]:h-10" value={info.gender} onChange={(e) => setInfo({ ...info, gender: e.target.value })}>
+                      <NativeSelect id="gender" className="w-full [&_select]:h-10" value={info.gender} onChange={(e) => setInfo({ ...info, gender: e.target.value as PersonalInfo["gender"] })}>
                         <NativeSelectOption value="">{t("Không muốn trả lời", "Prefer not to say")}</NativeSelectOption>
                         <NativeSelectOption value="female">{t("Nữ", "Female")}</NativeSelectOption>
                         <NativeSelectOption value="male">{t("Nam", "Male")}</NativeSelectOption>
@@ -327,6 +344,7 @@ function AccountContent() {
                     <div className="flex flex-col gap-2 sm:flex-row">
                       <Input
                         id="city"
+                        maxLength={80}
                         className="h-10 flex-1"
                         list="province-list"
                         value={info.city}
@@ -362,7 +380,10 @@ function AccountContent() {
                 </FormRow>
 
                 <div className="flex flex-wrap items-center justify-end gap-3 border-t bg-muted/40 px-6 py-4">
-                  <Button type="submit">{t("Lưu thay đổi", "Save changes")}</Button>
+                  <Button type="submit" disabled={!infoLoaded || savingInfo}>
+                    {savingInfo && <Loader2Icon className="animate-spin" />}
+                    {t("Lưu thay đổi", "Save changes")}
+                  </Button>
                 </div>
               </form>
             </Card>

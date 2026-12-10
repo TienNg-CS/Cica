@@ -24,7 +24,7 @@ from sqlalchemy.orm import Session
 from .. import repository
 from ..config import settings
 from ..i18n import Lang, T
-from ..models import Concern, Experience, Profile, Sensitivity, SkinType
+from ..models import ActiveClass, AllergenGroup, Concern, Experience, Profile, Sensitivity, SkinType
 from ..scoring.kb import fold_vietnamese
 from .knowledge import (
     COMPARE_CUES,
@@ -43,6 +43,7 @@ from .rag_store import HybridRagStore, get_rag_store
 from .solver import (
     KnowledgeBase,
     SolverProfile,
+    banned_ids,
     load_kb,
     solve_routine,
     to_routine_frame,
@@ -167,6 +168,8 @@ class AiSolveRequest(BaseModel):
     existing_actives: list[int] = Field(default_factory=list)
     tolerated_existing_actives: list[int] = Field(default_factory=list)
     allergies: list[str] = Field(default_factory=list)
+    avoid_actives: list[ActiveClass] = Field(default_factory=list)
+    avoid_ingredients: list[str] = Field(default_factory=list, max_length=30)
     pregnant_or_nursing: bool = False
     acne_severity: int = Field(default=0, ge=0, le=3)
     skin_disease_or_allergy: bool = False
@@ -210,6 +213,11 @@ CONCERN_TO_DEFAULT_GOAL: dict[Concern, int] = {
 }
 
 
+def _actives_named(ingredients: list[str]) -> list[int]:
+    """Actives among the free-text ingredient names a person wants to avoid."""
+    return [aid for name in ingredients for aid in detect_actives(name)]
+
+
 def _repo_profile_to_solver_defaults(p: Profile | None) -> dict[str, Any]:
     if p is None:
         return {}
@@ -228,6 +236,7 @@ def _repo_profile_to_solver_defaults(p: Profile | None) -> dict[str, Any]:
     if "bha" in [a.value for a in p.avoid_actives]:
         allergies.append("salicylate")
     return {
+        "avoid_active_ids": banned_ids(p.avoid_actives, _actives_named(p.avoid_ingredients)),
         "skin_type": skin_map[p.skin_type],
         "sensitivity": sens_map[p.sensitivity],
         "experience": exp_map[p.experience],
@@ -688,6 +697,7 @@ def handle_solve(request: AiSolveRequest, session: Session, kb: KnowledgeBase | 
         existing_actives=request.existing_actives,
         tolerated_existing_actives=request.tolerated_existing_actives,
         allergies=request.allergies,
+        avoid_active_ids=banned_ids(request.avoid_actives, _actives_named(request.avoid_ingredients)),
         pregnant_or_nursing=request.pregnant_or_nursing,
         acne_severity=request.acne_severity,
         skin_disease_or_allergy=request.skin_disease_or_allergy,
@@ -705,6 +715,15 @@ def handle_solve(request: AiSolveRequest, session: Session, kb: KnowledgeBase | 
     frame_out: FrameLinkOut | None = None
     if request.save_frame:
         frame = to_routine_frame(prof, solved, kb)
+        # Keep the avoid list on the frame, so the builder warns about products that contain them.
+        frame.profile = Profile.model_validate(
+            {
+                **frame.profile.model_dump(),
+                "allergens": [AllergenGroup.essential_oil] if "essential_oil" in request.allergies else [],
+                "avoid_actives": request.avoid_actives,
+                "avoid_ingredients": request.avoid_ingredients,
+            }
+        )
         fid = repository.create_frame(session, frame)
         frame_out = FrameLinkOut(id=fid, builder_path=f"/builder?frame={fid}")
 
@@ -955,6 +974,7 @@ def handle_chat(
         existing_actives=existing,
         tolerated_existing_actives=request.tolerated_existing_actives,
         allergies=allergies,
+        avoid_active_ids=sorted({*base.get("avoid_active_ids", []), *banned_ids(active_ids=negated_from_text)}),
         has_barrier_damage=request.has_barrier_damage or bool(signals_all.get("has_barrier_damage")),
         has_fungal_acne=request.has_fungal_acne or bool(signals_all.get("has_fungal_acne")),
         has_eye_concern=bool(signals_all.get("has_eye_concern")),
