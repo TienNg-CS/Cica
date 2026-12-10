@@ -352,12 +352,35 @@ export interface AiInlinePrompt {
   options: { label: string; value: string }[];
 }
 
+export interface AiProductCardData {
+  id: string;
+  name: string;
+  brand: string;
+  category: string;
+  category_label: string;
+  texture: string | null;
+  price_vnd: number | null;
+  size: string | null;
+  image_url: string | null;
+  shopee_url: string | null;
+  source_url: string | null;
+  active_classes: string[];
+  flags: string[];
+  flag_labels: string[];
+  allergen_warnings: string[];
+  fit_score: number;
+  fit_reasons: string[];
+  inci_count: number;
+  step_lt: string | null;
+}
+
 export interface AiRoutineStep {
   stage: number;
   lt: string;
   active_id: number | null;
   label: string;
   notes: string[];
+  suggested_products?: AiProductCardData[];
 }
 
 export interface AiSynergy {
@@ -385,6 +408,7 @@ export interface AiRoutineCardData {
   synergies: AiSynergy[];
   kept_existing: string[];
   dropped_existing: AiDroppedItem[];
+  estimated_total_vnd?: number;
 }
 
 export interface AiInteractionFact {
@@ -431,6 +455,7 @@ export interface AiChatResponse {
   builder_handoff_url: string | null;
   interactions: AiInteractionFact[];
   citations: AiCitation[];
+  products?: AiProductCardData[];
   inline_prompt: AiInlinePrompt | null;
   llm_used: boolean;
 }
@@ -447,6 +472,7 @@ export interface AiSolveRequest {
   has_barrier_damage?: boolean;
   has_fungal_acne?: boolean;
   has_eye_concern?: boolean;
+  profile?: Profile | null;
   save_frame?: boolean;
 }
 

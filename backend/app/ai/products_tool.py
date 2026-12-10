@@ -1,0 +1,984 @@
+"""Live SQL Product Intelligence Tool for the Skincare AI Assistant (Cách 3 — Full).
+
+Connects the AI directly to the live SQL product catalog (989+ SKUs with Full INCI,
+prices, textures, WebP thumbnails, and direct Shopee URLs) WITHOUT embedding volatile
+catalog data into the RAG vector store:
+  1. Live DB Product Search & Recommendation (category, brand, active, price, skin type,
+     free-from flags, and automatic user Profile allergen/avoid filtering).
+  2. Automatic Real-Product Suggestions attached to each step of CP-SAT Routine Cards.
+  3. Full-INCI Single-Product Review & Multi-Product Head-to-Head Comparison + Conflict Audit.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from .. import catalog, labels as L
+from ..db import ProductRow
+from ..i18n import Lang, T
+from ..models import ActiveClass, AllergenGroup, Category, Product, Profile, Sensitivity, SkinType
+from ..repository import _to_model
+from ..scoring import allergens, analyze, kb
+from ..scoring.allergens import Avoid
+from ..scoring.analysis import ProductAnalysis
+from .knowledge import COMPARE_CUES, INTERACTION_CUES, detect_actives
+
+# ---------------------------------------------------------------------------
+# Mappings between natural language, 55-active IDs, LT codes, and DB Enums
+# ---------------------------------------------------------------------------
+
+CATEGORY_CUES: list[tuple[Category, tuple[str, ...]]] = [
+    (Category.makeup_remover, ("tay trang", "dau tay trang", "sap tay trang", "nuoc tay trang", "micellar", "makeup remover", "cleansing oil", "cleansing balm")),
+    (Category.cleanser, ("sua rua mat", "srm", "rua mat", "cleanser", "gel rua mat", "bot rua mat", "facial wash", "face wash")),
+    (Category.sunscreen, ("kem chong nang", "chong nang", "kcn", "sunscreen", "spf", "sunblock", "sunstick")),
+    (Category.eye_cream, ("kem mat", "duong mat", "eye cream", "eye serum")),
+    (Category.moisturizer, ("kem duong", "gel duong", "duong am", "sua duong", "lotion", "emulsion", "moisturizer", "moisturiser", "kem phuc hoi", "kem khoa am")),
+    (Category.toner, ("toner", "nuoc hoa hong", "nuoc can bang", "toner pad")),
+    (Category.essence, ("essence", "tinh chat nuoc", "first essence")),
+    (Category.treatment, ("cham mun", "dac tri", "treatment", "tay te bao chet", "tay da chet", "exfoliant", "peel")),
+    (Category.serum, ("serum", "ampoule", "tinh chat")),
+]
+
+# Map 55-active solver IDs -> backend ActiveClass enum
+SOLVER_ID_TO_ACTIVE_CLASS: dict[int, ActiveClass] = {
+    1: ActiveClass.retinoid,
+    2: ActiveClass.retinoid,
+    3: ActiveClass.retinoid,
+    4: ActiveClass.retinoid,
+    5: ActiveClass.retinoid,
+    6: ActiveClass.retinoid,
+    7: ActiveClass.bha,
+    8: ActiveClass.aha,
+    9: ActiveClass.pha,
+    10: ActiveClass.azelaic_acid,
+    11: ActiveClass.aha,
+    12: ActiveClass.aha,
+    13: ActiveClass.bha,
+    14: ActiveClass.niacinamide,
+    15: ActiveClass.vitamin_c,
+    16: ActiveClass.tranexamic_acid,
+    17: ActiveClass.arbutin,
+    25: ActiveClass.hyaluronic_acid,
+    26: ActiveClass.peptide,
+    27: ActiveClass.panthenol,
+    28: ActiveClass.ceramide,
+    34: ActiveClass.centella,
+    37: ActiveClass.zinc,
+    40: ActiveClass.benzoyl_peroxide,
+}
+
+# Map CP-SAT LT step code -> DB Category
+LT_TO_CATEGORY: dict[str, Category] = {
+    "LT01": Category.makeup_remover,
+    "LT02": Category.makeup_remover,
+    "LT03": Category.cleanser,
+    "LT04": Category.treatment,
+    "LT05": Category.treatment,
+    "LT06": Category.treatment,
+    "LT07": Category.toner,
+    "LT08": Category.toner,
+    "LT09": Category.toner,
+    "LT10": Category.essence,
+    "LT11": Category.serum,
+    "LT12": Category.serum,
+    "LT13": Category.treatment,
+    "LT14": Category.treatment,
+    "LT15": Category.moisturizer,
+    "LT17": Category.sunscreen,
+    "LT18": Category.eye_cream,
+}
+
+BRAND_SHORT_ALIASES: dict[str, str] = {
+    "lrp": "La Roche-Posay",
+    "la roche posay": "La Roche-Posay",
+    "laroche posay": "La Roche-Posay",
+    "paula choice": "Paula's Choice",
+    "paulas choice": "Paula's Choice",
+    "pc bha": "Paula's Choice",
+    "the ordinary": "The Ordinary",
+    "loreal": "L'Oréal Paris",
+    "l'oreal": "L'Oréal Paris",
+    "cerave": "CeraVe",
+    "anessa": "Anessa",
+    "obagi": "Obagi",
+    "cosrx": "COSRX",
+    "cocoon": "Cocoon",
+    "bioderma": "Bioderma",
+    "hada labo": "Hada Labo",
+    "skin1004": "SKIN1004",
+    "drceutics": "DrCeutics",
+    "klairs": "Dear, Klairs",
+    "dear klairs": "Dear, Klairs",
+    "babe": "Babé",
+    "oh oh": "oh!oh!",
+    "oh!oh!": "oh!oh!",
+    "svr": "SVR",
+    "cetaphil": "Cetaphil",
+    "simple": "Simple",
+    "eucerin": "Eucerin",
+    "vichy": "Vichy",
+    "murad": "Murad",
+    "medicube": "Medicube",
+    "torriden": "Torriden",
+    "round lab": "Round Lab",
+    "innisfree": "Innisfree",
+    "kiehls": "Kiehl's",
+    "kiehl's": "Kiehl's",
+    "some by mi": "Some By Mi",
+    "neutrogena": "Neutrogena",
+    "garnier": "Garnier",
+    "senka": "Senka",
+    "biore": "Bioré",
+    "skin aqua": "Skin Aqua",
+    "martiderm": "MartiDerm",
+    "skinceuticals": "SkinCeuticals",
+}
+
+FLAG_LABELS_VI: dict[str, str] = {
+    "fragrance": "Có hương liệu",
+    "drying_alcohol": "Có cồn khô đầu bảng",
+    "essential_oil": "Có tinh dầu",
+    "comedogenic": "Có chất dễ bít tắc",
+    "harsh_surfactant": "Chất tẩy rửa mạnh (SLS)",
+}
+
+FLAG_LABELS_EN: dict[str, str] = {
+    "fragrance": "Contains fragrance",
+    "drying_alcohol": "High drying alcohol",
+    "essential_oil": "Contains essential oils",
+    "comedogenic": "Potentially comedogenic",
+    "harsh_surfactant": "Harsh surfactant (SLS)",
+}
+
+# Known active pair conflicts for multi-product INCI check
+ACTIVE_CONFLICT_PAIRS: dict[frozenset[ActiveClass], tuple[str, str]] = {
+    frozenset({ActiveClass.retinoid, ActiveClass.aha}): (
+        "Retinoid + AHA cùng buổi dễ làm quá tải bong rát hàng rào da — nên tách cách tối (Skin Cycling).",
+        "Retinoid + AHA in the same evening increases barrier irritation — alternate nights.",
+    ),
+    frozenset({ActiveClass.retinoid, ActiveClass.bha}): (
+        "Retinoid + BHA cùng buổi tăng nguy cơ khô đỏ — nên tách BHA sáng / Retinoid tối hoặc cách tối.",
+        "Retinoid + BHA together raises dryness/redness risk — split AM/PM or alternate nights.",
+    ),
+    frozenset({ActiveClass.retinoid, ActiveClass.benzoyl_peroxide}): (
+        "Benzoyl Peroxide có thể oxy hóa làm giảm hiệu quả Retinol và tăng kích ứng — dùng BPO sáng/chấm điểm, Retinoid tối riêng.",
+        "Benzoyl Peroxide can oxidize Retinol and amplify irritation — separate AM/PM or alternate nights.",
+    ),
+    frozenset({ActiveClass.vitamin_c, ActiveClass.benzoyl_peroxide}): (
+        "Benzoyl Peroxide oxy hóa trực tiếp Vitamin C — tách hẳn sáng (Vit C) và tối (BPO).",
+        "Benzoyl Peroxide oxidizes Vitamin C — keep Vitamin C in AM and BPO in PM.",
+    ),
+    frozenset({ActiveClass.aha, ActiveClass.bha}): (
+        "Chồng 2 sản phẩm AHA + BHA cùng buổi dễ tẩy sừng quá mức — chỉ giữ 1 sản phẩm tẩy TBC mỗi buổi.",
+        "Stacking separate AHA + BHA products in one session risks over-exfoliation.",
+    ),
+}
+
+
+@dataclass
+class ParsedProductQuery:
+    categories: list[Category] = field(default_factory=list)
+    brands: list[str] = field(default_factory=list)
+    actives: list[ActiveClass] = field(default_factory=list)
+    skin_type: SkinType | None = None
+    max_price: int | None = None
+    min_price: int | None = None
+    exclude_flags: list[str] = field(default_factory=list)
+    gentle_preferred: bool = False
+    is_compare: bool = False
+    is_audit_or_review: bool = False
+    is_combine_check: bool = False
+    raw_terms: list[str] = field(default_factory=list)
+
+
+# ---------------------------------------------------------------------------
+# Helpers
+# ---------------------------------------------------------------------------
+
+
+def _lbl(mapping: Any, key: Any, fallback: str, lang: Lang = "vi") -> str:
+    try:
+        val = mapping[key]
+    except KeyError:
+        return fallback
+    if isinstance(val, tuple):
+        return val[1] if lang == "en" and len(val) > 1 else val[0]
+    return str(val)
+
+
+def _format_vnd(price: int | None) -> str:
+    if price is None:
+        return "Liên hệ"
+    return f"{price:,}đ".replace(",", ".")
+
+
+def _load_all_products(session: Session) -> list[Product]:
+    return [_to_model(r) for r in session.scalars(select(ProductRow)).all()]
+
+
+def _extract_brands(folded: str, catalog_brands: list[str]) -> list[str]:
+    found: list[str] = []
+    # Map folded brand -> canonical brand in DB
+    db_by_folded: dict[str, str] = {}
+    for b in catalog_brands:
+        fb = kb.fold_vietnamese(b).strip()
+        if fb:
+            db_by_folded[fb] = b
+            # Also store punctuation-stripped variant (e.g. "paulas choice", "la roche posay")
+            plain = re.sub(r"[^a-z0-9\s]", " ", fb)
+            plain = " ".join(plain.split())
+            if plain:
+                db_by_folded[plain] = b
+
+    folded_plain = " ".join(re.sub(r"[^a-z0-9\s]", " ", folded).split())
+
+    # 1. Exact short aliases
+    for alias, canonical in BRAND_SHORT_ALIASES.items():
+        alias_plain = " ".join(re.sub(r"[^a-z0-9\s]", " ", kb.fold_vietnamese(alias)).split())
+        if re.search(rf"(?<![a-z0-9]){re.escape(alias_plain)}(?![a-z0-9])", folded_plain):
+            # Resolve to actual DB casing if present
+            canon_key = " ".join(re.sub(r"[^a-z0-9\s]", " ", kb.fold_vietnamese(canonical)).split())
+            resolved = db_by_folded.get(canon_key, canonical)
+            if resolved not in found:
+                found.append(resolved)
+
+    # 2. Direct scan over all DB brands (longest first to avoid partial collisions)
+    for fb, canonical in sorted(db_by_folded.items(), key=lambda kv: -len(kv[0])):
+        if len(fb) < 3:
+            continue
+        if canonical in found:
+            continue
+        if re.search(rf"(?<![a-z0-9]){re.escape(fb)}(?![a-z0-9])", folded_plain):
+            found.append(canonical)
+
+    return found
+
+
+def _extract_price_bounds(folded: str) -> tuple[int | None, int | None]:
+    min_p: int | None = None
+    max_p: int | None = None
+
+    # Range: "tu 200k den 500k" / "200k - 400k"
+    m_range = re.search(r"(\d+)\s*k\s*(?:den|toi|-|~)\s*(\d+)\s*k\b", folded)
+    if m_range:
+        a, b = int(m_range.group(1)) * 1000, int(m_range.group(2)) * 1000
+        return min(a, b), max(a, b)
+
+    # Max price: "duoi 300k", "< 500k", "tam 400k", "duoi 1 trieu", "khong qua 350k"
+    m_max_tr = re.search(r"(?:duoi|khong qua|toi da|<=|<|tam|khoang)\s*(\d+(?:[.,]\d+)?)\s*(?:trieu|tr)\b", folded)
+    if m_max_tr:
+        max_p = int(float(m_max_tr.group(1).replace(",", ".")) * 1_000_000)
+    else:
+        m_max_k = re.search(r"(?:duoi|khong qua|toi da|<=|<|tam|khoang|under|below)\s*(\d+)\s*k\b", folded)
+        if m_max_k:
+            max_p = int(m_max_k.group(1)) * 1000
+        elif re.search(r"\b(gia re|binh dan|hoc sinh|sinh vien|tiet kiem|budget friendly|affordable)\b", folded):
+            max_p = 350_000
+
+    # Min price: "tren 500k"
+    m_min_k = re.search(r"(?:tren|tu|>=|>|over)\s*(\d+)\s*k\b", folded)
+    if m_min_k and max_p is None:
+        min_p = int(m_min_k.group(1)) * 1000
+
+    return min_p, max_p
+
+
+def parse_product_query(
+    message: str,
+    catalog_brands: list[str],
+    profile: Profile | None = None,
+) -> ParsedProductQuery:
+    folded = kb.fold_vietnamese(message)
+    pq = ParsedProductQuery()
+
+    # Categories
+    for cat, cues in CATEGORY_CUES:
+        if any(c in folded for c in cues):
+            if cat not in pq.categories:
+                pq.categories.append(cat)
+
+    # Brands from live catalog
+    pq.brands = _extract_brands(folded, catalog_brands)
+
+    # Actives (reuse 55-active detector + map to ActiveClass)
+    for aid in detect_actives(message):
+        cls = SOLVER_ID_TO_ACTIVE_CLASS.get(aid)
+        if cls and cls not in pq.actives:
+            pq.actives.append(cls)
+
+    # Skin type (message overrides profile)
+    if re.search(r"\b(da dau|oily)\b", folded):
+        pq.skin_type = SkinType.oily
+    elif re.search(r"\b(da kho|dry skin|dry)\b", folded):
+        pq.skin_type = SkinType.dry
+    elif re.search(r"\b(hon hop|combination)\b", folded):
+        pq.skin_type = SkinType.combination
+    elif re.search(r"\b(da thuong|normal)\b", folded):
+        pq.skin_type = SkinType.normal
+    elif profile is not None:
+        pq.skin_type = profile.skin_type
+
+    # Price bounds
+    pq.min_price, pq.max_price = _extract_price_bounds(folded)
+
+    # Free-from / exclude flags from text + profile
+    if re.search(r"\b(khong huong lieu|khong mui|fragrance[- ]?free|unscented)\b", folded) or (
+        profile and profile.avoid_fragrance
+    ):
+        pq.exclude_flags.append("fragrance")
+    if re.search(r"\b(khong con|alcohol[- ]?free)\b", folded):
+        pq.exclude_flags.append("drying_alcohol")
+    if re.search(r"\b(khong tinh dau|essential oil[- ]?free)\b", folded):
+        pq.exclude_flags.append("essential_oil")
+    if re.search(r"\b(khong sls|khong sulfate|sulfate[- ]?free)\b", folded):
+        pq.exclude_flags.append("harsh_surfactant")
+    if re.search(r"\b(khong bit tac|non[- ]?comedogenic)\b", folded):
+        pq.exclude_flags.append("comedogenic")
+
+    if re.search(r"\b(diu nhe|nhay cam|sensitive|lanh tinh|em diu)\b", folded) or (
+        profile and profile.sensitivity in (Sensitivity.medium, Sensitivity.high)
+    ):
+        pq.gentle_preferred = True
+
+    pq.is_compare = any(c in folded for c in COMPARE_CUES) or len(pq.brands) >= 2
+    pq.is_combine_check = any(c in folded for c in INTERACTION_CUES)
+    pq.is_audit_or_review = any(
+        c in folded
+        for c in (
+            "review",
+            "danh gia",
+            "bang thanh phan",
+            "check inci",
+            "soi inci",
+            "co hop",
+            "co tot khong",
+            "co gay bit tac",
+            "co gay mun",
+            "co con khong",
+            "co huong lieu khong",
+            "kiem tra san pham",
+            "phan tich",
+        )
+    )
+
+    # Extract significant tokens for fuzzy product-name matching (e.g. "foaming", "effaclar", "b5", "2%")
+    stop = {
+        "sua", "rua", "mat", "kem", "chong", "nang", "duong", "am", "tay", "trang",
+        "serum", "toner", "cho", "da", "dau", "kho", "nhay", "cam", "hon", "hop",
+        "cua", "voi", "hay", "la", "co", "khong", "tot", "hop", "minh", "to", "giup",
+        "check", "review", "so", "sanh", "tim", "goi", "y", "san", "pham", "chai",
+        "nao", "duoi", "tren", "tam", "bang", "thanh", "phan", "inci", "dung", "chung",
+        "on", "gay", "bit", "tac", "mun", "tham", "nam", "sang", "mua", "nen", "loai",
+        "kiem", "tra", "phan", "tich", "gia", "re", "huong", "lieu", "con", "cau", "oi",
+    }
+    tokens = re.findall(r"[a-z0-9]+", folded)
+    brand_tokens = {
+        tok
+        for b in pq.brands
+        for tok in re.findall(r"[a-z0-9]+", kb.fold_vietnamese(b))
+    }
+    pq.raw_terms = [t for t in tokens if len(t) >= 2 and t not in stop and t not in brand_tokens and not t.endswith("k")]
+
+    return pq
+
+
+def _score_product_fit(
+    product: Product,
+    analysis: ProductAnalysis,
+    profile: Profile | None,
+    *,
+    skin_type: SkinType | None = None,
+    sensitivity: Sensitivity | None = None,
+    avoid: Avoid | None = None,
+    max_price: int | None = None,
+    preferred_actives: list[ActiveClass] | None = None,
+    exclude_flags: list[str] | None = None,
+    gentle_preferred: bool = False,
+    has_barrier_damage: bool = False,
+    has_fungal_acne: bool = False,
+    lang: Lang = "vi",
+) -> tuple[int, list[str], list[str]]:
+    """Return (fit_score 0..100, fit_reasons, allergen_warnings)."""
+    score = 72
+    reasons: list[str] = []
+    warnings: list[str] = []
+
+    eff_skin = skin_type or (profile.skin_type if profile else None)
+    eff_sens = sensitivity or (profile.sensitivity if profile else None)
+    eff_avoid = avoid if avoid is not None else (Avoid.of(profile) if profile else Avoid())
+    flags = catalog.flags_of(analysis)
+
+    # 1. Allergen / Avoid check (highest weight!)
+    hits = allergens.find(product, eff_avoid) if eff_avoid else []
+    if hits:
+        score -= 40
+        warn_str = allergens.summary(hits)
+        warnings.append(
+            f"Chứa chất trong danh sách tránh của bạn: {warn_str}"
+            if lang == "vi"
+            else f"Contains items on your avoid list: {warn_str}"
+        )
+
+    if (profile and profile.avoid_fragrance) or (exclude_flags and "fragrance" in exclude_flags):
+        if analysis.fragrance:
+            score -= 30
+            warnings.append("Có hương liệu (bạn đang chọn tránh hương liệu)" if lang == "vi" else "Contains fragrance")
+
+    # 2. Skin type & texture match
+    if eff_skin:
+        if not product.skin_types or eff_skin in product.skin_types:
+            score += 8
+            if product.skin_types and eff_skin in product.skin_types:
+                reasons.append(
+                    f"Phù hợp {_lbl(L.SKIN_TYPE, eff_skin, eff_skin.value, lang).lower()}"
+                    if lang == "vi"
+                    else f"Suits {eff_skin.value} skin"
+                )
+        else:
+            score -= 18
+            warnings.append(
+                f"Hãng thiết kế chủ yếu cho {', '.join(_lbl(L.SKIN_TYPE, s, s.value, lang) for s in product.skin_types)}"
+                if lang == "vi"
+                else f"Targeted at {', '.join(s.value for s in product.skin_types)} skin"
+            )
+
+        if eff_skin == SkinType.oily:
+            if product.texture and product.texture.value in ("gel", "liquid", "foam", "lotion"):
+                score += 4
+            if analysis.comedogenic and not analysis.rinse_off:
+                score -= 10
+                warnings.append("Có thành phần dễ gây bí nhẹ trên da dầu" if lang == "vi" else "Has potentially comedogenic ingredients")
+        elif eff_skin == SkinType.dry:
+            if product.texture and product.texture.value in ("cream", "lotion", "balm", "oil"):
+                score += 4
+            if analysis.drying_alcohol and not analysis.rinse_off:
+                score -= 10
+
+    # 3. Sensitivity / Barrier / Fungal Acne safety
+    if has_fungal_acne and (product.texture and product.texture.value == "oil"):
+        score -= 35
+        warnings.append("Dạng dầu dễ làm nặng thêm mụn nấm Malassezia" if lang == "vi" else "Oil texture can worsen Malassezia fungal acne")
+
+    if has_barrier_damage or eff_sens == Sensitivity.high or gentle_preferred:
+        if not flags:
+            score += 10
+            reasons.append("Công thức dịu nhẹ, không hương liệu/cồn khô/SLS" if lang == "vi" else "Gentle formula without common irritant flags")
+        else:
+            if analysis.fragrance:
+                score -= 10
+            if analysis.drying_alcohol and not analysis.rinse_off:
+                score -= 12
+            if analysis.essential_oils:
+                score -= 8
+            if analysis.harsh_surfactants:
+                score -= 12
+
+    # 4. Preferred actives bonus
+    if preferred_actives:
+        matched = [cls for cls in preferred_actives if cls in analysis.active_classes]
+        if matched:
+            score += 12
+            labels = ", ".join(_lbl(L.ACTIVE, c, c.value, lang) for c in matched[:3])
+            reasons.append(f"Chứa đúng hoạt chất cần tìm: {labels}" if lang == "vi" else f"Contains target active(s): {labels}")
+
+    # 5. Price fit
+    if max_price is not None and product.price_vnd is not None:
+        if product.price_vnd <= max_price:
+            score += 6
+            reasons.append(f"Nằm gọn trong ngân sách ({_format_vnd(product.price_vnd)})" if lang == "vi" else f"Within budget ({_format_vnd(product.price_vnd)})")
+        else:
+            score -= 15
+
+    # 6. Catalog data completeness quality bonus
+    if product.ingredients:
+        score += 4
+    if product.verified:
+        score += 3
+    if product.shopee_url:
+        score += 2
+    if product.image_url:
+        score += 1
+
+    # Add top detected active highlight if no reason yet
+    if not reasons and analysis.active_classes:
+        top_act = ", ".join(_lbl(L.ACTIVE, c, c.value, lang) for c in list(analysis.active_classes)[:3])
+        reasons.append(f"Hoạt chất nổi bật: {top_act}" if lang == "vi" else f"Key actives: {top_act}")
+    if not reasons and not flags:
+        reasons.append("Bảng thành phần sạch, ít nguy cơ kích ứng" if lang == "vi" else "Clean INCI with low irritation load")
+
+    return max(0, min(100, score)), reasons[:3], warnings[:3]
+
+
+def to_product_card_dict(
+    product: Product,
+    analysis: ProductAnalysis,
+    *,
+    fit_score: int,
+    fit_reasons: list[str],
+    allergen_warnings: list[str],
+    lang: Lang = "vi",
+    step_lt: str | None = None,
+) -> dict[str, Any]:
+    flags = catalog.flags_of(analysis)
+    fmap = FLAG_LABELS_VI if lang == "vi" else FLAG_LABELS_EN
+    return {
+        "id": product.id,
+        "name": product.name,
+        "brand": product.brand,
+        "category": product.category.value,
+        "category_label": _lbl(L.CATEGORY, product.category, product.category.value, lang),
+        "texture": product.texture.value if product.texture else None,
+        "price_vnd": product.price_vnd,
+        "size": product.size,
+        "image_url": product.image_url,
+        "shopee_url": product.shopee_url,
+        "source_url": product.source_url,
+        "active_classes": [_lbl(L.ACTIVE, c, c.value, lang) for c in sorted(analysis.active_classes, key=lambda x: x.value)][:5],
+        "flags": flags,
+        "flag_labels": [fmap.get(f, f) for f in flags],
+        "allergen_warnings": allergen_warnings,
+        "fit_score": fit_score,
+        "fit_reasons": fit_reasons,
+        "inci_count": len(product.ingredients),
+        "step_lt": step_lt,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Feature 1 & 3: Chat Product Search + Full-INCI Review & Comparison
+# ---------------------------------------------------------------------------
+
+
+def _match_specific_products(
+    products: list[Product],
+    pq: ParsedProductQuery,
+) -> list[Product]:
+    """Find best matching specific product(s) by brand + category + name tokens."""
+    scored: list[tuple[float, Product]] = []
+    for p in products:
+        score = 0.0
+        if pq.brands:
+            if p.brand in pq.brands:
+                score += 6.0
+            else:
+                continue
+        if pq.categories and p.category in pq.categories:
+            score += 3.0
+
+        haystack = kb.fold_vietnamese(f"{p.brand} {p.name} {p.id}")
+        if pq.raw_terms:
+            term_hits = sum(1 for t in pq.raw_terms if t in haystack)
+            score += term_hits * 2.5
+
+        if pq.actives:
+            a = analyze(p)
+            act_hits = sum(1 for c in pq.actives if c in a.active_classes)
+            score += act_hits * 3.0
+
+        if score >= (6.0 if pq.brands else 5.0):
+            if p.ingredients:
+                score += 0.5
+            if p.verified:
+                score += 0.3
+            scored.append((score, p))
+
+    scored.sort(key=lambda kv: (-kv[0], kv[1].price_vnd or 9_999_999))
+
+    # If user named 2+ brands (e.g. CeraVe vs La Roche-Posay), ensure top product from EACH brand!
+    if len(pq.brands) >= 2:
+        picked: list[Product] = []
+        for brand in pq.brands[:3]:
+            for _, p in scored:
+                if p.brand == brand and p not in picked:
+                    picked.append(p)
+                    break
+        if picked:
+            return picked
+
+    return [p for _, p in scored[:4]]
+
+
+def handle_product_query(
+    message: str,
+    session: Session,
+    *,
+    profile: Profile | None = None,
+    has_barrier_damage: bool = False,
+    has_fungal_acne: bool = False,
+    lang: Lang = "vi",
+) -> dict[str, Any]:
+    """Main entry for Cách 1 (Search) + Cách 3 (Full-INCI Review / Compare) over live 989-SKU DB."""
+    all_products = _load_all_products(session)
+    if not all_products:
+        return {"mode": "handoff", "products": [], "grounded_facts": "", "fallback_reply": ""}
+
+    catalog_brands = sorted({p.brand for p in all_products})
+    pq = parse_product_query(message, catalog_brands, profile=profile)
+    avoid = Avoid.of(profile) if profile else Avoid()
+
+    # Pure "chấm điểm routine có sẵn" with NO category/brand/active/price filter -> clean handoff to Builder
+    if not (pq.categories or pq.brands or pq.actives or pq.max_price or pq.min_price or pq.exclude_flags):
+        return {
+            "mode": "handoff",
+            "products": [],
+            "grounded_facts": "",
+            "fallback_reply": T(
+                "Để **chấm điểm toàn bộ routine đang có** và quét xung đột từng chai một, bạn mở thẳng **Routine builder** nhé!\n\n"
+                "Ngoài ra, bạn cũng có thể nhắn ngay tại đây để mình tra cứu trong kho **989 sản phẩm** — ví dụ:\n"
+                "- *\"Gợi ý sữa rửa mặt cho da dầu không hương liệu dưới 300k\"*\n"
+                "- *\"Review bảng thành phần Paula's Choice BHA 2%\"*\n"
+                "- *\"So sánh kem chống nắng Anessa với La Roche-Posay\"*",
+                "To score your full existing routine bottle-by-bottle, head straight to the **Routine builder**!\n\n"
+                "You can also ask me right here to search or audit our **989-product catalog**, e.g. *\"Gentle fragrance-free cleanser under 300k\"* or *\"Compare Anessa vs La Roche-Posay sunscreen\"*.",
+            ),
+        }
+
+    # --- MODE A: Specific Product Full-INCI Audit / Head-to-Head Comparison (Cách 3) ---
+    if pq.brands and (pq.is_audit_or_review or pq.is_compare or pq.is_combine_check):
+        matched = _match_specific_products(all_products, pq)
+        if matched:
+            cards: list[dict[str, Any]] = []
+            fact_lines: list[str] = []
+            all_analyses: list[tuple[Product, ProductAnalysis]] = []
+
+            for p in matched[:3]:
+                a = analyze(p)
+                all_analyses.append((p, a))
+                fit, reasons, warns = _score_product_fit(
+                    p,
+                    a,
+                    profile,
+                    skin_type=pq.skin_type,
+                    avoid=avoid,
+                    max_price=pq.max_price,
+                    preferred_actives=pq.actives,
+                    exclude_flags=pq.exclude_flags,
+                    gentle_preferred=pq.gentle_preferred,
+                    has_barrier_damage=has_barrier_damage,
+                    has_fungal_acne=has_fungal_acne,
+                    lang=lang,
+                )
+                card = to_product_card_dict(p, a, fit_score=fit, fit_reasons=reasons, allergen_warnings=warns, lang=lang)
+                cards.append(card)
+
+                acts_txt = ", ".join(card["active_classes"]) or ("Không có treatment mạnh (nền dịu nhẹ)" if lang == "vi" else "Gentle / no strong actives")
+                flags_txt = ", ".join(card["flag_labels"]) or ("Không có cờ kích ứng nổi bật" if lang == "vi" else "No major irritant flags")
+                warn_txt = f" | CẢNH BÁO HỒ SƠ: {'; '.join(warns)}" if warns else ""
+                fact_lines.append(
+                    f"- **{p.brand} — {p.name}** ({card['category_label']}, {_format_vnd(p.price_vnd)}, {p.size or 'N/A'}, kết cấu: {p.texture.value if p.texture else 'N/A'}, quét {len(p.ingredients)} chất INCI, điểm hợp da: {fit}/100):\n"
+                    f"  • Hoạt chất phát hiện: {acts_txt}\n"
+                    f"  • Cờ kích ứng INCI: {flags_txt} (tải kích ứng: {a.irritation_load():.1f}){warn_txt}\n"
+                    f"  • Nhận xét hợp da: {'; '.join(reasons)}"
+                )
+
+            # Check inter-product active conflicts when >= 2 products are being compared/combined
+            conflict_notes: list[str] = []
+            if len(all_analyses) >= 2:
+                for i in range(len(all_analyses)):
+                    for j in range(i + 1, len(all_analyses)):
+                        pa, aa = all_analyses[i]
+                        pb, ab = all_analyses[j]
+                        for ca in aa.active_classes:
+                            for cb in ab.active_classes:
+                                pair = frozenset({ca, cb})
+                                if pair in ACTIVE_CONFLICT_PAIRS:
+                                    note_vi, note_en = ACTIVE_CONFLICT_PAIRS[pair]
+                                    note = f"{pa.brand} ({_lbl(L.ACTIVE, ca, ca.value, lang)}) + {pb.brand} ({_lbl(L.ACTIVE, cb, cb.value, lang)}): {note_vi if lang == 'vi' else note_en}"
+                                    if note not in conflict_notes:
+                                        conflict_notes.append(note)
+
+            if conflict_notes:
+                fact_lines.append(
+                    ("\n**Lưu ý khi dùng chung giữa các sản phẩm trên:**\n" if lang == "vi" else "\n**Combining notes:**\n")
+                    + "\n".join(f"- {c}" for c in conflict_notes)
+                )
+
+            header = (
+                f"Mình đã quét **Full INCI** trực tiếp từ kho sản phẩm cho **{len(cards)} sản phẩm** khớp nhất"
+                if lang == "vi"
+                else f"Audited **Full INCI** from our live catalog for **{len(cards)} matching product(s)**"
+            )
+            if profile:
+                header += (
+                    f" (đối chiếu với hồ sơ da `{profile.skin_type.value}` / nhạy cảm `{profile.sensitivity.value}`):"
+                    if lang == "vi"
+                    else f" (matched against your `{profile.skin_type.value}` / `{profile.sensitivity.value}` profile):"
+                )
+            else:
+                header += ":"
+
+            fallback_reply = f"{header}\n\n" + "\n".join(fact_lines)
+            return {
+                "mode": "product_audit",
+                "products": cards,
+                "grounded_facts": "\n".join(fact_lines),
+                "fallback_reply": fallback_reply,
+            }
+
+    # --- MODE B: Live DB Product Search & Recommendation (Cách 1) ---
+    filters = catalog.Filters(
+        categories=pq.categories,
+        brands=pq.brands,
+        skin_type=pq.skin_type,
+        actives=pq.actives,
+        exclude=pq.exclude_flags,
+        min_price=pq.min_price,
+        max_price=pq.max_price,
+        avoid=avoid,
+    )
+    candidates, total = catalog.search(session, filters, limit=40, offset=0)
+
+    # Graceful relaxation if strict filters returned 0 results
+    relaxed_note = ""
+    if not candidates and (pq.actives or pq.skin_type or pq.max_price):
+        relaxed = catalog.Filters(
+            categories=pq.categories,
+            brands=pq.brands,
+            actives=pq.actives,
+            exclude=pq.exclude_flags,
+            avoid=avoid,
+        )
+        candidates, total = catalog.search(session, relaxed, limit=40, offset=0)
+        if candidates:
+            relaxed_note = (
+                " *(Mình đã nới nhẹ điều kiện giá/loại da để tìm các lựa chọn an toàn gần nhất còn khớp dị ứng của bạn.)*"
+                if lang == "vi"
+                else " *(Relaxed price/skin-type slightly while keeping your allergy filters intact.)*"
+            )
+
+    if not candidates and pq.brands:
+        # Brand name asked, maybe category didn't match exact SKU
+        relaxed_b = catalog.Filters(brands=pq.brands, avoid=avoid)
+        candidates, total = catalog.search(session, relaxed_b, limit=40, offset=0)
+
+    if not candidates:
+        return {
+            "mode": "product_search_empty",
+            "products": [],
+            "grounded_facts": "",
+            "fallback_reply": T(
+                "Hiện trong kho 989 sản phẩm chưa có chai nào khớp đồng thời tất cả tiêu chí lọc quá chặt trên. "
+                "Bạn thử nới rộng mức giá, đổi thương hiệu hoặc mở trang **Sản phẩm** / **Routine builder** để duyệt thêm nhé!",
+                "No product in our live catalog matched every strict filter at once. Try widening the price range or browsing the **Products** catalog!",
+            ),
+        }
+
+    ranked: list[tuple[int, dict[str, Any]]] = []
+    for p in candidates:
+        a = analyze(p)
+        fit, reasons, warns = _score_product_fit(
+            p,
+            a,
+            profile,
+            skin_type=pq.skin_type,
+            avoid=avoid,
+            max_price=pq.max_price,
+            preferred_actives=pq.actives,
+            exclude_flags=pq.exclude_flags,
+            gentle_preferred=pq.gentle_preferred,
+            has_barrier_damage=has_barrier_damage,
+            has_fungal_acne=has_fungal_acne,
+            lang=lang,
+        )
+        # Mild boost if extra name tokens match
+        if pq.raw_terms:
+            hay = kb.fold_vietnamese(f"{p.name} {p.brand}")
+            fit = min(100, fit + sum(3 for t in pq.raw_terms if t in hay))
+        card = to_product_card_dict(p, a, fit_score=fit, fit_reasons=reasons, allergen_warnings=warns, lang=lang)
+        ranked.append((fit, card))
+
+    ranked.sort(key=lambda kv: (-kv[0], kv[1]["price_vnd"] or 9_999_999))
+    # Brand diversity: max 2 per brand when user didn't filter to a single brand
+    top_cards: list[dict[str, Any]] = []
+    brand_counts: dict[str, int] = {}
+    for _, card in ranked:
+        b = card["brand"]
+        if not pq.brands and brand_counts.get(b, 0) >= 2:
+            continue
+        brand_counts[b] = brand_counts.get(b, 0) + 1
+        top_cards.append(card)
+        if len(top_cards) >= 5:
+            break
+
+    lines = [
+        f"- **{c['brand']} — {c['name']}** ({_format_vnd(c['price_vnd'])}, điểm hợp: {c['fit_score']}/100): {'; '.join(c['fit_reasons'])}"
+        for c in top_cards
+    ]
+    filter_bits: list[str] = []
+    if pq.categories:
+        filter_bits.append(", ".join(_lbl(L.CATEGORY, c, c.value, lang) for c in pq.categories))
+    if pq.brands:
+        filter_bits.append(", ".join(pq.brands))
+    if pq.actives:
+        filter_bits.append(", ".join(_lbl(L.ACTIVE, a, a.value, lang) for a in pq.actives))
+    if pq.max_price:
+        filter_bits.append(f"≤ {_format_vnd(pq.max_price)}")
+    if "fragrance" in pq.exclude_flags:
+        filter_bits.append("không hương liệu" if lang == "vi" else "fragrance-free")
+
+    criteria_txt = " • ".join(filter_bits) if filter_bits else ("hồ sơ da của bạn" if lang == "vi" else "your skin profile")
+    fallback_reply = (
+        f"Mình tìm thấy **{total} sản phẩm** khớp tiêu chí ({criteria_txt}) trong kho dữ liệu — dưới đây là **{len(top_cards)} lựa chọn nổi bật nhất** đã quét Full INCI & lọc dị ứng:{relaxed_note}\n\n"
+        + "\n".join(lines)
+        if lang == "vi"
+        else f"Found **{total} matching product(s)** ({criteria_txt}) in our live catalog — here are the top **{len(top_cards)} INCI-verified picks**:{relaxed_note}\n\n"
+        + "\n".join(lines)
+    )
+    return {
+        "mode": "product_search",
+        "products": top_cards,
+        "grounded_facts": "\n".join(lines),
+        "fallback_reply": fallback_reply,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Feature 2: Attach Real Verified Products to Each CP-SAT Routine Step (Cách 2)
+# ---------------------------------------------------------------------------
+
+
+def _map_solver_skin(s: str) -> SkinType:
+    if s == "oily":
+        return SkinType.oily
+    if s == "dry":
+        return SkinType.dry
+    return SkinType.combination
+
+
+def _map_solver_sens(s: str) -> Sensitivity:
+    if s == "high":
+        return Sensitivity.high
+    if s == "med":
+        return Sensitivity.medium
+    return Sensitivity.low
+
+
+def attach_products_to_routine_card(
+    sessions: dict[str, list[dict[str, Any]]],
+    db_session: Session,
+    *,
+    profile: Profile | None = None,
+    solver_skin_type: str = "combo_oily",
+    solver_sensitivity: str = "med",
+    budget_vnd: int | None = None,
+    has_barrier_damage: bool = False,
+    has_fungal_acne: bool = False,
+    lang: Lang = "vi",
+) -> tuple[dict[str, list[dict[str, Any]]], int]:
+    """Attach 1–2 real verified catalog products to each routine step and compute estimated total VND."""
+    all_products = _load_all_products(db_session)
+    if not all_products:
+        return sessions, 0
+
+    skin_type = profile.skin_type if profile else _map_solver_skin(solver_skin_type)
+    sensitivity = profile.sensitivity if profile else _map_solver_sens(solver_sensitivity)
+    avoid = Avoid.of(profile) if profile else Avoid()
+    exclude_flags = ["fragrance"] if ((profile and profile.avoid_fragrance) or has_barrier_damage or sensitivity == Sensitivity.high) else []
+
+    # Pre-analyze catalog once for fast multi-step matching
+    analyzed_by_cat: dict[Category, list[tuple[Product, ProductAnalysis]]] = {}
+    for p in all_products:
+        analyzed_by_cat.setdefault(p.category, []).append((p, analyze(p)))
+
+    # Count distinct product slots to compute reasonable per-step budget guideline
+    unique_slots: set[tuple[str, int | None]] = set()
+    for steps in sessions.values():
+        for st in steps:
+            if st["lt"] in LT_TO_CATEGORY:
+                unique_slots.add((st["lt"], st.get("active_id")))
+    per_step_budget = int((budget_vnd / max(1, len(unique_slots))) * 1.35) if budget_vnd and budget_vnd > 0 else None
+
+    slot_cache: dict[tuple[str, int | None], list[dict[str, Any]]] = {}
+
+    def pick_for_step(lt: str, active_id: int | None) -> list[dict[str, Any]]:
+        key = (lt, active_id)
+        if key in slot_cache:
+            return slot_cache[key]
+        cat = LT_TO_CATEGORY.get(lt)
+        if cat is None:
+            slot_cache[key] = []
+            return []
+
+        target_cls = SOLVER_ID_TO_ACTIVE_CLASS.get(active_id) if active_id is not None else None
+        pool = list(analyzed_by_cat.get(cat, []))
+        # For treatment/serum steps with a specific active, search both serum and treatment categories
+        if cat in (Category.serum, Category.treatment) and target_cls is not None:
+            other = Category.treatment if cat == Category.serum else Category.serum
+            pool.extend(analyzed_by_cat.get(other, []))
+
+        # Hard-filter user allergies first
+        safe_pool = [(p, a) for p, a in pool if not (avoid and allergens.find(p, avoid))]
+        if not safe_pool:
+            safe_pool = pool
+
+        # If targeting a specific active class, filter to products containing it (fallback to full pool if none)
+        if target_cls is not None:
+            with_active = [(p, a) for p, a in safe_pool if target_cls in a.active_classes]
+            if with_active:
+                safe_pool = with_active
+
+        scored: list[tuple[int, dict[str, Any]]] = []
+        for p, a in safe_pool:
+            fit, reasons, warns = _score_product_fit(
+                p,
+                a,
+                profile,
+                skin_type=skin_type,
+                sensitivity=sensitivity,
+                avoid=avoid,
+                max_price=per_step_budget,
+                preferred_actives=[target_cls] if target_cls else None,
+                exclude_flags=exclude_flags,
+                gentle_preferred=sensitivity in (Sensitivity.medium, Sensitivity.high) or has_barrier_damage,
+                has_barrier_damage=has_barrier_damage,
+                has_fungal_acne=has_fungal_acne,
+                lang=lang,
+            )
+            scored.append(
+                (
+                    fit,
+                    to_product_card_dict(
+                        p,
+                        a,
+                        fit_score=fit,
+                        fit_reasons=reasons,
+                        allergen_warnings=warns,
+                        lang=lang,
+                        step_lt=lt,
+                    ),
+                )
+            )
+
+        scored.sort(key=lambda kv: (-kv[0], kv[1]["price_vnd"] or 9_999_999))
+        picks: list[dict[str, Any]] = []
+        seen_brands: set[str] = set()
+        for _, card in scored:
+            if card["brand"] in seen_brands and len(scored) > 2:
+                continue
+            seen_brands.add(card["brand"])
+            picks.append(card)
+            if len(picks) >= 2:
+                break
+        slot_cache[key] = picks
+        return picks
+
+    # Attach to every session step and sum unique top-1 picks for estimated routine cost
+    seen_top_ids: set[str] = set()
+    est_total = 0
+    for steps in sessions.values():
+        for st in steps:
+            picks = pick_for_step(st["lt"], st.get("active_id"))
+            st["suggested_products"] = picks
+            if picks:
+                top_id = picks[0]["id"]
+                if top_id not in seen_top_ids:
+                    seen_top_ids.add(top_id)
+                    if picks[0]["price_vnd"]:
+                        est_total += int(picks[0]["price_vnd"])
+
+    return sessions, est_total

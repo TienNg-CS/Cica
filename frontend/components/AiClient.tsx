@@ -4,6 +4,7 @@ import { AlertTriangleIcon, ArrowRightIcon, BookOpenIcon, ClipboardListIcon, Plu
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
+import { AiProductCards } from "@/components/AiProductCards";
 import { AiRoutineCard } from "@/components/AiRoutineCard";
 import { AiSkinQuizDialog, type AiQuizResult, type QuizSkinType } from "@/components/AiSkinQuizDialog";
 import { Disclaimer } from "@/components/SiteChrome";
@@ -24,6 +25,7 @@ import type {
   AiInlinePrompt,
   AiInteractionFact,
   AiMeta,
+  AiProductCardData,
   AiRoutineCardData,
   AiWeather,
   Profile,
@@ -40,15 +42,16 @@ interface Message {
   builderHandoffUrl?: string | null;
   interactions?: AiInteractionFact[];
   citations?: AiCitation[];
+  products?: AiProductCardData[];
   inlinePrompt?: AiInlinePrompt | null;
 }
 
 const SUGGESTIONS = [
-  { vi: "So sánh Retinol với Retinal, da mới nên chọn loại nào?", en: "Compare Retinol vs Retinal — which one is better for beginners?" },
+  { vi: "Gợi ý sữa rửa mặt cho da dầu không hương liệu dưới 300k", en: "Recommend a fragrance-free cleanser for oily skin under 300k" },
+  { vi: "So sánh kem chống nắng Anessa với La Roche-Posay", en: "Compare Anessa vs La Roche-Posay sunscreens" },
   { vi: "Dùng retinol chung với BHA được không?", en: "Can I use retinol together with BHA?" },
   { vi: "Phân biệt đẩy mụn Purging với kích ứng Breakout?", en: "How do I tell Purging apart from Irritation?" },
-  { vi: "Bôi kem chống nắng lượng bao nhiêu và dặm lại khi makeup sao?", en: "How much sunscreen should I apply and how do I reapply over makeup?" },
-  { vi: "Cách nhũ hóa dầu tẩy trang để không bị bùng mụn ẩn?", en: "How do I emulsify cleansing oil properly to avoid clogged pores?" },
+  { vi: "Review bảng thành phần Paula's Choice BHA 2%", en: "Audit the Full INCI of Paula's Choice BHA 2%" },
   { vi: "Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?", en: "My skin is oily with forehead breakouts. Where do I start?" },
 ];
 
@@ -148,6 +151,7 @@ export function AiClient({
           builderHandoffUrl: res.builder_handoff_url,
           interactions: res.interactions,
           citations: res.citations,
+          products: res.products,
           inlinePrompt: res.inline_prompt,
         },
       ]);
@@ -202,6 +206,7 @@ export function AiClient({
         has_barrier_damage: hasBarrierDamage,
         has_fungal_acne: hasFungalAcne,
         has_eye_concern: hasEyeConcern,
+        profile,
         save_frame: true,
       });
       setMessages((m) => [
@@ -312,6 +317,7 @@ export function AiClient({
         has_barrier_damage: res.hasBarrierDamage,
         has_fungal_acne: res.hasFungalAcne,
         has_eye_concern: res.hasEyeConcern,
+        profile: res.profile,
         save_frame: true,
       });
       setMessages((m) => [
@@ -537,6 +543,8 @@ export function AiClient({
                     ))}
                   </div>
                 )}
+
+                {m.products && m.products.length > 0 && <AiProductCards products={m.products} />}
 
                 {m.builderHandoffUrl && (
                   <div className="pt-1">
