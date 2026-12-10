@@ -1,6 +1,21 @@
 "use client";
 
-import { AlertTriangleIcon, ArrowRightIcon, BookOpenIcon, ClipboardListIcon, PlusIcon, SendHorizontalIcon, SlidersHorizontalIcon, SparklesIcon } from "lucide-react";
+import {
+  AlertTriangleIcon,
+  ArrowRightIcon,
+  BookOpenIcon,
+  ClipboardListIcon,
+  CloudSunIcon,
+  FlaskConicalIcon,
+  LayersIcon,
+  PlusIcon,
+  SendHorizontalIcon,
+  ShieldCheckIcon,
+  SlidersHorizontalIcon,
+  SparklesIcon,
+  TargetIcon,
+  UserCheckIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
@@ -13,6 +28,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -47,25 +63,56 @@ interface Message {
 }
 
 const SUGGESTIONS = [
-  { vi: "Gợi ý sữa rửa mặt cho da dầu không hương liệu dưới 300k", en: "Recommend a fragrance-free cleanser for oily skin under 300k" },
-  { vi: "So sánh kem chống nắng Anessa với La Roche-Posay", en: "Compare Anessa vs La Roche-Posay sunscreens" },
-  { vi: "Dùng retinol chung với BHA được không?", en: "Can I use retinol together with BHA?" },
-  { vi: "Phân biệt đẩy mụn Purging với kích ứng Breakout?", en: "How do I tell Purging apart from Irritation?" },
-  { vi: "Review bảng thành phần Paula's Choice BHA 2%", en: "Audit the Full INCI of Paula's Choice BHA 2%" },
-  { vi: "Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?", en: "My skin is oily with forehead breakouts. Where do I start?" },
+  {
+    tag: { vi: "Tìm sản phẩm", en: "Product search" },
+    vi: "Gợi ý sữa rửa mặt cho da dầu không hương liệu dưới 300k",
+    en: "Recommend a fragrance-free cleanser for oily skin under 300k",
+  },
+  {
+    tag: { vi: "So sánh sản phẩm", en: "Compare products" },
+    vi: "So sánh kem chống nắng Anessa với La Roche-Posay",
+    en: "Compare Anessa vs La Roche-Posay sunscreens",
+  },
+  {
+    tag: { vi: "Kiểm tra tương khắc", en: "Interaction check" },
+    vi: "Dùng retinol chung với BHA được không?",
+    en: "Can I use retinol together with BHA?",
+  },
+  {
+    tag: { vi: "Phân biệt tình trạng", en: "Skin signals" },
+    vi: "Phân biệt đẩy mụn Purging với kích ứng Breakout?",
+    en: "How do I tell Purging apart from Irritation?",
+  },
+  {
+    tag: { vi: "Soi bảng INCI", en: "Full INCI audit" },
+    vi: "Review bảng thành phần Paula's Choice BHA 2%",
+    en: "Audit the Full INCI of Paula's Choice BHA 2%",
+  },
+  {
+    tag: { vi: "Lên routine", en: "Build routine" },
+    vi: "Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?",
+    en: "My skin is oily with forehead breakouts. Where do I start?",
+  },
 ];
 
 const WELCOME: Message = { id: 0, role: "assistant", text: "" };
 const WELCOME_TEXT = {
-  vi: "Chào bạn! Mình là trợ lý skincare chạy bộ giải an toàn CP-SAT (55 hoạt chất • 22 luật kiểm toán). Hãy kể về làn da, vấn đề chính, hoặc hỏi tương khắc giữa 2 hoạt chất bất kỳ — mình sẽ lên lịch Sáng/Tối & mở thẳng trong Routine builder cho bạn!",
-  en: "Hi! I am your CP-SAT skincare advisor (55 actives • 22 safety invariants). Tell me about your skin and concerns, or ask whether two actives conflict — I will build a verified routine frame you can open straight in the Routine builder!",
+  vi: "Kể về làn da, tìm sản phẩm phù hợp trong kho 989 SKU, soi bảng INCI, hoặc kiểm tra tương khắc giữa 2 hoạt chất — mình sẽ lên lịch Sáng/Tối an toàn và mở thẳng trong Routine builder.",
+  en: "Describe your skin, search 989 verified SKUs, audit Full INCI lists, or check active interactions — I will build a safe AM/PM routine you can open straight in the Routine builder.",
 };
 
 function relationStyle(rel: string): string {
-  if (rel.startsWith("X")) return "border-destructive/40 bg-destructive/10 text-destructive";
-  if (rel.startsWith("!")) return "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300";
-  if (rel.startsWith("++")) return "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300";
-  return "border-border bg-background text-foreground";
+  if (rel.startsWith("X")) return "border-danger/35 bg-danger-soft/75 text-foreground";
+  if (rel.startsWith("!")) return "border-warning/35 bg-warning-soft/75 text-foreground";
+  if (rel.startsWith("++")) return "border-good/35 bg-good-soft/75 text-foreground";
+  return "border-border bg-card text-foreground";
+}
+
+function relationBadgeStyle(rel: string): string {
+  if (rel.startsWith("X")) return "border-danger/40 bg-danger/10 text-danger";
+  if (rel.startsWith("!")) return "border-warning/40 bg-warning/10 text-warning";
+  if (rel.startsWith("++")) return "border-good/40 bg-good/10 text-good";
+  return "border-border text-muted-foreground";
 }
 
 export function AiClient({
@@ -84,6 +131,7 @@ export function AiClient({
   const [level, setLevel] = useState<number>(2);
   const [quickGoal, setQuickGoal] = useState<number>(3);
   const [quizOpen, setQuizOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [aiSkinType, setAiSkinType] = useState<QuizSkinType | null>(null);
   const [existingActives, setExistingActives] = useState<number[]>([]);
   const [hasBarrierDamage, setHasBarrierDamage] = useState(false);
@@ -174,6 +222,7 @@ export function AiClient({
 
   const runQuickSolve = async () => {
     if (thinking) return;
+    setDrawerOpen(false);
     const goalLabel = aiMeta?.goals.find((g) => g.idx === quickGoal)?.label ?? `#${quickGoal + 1}`;
     const skinMap: Record<string, "oily" | "combo_oily" | "combo_dry" | "dry"> = {
       oily: "oily",
@@ -356,268 +405,404 @@ export function AiClient({
     void send(input);
   };
 
+  const resetChat = () => {
+    setMessages([WELCOME]);
+    setDrawerOpen(false);
+  };
+
   const fresh = messages.length === 1;
 
-  return (
-    <div className="grid h-[calc(100dvh-9.5rem)] min-h-[34rem] gap-4 md:grid-cols-[17rem_1fr]">
-      <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto md:flex" aria-label={t("Điều khiển trợ lý AI", "AI controls")}>
-        <Button onClick={() => setMessages([WELCOME])}>
-          <PlusIcon />
-          {t("Cuộc trò chuyện mới", "New conversation")}
-        </Button>
+  const controlsPanel = (
+    <div className="flex h-full flex-col gap-3">
+      <Button onClick={resetChat} className="h-10 w-full justify-center shadow-xs">
+        <PlusIcon className="size-4" />
+        {t("Cuộc trò chuyện mới", "New conversation")}
+      </Button>
 
-        <Card className="gap-3 p-3.5 text-xs">
-          <div className="flex items-center gap-1.5 font-semibold">
-            <SlidersHorizontalIcon className="size-3.5 text-primary" />
-            <span>{t("Cấu hình nhanh CP-SAT", "CP-SAT Quick Settings")}</span>
+      <Card className="gap-3.5 border-border/80 bg-card/95 p-4 text-xs shadow-xs">
+        <div className="flex items-center justify-between gap-2 border-b pb-2.5">
+          <div className="flex items-center gap-2 font-semibold text-foreground">
+            <span className="grid size-6 place-items-center rounded-md bg-accent text-accent-foreground">
+              <SlidersHorizontalIcon className="size-3.5" />
+            </span>
+            <span>{t("Cấu hình CP-SAT", "CP-SAT Controls")}</span>
           </div>
+          <Badge variant="outline" className="font-mono text-[11px] text-primary">
+            22 {t("luật", "rules")}
+          </Badge>
+        </div>
 
-          <div className="grid gap-1">
-            <Label htmlFor="ai-weather" className="text-xs text-muted-foreground">
-              {t("Môi trường / Thời tiết VN", "Environment / Weather")}
+        <div className="grid gap-1.5">
+          <Label htmlFor="ai-weather" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <CloudSunIcon className="size-3.5 text-primary/80" />
+            {t("Môi trường / Thời tiết VN", "Environment / Weather")}
+          </Label>
+          <NativeSelect id="ai-weather" className="h-9 w-full text-xs" value={weather} onChange={(e) => setWeather(e.target.value as AiWeather)}>
+            <NativeSelectOption value="hot_humid">{t("Nóng ẩm / Ngoài trời", "Hot & humid")}</NativeSelectOption>
+            <NativeSelectOption value="ac_office">{t("Điều hòa văn phòng", "AC office")}</NativeSelectOption>
+            <NativeSelectOption value="cold_dry">{t("Lạnh / Hanh khô", "Cold & dry")}</NativeSelectOption>
+          </NativeSelect>
+        </div>
+
+        <div className="grid gap-1.5">
+          <Label htmlFor="ai-level" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <LayersIcon className="size-3.5 text-primary/80" />
+            {t("Độ dài chu trình", "Routine level")}
+          </Label>
+          <NativeSelect id="ai-level" className="h-9 w-full text-xs" value={String(level)} onChange={(e) => setLevel(Number(e.target.value))}>
+            <NativeSelectOption value="1">{t("Level 1 — Cơ bản (3–4 bước)", "Level 1 — Minimal")}</NativeSelectOption>
+            <NativeSelectOption value="2">{t("Level 2 — Tiêu chuẩn (5–6 bước)", "Level 2 — Balanced")}</NativeSelectOption>
+            <NativeSelectOption value="3">{t("Level 3 — Chuyên sâu Cycling", "Level 3 — Advanced Cycling")}</NativeSelectOption>
+          </NativeSelect>
+        </div>
+
+        {aiMeta && (
+          <div className="grid gap-2 border-t pt-3">
+            <Label htmlFor="ai-quick-goal" className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <TargetIcon className="size-3.5 text-primary/80" />
+              {t("Chọn nhanh mục tiêu", "Quick-pick a goal")}
             </Label>
-            <NativeSelect id="ai-weather" className="h-8 w-full text-xs" value={weather} onChange={(e) => setWeather(e.target.value as AiWeather)}>
-              <NativeSelectOption value="hot_humid">{t("Nóng ẩm / Ngoài trời", "Hot & humid")}</NativeSelectOption>
-              <NativeSelectOption value="ac_office">{t("Điều hòa văn phòng", "AC office")}</NativeSelectOption>
-              <NativeSelectOption value="cold_dry">{t("Lạnh / Hanh khô", "Cold & dry")}</NativeSelectOption>
+            <NativeSelect
+              id="ai-quick-goal"
+              className="h-9 w-full text-xs"
+              value={String(quickGoal)}
+              onChange={(e) => setQuickGoal(Number(e.target.value))}
+            >
+              {aiMeta.goals.map((g) => (
+                <NativeSelectOption key={g.idx} value={String(g.idx)}>
+                  {g.label}
+                </NativeSelectOption>
+              ))}
             </NativeSelect>
-          </div>
-
-          <div className="grid gap-1">
-            <Label htmlFor="ai-level" className="text-xs text-muted-foreground">
-              {t("Độ dài chu trình", "Routine level")}
-            </Label>
-            <NativeSelect id="ai-level" className="h-8 w-full text-xs" value={String(level)} onChange={(e) => setLevel(Number(e.target.value))}>
-              <NativeSelectOption value="1">{t("Level 1 — Cơ bản (3–4 bước)", "Level 1 — Minimal")}</NativeSelectOption>
-              <NativeSelectOption value="2">{t("Level 2 — Tiêu chuẩn (5–6 bước)", "Level 2 — Balanced")}</NativeSelectOption>
-              <NativeSelectOption value="3">{t("Level 3 — Chuyên sâu Cycling", "Level 3 — Advanced Cycling")}</NativeSelectOption>
-            </NativeSelect>
-          </div>
-
-          {aiMeta && (
-            <div className="grid gap-1.5 border-t pt-2.5">
-              <Label htmlFor="ai-quick-goal" className="text-xs text-muted-foreground">
-                {t("Hoặc chọn nhanh mục tiêu", "Or quick-pick a goal")}
-              </Label>
-              <NativeSelect
-                id="ai-quick-goal"
-                className="h-8 w-full text-xs"
-                value={String(quickGoal)}
-                onChange={(e) => setQuickGoal(Number(e.target.value))}
-              >
-                {aiMeta.goals.map((g) => (
-                  <NativeSelectOption key={g.idx} value={String(g.idx)}>
-                    {g.label}
-                  </NativeSelectOption>
-                ))}
-              </NativeSelect>
-              <Button type="button" size="sm" variant="secondary" disabled={thinking} onClick={() => void runQuickSolve()}>
-                <SparklesIcon className="size-3.5" />
-                {t("Lên Routine ngay", "Generate Routine")}
-              </Button>
-            </div>
-          )}
-
-          <div className="grid gap-2 border-t pt-2.5 text-xs text-muted-foreground">
-            {quizSummary ? (
-              <p className="leading-relaxed">
-                {t("Hồ sơ AI Skin Quiz:", "AI Skin Quiz profile:")}{" "}
-                <strong className="text-foreground">{quizSummary}</strong>
-              </p>
-            ) : profile ? (
-              <p>
-                {t("Đã đồng bộ hồ sơ Quiz:", "Synced Quiz profile:")}{" "}
-                <strong className="text-foreground">
-                  {profile.skin_type} • {profile.sensitivity}
-                </strong>
-              </p>
-            ) : (
-              <p>{t("Chưa có hồ sơ da — làm nhanh Skin Quiz 1 phút để AI tư vấn sát hơn.", "No skin profile yet — take the 1-min Skin Quiz for tailored advice.")}</p>
-            )}
-            <Button type="button" size="sm" variant="outline" className="w-full" onClick={() => setQuizOpen(true)}>
-              <ClipboardListIcon className="size-3.5" />
-              {quizSummary || profile ? t("Cập nhật Skin Quiz", "Update Skin Quiz") : t("Làm Skin Quiz (1 phút)", "Take 1-min Skin Quiz")}
+            <Button type="button" size="sm" variant="secondary" className="h-9 font-medium" disabled={thinking} onClick={() => void runQuickSolve()}>
+              <SparklesIcon className="size-3.5 text-primary" />
+              {t("Lên Routine ngay", "Generate Routine")}
             </Button>
           </div>
-        </Card>
+        )}
+      </Card>
 
-        <p className="mt-auto border-t px-1 pt-3 text-xs leading-relaxed text-muted-foreground">
-          {t("Khung routine trợ lý tạo sẽ mở thẳng được trong", "Routine frames from the assistant open directly in the")}{" "}
-          <Link href="/builder" className="text-primary underline-offset-4 hover:underline">
-            Routine builder
-          </Link>
-          .
-        </p>
+      <div className="grid gap-2.5 rounded-xl border border-border/80 bg-card/90 p-3.5 text-xs shadow-2xs">
+        <div className="flex items-center gap-2 font-semibold text-foreground">
+          <UserCheckIcon className="size-3.5 text-primary" />
+          <span>{t("Hồ sơ làn da", "Skin profile")}</span>
+        </div>
+        {quizSummary ? (
+          <p className="leading-relaxed text-muted-foreground">
+            <strong className="text-foreground">{quizSummary}</strong>
+          </p>
+        ) : profile ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="rounded-md bg-accent px-2 py-0.5 font-medium text-accent-foreground">
+              {profile.skin_type} · {profile.sensitivity}
+            </span>
+          </div>
+        ) : (
+          <p className="leading-relaxed text-muted-foreground">
+            {t("Làm nhanh Skin Quiz 1 phút để AI tư vấn sát hơn.", "Take the 1-min Skin Quiz for tailored advice.")}
+          </p>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 w-full bg-background/80"
+          onClick={() => {
+            setDrawerOpen(false);
+            setQuizOpen(true);
+          }}
+        >
+          <ClipboardListIcon className="size-3.5 text-primary" />
+          {quizSummary || profile ? t("Cập nhật Skin Quiz", "Update Skin Quiz") : t("Làm Skin Quiz (1 phút)", "Take 1-min Skin Quiz")}
+        </Button>
+      </div>
+
+      <p className="mt-auto border-t px-1 pt-3 text-xs leading-relaxed text-muted-foreground">
+        {t("Khung routine trợ lý tạo sẽ mở thẳng được trong", "Routine frames from the assistant open directly in the")}{" "}
+        <Link href="/builder" className="font-medium text-primary underline-offset-4 hover:underline">
+          Routine builder
+        </Link>
+        .
+      </p>
+    </div>
+  );
+
+  return (
+    <div className="grid h-[calc(100dvh-9.5rem)] min-h-[36rem] gap-4 lg:grid-cols-[18.5rem_1fr]">
+      <aside className="hidden min-h-0 overflow-y-auto lg:block" aria-label={t("Điều khiển trợ lý AI", "AI controls")}>
+        {controlsPanel}
       </aside>
 
-      <Card className="min-h-0 gap-0 py-0" aria-label={t("Trợ lý AI", "AI assistant")}>
-        <header className="flex items-center gap-3 border-b px-4 py-3">
-          <span className="grid size-9 place-items-center rounded-full bg-primary text-primary-foreground" aria-hidden="true">
-            <SparklesIcon className="size-4" />
+      <Card className="min-h-0 gap-0 overflow-hidden border-border/80 py-0 shadow-sm" aria-label={t("Trợ lý AI", "AI assistant")}>
+        <header className="flex items-center gap-3 border-b bg-gradient-to-r from-accent/40 via-card to-card px-4 py-3 sm:px-5">
+          <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground shadow-xs" aria-hidden="true">
+            <FlaskConicalIcon className="size-4" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="font-semibold">{t("Trợ lý chăm sóc da AI", "AI Skincare Advisor")}</p>
-            <p className="text-xs text-muted-foreground">
-              {t("CP-SAT 55 hoạt chất • Kiểm toán 22 luật an toàn • Tra cứu 407 cặp tương khắc", "CP-SAT 55 actives • 22 safety invariants • 407 interaction pairs")}
+            <div className="flex items-center gap-2">
+              <p className="truncate font-semibold tracking-tight">{t("Trợ lý chăm sóc da AI", "AI Skincare Advisor")}</p>
+              <Badge variant="secondary" className="hidden bg-background/80 font-mono text-[11px] sm:inline-flex">
+                <span className="mr-1.5 inline-block size-1.5 rounded-full bg-good" aria-hidden="true" />
+                {aiMeta?.ai_llm_enabled ? "CP-SAT + LLM" : "CP-SAT + KB"}
+              </Badge>
+            </div>
+            <p className="truncate text-xs text-muted-foreground">
+              {t("55 hoạt chất · 22 luật an toàn · 989 sản phẩm · 407 cặp tương khắc", "55 actives · 22 safety invariants · 989 SKUs · 407 interaction pairs")}
             </p>
           </div>
-          <div className="flex items-center gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => setQuizOpen(true)}>
-              <ClipboardListIcon className="size-3.5" />
-              <span>{t("Skin Quiz", "Skin Quiz")}</span>
+
+          <div className="flex items-center gap-1.5">
+            <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 bg-background/80 text-xs" onClick={() => setQuizOpen(true)}>
+              <ClipboardListIcon className="size-3.5 text-primary" />
+              <span className="hidden sm:inline">{t("Skin Quiz", "Skin Quiz")}</span>
             </Button>
-            <Badge variant="secondary" className="hidden sm:inline-flex">
-              {aiMeta?.ai_llm_enabled ? "CP-SAT + LLM" : "CP-SAT + KB"}
-            </Badge>
+            <div className="flex items-center gap-1 lg:hidden">
+              <Button type="button" size="icon-sm" variant="ghost" onClick={resetChat} aria-label={t("Cuộc trò chuyện mới", "New conversation")}>
+                <PlusIcon className="size-4" />
+              </Button>
+              <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
+                <SheetTrigger asChild>
+                  <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 bg-background/80 text-xs">
+                    <SlidersHorizontalIcon className="size-3.5" />
+                    <span className="hidden xs:inline">{t("Cấu hình", "Controls")}</span>
+                  </Button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-80 overflow-y-auto">
+                  <SheetHeader className="pb-2">
+                    <SheetTitle className="flex items-center gap-2 text-base">
+                      <FlaskConicalIcon className="size-4 text-primary" />
+                      {t("Cấu hình trợ lý AI", "AI Assistant Controls")}
+                    </SheetTitle>
+                  </SheetHeader>
+                  <div className="px-4 pb-6">{controlsPanel}</div>
+                </SheetContent>
+              </Sheet>
+            </div>
           </div>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5" aria-live="polite">
-          <div className="mx-auto grid max-w-3xl gap-3">
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                data-role={m.role}
-                className={cn(
-                  "grid gap-1.5",
-                  m.role === "user" ? "justify-items-end" : "justify-items-start",
-                )}
-              >
-                <div
-                  className={cn(
-                    "max-w-[90%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap",
-                    m.role === "user"
-                      ? "rounded-br-md bg-primary text-primary-foreground"
-                      : m.hardStop
-                        ? "rounded-bl-md border border-destructive/40 bg-destructive/10 text-foreground"
-                        : "rounded-bl-md bg-muted",
-                  )}
-                >
-                  {m.hardStop && (
-                    <div className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-destructive">
-                      <AlertTriangleIcon className="size-4" />
-                      <span>{t("Khuyến nghị thăm khám y khoa", "Medical referral")}</span>
-                    </div>
-                  )}
-                  {m.id === 0 ? pick(WELCOME_TEXT) : m.role === "assistant" ? <FormattedText text={m.text} /> : m.text}
+        <div className="min-h-0 flex-1 overflow-y-auto bg-background/40 px-4 py-6 sm:px-6" aria-live="polite">
+          <div className="mx-auto grid max-w-3xl gap-5">
+            {fresh ? (
+              <div className="grid gap-5 py-1">
+                <div className="rounded-2xl border bg-card p-6 text-center shadow-xs sm:p-7">
+                  <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
+                    <FlaskConicalIcon className="size-6" aria-hidden="true" />
+                  </span>
+                  <h1 className="mt-4 text-xl font-bold tracking-tight sm:text-2xl">
+                    {t("Hỏi mọi điều về hoạt chất, sản phẩm & routine", "Ask anything about actives, products & routines")}
+                  </h1>
+                  <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
+                    {pick(WELCOME_TEXT)}
+                  </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
+                      <ShieldCheckIcon className="size-3.5 text-primary" />
+                      {t("Kiểm toán 22 luật an toàn", "22 safety invariants")}
+                    </span>
+                    <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
+                      <BookOpenIcon className="size-3.5 text-primary" />
+                      {t("Trích nguồn PubMed & 989 SKU", "PubMed citations & 989 SKUs")}
+                    </span>
+                  </div>
                 </div>
 
-                {m.interactions && m.interactions.length > 0 && (
-                  <div className="grid w-full max-w-[92%] gap-2">
-                    {m.interactions.map((item, idx) => (
-                      <div key={idx} className={cn("rounded-xl border px-3 py-2 text-xs", relationStyle(item.relation))}>
-                        <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
-                          <span>
-                            {item.active_a} + {item.active_b}
-                          </span>
-                          <Badge variant="outline" className="text-xs">
-                            {item.level}
-                          </Badge>
-                        </div>
-                        <p className="mt-1 opacity-90">{item.mechanism}</p>
-                        <p className="mt-1 font-medium">➔ {item.guide}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {m.inlinePrompt && (
-                  <div className="flex max-w-[92%] flex-wrap gap-1.5 pt-1">
-                    {m.inlinePrompt.options.map((opt) => (
-                      <Button
-                        key={opt.label}
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        disabled={thinking}
-                        onClick={() => {
-                          if (opt.value === "__OPEN_SKIN_QUIZ__") {
-                            setQuizOpen(true);
-                          } else {
-                            void send(opt.value);
-                          }
-                        }}
-                      >
-                        {opt.label}
-                      </Button>
-                    ))}
-                  </div>
-                )}
-
-                {m.products && m.products.length > 0 && <AiProductCards products={m.products} />}
-
-                {m.builderHandoffUrl && (
-                  <div className="pt-1">
-                    <Button asChild size="sm" variant="outline">
-                      <Link href={m.builderHandoffUrl}>
-                        {t("Mở Routine builder kiểm tra sản phẩm", "Open Routine builder to check products")}
-                        <ArrowRightIcon className="size-3.5" />
-                      </Link>
-                    </Button>
-                  </div>
-                )}
-
-                {m.citations && m.citations.length > 0 && (
-                  <details className="max-w-[92%] rounded-xl border bg-background/80 px-3 py-1.5 text-xs text-muted-foreground">
-                    <summary className="flex cursor-pointer items-center gap-1.5 font-medium text-foreground">
-                      <BookOpenIcon className="size-3.5 text-primary" />
-                      <span>{t(`Nguồn tham khảo (${m.citations.length} tài liệu)`, `Sources (${m.citations.length})`)}</span>
-                    </summary>
-                    <ul className="mt-1.5 grid gap-1 border-t pt-1.5">
-                      {m.citations.map((c, idx) => (
-                        <li key={idx}>
-                          <span className="font-mono text-xs text-primary">[{c.doc_id}]</span>{" "}
-                          <span className="font-medium text-foreground">{c.title}</span> — {c.section}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-
-                {m.routineCard && (
-                  <div className="w-full max-w-[96%]">
-                    <AiRoutineCard card={m.routineCard} frame={m.frame ?? null} />
-                  </div>
-                )}
-              </div>
-            ))}
-
-            {thinking && (
-              <div className="flex gap-1 justify-self-start rounded-2xl rounded-bl-md bg-muted px-4 py-3.5" aria-label={t("Trợ lý đang trả lời", "The assistant is replying")}>
-                {[0, 1, 2].map((i) => (
-                  <span key={i} className="size-1.5 animate-pulse rounded-full bg-muted-foreground" style={{ animationDelay: `${i * 150}ms` }} />
-                ))}
-              </div>
-            )}
-
-            {fresh && (
-              <div className="mt-2 grid gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/30 bg-primary/5 px-4 py-3">
-                  <div className="grid gap-0.5">
-                    <p className="text-sm font-semibold">
-                      {t("Chưa rõ nền da hoặc muốn AI cá nhân hóa chuẩn xác?", "Want personalized answers tailored to your skin?")}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      {t("Trả lời 6 bước Skin Quiz nhanh (kiểm tra an toàn, loại da, thời tiết, mục tiêu & dị ứng) ngay tại đây.", "Complete the 6-step Skin Quiz (safety gate, skin type, climate, goals & allergies) right here.")}
-                    </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-primary/25 bg-accent/35 px-4 py-3.5">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+                      <ClipboardListIcon className="size-4" />
+                    </span>
+                    <div className="grid gap-0.5">
+                      <p className="text-sm font-semibold text-foreground">
+                        {t("Muốn AI cá nhân hóa chuẩn xác theo nền da của bạn?", "Want personalized answers tailored to your skin?")}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {t("Trả lời 6 bước Skin Quiz nhanh (an toàn, loại da, khí hậu, mục tiêu & dị ứng) ngay tại đây.", "Complete the 6-step Skin Quiz (safety gate, skin type, climate, goals & allergies) right here.")}
+                      </p>
+                    </div>
                   </div>
                   <Button type="button" size="sm" onClick={() => setQuizOpen(true)}>
-                    <ClipboardListIcon className="size-3.5" />
+                    <SparklesIcon className="size-3.5" />
                     {t("Bắt đầu Skin Quiz", "Start Skin Quiz")}
                   </Button>
                 </div>
 
-                <div className="grid gap-2 sm:grid-cols-2" data-testid="ai-suggestions">
+                <div className="grid gap-2.5 sm:grid-cols-2" data-testid="ai-suggestions">
                   {SUGGESTIONS.map((s) => (
                     <button
                       key={s.vi}
                       type="button"
                       onClick={() => void send(pick(s))}
-                      className="rounded-xl border bg-card px-3 py-2.5 text-left text-sm transition-colors hover:border-primary/50 hover:bg-accent/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className="group flex flex-col justify-between gap-2 rounded-xl border bg-card p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
-                      {pick(s)}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold tracking-wide text-primary uppercase">
+                          {pick(s.tag)}
+                        </span>
+                        <ArrowRightIcon className="size-3.5 text-muted-foreground/60 transition-transform group-hover:translate-x-0.5 group-hover:text-primary" />
+                      </div>
+                      <span className="text-sm leading-snug text-foreground">{pick(s)}</span>
                     </button>
                   ))}
+                </div>
+              </div>
+            ) : (
+              messages
+                .filter((m) => m.id !== 0)
+                .map((m) => (
+                  <div
+                    key={m.id}
+                    data-role={m.role}
+                    className={cn(
+                      "flex gap-3",
+                      m.role === "user" ? "justify-end" : "items-start justify-start",
+                    )}
+                  >
+                    {m.role === "assistant" && (
+                      <span
+                        className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl border bg-card text-primary shadow-2xs"
+                        aria-hidden="true"
+                      >
+                        <FlaskConicalIcon className="size-4" />
+                      </span>
+                    )}
+
+                    <div
+                      className={cn(
+                        "grid min-w-0 gap-2",
+                        m.role === "user" ? "max-w-[85%] justify-items-end" : "flex-1 justify-items-start",
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap",
+                          m.role === "user"
+                            ? "rounded-br-md bg-primary text-primary-foreground shadow-xs"
+                            : m.hardStop
+                              ? "w-full rounded-tl-md border border-danger/40 bg-danger-soft/80 text-foreground"
+                              : "max-w-full rounded-tl-md border bg-card text-card-foreground shadow-2xs",
+                        )}
+                      >
+                        {m.hardStop && (
+                          <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-danger">
+                            <AlertTriangleIcon className="size-4" />
+                            <span>{t("Khuyến nghị thăm khám y khoa", "Medical referral")}</span>
+                          </div>
+                        )}
+                        {m.role === "assistant" ? <FormattedText text={m.text} /> : m.text}
+                      </div>
+
+                      {m.interactions && m.interactions.length > 0 && (
+                        <div className="grid w-full gap-2">
+                          {m.interactions.map((item, idx) => (
+                            <div key={idx} className={cn("rounded-xl border px-3.5 py-2.5 text-xs shadow-2xs", relationStyle(item.relation))}>
+                              <div className="flex flex-wrap items-center justify-between gap-2 font-semibold">
+                                <span className="text-sm">
+                                  {item.active_a} <span className="text-muted-foreground">+</span> {item.active_b}
+                                </span>
+                                <Badge variant="outline" className={cn("text-xs", relationBadgeStyle(item.relation))}>
+                                  {item.level}
+                                </Badge>
+                              </div>
+                              <p className="mt-1.5 leading-relaxed text-muted-foreground">{item.mechanism}</p>
+                              <p className="mt-1.5 rounded-lg bg-background/70 px-2.5 py-1.5 font-medium text-foreground">
+                                ➔ {item.guide}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {m.inlinePrompt && (
+                        <div className="flex flex-wrap gap-1.5 pt-0.5">
+                          {m.inlinePrompt.options.map((opt) => (
+                            <Button
+                              key={opt.label}
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="bg-card hover:border-primary/50 hover:bg-accent/40"
+                              disabled={thinking}
+                              onClick={() => {
+                                if (opt.value === "__OPEN_SKIN_QUIZ__") {
+                                  setQuizOpen(true);
+                                } else {
+                                  void send(opt.value);
+                                }
+                              }}
+                            >
+                              {opt.label}
+                            </Button>
+                          ))}
+                        </div>
+                      )}
+
+                      {m.products && m.products.length > 0 && (
+                        <div className="w-full">
+                          <AiProductCards products={m.products} />
+                        </div>
+                      )}
+
+                      {m.builderHandoffUrl && (
+                        <div className="pt-0.5">
+                          <Button asChild size="sm" variant="outline" className="group bg-card">
+                            <Link href={m.builderHandoffUrl}>
+                              {t("Mở Routine builder kiểm tra sản phẩm", "Open Routine builder to check products")}
+                              <ArrowRightIcon className="size-3.5 transition-transform group-hover:translate-x-0.5" />
+                            </Link>
+                          </Button>
+                        </div>
+                      )}
+
+                      {m.citations && m.citations.length > 0 && (
+                        <details className="w-full rounded-xl border bg-card/85 px-3.5 py-2 text-xs text-muted-foreground">
+                          <summary className="flex cursor-pointer items-center gap-2 font-medium text-foreground select-none">
+                            <BookOpenIcon className="size-3.5 text-primary" />
+                            <span>{t("Nguồn tham khảo", "Sources")}</span>
+                            <Badge variant="secondary" className="ml-auto font-mono text-[11px]">
+                              {m.citations.length}
+                            </Badge>
+                          </summary>
+                          <ul className="mt-2 grid gap-1.5 border-t pt-2">
+                            {m.citations.map((c, idx) => (
+                              <li key={idx} className="leading-snug">
+                                <span className="mr-1.5 rounded bg-accent px-1.5 py-0.5 font-mono text-[11px] font-medium text-accent-foreground">
+                                  {c.doc_id}
+                                </span>
+                                <span className="font-medium text-foreground">{c.title}</span>
+                                {c.section && <span className="text-muted-foreground"> — {c.section}</span>}
+                              </li>
+                            ))}
+                          </ul>
+                        </details>
+                      )}
+
+                      {m.routineCard && (
+                        <div className="w-full">
+                          <AiRoutineCard card={m.routineCard} frame={m.frame ?? null} />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ))
+            )}
+
+            {thinking && (
+              <div className="flex items-start gap-3" aria-label={t("Trợ lý đang trả lời", "The assistant is replying")}>
+                <span className="grid size-8 shrink-0 place-items-center rounded-xl border bg-card text-primary shadow-2xs" aria-hidden="true">
+                  <FlaskConicalIcon className="size-4 animate-pulse" />
+                </span>
+                <div className="flex items-center gap-2.5 rounded-2xl rounded-tl-md border bg-card px-4 py-3 text-xs text-muted-foreground shadow-2xs">
+                  <span className="flex gap-1">
+                    {[0, 1, 2].map((i) => (
+                      <span
+                        key={i}
+                        className="size-1.5 animate-pulse rounded-full bg-primary"
+                        style={{ animationDelay: `${i * 150}ms` }}
+                      />
+                    ))}
+                  </span>
+                  <span>{t("Đang phân tích hoạt chất & kiểm toán an toàn...", "Analyzing actives & running safety checks...")}</span>
                 </div>
               </div>
             )}
@@ -625,40 +810,48 @@ export function AiClient({
           </div>
         </div>
 
-        <form className="border-t px-4 pt-3 pb-2" onSubmit={submit}>
-          <div className="mx-auto flex max-w-3xl items-end gap-2">
-            <Textarea
-              rows={1}
-              placeholder={t("Kể về làn da bạn hoặc hỏi 2 hoạt chất dùng chung được không...", "Describe your skin or ask if two actives can be combined...")}
-              className="max-h-36 min-h-10 resize-none"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && !e.shiftKey) {
-                  e.preventDefault();
-                  void send(input);
-                }
-              }}
-              aria-label={t("Tin nhắn", "Message")}
-            />
-            <Button type="submit" size="icon-lg" className="size-10" disabled={!input.trim() || thinking} aria-label={t("Gửi", "Send")}>
-              <SendHorizontalIcon />
-            </Button>
+        <div className="border-t bg-card px-4 pt-3 pb-3 sm:px-6">
+          <form className="mx-auto max-w-3xl" onSubmit={submit}>
+            <div className="flex items-end gap-2 rounded-2xl border bg-background p-1.5 pl-3 shadow-2xs transition-all focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-ring/20">
+              <Textarea
+                rows={1}
+                placeholder={t("Kể về làn da bạn hoặc hỏi 2 hoạt chất dùng chung được không...", "Describe your skin or ask if two actives can be combined...")}
+                className="max-h-36 min-h-9 resize-none border-0 bg-transparent px-0 py-1.5 shadow-none focus-visible:ring-0"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    void send(input);
+                  }
+                }}
+                aria-label={t("Tin nhắn", "Message")}
+              />
+              <Button
+                type="submit"
+                size="icon"
+                className="size-9 shrink-0 rounded-xl"
+                disabled={!input.trim() || thinking}
+                aria-label={t("Gửi", "Send")}
+              >
+                <SendHorizontalIcon className="size-4" />
+              </Button>
+            </div>
+          </form>
+          <div className="mx-auto mt-2 flex max-w-3xl flex-col gap-1.5">
+            <Disclaimer className="py-1.5 text-xs [&_svg]:size-3.5" />
           </div>
-        </form>
-        <div className="mx-auto w-full max-w-3xl px-4 pb-3">
-          <Disclaimer className="py-2 text-xs [&_svg]:size-3.5" />
         </div>
       </Card>
 
       <AiSkinQuizDialog
         open={quizOpen}
         onOpenChange={setQuizOpen}
+        aiMeta={aiMeta}
         initialProfile={profile}
         initialWeather={weather}
         initialLevel={level}
-        aiMeta={aiMeta}
-        onComplete={(res, solveNow) => void handleQuizComplete(res, solveNow)}
+        onComplete={(res, solve) => void handleQuizComplete(res, solve)}
       />
     </div>
   );
@@ -675,7 +868,7 @@ function FormattedText({ text }: { text: string }) {
         ) : seg.italic ? (
           <em key={i}>{seg.text}</em>
         ) : seg.code ? (
-          <code key={i} className="rounded bg-background/70 px-1 font-mono text-[0.85em]">
+          <code key={i} className="rounded bg-accent/60 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-foreground">
             {seg.text}
           </code>
         ) : (
