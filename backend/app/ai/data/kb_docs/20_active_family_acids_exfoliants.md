@@ -3,6 +3,10 @@ doc_id: DOC-ACT-20
 doc_type: actives_and_layering
 title: Hồ sơ chuyên sâu Họ Acid Tẩy TBC & Tiêu sừng: BHA, LHA, AHA (Glycolic/Lactic/Mandelic), PHA, Azelaic & Enzyme
 tags: [bha, salicylic, lha, aha, glycolic, lactic, mandelic, pha, azelaic, enzyme, peeling gel, tay te bao chet, tieu sung, ph]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Feng X et al. (CCID 2024) & Tang SC, Yang JH (Molecules 2018) & Liu H et al. (Cochrane 2020)
+source_id: PMID:39464747 | PMID:29642579 | PMID:32356369
+source_url: https://pubmed.ncbi.nlm.nih.gov/39464747/
 ---
 
 ## Cơ chế phân tầng của 4 nhóm Tẩy tế bào chết & Tiêu sừng
@@ -27,3 +31,7 @@ tags: [bha, salicylic, lha, aha, glycolic, lactic, mandelic, pha, azelaic, enzym
 ## Lưu ý an toàn & Cờ đỏ
 - **Dị ứng aspirin / salicylate**: Khóa cứng cả **`#7 BHA`** lẫn **`#13 LHA`**.
 - **Cấm dùng** mọi acid mạnh & tẩy TBC khi hàng rào da đang vỡ đỏ rát (`#1`); bắt buộc dùng KCN ban ngày khi dùng AHA/BHA.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Tổng quan Azelaic Acid 2024 (Feng X et al., *CCID*, 2024 — `PMID:39464747`)**: Xác nhận Azelaic Acid (dicarboxylic acid 9 carbon) sở hữu đủ **5 hoạt tính sinh học**: *kháng khuẩn, chống sừng hóa, ức chế melanin, chống oxy hóa và kháng viêm*, được chứng minh hiệu quả cho mụn trứng cá, nám mảng và hồng ban Rosacea. Nguồn: https://pubmed.ncbi.nlm.nih.gov/39464747/
+- **Tác động hai mặt của AHA (Tang SC & Yang JH, *Molecules*, 2018 — `PMID:29642579`)**: Kết luận AHA là "bạn hay thù" của làn da **phụ thuộc trực tiếp vào nồng độ và tần suất** — liều phù hợp giúp tái tạo bề mặt, nhưng quá liều dễ gây bỏng rát, sưng ngứa và tăng nhạy cảm tia UV. Nguồn: https://pubmed.ncbi.nlm.nih.gov/29642579/

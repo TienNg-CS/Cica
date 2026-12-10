@@ -3,6 +3,10 @@ doc_id: DOC-SCI-18
 doc_type: science_mechanisms
 title: Cơ chế Lão hóa da: Quang lão hóa (Photoaging), Suy giảm Collagen và Đường hóa (Glycation)
 tags: [lao hoa, chong lao hoa, photoaging, uva, collagen, elastin, glycation, duong hoa, goc tu do, oxy hoa, nep nhan, chay xe]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Kaltchenko MV, Chien AL (Am J Clin Dermatol, 2025)
+source_id: PMID:40072791 | DOI:10.1007/s40257-025-00933-z
+source_url: https://pubmed.ncbi.nlm.nih.gov/40072791/
 ---
 
 ## Lão hóa Nội sinh (Intrinsic) vs Ngoại sinh (Extrinsic / Photoaging)
@@ -23,3 +27,6 @@ tags: [lao hoa, chong lao hoa, photoaging, uva, collagen, elastin, glycation, du
 ## Lưu ý an toàn & Cờ đỏ
 - Mỹ phẩm bôi thoa cải thiện tốt **nếp nhăn mảnh, độ mịn, đều màu và độ săn chắc bề mặt**, nhưng không thể xóa sạch nếp nhăn động sâu hay chảy xệ cơ mặt nặng (thuộc phạm vi thủ thuật da liễu thẩm mỹ).
 - Phụ nữ mang thai/cho con bú tuyệt đối tránh nhóm `Retinoids` và cần hỏi bác sĩ sản/da liễu.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Tổng quan Quang lão hóa 2025 (Kaltchenko MV & Chien AL, *Am J Clin Dermatol*, 2025 — `PMID:40072791`)**: Xác nhận quang lão hóa do phơi nhiễm tích lũy tia **UV, ánh sáng nhìn thấy và hồng ngoại**; đặc biệt ở **tông da có sắc tố (skin of color / châu Á)** biểu hiện sớm nổi trội nhất là **rối loạn sắc tố (dyschromia)** và mất thể tích mô trước khi xuất hiện nếp nhăn sâu, và quá trình này phần lớn **có thể phòng ngừa & đảo ngược một phần** nếu chống nắng và điều trị đúng theo tuýp da. Nguồn: https://pubmed.ncbi.nlm.nih.gov/40072791/

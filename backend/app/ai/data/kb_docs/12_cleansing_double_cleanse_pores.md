@@ -3,6 +3,10 @@ doc_id: DOC-CLN-12
 doc_type: science_mechanisms
 title: Làm sạch da chuẩn khoa học: Double Cleansing, nhũ hóa dầu tẩy trang, pH sữa rửa mặt và Sợi bã nhờn
 tags: [lam sach, double cleansing, tay trang, micellar, dau tay trang, nhu hoa, sua rua mat, srm, ph, sls, soi ba nhon, lo chan long]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Draelos ZD (J Cosmet Dermatol, 2018)
+source_id: PMID:29231284 | DOI:10.1111/jocd.12469
+source_url: https://pubmed.ncbi.nlm.nih.gov/29231284/
 ---
 
 ## Khi nào cần Double Cleansing (Làm sạch kép) và Chọn Micellar vs Dầu/Sáp tẩy trang
@@ -32,3 +36,6 @@ Nhiều người dùng dầu tẩy trang bị lên mụn ẩn là do **nhũ hóa
 ## Lưu ý an toàn & Cờ đỏ
 - Không rửa mặt bằng sữa rửa mặt quá **2 lần/ngày** (trừ trường hợp vừa tập gym đổ mồ hôi nhiều có thể tráng nước mát hoặc xịt `HOCl`).
 - Nếu sau khi rửa mặt luôn có cảm giác căng rít, châm chích hoặc đỏ ửng hai má, sữa rửa mặt hiện tại đang quá mạnh — cần đổi ngay sang dòng không bọt pH 5.5.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Khoa học về Chất làm sạch da (Draelos ZD, *J Cosmet Dermatol*, 2018 — `PMID:29231284`)**: So sánh xà phòng kiềm truyền thống với **chất hoạt động bề mặt tổng hợp dịu nhẹ (*Syndets*)**, chỉ ra lý do *Syndets* ít gây khô và ít kích ứng hàng rào da hơn là nhờ mật độ điện tích của cụm micelle ít gây **biến tính protein lớp sừng (protein denaturation)** hơn nhiều so với xà phòng kiềm. Nguồn: https://pubmed.ncbi.nlm.nih.gov/29231284/

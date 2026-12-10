@@ -3,6 +3,10 @@ doc_id: DOC-ACT-21
 doc_type: actives_and_layering
 title: Hồ sơ chuyên sâu Họ Dưỡng sáng, Sắc tố & Chống oxy hóa: Niacinamide, Vitamin C, TXA, Arbutin, Thiamidol, Melasyl, 377, Glutathione & Idebenone
 tags: [niacinamide, vitamin c, l-aa, ferulic, txa, tranexamic, arbutin, symwhite 377, thiamidol, melasyl, glutathione, idebenone, coq10, nag, astaxanthin, sang da, mo tham, tri nam]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Al-Niaimi F, Chiang NYZ (JCAD 2017) & Enescu CD et al. (JCD 2022) & Ong RR, Goh CF (DDTR 2024)
+source_id: PMID:29104718 | PMID:34559950 | PMID:38722460
+source_url: https://pubmed.ncbi.nlm.nih.gov/29104718/
 ---
 
 ## Đánh sắc tố đa cơ chế (4 cửa chặn Melanin)
@@ -23,3 +27,7 @@ Muốn mờ thâm đen PIH, nám nông hay dưỡng sáng bền vững, da liễ
 ## Lưu ý an toàn & Cờ đỏ
 - **70% hiệu quả trị thâm nám đến từ `#52 Kem chống nắng`** (đặc biệt UVA dài với nám `#11`). Không chống nắng kỹ thì mọi serum đắt tiền đều không giữ được kết quả.
 - Ngưng ngay serum `Vitamin C L-AA` nếu đã oxy hóa đổi sang màu **nâu sẫm / cánh gián**. Không đẩy `Niacinamide` lên `10–20%` trên da khô, nhạy cảm hoặc đang có thâm đỏ PIE.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Cơ chế Vitamin C bôi ngoài da (Al-Niaimi F & Chiang NYZ, *JCAD*, 2017 — `PMID:29104718`)**: Khẳng định Vitamin C vừa chống oxy hóa quang bảo vệ, **tăng tổng hợp & ổn định sợi collagen**, ức chế tạo melanin, vừa là **chất tái tạo chính cho Vitamin E** tạo hiệp đồng chống stress oxy hóa vượt trội. Nguồn: https://pubmed.ncbi.nlm.nih.gov/29104718/
+- **Tổng quan Niacinamide 2024 (Ong RR & Goh CF, *Drug Deliv Transl Res*, 2024 — `PMID:38722460`)**: Củng cố bằng chứng lâm sàng về khả năng dưỡng sáng, chống lão hóa, bảo vệ hàng rào và hỗ trợ mụn trứng cá của Niacinamide với độ an toàn cao. Nguồn: https://pubmed.ncbi.nlm.nih.gov/38722460/

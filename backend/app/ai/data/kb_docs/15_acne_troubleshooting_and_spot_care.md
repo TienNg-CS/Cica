@@ -3,6 +3,10 @@ doc_id: DOC-ACNE-15
 doc_type: troubleshooting_playbooks
 title: Xử lý sự cố mụn thực chiến: Mụn vừa vỡ, chọn đúng chấm mụn, sẹo rỗ và vùng tam giác nguy hiểm
 tags: [mun vo, nan mun, dan mun, hydrocolloid, cham mun, bpo, sulfur, ippn, seo ro, seo loi, tam giac nguy hiem, mun an khong len coi]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Zhang M et al. (Front Med 2025) & Reynolds RV et al. (JAAD 2024)
+source_id: PMID:40950966 | PMID:38300170
+source_url: https://pubmed.ncbi.nlm.nih.gov/40950966/
 ---
 
 ## Xử lý chuẩn y khoa khi nốt mụn mủ vừa vỡ
@@ -26,3 +30,6 @@ tags: [mun vo, nan mun, dan mun, hydrocolloid, cham mun, bpo, sulfur, ippn, seo 
 
 ## Lưu ý an toàn & Cờ đỏ
 - Mụn nang/bọc sưng cứng đau sâu, mọc thành cụm hoặc có dấu hiệu hình thành sẹo lõm → **Hard Stop, cần gặp bác sĩ da liễu ngay** để được kê phác đồ y khoa kịp thời.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Tiến bộ điều trị Sẹo mụn 2025 (Zhang M et al., *Front Med*, 2025 — `PMID:40950966`)**: Khẳng định điều trị sẹo mụn hiệu quả cần các thủ thuật chuyên khoa như **lăn kim y khoa (microneedling), laser fractional, peel hóa học chuyên sâu và filler** (xu hướng hiện đại là phối hợp đa thủ thuật) — xác thực rõ giới hạn của mỹ phẩm bôi thoa ngoài da với sẹo rỗ/sẹo lồi. Nguồn: https://pubmed.ncbi.nlm.nih.gov/40950966/

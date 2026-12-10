@@ -3,6 +3,10 @@ doc_id: DOC-DIAG-26
 doc_type: diagnosis_rubrics
 title: Cây nhận diện 6 dạng Mụn và Phân biệt Thâm PIE / Thâm PIH / Nám nông / Nám chân sâu / Tàn nhang
 tags: [nhan dien mun, phan biet mun, mun an, mun dau den, mun viem, mun boc, mun nang, mun nam, phan biet tham nam, pie, pih, nam nong, nam chan sau, tan nhang, doi moi]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Tan MG et al. (J Dermatolog Treat 2022) & Gan C, Rodrigues M (AJCD 2024) & Martínez-Ortega JI et al. (Cureus 2024)
+source_id: PMID:34525885 | PMID:38896402 | PMID:39664138
+source_url: https://pubmed.ncbi.nlm.nih.gov/34525885/
 ---
 
 ## Cây nhận diện nhanh 6 dạng tổn thương Mụn
