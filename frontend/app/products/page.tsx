@@ -379,14 +379,6 @@ function Catalog() {
               </Button>
             </div>
           )}
-
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            {t("Một số ảnh sản phẩm từ ", "Some product photos are from ")}
-            <a href="https://world.openbeautyfacts.org" target="_blank" rel="noreferrer" className="underline">
-              Open Beauty Facts
-            </a>
-            {" (CC BY-SA 3.0)."}
-          </p>
         </div>
       </div>
 
