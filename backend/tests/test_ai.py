@@ -241,6 +241,13 @@ def test_ai_skin_quiz_intent_and_llm_sanitizer(client):
         assert body["inline_prompt"]["field"] == "open_skin_quiz"
         assert body["inline_prompt"]["options"][0]["value"] == "__OPEN_SKIN_QUIZ__"
 
+    for msg in ["Hiii", "Heellooo cậu", "Alooo", "Cậu ơi", "Okee nha", "Haha cảm ơn"]:
+        r = client.post("/ai/chat", json={"message": msg})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["intent"] == "chitchat", f"Expected chitchat for {msg!r}, got {body['intent']}"
+        assert body["refusal"] is False
+
     assert _sanitize_llm_output("Malassezia trực tiếp?\n* Let's create a cute, concise") is None
     assert _sanitize_llm_output("<think>internal planning</think>\nCâu trả lời sạch.") == "Câu trả lời sạch."
     assert _sanitize_llm_output("Thinking Process:\n1. Analyze user") is None
