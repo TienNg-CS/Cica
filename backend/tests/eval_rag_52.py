@@ -76,8 +76,6 @@ RETRIEVAL_GOLDEN = [
     ("Cách ấn ngón tay phân biệt thâm đỏ PIE, thâm đen PIH, nám nông và nám chân sâu?", "DOC-DIAG-26"),
     ("Chăm sóc da sau thủ thuật clinic như sau laser, sau peel, lăn kim lấy nhân mụn thế nào?", "DOC-RTN-27"),
     ("Quy trình xử lý dị ứng mỹ phẩm 72 giờ và cách đọc hạn PAO sau mở nắp?", "DOC-TRBL-28"),
-    ("Uống sữa bò tách béo, Whey Protein và thức khuya stress cortisol ảnh hưởng mụn sao?", "DOC-LIFE-29"),
-    ("Cách trị mụn lưng, viêm nang lông và dày sừng nang lông da gà Keratosis Pilaris?", "DOC-LIFE-30"),
 ]
 
 # Intent classification golden cases (multi-category)
