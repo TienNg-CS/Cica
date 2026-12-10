@@ -61,11 +61,11 @@ function IrritationMeter({ value }: { value: number }) {
 }
 
 /** The person's saved profile: this browser's copy, or the account's when the browser has none. */
-async function savedProfile(token: string | null): Promise<Profile | null> {
+async function savedProfile(signedIn: boolean): Promise<Profile | null> {
   const local = loadProfile();
-  if (local || !token) return local;
+  if (local || !signedIn) return local;
   try {
-    return normalizeProfile((await api.getState(token)).profile);
+    return normalizeProfile((await api.getState()).profile);
   } catch {
     return null;
   }
@@ -73,7 +73,8 @@ async function savedProfile(token: string | null): Promise<Profile | null> {
 
 function useProductDetail(id: string | null) {
   const { lang } = useI18n();
-  const { token } = useAuth();
+  const { status } = useAuth();
+  const signedIn = status === "signed-in";
   const [detail, setDetail] = useState<ProductDetail | null>(null);
   const [error, setError] = useState<"missing" | "failed" | null>(null);
   useEffect(() => {
@@ -81,15 +82,15 @@ function useProductDetail(id: string | null) {
     setError(null);
     if (!id) return;
     const controller = new AbortController();
-    savedProfile(token)
-      .then((profile) => api.productDetail(id, controller.signal, profile, token))
+    savedProfile(signedIn)
+      .then((profile) => api.productDetail(id, controller.signal, profile))
       .then(setDetail)
       .catch((e) => {
         if (e?.name === "AbortError") return;
         setError(e instanceof ApiError && e.status === 404 ? "missing" : "failed");
       });
     return () => controller.abort();
-  }, [id, lang, token]);
+  }, [id, lang, signedIn]);
   return { detail, error };
 }
 

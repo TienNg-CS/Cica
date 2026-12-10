@@ -104,14 +104,14 @@ function RuleChips({ password, confirm }: { password: string; confirm: string })
 }
 
 function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
-  const { user, token, refresh } = useAuth();
+  const { user, refresh } = useAuth();
   const { t } = useI18n();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  if (!user || !token) return null;
+  if (!user) return null;
   const hasPassword = user.has_password;
   const strongEnough = next.length >= 8 && /[a-z]/.test(next) && /[A-Z]/.test(next) && /\d/.test(next);
   const canSubmit = strongEnough && next === confirm && (!hasPassword || current.length > 0);
@@ -132,7 +132,7 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
     setError(null);
     setBusy(true);
     try {
-      await api.changePassword(token, hasPassword ? current : null, next);
+      await api.changePassword(hasPassword ? current : null, next);
       await refresh();
       close(false);
       toast.success(
@@ -277,31 +277,32 @@ function SignInCard() {
 const DEVICE_ICON = { desktop: MonitorIcon, mobile: SmartphoneIcon, tablet: TabletIcon } as const;
 
 function DevicesCard() {
-  const { token } = useAuth();
+  const { status } = useAuth();
+  const signedIn = status === "signed-in";
   const { t, locale } = useI18n();
   const [devices, setDevices] = useState<DeviceSession[] | null>(null);
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    if (!token) return;
+    if (!signedIn) return;
     api
-      .sessions(token)
+      .sessions()
       .then((d) => {
         setDevices(d);
         setError(false);
       })
       .catch(() => setError(true));
-  }, [token]);
+  }, [signedIn]);
   useEffect(load, [load]);
 
-  if (!token) return null;
+  if (!signedIn) return null;
   const others = devices?.filter((d) => !d.current) ?? [];
 
   const revoke = async (id: string) => {
     setBusy(id);
     try {
-      await api.revokeSession(token, id);
+      await api.revokeSession(id);
       toast.success(t("Đã đăng xuất thiết bị đó.", "That device has been signed out."));
       load();
     } catch (err) {
@@ -314,7 +315,7 @@ function DevicesCard() {
   const revokeOthers = async () => {
     setBusy("others");
     try {
-      const { revoked } = await api.revokeOtherSessions(token);
+      const { revoked } = await api.revokeOtherSessions();
       toast.success(t(`Đã đăng xuất ${revoked} thiết bị khác.`, `Signed out ${revoked} other ${revoked === 1 ? "device" : "devices"}.`));
       load();
     } catch (err) {
@@ -382,7 +383,7 @@ function DevicesCard() {
 // ---------------------------------------------------------------- delete account
 
 function DeleteAccountCard() {
-  const { user, token, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -391,7 +392,7 @@ function DeleteAccountCard() {
   const [understood, setUnderstood] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  if (!user || !token) return null;
+  if (!user) return null;
 
   const reset = (o: boolean) => {
     setOpen(o);
@@ -410,11 +411,12 @@ function DeleteAccountCard() {
     setBusy(true);
     setError(null);
     try {
-      await api.deleteAccount(token, email.trim(), user.has_password ? password : null);
+      await api.deleteAccount(email.trim(), user.has_password ? password : null);
       reset(false);
       await logout();
       toast.success(t("Đã xoá tài khoản. Hẹn gặp lại bạn!", "Your account has been deleted. Take care!"));
       router.replace("/login");
+      router.refresh();
     } catch (err) {
       setError(errorMessage(err, t("Không xoá được tài khoản.", "Could not delete the account.")));
     } finally {

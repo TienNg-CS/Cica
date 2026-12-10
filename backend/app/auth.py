@@ -17,7 +17,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select
@@ -31,6 +31,7 @@ from .db import AuthSessionRow, PasswordResetRow, UserRow, get_session
 log = logging.getLogger("skincare.auth")
 
 TOKEN_TTL = timedelta(days=30)
+SESSION_COOKIE = "skincare_session"
 RESET_TTL = timedelta(minutes=30)
 NO_PASSWORD = "!"  # password_hash of an account that only signs in with Google
 MIN_PASSWORD_LENGTH = 8
@@ -205,26 +206,60 @@ def authenticate(session: Session, credentials: Credentials) -> UserRow:
     return user
 
 
-# ---------------------------------------------------------------- dependencies
+# ---------------------------------------------------------------- cookies & dependencies
 
 
-def bearer_token(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str:
-    if credentials is None or credentials.scheme.lower() != "bearer":
+def _is_https(request: Request) -> bool:
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    return proto == "https" or request.url.scheme == "https"
+
+
+def set_session_cookie(response: Response, token: str, request: Request) -> None:
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=token,
+        max_age=int(TOKEN_TTL.total_seconds()),
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=_is_https(request),
+    )
+
+
+def clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(key=SESSION_COOKIE, path="/", samesite="lax")
+
+
+def _extract_token(request: Request, credentials: HTTPAuthorizationCredentials | None) -> str | None:
+    if credentials is not None and credentials.scheme.lower() == "bearer":
+        return credentials.credentials
+    cookie = request.cookies.get(SESSION_COOKIE)
+    return cookie or None
+
+
+def bearer_token(
+    request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)
+) -> str:
+    token = _extract_token(request, credentials)
+    if token is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=T("Bạn cần đăng nhập", "Please sign in"),
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return credentials.credentials
+    return token
 
 
 def optional_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer), session: Session = Depends(get_session)
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    session: Session = Depends(get_session),
 ) -> UserRow | None:
     """The signed-in user, or None when there is no valid session. Never raises and never deletes anything."""
-    if credentials is None or credentials.scheme.lower() != "bearer":
+    token = _extract_token(request, credentials)
+    if token is None:
         return None
-    row = session.get(AuthSessionRow, _token_hash(credentials.credentials))
+    row = session.get(AuthSessionRow, _token_hash(token))
     if row is None or _aware(row.expires_at) <= _now():
         return None
     return session.get(UserRow, row.user_id)

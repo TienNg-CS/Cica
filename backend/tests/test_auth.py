@@ -99,3 +99,19 @@ def test_put_profile_creates_state_and_validates(client):
     assert client.put("/me/profile", headers=bearer(token), json={"skin_type": "alien"}).status_code == 422
     assert client.put("/me/profile", headers=bearer(token), json={"skin_type": "oily", "budget_vnd": -5}).status_code == 422
     assert client.put("/me/profile", json={"skin_type": "oily"}).status_code == 401
+
+
+def test_cookie_session_lifecycle(client):
+    res = register(client, email="cookie@example.com")
+    assert res.status_code == 201
+    set_cookie = res.headers.get("set-cookie", "")
+    assert "skincare_session=" in set_cookie
+    assert "HttpOnly" in set_cookie
+
+    # Authenticated without an explicit Authorization header (cookie is sent automatically by TestClient)
+    assert client.get("/auth/me").json()["email"] == "cookie@example.com"
+    assert client.get("/me/state").status_code == 200
+
+    out = client.post("/auth/logout")
+    assert out.status_code == 204
+    assert client.get("/auth/me").status_code == 401
