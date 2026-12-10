@@ -34,20 +34,20 @@ export function AiRoutineCard({ card, frame }: Props) {
             <span>{card.eff_goal_name}</span>
           </CardTitle>
           <div className="flex flex-wrap gap-1">
-            <Badge variant="secondary" className="text-[11px]">
+            <Badge variant="secondary" className="text-xs">
               {t(`Vòng ${card.max_ring}`, `Ring ${card.max_ring}`)}
             </Badge>
             {card.sandwich_mode && (
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-xs">
                 Sandwich
               </Badge>
             )}
             {card.fa_lock && (
-              <Badge variant="outline" className="border-amber-500/40 text-[11px] text-amber-700 dark:text-amber-300">
+              <Badge variant="outline" className="border-amber-500/40 text-xs text-amber-700 dark:text-amber-300">
                 FA-Safe
               </Badge>
             )}
-            <Badge variant="outline" className="text-[11px] text-muted-foreground">
+            <Badge variant="outline" className="text-xs text-muted-foreground">
               22/22 ✓ • {Math.round(card.solve_ms)}ms
             </Badge>
           </div>
@@ -64,12 +64,12 @@ export function AiRoutineCard({ card, frame }: Props) {
           <ol className="grid gap-1.5 text-xs">
             {amSteps.map((s, idx) => (
               <li key={`am-${idx}-${s.lt}`} className="flex items-start gap-1.5 leading-snug">
-                <span className="mt-0.5 shrink-0 font-mono text-[10px] text-muted-foreground">{idx + 1}.</span>
+                <span className="mt-0.5 shrink-0 font-mono text-xs text-muted-foreground">{idx + 1}.</span>
                 <div className="min-w-0">
-                  <span className="mr-1 rounded bg-background px-1 py-0.5 font-mono text-[10px] text-primary">{s.lt}</span>
+                  <span className="mr-1 rounded bg-background px-1 py-0.5 font-mono text-xs text-primary">{s.lt}</span>
                   <span className="font-medium">{s.label}</span>
                   {s.notes.length > 0 && (
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">{s.notes.join(" • ")}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{s.notes.join(" • ")}</p>
                   )}
                 </div>
               </li>
@@ -84,7 +84,7 @@ export function AiRoutineCard({ card, frame }: Props) {
               <MoonIcon className="size-3.5 text-indigo-500" />
               <span>{t("Buổi Tối (Skin Cycling 4 đêm)", "Evening (4-Night Cycling)")}</span>
             </div>
-            <span className="text-[10px] text-muted-foreground">
+            <span className="text-xs text-muted-foreground">
               {isRecNight ? t("Phục hồi thuần", "Recovery night") : t("Đặc trị", "Active night")}
             </span>
           </div>
@@ -99,7 +99,7 @@ export function AiRoutineCard({ card, frame }: Props) {
                   type="button"
                   onClick={() => setNight(n)}
                   className={cn(
-                    "rounded-md border px-1.5 py-1 text-[11px] font-medium transition-colors",
+                    "rounded-md border px-1.5 py-1 text-xs font-medium transition-colors",
                     active
                       ? "border-primary bg-primary text-primary-foreground"
                       : "bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
@@ -114,12 +114,12 @@ export function AiRoutineCard({ card, frame }: Props) {
           <ol className="grid gap-1.5 text-xs">
             {pmSteps.map((s, idx) => (
               <li key={`${night}-${idx}-${s.lt}`} className="flex items-start gap-1.5 leading-snug">
-                <span className="mt-0.5 shrink-0 font-mono text-[10px] text-muted-foreground">{idx + 1}.</span>
+                <span className="mt-0.5 shrink-0 font-mono text-xs text-muted-foreground">{idx + 1}.</span>
                 <div className="min-w-0">
-                  <span className="mr-1 rounded bg-background px-1 py-0.5 font-mono text-[10px] text-primary">{s.lt}</span>
+                  <span className="mr-1 rounded bg-background px-1 py-0.5 font-mono text-xs text-primary">{s.lt}</span>
                   <span className="font-medium">{s.label}</span>
                   {s.notes.length > 0 && (
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">{s.notes.join(" • ")}</p>
+                    <p className="mt-0.5 text-xs text-muted-foreground">{s.notes.join(" • ")}</p>
                   )}
                 </div>
               </li>

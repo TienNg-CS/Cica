@@ -175,7 +175,7 @@ export function RoutineColumn({
                 >
                   <StepDragRow item={{ kind: "step", session, id, product: p }} className="group/row flex items-center gap-2 py-2 pr-1.5 pl-1.5">
                     <GripVerticalIcon className="size-3.5 shrink-0 text-muted-foreground/50 group-hover/row:text-muted-foreground" aria-hidden="true" />
-                    <span className="num grid size-5 shrink-0 place-items-center rounded-full bg-muted text-[0.7rem] text-muted-foreground">
+                    <span className="num grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs text-muted-foreground">
                       {index + 1}
                     </span>
                     <button
@@ -190,7 +190,7 @@ export function RoutineColumn({
                           {p?.name ?? id}
                         </span>
                         {p?.custom && (
-                          <span className="shrink-0 rounded-sm bg-primary/10 px-1 py-px text-[0.65rem] font-semibold text-primary" data-testid="routine-item-own">
+                          <span className="shrink-0 rounded-sm bg-primary/10 px-1 py-px text-xs font-semibold text-primary" data-testid="routine-item-own">
                             {t("Của bạn", "Yours")}
                           </span>
                         )}
