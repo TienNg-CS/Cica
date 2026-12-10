@@ -1,6 +1,5 @@
 "use client";
 
-import { ProductImage } from "@/components/catalog/ProductImage";
 import { Badge } from "@/components/ui/badge";
 import { formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
@@ -39,7 +38,6 @@ export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: 
       aria-label={t(`Xem thành phần ${p.name}`, `View ingredients of ${p.name}`)}
       className="group flex h-full w-full flex-col rounded-xl border bg-card p-4 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
-      <ProductImage product={p} className="mb-3 h-36 w-full shrink-0" />
       <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
         <span className="flex items-center gap-1.5">
           {label("categories", p.category)}
