@@ -160,11 +160,10 @@ QUESTION_CUES = [
 ]
 
 EDUCATIONAL_QA_CUES = [
-    "tai sao", "vi sao", "phan biet", "khac gi", "khac nhau", "la gi",
+    "tai sao", "vi sao", "phan biet", "khac gi", "khac nhau", "la gi", "tac dung",
     "cach nhan biet", "nhan biet sao", "purging", "breakout", "day mun", "bung mun",
     "von cuc", "pilling", "ghet trang", "bao lau", "bao gio thay", "mat bao lau",
-    "co can", "co nen", "o nha", "tap gym", "khau trang", "maskne",
-    "nuoc am", "nuoc lanh", "hut am nguoc", "co hai khong", "tot hay xau",
+    "co can", "co nen", "hut am nguoc", "co hai khong", "tot hay xau",
     "cetearyl", "cetyl alcohol", "alcohol denat", "mi/mci", "methylisothiazolinone",
     "avobenzone", "octinoxate", "copper peptide", "ghk-cu", "soi ba nhon",
     "why ", "difference between", "how long", "what is ", "purging vs",
@@ -182,6 +181,18 @@ PRODUCT_HANDOFF_CUES = [
     "eucerin", "cocoon", "svr", "martiderm", "zo skin", "garnier", "loreal",
     "l'oreal", "vichy", "avene", "kiehl", "innisfree",
 ]
+
+
+# Aliases made only of digits ('377' for SymWhite 377) are skipped when they are part of an amount
+# ('ngân sách 377.000đ', '377k').
+_NUMBER_IN_AMOUNT = r"(?!\s*(?:[.,]\d|k\b|d\b|vnd\b|dong\b|nghin\b|ngan\b|trieu\b|tr\b))"
+
+
+def has_cue(cues: list[str], folded: str) -> bool:
+    """Whether a cue appears as whole words: 'co can' must not match inside 'có căng bóng'."""
+    return any(
+        re.search(r"(?<![a-z0-9])" + re.escape(c.strip()) + r"(?![a-z0-9])", folded) for c in cues
+    )
 
 
 # Aliases that are also everyday Vietnamese words ('Hà Nội' folds to 'ha noi', 'pha' means 'to mix'):
@@ -202,6 +213,8 @@ def detect_actives(text: str) -> list[int]:
                 found.append(aid)
             continue
         pattern = r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])"
+        if alias.isdigit():
+            pattern += _NUMBER_IN_AMOUNT
         if re.search(pattern, folded):
             if alias == "kem" and not re.search(r"\b(kem pca|kem oxit|kem zinc|kẽm)\b", text.lower()):
                 continue
@@ -239,19 +252,38 @@ def detect_owned_and_negated_actives(text: str) -> tuple[list[int], list[int]]:
     return owned, negated
 
 
+# A negation right before the term ('không mang thai', 'không phải mụn nang', 'not pregnant'),
+# with at most two short filler words in between. Anything less direct ('không biết có phải mụn
+# nang không') still stops: when unsure, the safe answer is to see a doctor.
+_NEGATION_BEFORE = re.compile(
+    r"(?<![a-z0-9])(?:khong phai la|khong phai|khong con|khong|chua tung|chua|not|no longer|never)"
+    r"\s+(?:(?:dang|bi|co|la|phai|con|minh|toi|em|da|bao gio|been|be|currently)\s+){0,2}$"
+)
+
+
+def _mentions(patterns: list[str], folded: str) -> bool:
+    """True when a pattern occurs at least once without a negation in front of it."""
+    for p in patterns:
+        for m in re.finditer(p, folded):
+            clause = re.split(r"[,.;!?\n]", folded[: m.start()])[-1]
+            if not _NEGATION_BEFORE.search(clause):
+                return True
+    return False
+
+
 def detect_medical_stop(text: str) -> tuple[str | None, str | None]:
     folded = fold_vietnamese(text)
-    if any(re.search(p, folded) for p in PREGNANCY_PATTERNS):
+    if _mentions(PREGNANCY_PATTERNS, folded):
         return (
             "HARD_STOP_MEDICAL",
             "Bạn đang mang thai hoặc cho con bú — để đảm bảo an toàn tuyệt đối cho mẹ và bé, hệ thống không tự kê routine đặc trị. Bạn nên tham khảo trực tiếp bác sĩ sản khoa hoặc bác sĩ da liễu nhé.",
         )
-    if any(re.search(p, folded) for p in SEVERE_ACNE_PATTERNS):
+    if _mentions(SEVERE_ACNE_PATTERNS, folded):
         return (
             "HARD_STOP_SEVERE_ACNE",
             "Tình trạng mụn nang / mụn bọc sưng to (mức 3) có nguy cơ để lại sẹo lõm và thường cần phác đồ thuốc kê đơn. Bạn nên thăm khám trực tiếp bác sĩ da liễu thay vì tự xử lý bằng mỹ phẩm tại nhà nhé.",
         )
-    if any(re.search(p, folded) for p in DISEASE_PATTERNS):
+    if _mentions(DISEASE_PATTERNS, folded):
         return (
             "HARD_STOP_DISEASE",
             "Các tình trạng bệnh lý da liễu nền hoặc dấu hiệu kích ứng cấp (viêm da cơ địa, Rosacea, vảy nến, sưng phù, nghi nhiễm corticoid, đang uống Isotretinoin) nằm ngoài phạm vi mỹ phẩm skincare thông thường. Bạn nên khám bác sĩ da liễu để được xử lý an toàn nhé.",
@@ -355,12 +387,13 @@ def extract_profile_signals(text: str) -> dict[str, Any]:
 
     # Budget
     m_tr = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:trieu|tr)\b", folded)
-    m_k = re.search(r"(\d+)\s*k\b", folded)
-    m_vnd = re.search(r"(\d{1,3}(?:[.,]\d{3}){2})\s*(?:d|vnd|đ)?", folded)
+    m_k = re.search(r"(\d+)\s*(?:k|nghin|ngan)\b", folded)
+    # '1.500.000' on its own, or '500.000' followed by a currency word.
+    m_vnd = re.search(r"(\d{1,3}(?:[.,]\d{3}){2,})|(\d{1,3}[.,]\d{3})\s*(?:d|vnd|dong)\b", folded)
     if m_tr:
         signals["budget_vnd"] = int(float(m_tr.group(1).replace(",", ".")) * 1_000_000)
     elif m_vnd:
-        signals["budget_vnd"] = int(m_vnd.group(1).replace(".", "").replace(",", ""))
+        signals["budget_vnd"] = int((m_vnd.group(1) or m_vnd.group(2)).replace(".", "").replace(",", ""))
     elif m_k and int(m_k.group(1)) >= 100:
         signals["budget_vnd"] = int(m_k.group(1)) * 1_000
 
@@ -417,9 +450,40 @@ def extract_profile_signals(text: str) -> dict[str, Any]:
     return signals
 
 
+# Questions about eating, drinking or supplements. The documents cover skincare put on the skin;
+# only passages about diet may answer these, and an active's profile card never does
+# ('uống collagen' is not the collagen serum in the 55-active table).
+_INGESTION_CUES = re.compile(
+    r"(?<![a-z0-9])(?:uong|an uong|an (?:nhieu|it|do|ngot|cay|chay|kieng)|thuc pham|vien uong|thuc uong"
+    r"|che do an|ca phe|coffee|drink\w*|eat|eats|eating|diet\w*|supplement\w*)(?![a-z0-9])"
+)
+_DIET_PASSAGE_TERMS = re.compile(
+    r"(?<![a-z0-9])(?:che do an|an uong|thuc pham|duong huyet|high-gi|sua bo|whey|nuoc ngot|tra sua)(?![a-z0-9])"
+)
+
+
+def asks_about_ingestion(text: str) -> bool:
+    return _INGESTION_CUES.search(fold_vietnamese(text)) is not None
+
+
+def is_diet_passage(content: str) -> bool:
+    return _DIET_PASSAGE_TERMS.search(fold_vietnamese(content)) is not None
+
+
+def recent_actives(history_texts: list[str], exclude: list[int], limit: int = 3) -> list[int]:
+    """Actives named in the latest earlier message that names any (and not as ones to avoid), so
+    'Vậy dùng chung với vitamin C được không?' is read against the retinol mentioned before."""
+    for text in reversed(history_texts):
+        _, negated = detect_owned_and_negated_actives(text)
+        found = [a for a in detect_actives(text) if a not in negated and a not in exclude]
+        if found:
+            return found[:limit]
+    return []
+
+
 def is_question(text: str) -> bool:
     folded = f" {fold_vietnamese(text)} "
-    return text.strip().endswith("?") or any(c in folded for c in QUESTION_CUES)
+    return text.strip().endswith("?") or has_cue(QUESTION_CUES, folded)
 
 
 def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> str:
@@ -431,11 +495,12 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
         return "medical_stop"
 
     folded = fold_vietnamese(text)
-    has_interaction_cue = any(c in folded for c in INTERACTION_CUES)
-    has_explicit_routine = any(c in folded for c in ROUTINE_EXPLICIT_CUES)
-    has_edu_cue = any(c in folded for c in EDUCATIONAL_QA_CUES)
-    has_audit_cue = any(c in folded for c in PRODUCT_AUDIT_EXPLICIT_CUES)
-    has_product_cue = any(c in folded for c in PRODUCT_HANDOFF_CUES)
+    has_interaction_cue = has_cue(INTERACTION_CUES, folded)
+    # 'tác dụng gì' (what does it do) contains 'dụng gì' but is not asking what to use.
+    has_explicit_routine = has_cue(ROUTINE_EXPLICIT_CUES, re.sub(r"\btac dung\b", " ", folded))
+    has_edu_cue = has_cue(EDUCATIONAL_QA_CUES, folded)
+    has_audit_cue = has_cue(PRODUCT_AUDIT_EXPLICIT_CUES, folded)
+    has_product_cue = has_cue(PRODUCT_HANDOFF_CUES, folded)
 
     # 1. Two+ actives + interaction cue -> Pairwise interaction check
     if len(mentioned_actives) >= 2 and has_interaction_cue:

@@ -27,13 +27,18 @@ from ..i18n import Lang, T
 from ..models import Concern, Experience, Profile, Sensitivity, SkinType
 from ..scoring.kb import fold_vietnamese
 from .knowledge import (
+    INTERACTION_CUES,
+    asks_about_ingestion,
     classify_intent,
     detect_actives,
     detect_medical_stop,
     detect_owned_and_negated_actives,
     extract_profile_signals,
+    has_cue,
+    is_diet_passage,
     lookup_active_info,
     lookup_interactions,
+    recent_actives,
 )
 from .rag_store import HybridRagStore, get_rag_store
 from .solver import (
@@ -441,7 +446,12 @@ def _plain_section(content: str) -> str:
 
 
 def _knowledge_answer(
-    message: str, hits: list[dict[str, Any]], polish: Any, llm_ok: bool, http_client: httpx.Client | None
+    message: str,
+    hits: list[dict[str, Any]],
+    polish: Any,
+    llm_ok: bool,
+    http_client: httpx.Client | None,
+    lang: Lang = "vi",
 ) -> AiChatResponse:
     reranked = (
         _llm_rerank_hits(message, hits, top_n=3, client=http_client) if llm_ok else hits[:3]
@@ -463,6 +473,12 @@ def _knowledge_answer(
     top = reranked[0]
     cite_tags = " ".join(f"[{h['doc_id']}]" for h in reranked[:2])
     offline_answer = f"**{top['title']}** *({top['section']})* {cite_tags}\n\n{_plain_section(top['content'])}"
+    if lang != "vi":
+        # Without a model there is no translation: say so rather than answer in Vietnamese unannounced.
+        offline_answer = (
+            "*An English summary is not available right now, so here is the matching section of the "
+            "knowledge base (in Vietnamese).*\n\n" + offline_answer
+        )
     return AiChatResponse(
         intent="knowledge_qa",
         reply=polished or offline_answer,
@@ -559,6 +575,11 @@ def handle_chat(
 
     mentioned_now = detect_actives(request.message)
     signals_now = extract_profile_signals(request.message)
+    # Follow-up about combining ('Vậy dùng chung với vitamin C được không?'): pair the active named
+    # now with the ones named in the previous messages.
+    if len(mentioned_now) == 1 and has_cue(INTERACTION_CUES, fold_vietnamese(request.message)):
+        earlier = recent_actives([t.text for t in request.history if t.role == "user"], mentioned_now)
+        mentioned_now = [*earlier, *mentioned_now]
     intent = classify_intent(request.message, mentioned_now, signals_now)
 
     # Multi-turn continuity: if user just replied to an inline_prompt with only skin_type/goal, keep in routine_advisory
@@ -627,6 +648,9 @@ def handle_chat(
     if intent in ("active_qa", "knowledge_qa"):
         search_res = rag.search(request.message, top_k=6, use_dense=llm_ok, client=http_client)
         hits = search_res["hits"] if search_res["sufficient_evidence"] else []
+        oral = asks_about_ingestion(request.message)
+        if oral:
+            hits = [h for h in hits if is_diet_passage(h["content"])]
         # Documents lead only when the message says more than the active's name.
         docs_lead = (
             bool(hits)
@@ -636,11 +660,23 @@ def handle_chat(
 
         # An active named on its own ('Niacinamide là gì?') gets its profile card, unless a
         # document answers the question better ('kem chống nắng bị vón cục' -> pilling playbook).
-        if mentioned_now and (intent == "active_qa" or not hits) and not docs_lead:
+        if mentioned_now and (intent == "active_qa" or not hits) and not docs_lead and not oral:
             return _active_answer(mentioned_now, kb, polish)
 
         if hits:
-            return _knowledge_answer(request.message, hits, polish, llm_ok, http_client)
+            return _knowledge_answer(request.message, hits, polish, llm_ok, http_client, lang)
+
+        if oral:
+            return AiChatResponse(
+                intent="knowledge_qa",
+                refusal=True,
+                reply=T(
+                    "Kho kiến thức của mình chỉ nói về **sản phẩm bôi lên da**, chưa có tài liệu đối chiếu về việc ăn uống hay viên uống bổ sung này. "
+                    "Bạn nên hỏi bác sĩ hoặc chuyên gia dinh dưỡng nhé. Nếu bạn muốn biết về hoạt chất đó **trong mỹ phẩm bôi**, cứ hỏi mình!",
+                    "My knowledge base covers **products applied to the skin**; it has no verified source on eating, drinking or taking this as a supplement. "
+                    "Please ask a doctor or a dietitian. If you meant the ingredient **in skincare**, just ask!",
+                ),
+            )
 
         # A question that names a skin type or goal, with nothing in the documents about it,
         # is better served by a routine frame than by a refusal.
