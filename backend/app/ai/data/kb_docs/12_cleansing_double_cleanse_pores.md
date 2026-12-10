@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-CLN-12
-doc_type: skincare_science
+doc_type: science_mechanisms
 title: Làm sạch da chuẩn khoa học: Double Cleansing, nhũ hóa dầu tẩy trang, pH sữa rửa mặt và Sợi bã nhờn
 tags: [lam sach, double cleansing, tay trang, micellar, dau tay trang, nhu hoa, sua rua mat, srm, ph, sls, soi ba nhon, lo chan long]
 ---

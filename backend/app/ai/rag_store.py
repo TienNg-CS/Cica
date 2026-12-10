@@ -84,6 +84,8 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("chong nang", "kem chong nang kcn"),
     ("lot da", "peel acid tay da chet"),
     ("rat do", "do rat"),
+    ("mong do", "do rat hang rao barrier phuc hoi"),
+    ("thay xot", "do rat cham chich hang rao barrier phuc hoi"),
     ("vun", "von cuc pilling"),
     ("danh nen", "trang diem cushion lop nen"),
     ("thu tu", "thu tu layering tang"),
@@ -105,6 +107,16 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("patch test", "quai ham 24 48 gio kich ung"),
     ("retinization", "bong troc lam quen retinol sandwich"),
     ("oxy hoa", "doi mau nau vang vitamin c l-aa"),
+    ("sau laser", "sau thu thuat clinic phuc hoi peel lan kim"),
+    ("sau peel", "sau thu thuat clinic phuc hoi laser"),
+    ("han su dung", "pao bao quan bien chat oxy hoa"),
+    ("mun lung", "mun co the sua tam bha bpo viem nang long"),
+    ("da ga", "day sung nang long keratosis pilaris kp urea lactic"),
+    ("moc nen", "cakey kho bong cap am ha nmf"),
+    ("xuong tong", "oxy hoa dau thua chong oxy hoa"),
+    ("whey", "dinh duong sua bo igf-1 mun"),
+    ("thuc khuya", "stress cortisol ngu mun"),
+    ("he vi sinh", "microbiome acid mantle ph da"),
 ]
 
 # The documents are Vietnamese. Without dense embeddings an English question shares almost no
@@ -163,6 +175,18 @@ EN_BRIDGE: list[tuple[str, str]] = [
     ("difference", "phan biet"),
     ("treat", "tri"),
     ("acne", "mun"),
+    ("back acne", "mun lung mun co the sua tam bha"),
+    ("keratosis pilaris", "day sung nang long da ga kp urea lactic"),
+    ("post laser", "sau laser sau thu thuat phuc hoi"),
+    ("shelf life", "han su dung pao bao quan"),
+    ("expiration", "han su dung pao bao quan"),
+    ("photoaging", "lao hoa photoaging uva collagen"),
+    ("microbiome", "he vi sinh microbiome acid mantle"),
+    ("double cleanse", "double cleansing nhu hoa dau tay trang"),
+    ("emulsify", "nhu hoa dau tay trang"),
+    ("patch test", "patch test quai ham 24 48 gio"),
+    ("dark circles", "quang tham bong mat caffeine vitamin k"),
+    ("acne scars", "seo ro seo loi thu thuat da lieu"),
 ]
 
 # Skincare vocabulary for the out-of-corpus gate. HybridRagStore adds every document tag, every
@@ -604,41 +628,47 @@ class HybridRagStore:
                     qv = q_vecs[0]
                     dense_sims = [_cosine_dense(qv, dv) for dv in corpus_vecs]
 
-        # Build ranks for RRF fusion (restrict to doc_types if filtered, while preserving full-index BM25 IDF)
-        candidate_indices = [
-            i for i, c in enumerate(self.chunks) if (not doc_types or c.doc_type in doc_types)
-        ]
-        bm25_ranked = sorted(candidate_indices, key=lambda i: bm25[i], reverse=True)
-        ng_ranked = sorted(candidate_indices, key=lambda i: ngram_sims[i], reverse=True)
+        # Build ranks for RRF fusion (with Metadata Filter + safe automatic fallback to full corpus)
+        def _rank_candidates(cand_idx: list[int]) -> tuple[list[int], dict[int, float], float, float, float]:
+            b_ranked = sorted(cand_idx, key=lambda i: bm25[i], reverse=True)
+            n_ranked = sorted(cand_idx, key=lambda i: ngram_sims[i], reverse=True)
+            scores_map: dict[int, float] = {i: 0.0 for i in cand_idx}
+            for rank, idx in enumerate(b_ranked[:25]):
+                if bm25[idx] > 0:
+                    scores_map[idx] += 1.6 / (rank + RRF_K)
+            for rank, idx in enumerate(n_ranked[:25]):
+                if ngram_sims[idx] > 0.05:
+                    scores_map[idx] += 0.5 / (rank + RRF_K)
+            if dense_sims is not None:
+                d_ranked = sorted(cand_idx, key=lambda i: dense_sims[i], reverse=True)
+                for rank, idx in enumerate(d_ranked[:25]):
+                    if dense_sims[idx] > 0.25:
+                        scores_map[idx] += 1.4 / (rank + RRF_K)
+            for idx in cand_idx:
+                c = self.chunks[idx]
+                if c.doc_type != "actives_and_layering" and bm25[idx] >= 2.0:
+                    scores_map[idx] += 0.0022
+                tag_tokens = set(_tokenize(" ".join(c.tags) + " " + c.title))
+                overlap = len(raw_q_tokens & tag_tokens)
+                if overlap > 0 and bm25[idx] > 0:
+                    scores_map[idx] += min(0.004, 0.0012 * overlap)
+            ranked = sorted(cand_idx, key=lambda i: scores_map[i], reverse=True)
+            b_best = max((bm25[i] for i in cand_idx), default=0.0)
+            n_best = max((ngram_sims[i] for i in cand_idx), default=0.0)
+            d_best = max((dense_sims[i] for i in cand_idx), default=0.0) if dense_sims is not None else 0.0
+            return ranked, scores_map, b_best, n_best, d_best
 
-        rrf_scores: dict[int, float] = {i: 0.0 for i in candidate_indices}
-        for rank, idx in enumerate(bm25_ranked[:25]):
-            if bm25[idx] > 0:
-                rrf_scores[idx] += 1.6 / (rank + RRF_K)
-        for rank, idx in enumerate(ng_ranked[:25]):
-            if ngram_sims[idx] > 0.05:
-                rrf_scores[idx] += 0.5 / (rank + RRF_K)
-
-        if dense_sims is not None:
-            dense_ranked = sorted(candidate_indices, key=lambda i: dense_sims[i], reverse=True)
-            for rank, idx in enumerate(dense_ranked[:25]):
-                if dense_sims[idx] > 0.25:
-                    rrf_scores[idx] += 1.4 / (rank + RRF_K)
-
-        # Light tie-breaker for curated playbooks & tag/title matches (never overrides strong BM25 rank #1)
-        for idx in candidate_indices:
-            c = self.chunks[idx]
-            if c.doc_type != "actives_and_layering" and bm25[idx] >= 2.0:
-                rrf_scores[idx] += 0.0022
-            tag_tokens = set(_tokenize(" ".join(c.tags) + " " + c.title))
-            overlap = len(raw_q_tokens & tag_tokens)
-            if overlap > 0 and bm25[idx] > 0:
-                rrf_scores[idx] += min(0.004, 0.0012 * overlap)
-
-        final_ranked = sorted(candidate_indices, key=lambda i: rrf_scores[i], reverse=True)
-        best_bm25 = max((bm25[i] for i in candidate_indices), default=0.0)
-        best_ng = max((ngram_sims[i] for i in candidate_indices), default=0.0)
-        best_dense = max((dense_sims[i] for i in candidate_indices), default=0.0) if dense_sims is not None else 0.0
+        all_indices = list(range(self.N))
+        filter_applied = False
+        if doc_types:
+            filtered_indices = [i for i, c in enumerate(self.chunks) if c.doc_type in doc_types]
+            final_ranked, rrf_scores, best_bm25, best_ng, best_dense = _rank_candidates(filtered_indices)
+            if filtered_indices and (best_bm25 >= 4.5 or best_dense >= 0.55):
+                filter_applied = True
+            else:
+                final_ranked, rrf_scores, best_bm25, best_ng, best_dense = _rank_candidates(all_indices)
+        else:
+            final_ranked, rrf_scores, best_bm25, best_ng, best_dense = _rank_candidates(all_indices)
 
         # Out-of-corpus gate: the question must use skincare vocabulary AND match the documents.
         folded_q = fold_vietnamese(query)
@@ -684,6 +714,8 @@ class HybridRagStore:
         return {
             "sufficient_evidence": sufficient and len(hits) > 0,
             "dense_used": dense_sims is not None,
+            "filter_applied": filter_applied,
+            "filtered_doc_types": sorted(doc_types) if (doc_types and filter_applied) else [],
             "best_bm25": round(best_bm25, 3),
             "best_ngram": round(best_ng, 3),
             "hits": hits,

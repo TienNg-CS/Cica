@@ -7,7 +7,7 @@ def test_ai_meta(client):
     data = r.json()
     assert len(data["goals"]) == 15
     assert len(data["popular_existing_actives"]) >= 10
-    assert data["kb_chunks_count"] >= 100
+    assert data["kb_chunks_count"] >= 160
 
 
 def test_ai_chat_medical_hard_stops_including_history(client):
@@ -182,6 +182,32 @@ def test_ai_chat_compare_qa_active_qa_and_multiturn_followup(client):
         ("Bôi kem chống nắng lượng 2 ngón tay và dặm lại khi makeup sao?", "DOC-SUN-11"),
         ("Mỹ phẩm có trị được sẹo rỗ không?", "DOC-ACNE-15"),
         ("Chấm kem đánh răng lên mụn có hết không?", "DOC-MYTH-16"),
+    ]:
+        r = client.post("/ai/chat", json={"message": q})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["intent"] == "knowledge_qa", f"Wrong intent for {q}: {body['intent']}"
+        assert any(expected_doc in c["doc_id"] for c in body["citations"]), f"Missing {expected_doc} in {body['citations']}"
+
+
+def test_ai_chat_chitchat_direct_and_metadata_filtered_qa(client):
+    # 1. Chitchat routes directly without RAG refusal or false citations
+    for msg in ["Xin chào bạn!", "Cảm ơn bạn nhiều nha", "Bạn làm được những gì?", "Tạm biệt nhé"]:
+        r = client.post("/ai/chat", json={"message": msg})
+        assert r.status_code == 200
+        b = r.json()
+        assert b["intent"] == "chitchat", f"Expected chitchat for '{msg}', got {b['intent']}"
+        assert b["refusal"] is False
+        assert b["citations"] == []
+        assert b["routine_card"] is None
+
+    # 2. Metadata filter & 30-doc coverage check on new deep docs (17..30)
+    for q, expected_doc in [
+        ("Cấu trúc 3 tầng da và màng Acid Mantle là gì?", "DOC-SCI-17"),
+        ("Chăm sóc da sau laser và sau peel clinic thế nào?", "DOC-RTN-27"),
+        ("Xử lý dị ứng mỹ phẩm trong 72 giờ và đọc hạn PAO?", "DOC-TRBL-28"),
+        ("Uống Whey Protein với thức khuya stress cortisol có gây mụn không?", "DOC-LIFE-29"),
+        ("Cách trị mụn lưng và dày sừng nang lông da gà KP?", "DOC-LIFE-30"),
     ]:
         r = client.post("/ai/chat", json={"message": q})
         assert r.status_code == 200

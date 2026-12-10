@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-SUN-11
-doc_type: skincare_science
+doc_type: science_mechanisms
 title: Kem chống nắng toàn tập: Màng lọc UV, chỉ số SPF/PA/PPD, lượng bôi chuẩn và cách dặm lại
 tags: [kem chong nang, kcn, spf, pa, ppd, uva, uvb, vat ly, hoa hoc, mang loc, dam lai, cay mat, vet trang]
 ---

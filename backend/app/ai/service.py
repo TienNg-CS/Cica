@@ -34,6 +34,7 @@ from .knowledge import (
     detect_medical_stop,
     detect_owned_and_negated_actives,
     extract_profile_signals,
+    infer_doc_types,
     lookup_active_info,
     lookup_interactions,
     lookup_top_active_relations,
@@ -341,6 +342,48 @@ def _polish_with_openrouter(
     if out and allowed_citations is not None:
         out = _keep_known_citations(out, allowed_citations) or None
     return out
+
+
+def _chitchat_with_openrouter(
+    user_message: str, lang: Lang, client: httpx.Client | None = None
+) -> str | None:
+    """Direct LLM reply for greetings/thanks/casual chat without invoking RAG retrieval."""
+    sys_prompt = (
+        "Bạn là trợ lý skincare thân thiện, ấm áp, trả lời ngắn gọn (2–3 câu) bằng tiếng Việt. "
+        "Chỉ chào hỏi, đáp lời cảm ơn hoặc giới thiệu ngắn 3 khả năng của bạn: "
+        "(1) Hỏi đáp kiến thức & so sánh/tương khắc 55 hoạt chất, (2) Phân biệt vấn đề da & xử lý sự cố skincare, "
+        "(3) Lên khung routine cá nhân hóa. Không tự kê sản phẩm theo tên hãng hay thuốc kê đơn."
+        if lang == "vi"
+        else "You are a warm, concise skincare assistant (2–3 sentences). Respond naturally to greetings/thanks "
+        "and briefly mention you can help with skincare Q&A, active comparisons/conflicts, and personalized routine frames."
+    )
+    return _openrouter_chat(sys_prompt, user_message, max_tokens=160, timeout=12.0, client=client)
+
+
+def _rewrite_query_for_rag(
+    message: str,
+    base_query: str,
+    history: list[ChatTurn],
+    *,
+    llm_ok: bool,
+    client: httpx.Client | None = None,
+) -> str:
+    """Query Rewrite stage: deterministic multi-turn carry-over + optional LLM rewrite for short ambiguous follow-ups."""
+    if not (llm_ok and history and len(message.split()) <= 10 and base_query == message):
+        return base_query
+    folded = fold_vietnamese(message)
+    if not any(cue in folded for cue in FOLLOWUP_CUES):
+        return base_query
+    hist_txt = "\n".join(f"{t.role}: {t.text}" for t in history[-4:])
+    rewritten = _openrouter_chat(
+        "Rewrite the user's latest skincare follow-up into ONE self-contained Vietnamese/English search query "
+        "(max 20 words). Return ONLY the rewritten query, nothing else.",
+        f"History:\n{hist_txt}\n\nLatest question: {message}",
+        max_tokens=50,
+        timeout=6.0,
+        client=client,
+    )
+    return rewritten.strip().strip('"') if rewritten else base_query
 
 
 def _llm_rerank_hits(
@@ -710,7 +753,36 @@ def handle_chat(
         if "loại da" in last_asst.lower() or "mục tiêu" in last_asst.lower() or "skin type" in last_asst.lower():
             intent = "routine_advisory"
 
-    # 2. Branded Product / Audit Handoff -> Routine Builder
+    # 2A. Chitchat / Greetings / Bot Capabilities -> Direct LLM (no RAG call, no false refusal!)
+    if intent == "chitchat":
+        llm_ok = bool(settings.openrouter_api_key) and _llm_budget.take(settings.ai_chat_llm_per_day)
+        direct = _chitchat_with_openrouter(request.message, lang, client=http_client) if llm_ok else None
+        folded_msg = fold_vietnamese(request.message)
+        if any(k in folded_msg for k in ("cam on", "thank", "tks", "da hieu", "hieu roi")):
+            fallback_chat = T(
+                "Không có gì đâu bạn! Nếu còn thắc mắc thêm về hoạt chất, cách phối hợp hay xử lý tình trạng da, cứ nhắn mình bất cứ lúc nào nhé.",
+                "You're very welcome! Feel free to ask anytime if you have more questions about actives, layering, or skincare troubleshooting.",
+            )
+        elif any(k in folded_msg for k in ("tam biet", "bye", "goodbye")):
+            fallback_chat = T(
+                "Tạm biệt bạn nhé! Chúc bạn chăm da thật đều và êm dịu mỗi ngày.",
+                "Goodbye! Wishing you calm, healthy skin every day.",
+            )
+        else:
+            fallback_chat = T(
+                "Chào bạn! Mình là trợ lý kiến thức skincare. Bạn có thể hỏi mình bất cứ điều gì về:\n"
+                "- **Kiến thức & So sánh 55 hoạt chất** *(Retinol vs Retinal, AHA/BHA, tương khắc dùng chung)*\n"
+                "- **Xử lý sự cố & Lối sống VN** *(đẩy mụn vs kích ứng, vón cục, nhũ hóa dầu tẩy trang, chống nắng)*\n"
+                "- **Lên khung routine cá nhân hóa** theo loại da và mức độ nhạy cảm nhé!",
+                "Hi! I'm your skincare knowledge assistant. Ask me about **55 actives & interactions**, **troubleshooting (purging, pilling, barrier repair)**, **sunscreen/cleansing science**, or building a personalized routine frame!",
+            )
+        return AiChatResponse(
+            intent="chitchat",
+            reply=direct or fallback_chat,
+            llm_used=bool(direct),
+        )
+
+    # 2B. Branded Product / Audit Handoff -> Routine Builder
     if intent == "product_handoff":
         return AiChatResponse(
             intent="product_handoff",
@@ -766,15 +838,19 @@ def handle_chat(
             llm_used=bool(polished),
         )
 
-    # 3B. Side-by-side active comparison Q&A (compare 2-3 actives + 55x55 + Hybrid RAG)
+    # 3B. Side-by-side active comparison Q&A (Rewrite -> Metadata Filter -> Hybrid Search -> Rerank -> Grounded)
     if intent == "compare_qa" and len(mentioned_now) >= 2:
-        search_res = rag.search(rag_query, top_k=4, use_dense=llm_ok, client=http_client)
+        rewritten = _rewrite_query_for_rag(request.message, rag_query, request.history, llm_ok=llm_ok, client=http_client)
+        doc_types = infer_doc_types(rewritten, intent, mentioned_now)
+        search_res = rag.search(rewritten, top_k=6, doc_types=doc_types, use_dense=llm_ok, client=http_client)
         hits = search_res["hits"] if search_res["sufficient_evidence"] else []
         return _compare_answer(mentioned_now, kb, polish, lang, hits)
 
-    # 4 & 5. Single-active and knowledge questions, answered from the documents when they cover it.
+    # 4 & 5. Single-active & Knowledge Q&A: Rewrite -> Metadata Filter (doc_type) -> Hybrid Search -> Rerank -> Grounded + Citations
     if intent in ("active_qa", "knowledge_qa"):
-        search_res = rag.search(rag_query, top_k=6, use_dense=llm_ok, client=http_client)
+        rewritten = _rewrite_query_for_rag(request.message, rag_query, request.history, llm_ok=llm_ok, client=http_client)
+        doc_types = infer_doc_types(rewritten, intent, mentioned_now)
+        search_res = rag.search(rewritten, top_k=8, doc_types=doc_types, use_dense=llm_ok, client=http_client)
         hits = search_res["hits"] if search_res["sufficient_evidence"] else []
         # Documents lead only when the message says more than the active's name.
         docs_lead = (
@@ -789,7 +865,7 @@ def handle_chat(
             return _active_answer(mentioned_now, kb, polish, extra_hits=hits)
 
         if hits:
-            return _knowledge_answer(request.message, hits, polish, llm_ok, http_client)
+            return _knowledge_answer(rewritten, hits, polish, llm_ok, http_client)
 
         # A question that names a skin type or goal, with nothing in the documents about it,
         # is better served by a routine frame than by a refusal.
