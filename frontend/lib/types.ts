@@ -432,6 +432,9 @@ export interface AiSolveRequest {
   has_barrier_damage?: boolean;
   has_fungal_acne?: boolean;
   has_eye_concern?: boolean;
+  allergies?: string[];
+  avoid_actives?: string[];
+  avoid_ingredients?: string[];
   save_frame?: boolean;
 }
 
@@ -448,4 +451,11 @@ export interface AiMeta {
   kb_chunks_count: number;
   goals: { idx: number; label: string }[];
   popular_existing_actives: { id: number; label: string }[];
+}
+
+export interface PersonalInfo {
+  name: string;
+  birthday: string | null;
+  gender: "" | "female" | "male" | "other";
+  city: string;
 }

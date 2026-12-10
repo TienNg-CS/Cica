@@ -16,6 +16,7 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { parseInline } from "@/lib/inlineMarkdown";
+import { useMeta } from "@/lib/meta";
 import { loadProfile } from "@/lib/storage";
 import type {
   AiCitation,
@@ -75,6 +76,7 @@ export default function AiPage() {
   const [quickGoal, setQuickGoal] = useState<number>(3);
   const { t, pick } = useI18n();
   const { token } = useAuth();
+  const { label } = useMeta();
   const endRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -174,6 +176,9 @@ export default function AiPage() {
         experience: profile ? expMap[profile.experience] ?? "new" : "new",
         level,
         budget_vnd: profile?.budget_vnd ?? null,
+        allergies: profile?.allergens?.includes("essential_oil") ? ["essential_oil"] : [],
+        avoid_actives: profile?.avoid_actives ?? [],
+        avoid_ingredients: profile?.avoid_ingredients ?? [],
         save_frame: true,
       });
       setMessages((m) => [
@@ -277,9 +282,9 @@ export default function AiPage() {
           <div className="border-t pt-2 text-[11px] text-muted-foreground">
             {profile ? (
               <p>
-                {t("Đã đồng bộ hồ sơ Quiz:", "Synced Quiz profile:")}{" "}
+                {t("Hồ sơ da đang dùng:", "Using your skin profile:")}{" "}
                 <strong className="text-foreground">
-                  {profile.skin_type} • {profile.sensitivity}
+                  {label("skin_types", profile.skin_type)} • {label("sensitivities", profile.sensitivity)}
                 </strong>
               </p>
             ) : (
