@@ -2,7 +2,11 @@
 doc_id: DOC-TRBL-28
 doc_type: troubleshooting_playbooks
 title: Xử lý Dị ứng mỹ phẩm 72 giờ, Bảo quản mỹ phẩm, Hạn PAO và Nhận biết sản phẩm Oxy hóa / Biến chất
-tags: [di ung my pham, kich ung cap, xu ly 72h, bao quan, han su dung, pao, oxy hoa, bien chat, moc nen, cakey, xuong tong]
+tags: [di ung my pham, viem da tiep xuc di ung, acd, kich ung cap, xu ly 72h, di ung mi mat, bao quan, han su dung, pao, oxy hoa, bien chat, moc nen, cakey, xuong tong]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Zirwas MJ (Clin Rev Allergy Immunol, 2019); Scheinman PL et al. (Nat Rev Dis Primers, 2021); Sukakul T et al. (Curr Allergy Asthma Rep, 2025)
+source_id: PMID:30421329; PMID:34045488; PMID:41134517
+source_url: https://pubmed.ncbi.nlm.nih.gov/30421329/
 ---
 
 ## Quy trình xử lý nhanh 72 giờ khi nghi bị Dị ứng / Kích ứng mỹ phẩm mới
@@ -26,3 +30,11 @@ tags: [di ung my pham, kich ung cap, xu ly 72h, bao quan, han su dung, pao, oxy 
 
 ## Lưu ý an toàn & Cờ đỏ
 - **Cấp cứu y tế ngay** nếu dị ứng mỹ phẩm kèm: **sưng phù môi/mí mắt, khó thở, khàn tiếng, nổi mề đay toàn thân hoặc chảy dịch vàng rỉ nước**!
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Zirwas MJ (Clin Rev Allergy Immunol, 2019 — `PMID:30421329`)** chỉ ra **bản đồ vị trí dị ứng trên mặt** giúp khoanh vùng nhanh nhóm mỹ phẩm nghi ngờ trước khi đi làm patch test:
+  - **Mí mắt**: cực hay bị dị ứng do da mỏng — thủ phạm thường gặp gồm **dầu gội, dầu xả, sữa rửa mặt, tẩy trang, mascara**, thậm chí **sơn móng tay/gel móng** truyền gián tiếp qua bàn tay dụi mắt.
+  - **Hai bên má và cổ**: hay gặp kiểu **"rửa trôi" (rinse-off pattern)** từ dầu gội hoặc dầu xả chảy xuống khi tắm.
+  - **Vùng trung tâm khuôn mặt**: thường liên quan trực tiếp tới **kem dưỡng ẩm, kem chống lão hóa, thuốc bôi hoặc kem nền/makeup**.
+  - **Toàn mặt lan tỏa**: cần nghi ngờ **sữa rửa mặt, kem nền, kem dưỡng thoa phủ toàn mặt** hoặc **dị nguyên bay trong không khí (airborne)**. Khi nghi dị ứng, nên chuyển ngay sang sản phẩm tối giản ít nguy cơ dị ứng cho tới khi khám bác sĩ da liễu. Nguồn: https://pubmed.ncbi.nlm.nih.gov/30421329/
+- **Scheinman PL et al. (Nature Reviews. Disease Primers, 2021 — `PMID:34045488`)** & **Sukakul T, Svedman C (Curr Allergy Asthma Rep, 2025 — `PMID:41134517`)** thống nhất chẩn đoán xác định dị ứng mỹ phẩm tại phòng khám dựa vào **patch testing**, **photopatch testing** (khi nghi dị ứng quang học từ KCN/hương liệu dưới ánh nắng) và **ROAT (Repeated Open Application Test)**. Nguồn: https://pubmed.ncbi.nlm.nih.gov/34045488/ ; https://pubmed.ncbi.nlm.nih.gov/41134517/
