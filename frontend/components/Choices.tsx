@@ -2,7 +2,7 @@
 
 // Shared pickers for the skin profile: option cards (one choice) and concern toggles (many).
 
-import { CheckIcon } from "lucide-react";
+import { CheckIcon, type LucideIcon } from "lucide-react";
 
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -12,6 +12,7 @@ interface Option {
   value: string;
   label: string;
   hint?: string;
+  icon?: LucideIcon;
 }
 
 export function ChoiceCards({
@@ -20,13 +21,17 @@ export function ChoiceCards({
   options,
   onChange,
   columns = 4,
+  size = "md",
 }: {
   name: string;
   value: string;
   options: Option[];
   onChange: (value: string) => void;
   columns?: 2 | 3 | 4;
+  /** "lg": taller cards with the icon on top, used one question at a time in the quiz. */
+  size?: "md" | "lg";
 }) {
+  const lg = size === "lg";
   return (
     <RadioGroup
       name={name}
@@ -41,19 +46,34 @@ export function ChoiceCards({
     >
       {options.map((o) => {
         const id = `${name}-${o.value}`;
+        const Icon = o.icon;
         return (
           <Label
             key={o.value}
             htmlFor={id}
             className={cn(
-              "flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3 font-normal transition-colors",
+              "group/choice relative flex cursor-pointer items-start gap-3 rounded-lg border bg-card p-3 font-normal",
+              "transition-[border-color,background-color,box-shadow,transform] duration-200 active:scale-[0.98]",
               "hover:border-primary/50 has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent/60",
+              lg && "min-h-36 flex-col gap-3 rounded-2xl p-4 hover:-translate-y-0.5 hover:shadow-md has-[[data-state=checked]]:shadow-[0_8px_24px_-12px_var(--primary)]",
             )}
           >
-            <RadioGroupItem id={id} value={o.value} className="mt-0.5" />
+            <RadioGroupItem id={id} value={o.value} className={cn("mt-0.5", lg && "absolute top-4 right-4 mt-0")} />
+            {Icon && (
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "grid shrink-0 place-items-center rounded-xl bg-muted text-muted-foreground transition-colors duration-200",
+                  "group-has-[[data-state=checked]]/choice:bg-primary group-has-[[data-state=checked]]/choice:text-primary-foreground",
+                  lg ? "size-11" : "size-8",
+                )}
+              >
+                <Icon className={lg ? "size-5.5" : "size-4"} />
+              </span>
+            )}
             <span className="grid gap-0.5">
-              <span className="text-sm font-semibold">{o.label}</span>
-              {o.hint && <span className="text-xs leading-snug text-muted-foreground">{o.hint}</span>}
+              <span className={cn("font-semibold", lg ? "text-base" : "text-sm")}>{o.label}</span>
+              {o.hint && <span className={cn("leading-snug text-muted-foreground", lg ? "text-sm" : "text-xs")}>{o.hint}</span>}
             </span>
           </Label>
         );
@@ -84,7 +104,7 @@ export function ToggleChips({
             aria-pressed={on}
             onClick={() => onToggle(o.value)}
             className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-colors outline-none",
+              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition-[color,background-color,border-color,transform] duration-200 outline-none active:scale-95",
               "focus-visible:ring-3 focus-visible:ring-ring/50",
               on
                 ? "border-primary bg-primary text-primary-foreground"
