@@ -110,6 +110,8 @@ class Product(BaseModel):
     actives: list[ActiveSpec] = Field(default_factory=list)
     verified: bool = Field(default=False, description="Đã đối chiếu INCI và giá với nguồn chính thức")
     source_url: str | None = None
+    # A web address, or a file in frontend/public such as "/products/<id>.jpg".
+    image_url: str | None = Field(default=None, max_length=500, pattern=r"^(https://|/products/)")
 
 
 ProductFlag = Literal["fragrance", "drying_alcohol", "essential_oil", "comedogenic", "harsh_surfactant"]
