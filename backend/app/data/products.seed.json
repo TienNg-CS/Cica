@@ -3,7 +3,6 @@
   "products": [
     {
       "id": "bioderma-sensibio-h2o",
-      "image_url": "/products/bioderma-sensibio-h2o.jpg",
       "name": "Sensibio H2O Micellar Water",
       "brand": "Bioderma",
       "category": "makeup_remover",
@@ -14,7 +13,6 @@
     },
     {
       "id": "garnier-micellar-water-sensitive",
-      "image_url": "/products/garnier-micellar-water-sensitive.jpg",
       "name": "Micellar Cleansing Water (da nhạy cảm)",
       "brand": "Garnier",
       "category": "makeup_remover",
@@ -25,7 +23,6 @@
     },
     {
       "id": "dhc-deep-cleansing-oil",
-      "image_url": "/products/dhc-deep-cleansing-oil.jpg",
       "name": "Deep Cleansing Oil",
       "brand": "DHC",
       "category": "makeup_remover",
@@ -36,7 +33,6 @@
     },
     {
       "id": "cerave-foaming-cleanser",
-      "image_url": "/products/cerave-foaming-cleanser.jpg",
       "name": "Foaming Facial Cleanser",
       "brand": "CeraVe",
       "category": "cleanser",
@@ -48,7 +44,6 @@
     },
     {
       "id": "cerave-hydrating-cleanser",
-      "image_url": "/products/cerave-hydrating-cleanser.jpg",
       "name": "Hydrating Facial Cleanser",
       "brand": "CeraVe",
       "category": "cleanser",
@@ -71,7 +66,6 @@
     },
     {
       "id": "cosrx-low-ph-good-morning-cleanser",
-      "image_url": "/products/cosrx-low-ph-good-morning-cleanser.jpg",
       "name": "Low pH Good Morning Gel Cleanser",
       "brand": "COSRX",
       "category": "cleanser",
@@ -82,7 +76,6 @@
     },
     {
       "id": "senka-perfect-whip",
-      "image_url": "/products/senka-perfect-whip.jpg",
       "name": "Perfect Whip Facial Foam",
       "brand": "Senka",
       "category": "cleanser",
@@ -103,7 +96,6 @@
     },
     {
       "id": "cetaphil-gentle-skin-cleanser",
-      "image_url": "/products/cetaphil-gentle-skin-cleanser.jpg",
       "name": "Gentle Skin Cleanser",
       "brand": "Cetaphil",
       "category": "cleanser",
@@ -157,7 +149,6 @@
     },
     {
       "id": "the-ordinary-glycolic-acid-7-toning-solution",
-      "image_url": "/products/the-ordinary-glycolic-acid-7-toning-solution.jpg",
       "name": "Glycolic Acid 7% Toning Solution",
       "brand": "The Ordinary",
       "category": "toner",
@@ -201,7 +192,6 @@
     },
     {
       "id": "skin1004-madagascar-centella-ampoule",
-      "image_url": "/products/skin1004-madagascar-centella-ampoule.jpg",
       "name": "Madagascar Centella Ampoule",
       "brand": "SKIN1004",
       "category": "serum",
@@ -224,7 +214,6 @@
     },
     {
       "id": "the-ordinary-hyaluronic-acid-2-b5",
-      "image_url": "/products/the-ordinary-hyaluronic-acid-2-b5.jpg",
       "name": "Hyaluronic Acid 2% + B5",
       "brand": "The Ordinary",
       "category": "serum",
@@ -235,7 +224,6 @@
     },
     {
       "id": "lrp-hyalu-b5-serum",
-      "image_url": "/products/lrp-hyalu-b5-serum.jpg",
       "name": "Hyalu B5 Serum",
       "brand": "La Roche-Posay",
       "category": "serum",
@@ -332,7 +320,6 @@
     },
     {
       "id": "lrp-effaclar-duo-plus",
-      "image_url": "/products/lrp-effaclar-duo-plus.jpg",
       "name": "Effaclar Duo+",
       "brand": "La Roche-Posay",
       "category": "treatment",
@@ -355,7 +342,6 @@
     },
     {
       "id": "the-ordinary-caffeine-solution-5-egcg",
-      "image_url": "/products/the-ordinary-caffeine-solution-5-egcg.jpg",
       "name": "Caffeine Solution 5% + EGCG",
       "brand": "The Ordinary",
       "category": "eye_cream",
@@ -366,7 +352,6 @@
     },
     {
       "id": "cerave-pm-facial-moisturizing-lotion",
-      "image_url": "/products/cerave-pm-facial-moisturizing-lotion.jpg",
       "name": "PM Facial Moisturizing Lotion",
       "brand": "CeraVe",
       "category": "moisturizer",
@@ -377,7 +362,6 @@
     },
     {
       "id": "cerave-moisturizing-cream",
-      "image_url": "/products/cerave-moisturizing-cream.jpg",
       "name": "Moisturizing Cream",
       "brand": "CeraVe",
       "category": "moisturizer",
@@ -400,7 +384,6 @@
     },
     {
       "id": "neutrogena-hydro-boost-water-gel",
-      "image_url": "/products/neutrogena-hydro-boost-water-gel.jpg",
       "name": "Hydro Boost Water Gel",
       "brand": "Neutrogena",
       "category": "moisturizer",
@@ -432,7 +415,6 @@
     },
     {
       "id": "skin1004-hyalu-cica-water-fit-sun-serum",
-      "image_url": "/products/skin1004-hyalu-cica-water-fit-sun-serum.jpg",
       "name": "Hyalu-Cica Water-Fit Sun Serum SPF50+",
       "brand": "SKIN1004",
       "category": "sunscreen",
