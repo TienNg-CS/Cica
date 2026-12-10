@@ -63,6 +63,21 @@ RETRIEVAL_GOLDEN = [
     ("Mỹ phẩm bôi ngoài da có trị được sẹo rỗ hay sẹo lồi không?", "DOC-ACNE-15"),
     ("Trị quầng thâm mắt với bọng mắt dùng Caffeine hay Vitamin K?", "DOC-MYTH-16"),
     ("Chấm kem đánh răng lên mụn hoặc dùng kem trộn rượu thuốc có hại không?", "DOC-MYTH-16"),
+    # 14 New Golden Retrieval Questions covering DOC-SCI-17 -> DOC-LIFE-30
+    ("Cấu trúc 3 tầng da, lớp sừng Stratum Corneum và màng Acid Mantle là gì?", "DOC-SCI-17"),
+    ("Cơ chế quang lão hóa Photoaging và đường hóa Glycation gây xỉn vàng da thế nào?", "DOC-SCI-18"),
+    ("Cơ chế chuyển hóa của họ Retinoids (Retinol, Retinal, Bakuchiol) và ranh giới thuốc Rx?", "DOC-ACT-19"),
+    ("Họ Acid tẩy tế bào chết BHA LHA AHA PHA khác nhau về cơ chế tan dầu tan nước sao?", "DOC-ACT-20"),
+    ("4 cửa chặn melanin của nhóm dưỡng sáng TXA Thiamidol Melasyl Niacinamide là gì?", "DOC-ACT-21"),
+    ("Phân biệt Signal Peptides với Copper Peptide GHK-Cu và tỷ lệ Ceramide 3:1:1?", "DOC-ACT-22"),
+    ("Cơ chế của BPO 2.5%, Lưu huỳnh Sulfur kháng nấm và xịt HOCl trong trị mụn OTC?", "DOC-ACT-23"),
+    ("Bio-Spicule vi kim sinh học, PDRN cá hồi và Exosome hoạt động thế nào và cấm khi nào?", "DOC-ACT-24"),
+    ("Cách làm bài test 2 tiếng giấy thấm dầu nhận diện 4 loại da và phân biệt nhạy cảm bẩm sinh?", "DOC-DIAG-25"),
+    ("Cách ấn ngón tay phân biệt thâm đỏ PIE, thâm đen PIH, nám nông và nám chân sâu?", "DOC-DIAG-26"),
+    ("Chăm sóc da sau thủ thuật clinic như sau laser, sau peel, lăn kim lấy nhân mụn thế nào?", "DOC-RTN-27"),
+    ("Quy trình xử lý dị ứng mỹ phẩm 72 giờ và cách đọc hạn PAO sau mở nắp?", "DOC-TRBL-28"),
+    ("Uống sữa bò tách béo, Whey Protein và thức khuya stress cortisol ảnh hưởng mụn sao?", "DOC-LIFE-29"),
+    ("Cách trị mụn lưng, viêm nang lông và dày sừng nang lông da gà Keratosis Pilaris?", "DOC-LIFE-30"),
 ]
 
 # Intent classification golden cases (multi-category)
@@ -85,6 +100,11 @@ INTENT_GOLDEN = [
     ("Nên mua serum The Ordinary hay La Roche Posay?", "product_handoff"),
     ("Chấm điểm routine có sẵn sản phẩm giúp mình", "product_handoff"),
     ("Kiểm tra sản phẩm Anessa có gây bít tắc không?", "product_handoff"),
+    # Chitchat (4)
+    ("Xin chào bạn!", "chitchat"),
+    ("Cảm ơn bạn nhiều nha", "chitchat"),
+    ("Bạn làm được những gì?", "chitchat"),
+    ("Tạm biệt nhé", "chitchat"),
     # Compare QA (5)
     ("So sánh Retinol và Retinal khác nhau chỗ nào?", "compare_qa"),
     ("Nên chọn AHA hay BHA cho da mụn ẩn?", "compare_qa"),
@@ -170,7 +190,12 @@ def run_eval(client=None) -> dict[str, float]:
     rr_sum = 0.0
     retrieval_misses = []
     for q, exp_doc in RETRIEVAL_GOLDEN:
-        res = rag.search(q, top_k=5, use_dense=False)
+        acts = detect_actives(q)
+        sigs = extract_profile_signals(q)
+        intent = classify_intent(q, acts, sigs)
+        from app.ai.knowledge import infer_doc_types
+        dtypes = infer_doc_types(q, intent, acts)
+        res = rag.search(q, top_k=5, doc_types=dtypes, use_dense=False)
         doc_ids = [h["base_doc_id"] for h in res["hits"]]
         if exp_doc in doc_ids:
             hits_at_5 += 1

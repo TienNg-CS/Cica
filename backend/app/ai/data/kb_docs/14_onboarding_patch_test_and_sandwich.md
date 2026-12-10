@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-ONB-14
-doc_type: routine_science
+doc_type: routine_frameworks
 title: Lộ trình làm quen hoạt chất (Onboarding 4 đợt), Patch Test, kỹ thuật Sandwich và Short-Contact
 tags: [onboarding, lam quen, patch test, sandwich, short contact, retinization, bong troc, tan suat, moi bat dau, den xanh, den do]
 ---

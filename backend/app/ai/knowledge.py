@@ -181,8 +181,67 @@ EDUCATIONAL_QA_CUES = [
     "chuom da", "nuoc da", "nha dam", "quang tham", "bong mat", "vung co",
     "day thi", "nam gioi", "oxy hoa", "doi mau", "nong do", "double cleansing",
     "cach dung", "thu tu", "before or after", "truoc hay sau",
+    "cau truc da", "stratum corneum", "acid mantle", "microbiome", "he vi sinh",
+    "photoaging", "glycation", "duong hoa", "test giay tham dau", "nhan dien loai da",
+    "sau laser", "sau peel", "lan kim", "lay nhan mun", "sau thu thuat",
+    "han su dung", "pao", "bao quan", "bien chat", "moc nen", "cakey", "xuong tong",
+    "sua bo", "whey", "thuc khuya", "cortisol", "vo goi", "an cay",
+    "mun lung", "mun nguc", "viem nang long", "day sung nang long", "da ga", "keratosis",
     "why ", "difference between", "how long", "what is ", "purging vs",
 ]
+
+CHITCHAT_PATTERNS = [
+    r"^\s*(xin chao|chao|hello|hi|hey|alo|good morning|good afternoon|good evening)(?:\s+(?:ban|cau|ad|bot|shop|em|anh|chi|moi nguoi|nha|nhe|oi))*\b[!?.,\s]*$",
+    r"^\s*(cam on|thank you|thanks|tks|tk|ok cam on|oke cam on|da hieu|hieu roi|ok nha|oke nha)\b[^?]{0,25}$",
+    r"^\s*(tam biet|bye|goodbye|hen gap lai)\b[^?]{0,20}$",
+    r"\b(ban la ai|cau la ai|ban lam duoc(?: nhung)? gi|cau lam duoc(?: nhung)? gi|ban giup duoc(?: nhung)? gi|co chuc nang gi|huong dan su dung|who are you|what can you do)\b",
+]
+
+DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
+    "troubleshooting_playbooks": (
+        "purging", "breakout", "day mun", "bung mun", "von cuc", "pilling", "ghet trang",
+        "vun", "vo hang rao", "cap cuu", "do rat", "mun vo", "vua vo", "bi vo", "seo ro",
+        "seo loi", "tam giac nguy hiem", "di ung my pham", "72h", "han su dung", "pao",
+        "bao quan", "bien chat", "moc nen", "cakey", "xuong tong", "pill", "damaged", "repair",
+    ),
+    "diagnosis_rubrics": (
+        "loai da", "nhan dien loai da", "test giay tham dau", "test 2 tieng",
+        "da dau that", "da thieu nuoc", "nhay cam bam sinh", "nhay cam mac phai",
+        "nhan dien mun", "6 dang mun", "an ngon tay", "nam chan sau", "bot hori",
+        "oily or dehydrated", "skin type",
+    ),
+    "routine_frameworks": (
+        "thu tu", "7 tang", "cac buoc", "truoc hay sau", "before or after", "order", "layering",
+        "skin cycling", "sandwich", "short-contact", "short contact", "patch test",
+        "lam quen", "onboarding", "4 dot", "retinization", "den xanh", "den do",
+        "bao lau", "how long", "28 ngay", "mua dong", "mua he", "hanh kho", "du lich",
+        "sau laser", "sau peel", "lan kim", "lay nhan mun", "sau thu thuat", "clinic",
+    ),
+    "lifestyle_and_vn_context": (
+        "dieu hoa", "may lanh", "o nha", "indoors", "khau trang", "maskne", "tap gym", "workout",
+        "hut am nguoc", "dinh duong", "che do an", "sua bo", "dairy", "sugar", "duong", "tra sua",
+        "whey", "thuc khuya", "stress", "cortisol", "vo goi", "dien thoai", "mu bao hiem", "an cay",
+        "mun lung", "mun nguc", "mun co the", "viem nang long", "folliculitis", "day sung nang long",
+        "da ga", "keratosis", "quang tham", "bong mat", "vung mat", "vung co", "duong moi",
+        "day thi", "nam gioi", "kem danh rang", "kem tron", "ruou thuoc", "baking soda",
+        "nuoc vo gao", "nha dam", "chuom da", "nuoc da", "lam tuong",
+    ),
+    "actives_and_layering": (
+        "inci", "con beo", "con kho", "cetearyl", "cetyl", "alcohol denat", "mi/mci",
+        "methylisothiazolinone", "avobenzone", "octinoxate", "copper peptide", "ghk-cu",
+        "fragrance", "huong lieu", "so sanh", "khac nhau", "nong do", "oxy hoa", "doi mau",
+        "liposome", "spicule", "vi kim", "pdrn", "exosome", "nad+", "nmn", "biotech",
+    ),
+    "science_mechanisms": (
+        "cau truc da", "thuong bi", "trung bi", "stratum corneum", "tewl", "acid mantle",
+        "microbiome", "he vi sinh", "lao hoa", "photoaging", "glycation", "duong hoa",
+        "kem chong nang", "kcn", "spf", "ppd", "uva", "uvb", "2 ngon tay", "dam lai",
+        "cay mat", "vet trang", "vat ly", "hoa hoc", "mang loc", "double cleansing",
+        "nhu hoa", "dau tay trang", "micellar", "sua rua mat", "srm", "sls", "surfactant",
+        "soi ba nhon", "sebaceous", "malassezia", "mun nam", "fungal", "pie", "pih",
+        "nam nong", "nam mang", "aad 2024", "blackhead", "lot mun",
+    ),
+}
 
 PRODUCT_AUDIT_EXPLICIT_CUES = [
     "cham diem routine", "check inci", "check kich ung", "kiem tra san pham",
@@ -457,6 +516,40 @@ def extract_profile_signals(text: str) -> dict[str, Any]:
     return signals
 
 
+def is_chitchat(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> bool:
+    """Detect greetings, thanks, farewells, and assistant capability intros (routed to Direct LLM, no RAG)."""
+    if mentioned_actives or signals:
+        return False
+    folded = fold_vietnamese(text).strip()
+    if any(c in folded for c in ROUTINE_EXPLICIT_CUES) or any(c in folded for c in PRODUCT_HANDOFF_CUES):
+        return False
+    if any(c in folded for c in EDUCATIONAL_QA_CUES):
+        return False
+    return any(re.search(pat, folded) for pat in CHITCHAT_PATTERNS)
+
+
+def infer_doc_types(text: str, intent: str, mentioned_actives: list[int]) -> set[str] | None:
+    """Infer target KB `doc_type` metadata filter(s) for high-precision Hybrid RAG retrieval."""
+    folded = fold_vietnamese(text)
+    scores: dict[str, int] = {}
+    for dtype, cues in DOC_TYPE_CUES.items():
+        hit = sum(1 for c in cues if c in folded)
+        if hit > 0:
+            scores[dtype] = hit
+
+    if intent in ("compare_qa", "active_qa") and not scores:
+        return {"actives_and_layering", "science_mechanisms"}
+    if not scores:
+        return {"actives_and_layering", "science_mechanisms"} if mentioned_actives else None
+
+    ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+    top_score = ranked[0][1]
+    selected = {dtype for dtype, sc in ranked[:2] if sc >= max(1, top_score - 1)}
+    if mentioned_actives and len(selected) == 1 and "actives_and_layering" not in selected:
+        selected.add("actives_and_layering")
+    return selected
+
+
 def is_question(text: str) -> bool:
     folded = f" {fold_vietnamese(text)} "
     return text.strip().endswith("?") or any(c in folded for c in QUESTION_CUES)
@@ -464,11 +557,14 @@ def is_question(text: str) -> bool:
 
 def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> str:
     """Context-aware intent classifier:
-    medical_stop | product_handoff | interaction_qa | knowledge_qa | routine_advisory | active_qa | general_qa
+    medical_stop | chitchat | product_handoff | interaction_qa | compare_qa | knowledge_qa | routine_advisory | active_qa
     """
     stop_code, _ = detect_medical_stop(text)
     if stop_code:
         return "medical_stop"
+
+    if is_chitchat(text, mentioned_actives, signals):
+        return "chitchat"
 
     folded = fold_vietnamese(text)
     has_interaction_cue = any(c in folded for c in INTERACTION_CUES)

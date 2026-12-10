@@ -2,7 +2,7 @@
 doc_id: DOC-TRBL-02
 doc_type: troubleshooting_playbooks
 title: Cấp cứu Hàng rào da tổn thương, đỏ rát sau Retinol hoặc Peel/Acid
-tags: [hang rao, barrier, do rat, cham chich, bong troc, retinol, peel, phuc hoi]
+tags: [hang rao, barrier, do rat, mong do, xot, cham chich, bong troc, retinol, peel, phuc hoi]
 ---
 
 ## Dấu hiệu nhận biết vỡ hàng rào bảo vệ da

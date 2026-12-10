@@ -1,6 +1,6 @@
 ---
 doc_id: DOC-MYTH-16
-doc_type: lifestyle_vn
+doc_type: lifestyle_and_vn_context
 title: Vùng Mắt/Môi/Cổ, Skincare theo độ tuổi và Bóc trần 10 lầm tưởng Skincare phổ biến ở Việt Nam
 tags: [vung mat, quang tham, bong mat, caffeine, vitamin k, duong moi, vung co, day thi, nam gioi, lam tuong, kem danh rang, chanh, baking soda, kem tron, corticoid, nuoc da]
 ---
