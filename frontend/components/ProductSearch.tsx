@@ -180,17 +180,30 @@ function ProductRow({
         className="absolute top-3 right-2 size-4 text-muted-foreground/40 transition-colors group-hover/drag:text-muted-foreground"
         aria-hidden="true"
       />
-      <div className="pr-4">
-        <p className="text-xs text-muted-foreground">{p.brand}</p>
-        <button
-          type="button"
-          onClick={() => onOpen(p)}
-          aria-haspopup="dialog"
-          title={t("Xem thành phần", "View ingredients")}
-          className="text-left text-sm leading-snug font-medium underline-offset-2 outline-none hover:text-primary hover:underline focus-visible:underline"
-        >
-          {p.name}
-        </button>
+      <div className="flex items-start gap-2.5 pr-4">
+        {p.image_url && (
+          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-white p-1">
+            <img
+              src={p.image_url}
+              alt={p.name}
+              loading="lazy"
+              decoding="async"
+              className="h-full w-full object-contain"
+            />
+          </div>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="text-xs text-muted-foreground">{p.brand}</p>
+          <button
+            type="button"
+            onClick={() => onOpen(p)}
+            aria-haspopup="dialog"
+            title={t("Xem thành phần", "View ingredients")}
+            className="text-left text-sm leading-snug font-medium underline-offset-2 outline-none hover:text-primary hover:underline focus-visible:underline"
+          >
+            {p.name}
+          </button>
+        </div>
       </div>
       <div className="flex flex-wrap gap-1">
         {own && <Badge className="font-normal">{t("Của bạn", "Yours")}</Badge>}

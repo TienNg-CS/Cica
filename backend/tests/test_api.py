@@ -35,6 +35,7 @@ def test_get_product_includes_analysis(client):
     assert p["brand"] == "CeraVe"
     assert {"niacinamide", "ceramide", "hyaluronic_acid"} <= set(p["active_classes"])
     assert p["shopee_url"] == "https://shopee.vn/search?keyword=CeraVe%20Foaming%20Cleanser"
+    assert p["image_url"] == "/products/cerave-foaming-cleanser.webp"
     sunscreen = client.get("/products/lrp-anthelios-uvmune-400-invisible-fluid").json()
     assert {"fragrance", "drying_alcohol"} <= set(sunscreen["flags"])
     assert client.get("/products/nope").status_code == 404

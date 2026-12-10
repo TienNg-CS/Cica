@@ -313,12 +313,25 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
         {product && (
           <>
             <DialogHeader>
-              <p className="text-sm text-muted-foreground">{product.brand}</p>
-              <DialogTitle className="pr-6 text-xl leading-snug">{product.name}</DialogTitle>
-              <DialogDescription>
-                {label("categories", product.category)}
-                {product.texture ? `, ${label("textures", product.texture).toLowerCase()}` : ""}
-              </DialogDescription>
+              <div className="flex items-start gap-4 pr-6">
+                {product.image_url && (
+                  <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-white p-1.5 sm:size-24">
+                    <img
+                      src={product.image_url}
+                      alt={product.name}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-muted-foreground">{product.brand}</p>
+                  <DialogTitle className="mt-0.5 text-xl leading-snug">{product.name}</DialogTitle>
+                  <DialogDescription className="mt-1">
+                    {label("categories", product.category)}
+                    {product.texture ? `, ${label("textures", product.texture).toLowerCase()}` : ""}
+                  </DialogDescription>
+                </div>
+              </div>
             </DialogHeader>
             <Facts product={product} />
             {error ? (

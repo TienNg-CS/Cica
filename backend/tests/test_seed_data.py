@@ -20,6 +20,11 @@ def test_every_seed_product_has_shopee_url():
         assert p.shopee_url and p.shopee_url.startswith("https://shopee.vn/search?keyword="), p.id
 
 
+def test_every_seed_product_has_image_url():
+    for p in load_seed():
+        assert p.image_url and p.image_url.startswith("/products/") and p.image_url.endswith(".webp"), p.id
+
+
 def test_declared_actives_are_detected_or_kept():
     for p in load_seed():
         found = analyze(p).active_classes
