@@ -57,6 +57,8 @@ export interface Product {
   skin_types: SkinType[];
   ingredients: string[];
   verified: boolean;
+  source_url?: string | null;
+  shopee_url?: string | null;
   /** Declared concentrations, e.g. { name: "niacinamide", percent: 10 }. */
   actives?: ActiveSpec[];
   active_classes: string[];

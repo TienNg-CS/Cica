@@ -3,7 +3,7 @@
 // Popup that explains every INCI ingredient of a product. Opened from the catalog and from the
 // routine builder, in place, without leaving the page.
 
-import { ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
+import { ExternalLinkIcon, ShieldAlertIcon, ShoppingBagIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { ProductBadges } from "@/components/catalog/ProductCard";
@@ -337,6 +337,15 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
               </div>
             )}
             <DialogFooter>
+              {product.shopee_url?.startsWith("https://") && (
+                <Button variant="secondary" asChild>
+                  <a href={product.shopee_url} target="_blank" rel="noopener noreferrer">
+                    <ShoppingBagIcon className="size-4" />
+                    {t("Tìm trên Shopee", "Find on Shopee")}
+                    <ExternalLinkIcon className="size-3.5 opacity-70" />
+                  </a>
+                </Button>
+              )}
               <Button variant="outline" onClick={onClose}>
                 {t("Đóng", "Close")}
               </Button>

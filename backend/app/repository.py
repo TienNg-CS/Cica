@@ -28,6 +28,7 @@ def _to_model(row: ProductRow) -> Product:
         actives=row.actives or [],
         verified=row.verified,
         source_url=row.source_url,
+        shopee_url=row.shopee_url,
     )
 
 
