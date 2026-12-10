@@ -26,7 +26,7 @@ from ..repository import _to_model
 from ..scoring import allergens, analyze, kb
 from ..scoring.allergens import Avoid
 from ..scoring.analysis import ProductAnalysis
-from .knowledge import COMPARE_CUES, INTERACTION_CUES, detect_actives
+from .knowledge import COMPARE_CUES, INTERACTION_CUES, detect_actives, has_cue
 
 # ---------------------------------------------------------------------------
 # Mappings between natural language, 55-active IDs, LT codes, and DB Enums
@@ -298,7 +298,7 @@ def parse_product_query(
 
     # Categories
     for cat, cues in CATEGORY_CUES:
-        if any(c in folded for c in cues):
+        if has_cue(list(cues), folded):
             if cat not in pq.categories:
                 pq.categories.append(cat)
 
@@ -345,8 +345,8 @@ def parse_product_query(
     ):
         pq.gentle_preferred = True
 
-    pq.is_compare = any(c in folded for c in COMPARE_CUES) or len(pq.brands) >= 2
-    pq.is_combine_check = any(c in folded for c in INTERACTION_CUES)
+    pq.is_compare = has_cue(COMPARE_CUES, folded) or len(pq.brands) >= 2
+    pq.is_combine_check = has_cue(INTERACTION_CUES, folded)
     pq.is_audit_or_review = any(
         c in folded
         for c in (
