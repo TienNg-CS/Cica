@@ -1,14 +1,15 @@
 "use client";
 
-import { ArrowRightIcon, CheckCircle2Icon, MoonIcon, ShieldCheckIcon, SparklesIcon, SunIcon, XCircleIcon } from "lucide-react";
+import { ArrowRightIcon, CheckCircle2Icon, ExternalLinkIcon, MoonIcon, ShieldCheckIcon, ShoppingBagIcon, SparklesIcon, SunIcon, XCircleIcon } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { formatVnd } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
-import type { AiFrameLink, AiRoutineCardData } from "@/lib/types";
+import type { AiFrameLink, AiProductCardData, AiRoutineCardData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -50,6 +51,11 @@ export function AiRoutineCard({ card, frame }: Props) {
             <Badge variant="outline" className="text-xs text-muted-foreground">
               22/22 ✓ • {Math.round(card.solve_ms)}ms
             </Badge>
+            {card.estimated_total_vnd ? (
+              <Badge variant="secondary" className="num text-xs">
+                ~{formatVnd(card.estimated_total_vnd)}
+              </Badge>
+            ) : null}
           </div>
         </div>
       </CardHeader>
@@ -71,6 +77,7 @@ export function AiRoutineCard({ card, frame }: Props) {
                   {s.notes.length > 0 && (
                     <p className="mt-0.5 text-xs text-muted-foreground">{s.notes.join(" • ")}</p>
                   )}
+                  <StepProductPicks items={s.suggested_products} />
                 </div>
               </li>
             ))}
@@ -121,6 +128,7 @@ export function AiRoutineCard({ card, frame }: Props) {
                   {s.notes.length > 0 && (
                     <p className="mt-0.5 text-xs text-muted-foreground">{s.notes.join(" • ")}</p>
                   )}
+                  <StepProductPicks items={s.suggested_products} />
                 </div>
               </li>
             ))}
@@ -179,5 +187,47 @@ export function AiRoutineCard({ card, frame }: Props) {
         </CardFooter>
       )}
     </Card>
+  );
+}
+
+function StepProductPicks({ items }: { items?: AiProductCardData[] }) {
+  if (!items || items.length === 0) return null;
+  return (
+    <div className="mt-1.5 grid gap-1">
+      {items.slice(0, 2).map((p) => (
+        <div
+          key={p.id}
+          className="flex items-center gap-1.5 rounded-lg border bg-background/85 px-2 py-1 text-[11px]"
+        >
+          {p.image_url ? (
+            <img src={p.image_url} alt={p.name} loading="lazy" className="size-6 shrink-0 rounded object-contain bg-white" />
+          ) : (
+            <ShoppingBagIcon className="size-3.5 shrink-0 text-muted-foreground" />
+          )}
+          <div className="min-w-0 flex-1">
+            <Link
+              href={`/products?q=${encodeURIComponent(`${p.brand} ${p.name}`.slice(0, 50))}`}
+              className="block truncate font-medium text-foreground hover:text-primary hover:underline"
+            >
+              {p.brand} — {p.name}
+            </Link>
+            <span className="num text-[10px] text-muted-foreground">
+              {p.price_vnd ? formatVnd(p.price_vnd) : "—"} • {p.fit_score}/100
+            </span>
+          </div>
+          {p.shopee_url && (
+            <a
+              href={p.shopee_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0 rounded px-1 py-0.5 text-[10px] font-medium text-primary hover:bg-primary/10"
+              aria-label={`Shopee ${p.name}`}
+            >
+              <ExternalLinkIcon className="size-3" />
+            </a>
+          )}
+        </div>
+      ))}
+    </div>
   );
 }
