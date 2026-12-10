@@ -195,6 +195,42 @@ ACTIVE_ID_TO_CLASS: dict[int, ActiveClass] = {
     40: ActiveClass.benzoyl_peroxide,
 }
 
+# Every solver active that belongs to a class a person can put on their avoid list.
+AVOID_CLASS_TO_IDS: dict[ActiveClass, set[int]] = {
+    ActiveClass.retinoid: {1, 2, 4, 5, 6},
+    ActiveClass.aha: {8, 11, 12},
+    ActiveClass.bha: {7, 13},
+    ActiveClass.pha: {9},
+    ActiveClass.vitamin_c: {15},
+    ActiveClass.vitamin_c_derivative: {15},
+    ActiveClass.niacinamide: {14},
+    ActiveClass.benzoyl_peroxide: {40},
+    ActiveClass.azelaic_acid: {10},
+    ActiveClass.tranexamic_acid: {16},
+    ActiveClass.arbutin: {17},
+    ActiveClass.hyaluronic_acid: {25},
+    ActiveClass.ceramide: {28},
+    ActiveClass.centella: {34},
+    ActiveClass.panthenol: {27},
+    ActiveClass.peptide: {26},
+    ActiveClass.zinc: {37},
+}
+SUNSCREEN_ID = 52
+
+
+def banned_ids(classes: list[ActiveClass] = (), active_ids: list[int] = ()) -> list[int]:
+    """Solver actives to leave out: whole classes, plus named actives and the rest of their family
+    (someone allergic to retinol must not be given retinal). Sunscreen is never dropped here."""
+    out: set[int] = set(active_ids)
+    for cls in classes:
+        out |= AVOID_CLASS_TO_IDS.get(cls, set())
+    for ids in AVOID_CLASS_TO_IDS.values():
+        if ids & set(active_ids):
+            out |= ids
+    out.discard(SUNSCREEN_ID)
+    return sorted(out)
+
+
 GOAL_IDX_TO_CONCERN: dict[int, Concern] = {
     0: Concern.redness,
     1: Concern.dehydration,
@@ -316,6 +352,7 @@ class SolverProfile:
     existing_actives: list[int] = field(default_factory=list)
     tolerated_existing_actives: list[int] = field(default_factory=list)
     allergies: list[str] = field(default_factory=list)
+    avoid_active_ids: list[int] = field(default_factory=list)
     pregnant_or_nursing: bool = False
     acne_severity: int = 0
     skin_disease_or_allergy: bool = False
@@ -410,7 +447,7 @@ def evaluate_gates(profile: SolverProfile) -> dict[str, Any]:
     else:
         pm_remover = "LT01_MICELLAR"
 
-    banned_allergy: set[int] = set()
+    banned_allergy: set[int] = set(profile.avoid_active_ids)
     for al in profile.allergies:
         al_l = al.lower()
         if "salicyl" in al_l or "aspirin" in al_l or "bha" in al_l:

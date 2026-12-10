@@ -1,11 +1,11 @@
 """Account settings: preferences, signed-in devices and deleting the account."""
 
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from typing import Literal
 
 from fastapi import HTTPException, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
@@ -34,6 +34,26 @@ def set_preferences(session: Session, user: UserRow, prefs: Preferences) -> Pref
     user.preferences = prefs.model_dump(mode="json")
     session.commit()
     return prefs
+
+
+# ---------------------------------------------------------------- personal info
+
+
+class PersonalInfo(BaseModel):
+    name: str = Field(default="", max_length=80)
+    birthday: date | None = None
+    gender: Literal["", "female", "male", "other"] = ""
+    city: str = Field(default="", max_length=80)
+
+
+def get_info(user: UserRow) -> PersonalInfo:
+    return PersonalInfo.model_validate(user.personal_info or {})
+
+
+def set_info(session: Session, user: UserRow, info: PersonalInfo) -> PersonalInfo:
+    user.personal_info = info.model_dump(mode="json")
+    session.commit()
+    return info
 
 
 # ---------------------------------------------------------------- devices
