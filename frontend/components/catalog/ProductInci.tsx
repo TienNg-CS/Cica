@@ -303,6 +303,13 @@ function Ingredients({ detail }: { detail: ProductDetail }) {
  * Pass the product already loaded in the list so the header shows at once; the ingredient
  * explanations load in the background. `null` closes the popup.
  */
+function shopeeFallbackSearchUrl(product: Product): string {
+  const raw = product.name.replace(/\[Rx\]/gi, "").replace(/\([^)]*\)/g, "").replace(/\s+/g, " ").trim();
+  const hasBrand = raw.toLowerCase().startsWith(product.brand.toLowerCase());
+  const kw = hasBrand ? raw : `${product.brand} ${raw}`.trim();
+  return `https://shopee.vn/search?keyword=${encodeURIComponent(kw)}`;
+}
+
 export function ProductInciDialog({ product, onClose }: { product: Product | null; onClose: () => void }) {
   const { label } = useMeta();
   const { t } = useI18n();
@@ -351,15 +358,25 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
             )}
             <DialogFooter>
               {product.shopee_url?.startsWith("https://") && (
-                <Button variant="secondary" asChild>
-                  <a href={product.shopee_url} target="_blank" rel="noopener noreferrer">
-                    <ShoppingBagIcon className="size-4" />
-                    {product.shopee_url.includes("-i.") || product.shopee_url.includes("/product/")
-                      ? t("Mua trên Shopee", "Shop on Shopee")
-                      : t("Tìm trên Shopee", "Find on Shopee")}
-                    <ExternalLinkIcon className="size-3.5 opacity-70" />
-                  </a>
-                </Button>
+                <>
+                  <Button variant="secondary" asChild>
+                    <a href={product.shopee_url} target="_blank" rel="noopener noreferrer">
+                      <ShoppingBagIcon className="size-4" />
+                      {product.shopee_url.includes("-i.") || product.shopee_url.includes("/product/")
+                        ? t("Mua trên Shopee", "Shop on Shopee")
+                        : t("Tìm trên Shopee", "Find on Shopee")}
+                      <ExternalLinkIcon className="size-3.5 opacity-70" />
+                    </a>
+                  </Button>
+                  {(product.shopee_url.includes("-i.") || product.shopee_url.includes("/product/")) && (
+                    <Button variant="ghost" asChild>
+                      <a href={shopeeFallbackSearchUrl(product)} target="_blank" rel="noopener noreferrer">
+                        {t("Tìm shop khác", "Other sellers")}
+                        <ExternalLinkIcon className="size-3.5 opacity-70" />
+                      </a>
+                    </Button>
+                  )}
+                </>
               )}
               <Button variant="outline" onClick={onClose}>
                 {t("Đóng", "Close")}
