@@ -30,6 +30,8 @@ class ProductRow(Base):
     actives: Mapped[list] = mapped_column(JSONType, default=list)
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
     source_url: Mapped[str | None] = mapped_column(Text)
+    shopee_url: Mapped[str | None] = mapped_column(Text)
+    image_url: Mapped[str | None] = mapped_column(Text)
     # accent-folded "brand name" for search ("bi dao" finds "Bí Đao")
     search_text: Mapped[str] = mapped_column(Text, default="")
 
@@ -55,6 +57,8 @@ class UserRow(Base):
     avatar_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
     # Language, theme and other choices from the account page (see account.Preferences); None = defaults.
     preferences: Mapped[dict | None] = mapped_column(JSONType, nullable=True)
+    # False for new email+password sign-ups until they enter the emailed verification code.
+    email_verified: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -77,6 +81,21 @@ class PasswordResetRow(Base):
     # sha256 of the token sent by email; the token itself is never stored
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class EmailVerificationRow(Base):
+    """Short-lived 6-digit verification codes emailed on registration and password changes."""
+
+    __tablename__ = "email_verifications"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    purpose: Mapped[str] = mapped_column(String(32), index=True)
+    # sha256(f"{user_id}:{purpose}:{code}"); the raw 6-digit code is never stored
+    code_hash: Mapped[str] = mapped_column(String(64))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 

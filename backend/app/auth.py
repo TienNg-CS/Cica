@@ -17,7 +17,7 @@ import re
 import secrets
 from datetime import datetime, timedelta, timezone
 
-from fastapi import Depends, HTTPException, status
+from fastapi import Depends, HTTPException, Request, Response, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import delete, func, select
@@ -26,16 +26,22 @@ from sqlalchemy.orm import Session
 
 from .i18n import T
 from .config import settings
-from .db import AuthSessionRow, PasswordResetRow, UserRow, get_session
+from .db import AuthSessionRow, EmailVerificationRow, PasswordResetRow, UserRow, get_session
 
 log = logging.getLogger("skincare.auth")
 
 TOKEN_TTL = timedelta(days=30)
+SESSION_COOKIE = "skincare_session"
 RESET_TTL = timedelta(minutes=30)
+VERIFY_CODE_TTL = timedelta(minutes=10)
+VERIFY_MAX_ATTEMPTS = 5
+PURPOSE_REGISTER = "register"
+PURPOSE_CHANGE_PASSWORD = "change_password"
 NO_PASSWORD = "!"  # password_hash of an account that only signs in with Google
 MIN_PASSWORD_LENGTH = 8
 _SCRYPT = {"n": 2**14, "r": 8, "p": 1, "dklen": 32}
 _EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+_CODE_RE = re.compile(r"^\d{6}$")
 
 _bearer = HTTPBearer(auto_error=False)
 
@@ -70,6 +76,7 @@ class UserOut(BaseModel):
     email: str
     has_password: bool
     has_google: bool
+    email_verified: bool = True
     avatar_url: str | None = None
 
 
@@ -79,14 +86,61 @@ def _check_new_password(value: str) -> str:
     return value
 
 
+def _check_code(value: str) -> str:
+    cleaned = value.strip().replace(" ", "")
+    if not _CODE_RE.match(cleaned):
+        raise ValueError(T("Mã xác minh gồm 6 chữ số", "Verification code must be 6 digits"))
+    return cleaned
+
+
+class VerifyEmailRequest(BaseModel):
+    email: str = Field(max_length=254)
+    code: str = Field(min_length=6, max_length=12)
+
+    @field_validator("email")
+    @classmethod
+    def _normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+    @field_validator("code")
+    @classmethod
+    def _valid_code(cls, value: str) -> str:
+        return _check_code(value)
+
+
+class ResendVerificationRequest(BaseModel):
+    email: str = Field(max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def _normalize_email(cls, value: str) -> str:
+        return value.strip().lower()
+
+
+class RegisterPendingResponse(BaseModel):
+    requires_verification: bool = True
+    email: str
+    expires_in_minutes: int
+
+
+class RequestPasswordChangeCodeRequest(BaseModel):
+    current_password: str | None = Field(default=None, max_length=128)
+
+
 class ChangePasswordRequest(BaseModel):
     current_password: str | None = Field(default=None, max_length=128)
     new_password: str = Field(max_length=128)
+    code: str = Field(min_length=6, max_length=12)
 
     @field_validator("new_password")
     @classmethod
     def _strong_enough(cls, value: str) -> str:
         return _check_new_password(value)
+
+    @field_validator("code")
+    @classmethod
+    def _valid_code(cls, value: str) -> str:
+        return _check_code(value)
 
 
 class ForgotPasswordRequest(BaseModel):
@@ -180,21 +234,117 @@ def revoke_token(session: Session, token: str) -> None:
     session.commit()
 
 
+# ---------------------------------------------------------------- email verification codes
+
+
+def _code_hash(user_id: int, purpose: str, code: str) -> str:
+    return hashlib.sha256(f"{user_id}:{purpose}:{code}".encode()).hexdigest()
+
+
+def create_verification_code(session: Session, user: UserRow, purpose: str) -> str:
+    """Create a fresh 6-digit OTP for (user, purpose); replaces any earlier code for the same purpose."""
+    session.execute(
+        delete(EmailVerificationRow).where(
+            EmailVerificationRow.user_id == user.id,
+            EmailVerificationRow.purpose == purpose,
+        )
+    )
+    code = f"{secrets.randbelow(1_000_000):06d}"
+    session.add(
+        EmailVerificationRow(
+            user_id=user.id,
+            purpose=purpose,
+            code_hash=_code_hash(user.id, purpose, code),
+            attempts=0,
+            expires_at=_now() + VERIFY_CODE_TTL,
+        )
+    )
+    session.commit()
+    return code
+
+
+def consume_verification_code(session: Session, user: UserRow, purpose: str, code: str) -> None:
+    """Verify and consume a 6-digit OTP. Raises 400 on missing, expired, locked, or wrong code."""
+    row = session.scalar(
+        select(EmailVerificationRow).where(
+            EmailVerificationRow.user_id == user.id,
+            EmailVerificationRow.purpose == purpose,
+        )
+    )
+    if row is None or _aware(row.expires_at) <= _now():
+        if row is not None:
+            session.delete(row)
+            session.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=T("Mã xác minh không hợp lệ hoặc đã hết hạn. Hãy yêu cầu gửi lại mã mới.", "This verification code is invalid or expired. Please request a new code."),
+        )
+    expected = _code_hash(user.id, purpose, code)
+    if not hmac.compare_digest(row.code_hash, expected):
+        row.attempts += 1
+        if row.attempts >= VERIFY_MAX_ATTEMPTS:
+            session.delete(row)
+            session.commit()
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=T("Bạn đã nhập sai quá nhiều lần. Hãy yêu cầu gửi lại mã xác minh mới.", "Too many wrong attempts. Please request a new verification code."),
+            )
+        session.commit()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=T("Mã xác minh không đúng.", "Wrong verification code."),
+        )
+    session.delete(row)
+    session.flush()
+
+
 # ---------------------------------------------------------------- account operations
 
 
-def register(session: Session, request: RegisterRequest) -> UserRow:
-    exists = session.scalar(select(func.count()).select_from(UserRow).where(UserRow.email == request.email))
-    if exists:
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=T("Email này đã được đăng ký", "This email is already registered"))
-    user = UserRow(email=request.email, password_hash=hash_password(request.password))
+def register(session: Session, request: RegisterRequest) -> tuple[UserRow, str]:
+    existing = session.scalar(select(UserRow).where(UserRow.email == request.email))
+    if existing is not None:
+        if existing.email_verified:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=T("Email này đã được đăng ký", "This email is already registered"))
+        # Unverified account from an abandoned sign-up: refresh its password and issue a fresh code.
+        existing.password_hash = hash_password(request.password)
+        session.commit()
+        code = create_verification_code(session, existing, PURPOSE_REGISTER)
+        return existing, code
+
+    user = UserRow(email=request.email, password_hash=hash_password(request.password), email_verified=False)
     session.add(user)
     try:
         session.commit()
     except IntegrityError:  # two sign-ups with the same email at the same time
         session.rollback()
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=T("Email này đã được đăng ký", "This email is already registered")) from None
+    code = create_verification_code(session, user, PURPOSE_REGISTER)
+    return user, code
+
+
+def verify_registration(session: Session, request: VerifyEmailRequest) -> UserRow:
+    user = session.scalar(select(UserRow).where(UserRow.email == request.email))
+    if user is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=T("Mã xác minh không hợp lệ hoặc đã hết hạn. Hãy yêu cầu gửi lại mã mới.", "This verification code is invalid or expired. Please request a new code."),
+        )
+    if user.email_verified:
+        return user
+    consume_verification_code(session, user, PURPOSE_REGISTER, request.code)
+    user.email_verified = True
+    session.commit()
     return user
+
+
+def resend_registration_code(session: Session, email: str) -> tuple[str, str] | None:
+    """Return (email, code) for an unverified account, or None without leaking account existence."""
+    user = session.scalar(select(UserRow).where(UserRow.email == email))
+    if user is None or user.email_verified:
+        return None
+    code = create_verification_code(session, user, PURPOSE_REGISTER)
+    return user.email, code
 
 
 def authenticate(session: Session, credentials: Credentials) -> UserRow:
@@ -202,29 +352,68 @@ def authenticate(session: Session, credentials: Credentials) -> UserRow:
     valid = verify_password(credentials.password, user.password_hash if user else _DUMMY_HASH)
     if user is None or not valid:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=T("Email hoặc mật khẩu không đúng", "Wrong email or password"))
+    if not user.email_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=T("Email chưa được xác minh. Vui lòng nhập mã xác minh đã gửi về email.", "Your email is not verified yet. Please enter the verification code sent to your email."),
+        )
     return user
 
 
-# ---------------------------------------------------------------- dependencies
+# ---------------------------------------------------------------- cookies & dependencies
 
 
-def bearer_token(credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> str:
-    if credentials is None or credentials.scheme.lower() != "bearer":
+def _is_https(request: Request) -> bool:
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    return proto == "https" or request.url.scheme == "https"
+
+
+def set_session_cookie(response: Response, token: str, request: Request) -> None:
+    response.set_cookie(
+        key=SESSION_COOKIE,
+        value=token,
+        max_age=int(TOKEN_TTL.total_seconds()),
+        path="/",
+        httponly=True,
+        samesite="lax",
+        secure=_is_https(request),
+    )
+
+
+def clear_session_cookie(response: Response) -> None:
+    response.delete_cookie(key=SESSION_COOKIE, path="/", samesite="lax")
+
+
+def _extract_token(request: Request, credentials: HTTPAuthorizationCredentials | None) -> str | None:
+    if credentials is not None and credentials.scheme.lower() == "bearer":
+        return credentials.credentials
+    cookie = request.cookies.get(SESSION_COOKIE)
+    return cookie or None
+
+
+def bearer_token(
+    request: Request, credentials: HTTPAuthorizationCredentials | None = Depends(_bearer)
+) -> str:
+    token = _extract_token(request, credentials)
+    if token is None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail=T("Bạn cần đăng nhập", "Please sign in"),
             headers={"WWW-Authenticate": "Bearer"},
         )
-    return credentials.credentials
+    return token
 
 
 def optional_user(
-    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer), session: Session = Depends(get_session)
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    session: Session = Depends(get_session),
 ) -> UserRow | None:
     """The signed-in user, or None when there is no valid session. Never raises and never deletes anything."""
-    if credentials is None or credentials.scheme.lower() != "bearer":
+    token = _extract_token(request, credentials)
+    if token is None:
         return None
-    row = session.get(AuthSessionRow, _token_hash(credentials.credentials))
+    row = session.get(AuthSessionRow, _token_hash(token))
     if row is None or _aware(row.expires_at) <= _now():
         return None
     return session.get(UserRow, row.user_id)
@@ -265,6 +454,7 @@ def to_out(user: UserRow) -> UserOut:
         email=user.email,
         has_password=has_password(user),
         has_google=user.google_sub is not None,
+        email_verified=bool(user.email_verified),
         avatar_url=f"/avatars/{user.avatar_id}" if user.avatar_id else None,
     )
 
@@ -272,11 +462,20 @@ def to_out(user: UserRow) -> UserOut:
 # ---------------------------------------------------------------- change password
 
 
-def change_password(session: Session, user: UserRow, request: ChangePasswordRequest, keep_token: str) -> None:
-    """Set a new password. Requires the current one unless the account has none yet (Google-only)."""
+def request_password_change_code(session: Session, user: UserRow, request: RequestPasswordChangeCodeRequest) -> str:
+    """Verify the current password (if any) and issue a 6-digit email verification code."""
     if has_password(user):
         if not request.current_password or not verify_password(request.current_password, user.password_hash):
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=T("Mật khẩu hiện tại không đúng", "Current password is wrong"))
+    return create_verification_code(session, user, PURPOSE_CHANGE_PASSWORD)
+
+
+def change_password(session: Session, user: UserRow, request: ChangePasswordRequest, keep_token: str) -> None:
+    """Set a new password after verifying the current password (if any) and the emailed 6-digit code."""
+    if has_password(user):
+        if not request.current_password or not verify_password(request.current_password, user.password_hash):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=T("Mật khẩu hiện tại không đúng", "Current password is wrong"))
+    consume_verification_code(session, user, PURPOSE_CHANGE_PASSWORD, request.code)
     user.password_hash = hash_password(request.new_password)
     # Sign out every other device; the one making the change stays signed in.
     session.execute(
@@ -396,9 +595,10 @@ def google_login(session: Session, credential: str) -> UserRow:
         # Google has verified this email, so it is safe to link it to an existing account.
         user = session.scalar(select(UserRow).where(UserRow.email == email))
         if user is None:
-            user = UserRow(email=email, password_hash=NO_PASSWORD)
+            user = UserRow(email=email, password_hash=NO_PASSWORD, email_verified=True)
             session.add(user)
         user.google_sub = sub
+        user.email_verified = True
         try:
             session.commit()
         except IntegrityError:

@@ -17,12 +17,14 @@ import type {
   ProductDetail,
   ProductPage,
   Profile,
+  RegisterPendingResponse,
   Routine,
   ScoreResult,
   StoredFrame,
   User,
   UserProductInput,
   UserState,
+  VerificationSentResponse,
 } from "./types";
 import { getLang } from "./i18n";
 
@@ -39,14 +41,14 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit & { token?: string | null }): Promise<T> {
-  const { token, ...rest } = init ?? {};
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const rest = init ?? {};
   const res = await fetch(`${API_URL}${path}`, {
     ...rest,
+    credentials: "include",
     headers: {
       "content-type": "application/json",
       "accept-language": getLang(),
-      ...(token ? { authorization: `Bearer ${token}` } : {}),
       ...rest.headers,
     },
   });
@@ -94,35 +96,42 @@ export const api = {
 
   product: (id: string) => request<Product>(`/products/${encodeURIComponent(id)}`),
   /** Ingredient explanations; pass the person's profile to have their allergies marked. */
-  productDetail: (id: string, signal?: AbortSignal, avoid?: Profile | null, token?: string | null) => {
+  productDetail: (id: string, signal?: AbortSignal, avoid?: Profile | null) => {
     const search = new URLSearchParams();
     avoid?.allergens.forEach((v) => search.append("allergen", v));
     avoid?.avoid_actives.forEach((v) => search.append("avoid_active", v));
     avoid?.avoid_ingredients.forEach((v) => search.append("avoid_ingredient", v));
     const qs = search.toString();
-    return request<ProductDetail>(`/products/${encodeURIComponent(id)}/ingredients${qs ? `?${qs}` : ""}`, { signal, token });
+    return request<ProductDetail>(`/products/${encodeURIComponent(id)}/ingredients${qs ? `?${qs}` : ""}`, { signal });
   },
 
-  /** Send the token when the routine may hold the person's own products ("u-..." ids). */
-  score: (profile: Profile, routine: Routine, signal?: AbortSignal, token?: string | null) =>
-    request<ScoreResult>("/score", { method: "POST", body: JSON.stringify({ profile, routine }), signal, token }),
+  score: (profile: Profile, routine: Routine, signal?: AbortSignal) =>
+    request<ScoreResult>("/score", { method: "POST", body: JSON.stringify({ profile, routine }), signal }),
 
   frame: (id: string) => request<StoredFrame>(`/frames/${encodeURIComponent(id)}`),
 
   register: (email: string, password: string) =>
-    request<AuthResponse>("/auth/register", { method: "POST", body: JSON.stringify({ email, password }) }),
+    request<RegisterPendingResponse>("/auth/register", { method: "POST", body: JSON.stringify({ email, password }) }),
+  verifyEmail: (email: string, code: string) =>
+    request<AuthResponse>("/auth/verify-email", { method: "POST", body: JSON.stringify({ email, code }) }),
+  resendVerification: (email: string) =>
+    request<VerificationSentResponse>("/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) }),
   login: (email: string, password: string) =>
     request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
-  logout: (token: string) => request<void>("/auth/logout", { method: "POST", token }),
-  me: (token: string) => request<User>("/auth/me", { token }),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
+  me: () => request<User>("/auth/me"),
   authConfig: () => request<{ google_client_id: string | null }>("/auth/config"),
   googleLogin: (credential: string) =>
     request<AuthResponse>("/auth/google", { method: "POST", body: JSON.stringify({ credential }) }),
-  changePassword: (token: string, currentPassword: string | null, newPassword: string) =>
+  requestPasswordChangeCode: (currentPassword: string | null) =>
+    request<VerificationSentResponse>("/auth/change-password/request-code", {
+      method: "POST",
+      body: JSON.stringify({ current_password: currentPassword }),
+    }),
+  changePassword: (currentPassword: string | null, newPassword: string, code: string) =>
     request<void>("/auth/change-password", {
       method: "POST",
-      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
-      token,
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword, code }),
     }),
   forgotPassword: (email: string) =>
     request<{ message: string }>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }),
@@ -131,40 +140,39 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ token: resetToken, new_password: newPassword }),
     }),
-  uploadAvatar: (token: string, image: Blob) =>
-    request<User>("/me/avatar", { method: "PUT", body: image, token, headers: { "content-type": image.type } }),
-  deleteAvatar: (token: string) => request<User>("/me/avatar", { method: "DELETE", token }),
-  getPreferences: (token: string) => request<Preferences>("/me/preferences", { token }),
-  putPreferences: (token: string, prefs: Preferences) =>
-    request<Preferences>("/me/preferences", { method: "PUT", body: JSON.stringify(prefs), token }),
-  sessions: (token: string) => request<DeviceSession[]>("/me/sessions", { token }),
-  revokeSession: (token: string, id: string) => request<void>(`/me/sessions/${encodeURIComponent(id)}`, { method: "DELETE", token }),
-  revokeOtherSessions: (token: string) => request<{ revoked: number }>("/me/sessions/revoke-others", { method: "POST", token }),
-  deleteAccount: (token: string, confirmEmail: string, password: string | null) =>
-    request<void>("/me/delete", { method: "POST", body: JSON.stringify({ confirm_email: confirmEmail, password }), token }),
-  getState: (token: string) => request<UserState>("/me/state", { token }),
-  putProfile: (token: string, profile: Profile) =>
-    request<Profile>("/me/profile", { method: "PUT", body: JSON.stringify(profile), token }),
-  putState: (token: string, state: UserState) =>
-    request<UserState>("/me/state", { method: "PUT", body: JSON.stringify(state), token }),
+  uploadAvatar: (image: Blob) =>
+    request<User>("/me/avatar", { method: "PUT", body: image, headers: { "content-type": image.type } }),
+  deleteAvatar: () => request<User>("/me/avatar", { method: "DELETE" }),
+  getPreferences: () => request<Preferences>("/me/preferences"),
+  putPreferences: (prefs: Preferences) =>
+    request<Preferences>("/me/preferences", { method: "PUT", body: JSON.stringify(prefs) }),
+  sessions: () => request<DeviceSession[]>("/me/sessions"),
+  revokeSession: (id: string) => request<void>(`/me/sessions/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  revokeOtherSessions: () => request<{ revoked: number }>("/me/sessions/revoke-others", { method: "POST" }),
+  deleteAccount: (confirmEmail: string, password: string | null) =>
+    request<void>("/me/delete", { method: "POST", body: JSON.stringify({ confirm_email: confirmEmail, password }) }),
+  getState: () => request<UserState>("/me/state"),
+  putProfile: (profile: Profile) =>
+    request<Profile>("/me/profile", { method: "PUT", body: JSON.stringify(profile) }),
+  putState: (state: UserState) =>
+    request<UserState>("/me/state", { method: "PUT", body: JSON.stringify(state) }),
 
   // Products the person added themselves.
-  myProducts: (token: string) => request<Product[]>("/me/products", { token }),
-  createMyProduct: (token: string, input: UserProductInput) =>
-    request<Product>("/me/products", { method: "POST", body: JSON.stringify(input), token }),
-  updateMyProduct: (token: string, id: string, input: UserProductInput) =>
-    request<Product>(`/me/products/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(input), token }),
-  deleteMyProduct: (token: string, id: string) =>
-    request<void>(`/me/products/${encodeURIComponent(id)}`, { method: "DELETE", token }),
-  previewMyProduct: (token: string, input: { ingredients: string[]; actives: ActiveSpec[] }, signal?: AbortSignal) =>
-    request<Detected>("/me/products/preview", { method: "POST", body: JSON.stringify(input), token, signal }),
+  myProducts: () => request<Product[]>("/me/products"),
+  createMyProduct: (input: UserProductInput) =>
+    request<Product>("/me/products", { method: "POST", body: JSON.stringify(input) }),
+  updateMyProduct: (id: string, input: UserProductInput) =>
+    request<Product>(`/me/products/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(input) }),
+  deleteMyProduct: (id: string) =>
+    request<void>(`/me/products/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  previewMyProduct: (input: { ingredients: string[]; actives: ActiveSpec[] }, signal?: AbortSignal) =>
+    request<Detected>("/me/products/preview", { method: "POST", body: JSON.stringify(input), signal }),
   /** Ask the AI to read the label from a front and a back photo (already shrunk in the browser). */
-  readLabel: async (token: string, front: Blob, back: Blob) => {
+  readLabel: async (front: Blob, back: Blob) => {
     const [f, b] = await Promise.all([toBase64(front), toBase64(back)]);
     return request<LabelReadResult>("/me/products/read-label", {
       method: "POST",
       body: JSON.stringify({ front: { media_type: front.type, data: f }, back: { media_type: back.type, data: b } }),
-      token,
     });
   },
 

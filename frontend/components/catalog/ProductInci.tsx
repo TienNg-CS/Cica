@@ -3,7 +3,7 @@
 // Popup that explains every INCI ingredient of a product. Opened from the catalog and from the
 // routine builder, in place, without leaving the page.
 
-import { ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
+import { ExternalLinkIcon, ShieldAlertIcon, ShoppingBagIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { ProductBadges } from "@/components/catalog/ProductCard";
@@ -38,7 +38,7 @@ const style = (role: string) => ROLE_STYLE[role] ?? DEFAULT_STYLE;
 
 function RoleChip({ info }: { info: Pick<IngredientInfo, "role" | "role_label"> }) {
   return (
-    <span className={cn("inline-flex h-5 shrink-0 items-center rounded-full px-2 text-[0.7rem] font-medium", style(info.role).chip)}>
+    <span className={cn("inline-flex h-5 shrink-0 items-center rounded-full px-2 text-xs font-medium", style(info.role).chip)}>
       {info.role_label}
     </span>
   );
@@ -61,11 +61,11 @@ function IrritationMeter({ value }: { value: number }) {
 }
 
 /** The person's saved profile: this browser's copy, or the account's when the browser has none. */
-async function savedProfile(token: string | null): Promise<Profile | null> {
+async function savedProfile(signedIn: boolean): Promise<Profile | null> {
   const local = loadProfile();
-  if (local || !token) return local;
+  if (local || !signedIn) return local;
   try {
-    return normalizeProfile((await api.getState(token)).profile);
+    return normalizeProfile((await api.getState()).profile);
   } catch {
     return null;
   }
@@ -73,7 +73,8 @@ async function savedProfile(token: string | null): Promise<Profile | null> {
 
 function useProductDetail(id: string | null) {
   const { lang } = useI18n();
-  const { token } = useAuth();
+  const { status } = useAuth();
+  const signedIn = status === "signed-in";
   const [detail, setDetail] = useState<ProductDetail | null>(null);
   const [error, setError] = useState<"missing" | "failed" | null>(null);
   useEffect(() => {
@@ -81,15 +82,15 @@ function useProductDetail(id: string | null) {
     setError(null);
     if (!id) return;
     const controller = new AbortController();
-    savedProfile(token)
-      .then((profile) => api.productDetail(id, controller.signal, profile, token))
+    savedProfile(signedIn)
+      .then((profile) => api.productDetail(id, controller.signal, profile))
       .then(setDetail)
       .catch((e) => {
         if (e?.name === "AbortError") return;
         setError(e instanceof ApiError && e.status === 404 ? "missing" : "failed");
       });
     return () => controller.abort();
-  }, [id, lang, token]);
+  }, [id, lang, signedIn]);
   return { detail, error };
 }
 
@@ -312,12 +313,25 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
         {product && (
           <>
             <DialogHeader>
-              <p className="text-sm text-muted-foreground">{product.brand}</p>
-              <DialogTitle className="pr-6 text-xl leading-snug">{product.name}</DialogTitle>
-              <DialogDescription>
-                {label("categories", product.category)}
-                {product.texture ? `, ${label("textures", product.texture).toLowerCase()}` : ""}
-              </DialogDescription>
+              <div className="flex items-start gap-4 pr-6">
+                {product.image_url && (
+                  <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-border/60 bg-white p-1.5 sm:size-24">
+                    <img
+                      src={product.image_url}
+                      alt={product.name}
+                      className="h-full w-full object-contain"
+                    />
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm text-muted-foreground">{product.brand}</p>
+                  <DialogTitle className="mt-0.5 text-xl leading-snug">{product.name}</DialogTitle>
+                  <DialogDescription className="mt-1">
+                    {label("categories", product.category)}
+                    {product.texture ? `, ${label("textures", product.texture).toLowerCase()}` : ""}
+                  </DialogDescription>
+                </div>
+              </div>
             </DialogHeader>
             <Facts product={product} />
             {error ? (
@@ -336,6 +350,17 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
               </div>
             )}
             <DialogFooter>
+              {product.shopee_url?.startsWith("https://") && (
+                <Button variant="secondary" asChild>
+                  <a href={product.shopee_url} target="_blank" rel="noopener noreferrer">
+                    <ShoppingBagIcon className="size-4" />
+                    {product.shopee_url.includes("-i.") || product.shopee_url.includes("/product/")
+                      ? t("Mua trên Shopee", "Shop on Shopee")
+                      : t("Tìm trên Shopee", "Find on Shopee")}
+                    <ExternalLinkIcon className="size-3.5 opacity-70" />
+                  </a>
+                </Button>
+              )}
               <Button variant="outline" onClick={onClose}>
                 {t("Đóng", "Close")}
               </Button>

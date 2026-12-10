@@ -42,13 +42,24 @@ export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: 
         <span className="flex items-center gap-1.5">
           {label("categories", p.category)}
           {p.custom && (
-            <span className="rounded-sm bg-primary/10 px-1 py-px text-[0.65rem] font-semibold text-primary" data-testid="product-card-own">
+            <span className="rounded-sm bg-primary/10 px-1 py-px text-xs font-semibold text-primary" data-testid="product-card-own">
               {t("Của bạn", "Yours")}
             </span>
           )}
         </span>
         <span className="num">{p.size}</span>
       </div>
+      {p.image_url && (
+        <div className="mt-3 flex h-40 w-full items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-white p-2">
+          <img
+            src={p.image_url}
+            alt={p.name}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-contain transition-transform duration-200 group-hover:scale-[1.03]"
+          />
+        </div>
+      )}
       <p className="mt-3 text-xs font-medium text-muted-foreground">{p.brand}</p>
       <h3 className="mt-0.5 leading-snug font-semibold group-hover:text-primary">{p.name}</h3>
       <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted-foreground" title={p.ingredients.join(", ")}>

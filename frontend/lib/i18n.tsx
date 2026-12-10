@@ -7,6 +7,8 @@
 
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 
+import { LANG_COOKIE } from "./routes";
+
 export type Lang = "vi" | "en";
 export const LANGS: Lang[] = ["vi", "en"];
 
@@ -15,12 +17,20 @@ const listeners = new Set<() => void>();
 let current: Lang = "vi";
 let loaded = false;
 
+function writeLangCookie(lang: Lang) {
+  if (typeof document === "undefined") return;
+  document.cookie = `${LANG_COOKIE}=${lang}; Path=/; Max-Age=31536000; SameSite=Lax`;
+}
+
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
   try {
     const stored = window.localStorage.getItem(KEY);
-    if (stored === "vi" || stored === "en") current = stored;
+    if (stored === "vi" || stored === "en") {
+      current = stored;
+      writeLangCookie(stored);
+    }
   } catch {
     // Storage blocked: stay on Vietnamese.
   }
@@ -36,6 +46,7 @@ export function setLang(lang: Lang) {
   load();
   if (lang === current) return;
   current = lang;
+  writeLangCookie(lang);
   try {
     window.localStorage.setItem(KEY, lang);
   } catch {

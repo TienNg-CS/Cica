@@ -45,7 +45,7 @@ export function ScoreRing({ value, label, size = 132 }: { value: number; label?:
       </svg>
       <div className="absolute inset-0 grid place-content-center text-center" aria-hidden="true">
         <m.span className="num text-4xl leading-none font-bold tracking-tight">{shown}</m.span>
-        <span className="mt-1 text-[0.7rem] font-medium text-muted-foreground">/100</span>
+        <span className="mt-1 text-xs font-medium text-muted-foreground">/100</span>
       </div>
     </div>
   );

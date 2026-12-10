@@ -22,7 +22,7 @@
   --secondary: #e9f0ed;
   --secondary-foreground: #1b2a2f;
   --muted: #edf2f0;
-  --muted-foreground: #5b6b66;
+  --muted-foreground: #4b5b56;
   --accent: #d8f0e6;
   --accent-foreground: #1d5a4c;
   --destructive: #c2413a;
@@ -72,7 +72,7 @@
     --secondary: #1c3130;
     --secondary-foreground: #e4eeea;
     --muted: #1a2c2c;
-    --muted-foreground: #93a8a2;
+    --muted-foreground: #abbdb7;
     --accent: #1d3e37;
     --accent-foreground: #bfebdd;
     --destructive: #ef7a72;
@@ -104,6 +104,13 @@
 @theme inline {
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+
+  /* Vietnamese stacks diacritics above and below the letter (ặ, ỗ, ụ), so small text needs
+   * more height than Latin defaults, and nothing in the app goes below 13px. */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.5;
+  --text-sm--line-height: 1.6;
+  --text-base--line-height: 1.65;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);

@@ -106,7 +106,7 @@ export function ScoreDemo({ className }: { className?: string }) {
               const v = scene.scores[n];
               return (
                 <li key={c.key} className="grid gap-0.5">
-                  <span className="flex justify-between text-[0.7rem]">
+                  <span className="flex justify-between text-xs">
                     <span className="truncate">{pick(c.label)}</span>
                     <span className={cn("num font-semibold", LEVEL_TEXT[level(v)])}>{v}</span>
                   </span>

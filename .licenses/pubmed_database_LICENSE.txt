@@ -1,0 +1,5 @@
+PubMed / NCBI E-utilities Attribution Notice
+Timestamp: 2026-12-10T19:46:00+07:00
+Terms & Disclaimer: https://pubmed.ncbi.nlm.nih.gov/disclaimer/
+NCBI Policies: https://www.ncbi.nlm.nih.gov/home/about/policies/
+Reminder: Always verify the individual license of each retrieved paper for any redistribution restrictions.
