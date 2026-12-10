@@ -179,14 +179,42 @@ def create_frame(frame: RoutineFrame, session: Session = Depends(get_session)) -
 # ---------------------------------------------------------------- accounts
 
 
-@app.post("/auth/register", response_model=auth.AuthResponse, status_code=201)
+@app.post("/auth/register", response_model=auth.RegisterPendingResponse, status_code=201)
 def register(
-    request: auth.RegisterRequest, http: Request, response: Response, session: Session = Depends(get_session)
+    request: auth.RegisterRequest, background: BackgroundTasks, session: Session = Depends(get_session)
+) -> auth.RegisterPendingResponse:
+    user, code = auth.register(session, request)
+    minutes = int(auth.VERIFY_CODE_TTL.total_seconds() // 60)
+    background.add_task(mailer.send_register_verification, user.email, code, minutes, get_lang())
+    return auth.RegisterPendingResponse(email=user.email, expires_in_minutes=minutes)
+
+
+@app.post("/auth/verify-email", response_model=auth.AuthResponse)
+def verify_email(
+    request: auth.VerifyEmailRequest, http: Request, response: Response, session: Session = Depends(get_session)
 ) -> auth.AuthResponse:
-    user = auth.register(session, request)
+    user = auth.verify_registration(session, request)
     token = auth.issue_token(session, user, http.headers.get("user-agent"))
     auth.set_session_cookie(response, token, http)
     return auth.AuthResponse(token=token, user=auth.to_out(user))
+
+
+@app.post("/auth/resend-verification", status_code=202)
+def resend_verification(
+    request: auth.ResendVerificationRequest, background: BackgroundTasks, session: Session = Depends(get_session)
+) -> dict:
+    pending = auth.resend_registration_code(session, request.email)
+    minutes = int(auth.VERIFY_CODE_TTL.total_seconds() // 60)
+    if pending is not None:
+        email, code = pending
+        background.add_task(mailer.send_register_verification, email, code, minutes, get_lang())
+    return {
+        "message": T(
+            "Nếu email này đang chờ xác minh, mã xác minh mới đã được gửi.",
+            "If this email is awaiting verification, a new code has been sent.",
+        ),
+        "expires_in_minutes": minutes,
+    }
 
 
 @app.post("/auth/login", response_model=auth.AuthResponse)
@@ -226,6 +254,25 @@ def google_login(
     token = auth.issue_token(session, user, http.headers.get("user-agent"))
     auth.set_session_cookie(response, token, http)
     return auth.AuthResponse(token=token, user=auth.to_out(user))
+
+
+@app.post("/auth/change-password/request-code", status_code=202)
+def request_password_change_code(
+    request: auth.RequestPasswordChangeCodeRequest,
+    background: BackgroundTasks,
+    user: UserRow = Depends(auth.current_user),
+    session: Session = Depends(get_session),
+) -> dict:
+    code = auth.request_password_change_code(session, user, request)
+    minutes = int(auth.VERIFY_CODE_TTL.total_seconds() // 60)
+    background.add_task(mailer.send_password_change_code, user.email, code, minutes, get_lang())
+    return {
+        "message": T(
+            "Mã xác minh đã được gửi tới email của bạn.",
+            "A verification code has been sent to your email.",
+        ),
+        "expires_in_minutes": minutes,
+    }
 
 
 @app.post("/auth/change-password", status_code=204)

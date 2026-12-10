@@ -1,9 +1,10 @@
 "use client";
 
-import { FlaskConicalIcon, Loader2Icon, ShieldAlertIcon, TriangleAlertIcon, WandSparklesIcon, GaugeIcon } from "lucide-react";
+import { ArrowLeftIcon, FlaskConicalIcon, GaugeIcon, Loader2Icon, MailCheckIcon, ShieldAlertIcon, TriangleAlertIcon, WandSparklesIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 
 import { PageLoading } from "@/components/AuthGate";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
@@ -18,7 +19,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { errorMessage } from "@/lib/api";
+import { ApiError, api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { safeNextTarget } from "@/lib/routes";
@@ -43,18 +44,28 @@ const CHIPS = [
 export function LoginClient() {
   const router = useRouter();
   const params = useSearchParams();
-  const { status, login, register } = useAuth();
+  const { status, login, register, verifyEmail } = useAuth();
   const { t, pick } = useI18n();
   const [mode, setMode] = useState<Mode>(params.get("mode") === "register" ? "register" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null);
+  const [code, setCode] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   const target = safeNextTarget(params.get("next"));
 
-  useEffect(() => setError(null), [mode]);
+  useEffect(() => setError(null), [mode, pendingEmail]);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   // Just signed in: continue to where the person was going and refresh Server Components.
   useEffect(() => {
@@ -73,12 +84,55 @@ export function LoginClient() {
     }
     setBusy(true);
     try {
-      if (mode === "login") await login(email, password);
-      else await register(email, password);
+      if (mode === "login") {
+        await login(email, password);
+      } else {
+        const res = await register(email, password);
+        setPendingEmail(res.email);
+        setCode("");
+        setCooldown(30);
+        toast.info(t("Mã xác minh 6 chữ số đã được gửi về email của bạn.", "A 6-digit verification code has been sent to your email."));
+      }
     } catch (err) {
-      setError(errorMessage(err, mode === "login" ? t("Đăng nhập không thành công.", "Sign-in failed.") : t("Đăng ký không thành công.", "Sign-up failed.")));
+      if (mode === "login" && err instanceof ApiError && err.status === 403) {
+        setPendingEmail(email.trim().toLowerCase());
+        setCode("");
+        setError(errorMessage(err, t("Email chưa được xác minh.", "Your email is not verified yet.")));
+      } else {
+        setError(errorMessage(err, mode === "login" ? t("Đăng nhập không thành công.", "Sign-in failed.") : t("Đăng ký không thành công.", "Sign-up failed.")));
+      }
     } finally {
       setBusy(false);
+    }
+  };
+
+  const submitCode = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!pendingEmail) return;
+    setError(null);
+    setBusy(true);
+    try {
+      await verifyEmail(pendingEmail, code);
+      toast.success(t("Đã xác minh email thành công!", "Email verified!"));
+    } catch (err) {
+      setError(errorMessage(err, t("Mã xác minh không hợp lệ.", "Invalid verification code.")));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendCode = async () => {
+    if (!pendingEmail || cooldown > 0 || resending) return;
+    setResending(true);
+    setError(null);
+    try {
+      await api.resendVerification(pendingEmail);
+      setCooldown(30);
+      toast.success(t("Đã gửi lại mã xác minh mới.", "A new verification code has been sent."));
+    } catch (err) {
+      setError(errorMessage(err, t("Không gửi lại được mã xác minh.", "Could not resend the verification code.")));
+    } finally {
+      setResending(false);
     }
   };
 
@@ -180,92 +234,165 @@ export function LoginClient() {
         <FadeIn delay={0.15} className="w-full max-w-md">
           <Card className="w-full max-w-md shadow-lg shadow-primary/5">
             <CardContent>
-              <form className="grid gap-5" onSubmit={submit} noValidate>
-                <div className="grid gap-1.5">
-                  <h2 className="text-xl font-bold tracking-tight">
-                    {mode === "login" ? t("Chào mừng quay lại", "Welcome back") : t("Tạo tài khoản SkinRoutine", "Create a SkinRoutine account")}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {mode === "login"
-                      ? t("Đăng nhập để mở hồ sơ da và routine đã lưu.", "Sign in to open your saved skin profile and routine.")
-                      : t("Dùng email của bạn. Mật khẩu cần ít nhất 8 ký tự.", "Use your email. The password needs at least 8 characters.")}
-                  </p>
-                </div>
-
-                <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
-                  <TabsList className="grid h-9 w-full grid-cols-2" aria-label={t("Đăng nhập hoặc đăng ký", "Sign in or sign up")}>
-                    <TabsTrigger value="login">{t("Đăng nhập", "Sign in")}</TabsTrigger>
-                    <TabsTrigger value="register">{t("Đăng ký", "Sign up")}</TabsTrigger>
-                  </TabsList>
-                </Tabs>
-
-                <div className="grid gap-2">
-                  <Label htmlFor="email">Email</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    className="h-10"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                  />
-                </div>
-                <div className="grid gap-2">
-                  <div className="flex items-center justify-between">
-                    <Label htmlFor="password">{t("Mật khẩu", "Password")}</Label>
-                    {mode === "login" && (
-                      <Link href="/forgot-password" className="text-sm text-primary underline-offset-4 hover:underline">
-                        {t("Quên mật khẩu?", "Forgot password?")}
-                      </Link>
-                    )}
+              {pendingEmail ? (
+                <form className="grid gap-5" onSubmit={submitCode} noValidate>
+                  <div className="grid gap-1.5">
+                    <span className="mb-1 grid size-10 place-items-center rounded-xl bg-accent text-accent-foreground">
+                      <MailCheckIcon className="size-5" aria-hidden="true" />
+                    </span>
+                    <h2 className="text-xl font-bold tracking-tight">
+                      {t("Xác minh email của bạn", "Verify your email")}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {t(
+                        `Nhập mã 6 chữ số đã gửi tới ${pendingEmail}. Mã có hiệu lực trong 10 phút.`,
+                        `Enter the 6-digit code sent to ${pendingEmail}. The code is valid for 10 minutes.`,
+                      )}
+                    </p>
                   </div>
-                  <Input
-                    id="password"
-                    type="password"
-                    autoComplete={mode === "login" ? "current-password" : "new-password"}
-                    required
-                    minLength={mode === "register" ? 8 : undefined}
-                    className="h-10"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                  />
-                </div>
-                {/* Slides open when switching to sign-up. Padding keeps the focus ring inside the clipped area. */}
-                <Collapse open={mode === "register"} className="-m-1">
-                  <div className="grid gap-2 p-1">
-                    <Label htmlFor="confirm">{t("Nhập lại mật khẩu", "Confirm password")}</Label>
+
+                  <div className="grid gap-2">
+                    <Label htmlFor="verify-code">{t("Mã xác minh", "Verification code")}</Label>
                     <Input
-                      id="confirm"
-                      type="password"
-                      autoComplete="new-password"
-                      required
-                      className="h-10"
-                      value={confirm}
-                      onChange={(e) => setConfirm(e.target.value)}
+                      id="verify-code"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      placeholder="000000"
+                      className="h-11 text-center font-mono text-lg tracking-[0.35em]"
+                      value={code}
+                      onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                      autoFocus
                     />
                   </div>
-                </Collapse>
 
-                {error && (
-                  <Alert variant="destructive" role="alert" className="border-danger/30 bg-danger-soft">
-                    <TriangleAlertIcon />
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                )}
+                  {error && (
+                    <Alert variant="destructive" role="alert" className="border-danger/30 bg-danger-soft">
+                      <TriangleAlertIcon />
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
 
-                <Button type="submit" size="lg" className="h-10" disabled={busy || !email || !password}>
-                  {busy && <Loader2Icon className="animate-spin" />}
-                  {mode === "login" ? t("Đăng nhập", "Sign in") : t("Tạo tài khoản", "Create account")}
-                </Button>
+                  <Button type="submit" size="lg" className="h-10" disabled={busy || code.length !== 6}>
+                    {busy && <Loader2Icon className="animate-spin" />}
+                    {t("Xác minh và đăng nhập", "Verify and sign in")}
+                  </Button>
 
-                <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
-                  <span className="h-px flex-1 bg-border" />
-                  {t("hoặc", "or")}
-                  <span className="h-px flex-1 bg-border" />
-                </div>
-                <GoogleSignIn onSuccess={() => undefined} onError={setError} />
-              </form>
+                  <div className="flex items-center justify-between text-xs">
+                    <button
+                      type="button"
+                      className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+                      onClick={() => {
+                        setPendingEmail(null);
+                        setCode("");
+                        setError(null);
+                      }}
+                    >
+                      <ArrowLeftIcon className="size-3.5" />
+                      {t("Quay lại", "Back")}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={cooldown > 0 || resending}
+                      className="font-medium text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+                      onClick={resendCode}
+                    >
+                      {resending
+                        ? t("Đang gửi...", "Sending...")
+                        : cooldown > 0
+                          ? t(`Gửi lại mã (${cooldown}s)`, `Resend code (${cooldown}s)`)
+                          : t("Gửi lại mã", "Resend code")}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <form className="grid gap-5" onSubmit={submit} noValidate>
+                  <div className="grid gap-1.5">
+                    <h2 className="text-xl font-bold tracking-tight">
+                      {mode === "login" ? t("Chào mừng quay lại", "Welcome back") : t("Tạo tài khoản SkinRoutine", "Create a SkinRoutine account")}
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      {mode === "login"
+                        ? t("Đăng nhập để mở hồ sơ da và routine đã lưu.", "Sign in to open your saved skin profile and routine.")
+                        : t("Dùng email của bạn. Mật khẩu cần ít nhất 8 ký tự.", "Use your email. The password needs at least 8 characters.")}
+                    </p>
+                  </div>
+
+                  <Tabs value={mode} onValueChange={(v) => setMode(v as Mode)}>
+                    <TabsList className="grid h-9 w-full grid-cols-2" aria-label={t("Đăng nhập hoặc đăng ký", "Sign in or sign up")}>
+                      <TabsTrigger value="login">{t("Đăng nhập", "Sign in")}</TabsTrigger>
+                      <TabsTrigger value="register">{t("Đăng ký", "Sign up")}</TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+
+                  <div className="grid gap-2">
+                    <Label htmlFor="email">Email</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      required
+                      className="h-10"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    <div className="flex items-center justify-between">
+                      <Label htmlFor="password">{t("Mật khẩu", "Password")}</Label>
+                      {mode === "login" && (
+                        <Link href="/forgot-password" className="text-sm text-primary underline-offset-4 hover:underline">
+                          {t("Quên mật khẩu?", "Forgot password?")}
+                        </Link>
+                      )}
+                    </div>
+                    <Input
+                      id="password"
+                      type="password"
+                      autoComplete={mode === "login" ? "current-password" : "new-password"}
+                      required
+                      minLength={mode === "register" ? 8 : undefined}
+                      className="h-10"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                    />
+                  </div>
+                  {/* Slides open when switching to sign-up. Padding keeps the focus ring inside the clipped area. */}
+                  <Collapse open={mode === "register"} className="-m-1">
+                    <div className="grid gap-2 p-1">
+                      <Label htmlFor="confirm">{t("Nhập lại mật khẩu", "Confirm password")}</Label>
+                      <Input
+                        id="confirm"
+                        type="password"
+                        autoComplete="new-password"
+                        required
+                        className="h-10"
+                        value={confirm}
+                        onChange={(e) => setConfirm(e.target.value)}
+                      />
+                    </div>
+                  </Collapse>
+
+                  {error && (
+                    <Alert variant="destructive" role="alert" className="border-danger/30 bg-danger-soft">
+                      <TriangleAlertIcon />
+                      <AlertDescription>{error}</AlertDescription>
+                    </Alert>
+                  )}
+
+                  <Button type="submit" size="lg" className="h-10" disabled={busy || !email || !password}>
+                    {busy && <Loader2Icon className="animate-spin" />}
+                    {mode === "login" ? t("Đăng nhập", "Sign in") : t("Tạo tài khoản", "Create account")}
+                  </Button>
+
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+                    <span className="h-px flex-1 bg-border" />
+                    {t("hoặc", "or")}
+                    <span className="h-px flex-1 bg-border" />
+                  </div>
+                  <GoogleSignIn onSuccess={() => undefined} onError={setError} />
+                </form>
+              )}
             </CardContent>
           </Card>
         </FadeIn>

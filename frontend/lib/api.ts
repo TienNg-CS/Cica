@@ -17,12 +17,14 @@ import type {
   ProductDetail,
   ProductPage,
   Profile,
+  RegisterPendingResponse,
   Routine,
   ScoreResult,
   StoredFrame,
   User,
   UserProductInput,
   UserState,
+  VerificationSentResponse,
 } from "./types";
 import { getLang } from "./i18n";
 
@@ -109,7 +111,11 @@ export const api = {
   frame: (id: string) => request<StoredFrame>(`/frames/${encodeURIComponent(id)}`),
 
   register: (email: string, password: string) =>
-    request<AuthResponse>("/auth/register", { method: "POST", body: JSON.stringify({ email, password }) }),
+    request<RegisterPendingResponse>("/auth/register", { method: "POST", body: JSON.stringify({ email, password }) }),
+  verifyEmail: (email: string, code: string) =>
+    request<AuthResponse>("/auth/verify-email", { method: "POST", body: JSON.stringify({ email, code }) }),
+  resendVerification: (email: string) =>
+    request<VerificationSentResponse>("/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) }),
   login: (email: string, password: string) =>
     request<AuthResponse>("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
@@ -117,10 +123,15 @@ export const api = {
   authConfig: () => request<{ google_client_id: string | null }>("/auth/config"),
   googleLogin: (credential: string) =>
     request<AuthResponse>("/auth/google", { method: "POST", body: JSON.stringify({ credential }) }),
-  changePassword: (currentPassword: string | null, newPassword: string) =>
+  requestPasswordChangeCode: (currentPassword: string | null) =>
+    request<VerificationSentResponse>("/auth/change-password/request-code", {
+      method: "POST",
+      body: JSON.stringify({ current_password: currentPassword }),
+    }),
+  changePassword: (currentPassword: string | null, newPassword: string, code: string) =>
     request<void>("/auth/change-password", {
       method: "POST",
-      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }),
+      body: JSON.stringify({ current_password: currentPassword, new_password: newPassword, code }),
     }),
   forgotPassword: (email: string) =>
     request<{ message: string }>("/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }),

@@ -1,13 +1,14 @@
 from app import main
 from app.account import describe_user_agent
 from app.db import AuthSessionRow, AvatarRow, UserRow, UserStateRow
+from tests.conftest import register_and_verify, request_password_code
 
 CHROME_WIN = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
 SAFARI_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
 
 
 def signup(client, email="settings@example.com", ua=CHROME_WIN):
-    r = client.post("/auth/register", json={"email": email, "password": "matkhau123"}, headers={"User-Agent": ua})
+    r = register_and_verify(client, email=email, headers={"User-Agent": ua})
     return r.json()["token"]
 
 
@@ -74,11 +75,13 @@ def test_password_change_sends_security_email_unless_turned_off(client, monkeypa
     sent = []
     monkeypatch.setattr(main.mailer, "send_password_changed", lambda to, lang="vi": sent.append((to, lang)))
     token = signup(client, "notify@example.com")
-    body = {"current_password": "matkhau123", "new_password": "matkhau456"}
+    code1 = request_password_code(client, bearer(token), current_password="matkhau123")
+    body = {"current_password": "matkhau123", "new_password": "matkhau456", "code": code1}
     assert client.post("/auth/change-password", json=body, headers=bearer(token)).status_code == 204
     assert sent == [("notify@example.com", "vi")]
     client.put("/me/preferences", json={"security_emails": False}, headers=bearer(token))
-    body = {"current_password": "matkhau456", "new_password": "matkhau789"}
+    code2 = request_password_code(client, bearer(token), current_password="matkhau456")
+    body = {"current_password": "matkhau456", "new_password": "matkhau789", "code": code2}
     assert client.post("/auth/change-password", json=body, headers={**bearer(token), "Accept-Language": "en"}).status_code == 204
     assert len(sent) == 1
 

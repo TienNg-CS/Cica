@@ -70,3 +70,45 @@ def client():
     app.dependency_overrides[get_session] = override
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+def register_and_verify(client, email: str = "an@example.com", password: str = "matkhau123", headers: dict | None = None):
+    """Register a user and complete email verification using the captured 6-digit code."""
+    from app import mailer
+
+    codes: list[str] = []
+    orig = mailer.send_register_verification
+    mailer.send_register_verification = lambda to, code, minutes, *rest: codes.append(code)
+    try:
+        reg = client.post("/auth/register", json={"email": email, "password": password}, headers=headers or {})
+        if reg.status_code != 201:
+            return reg
+        assert codes, "expected a registration verification code to be sent"
+        return client.post(
+            "/auth/verify-email",
+            json={"email": reg.json()["email"], "code": codes[-1]},
+            headers=headers or {},
+        )
+    finally:
+        mailer.send_register_verification = orig
+
+
+def request_password_code(client, headers: dict, current_password: str | None = None) -> str:
+    """Request a 6-digit password change verification code and return it."""
+    from app import mailer
+
+    codes: list[str] = []
+    orig = mailer.send_password_change_code
+    mailer.send_password_change_code = lambda to, code, minutes, *rest: codes.append(code)
+    try:
+        res = client.post(
+            "/auth/change-password/request-code",
+            json={"current_password": current_password},
+            headers=headers,
+        )
+        assert res.status_code == 202, res.text
+        assert codes, "expected a password change verification code to be sent"
+        return codes[-1]
+    finally:
+        mailer.send_password_change_code = orig
+

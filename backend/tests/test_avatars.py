@@ -1,9 +1,11 @@
+from tests.conftest import register_and_verify
+
 JPEG = b"\xff\xd8\xff\xe0" + b"\x00" * 200
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 200
 
 
 def register(client, email="an@example.com"):
-    return client.post("/auth/register", json={"email": email, "password": "matkhau123"}).json()["token"]
+    return register_and_verify(client, email=email).json()["token"]
 
 
 def put(client, token, data, ctype):

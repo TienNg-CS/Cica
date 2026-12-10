@@ -33,7 +33,9 @@ BODY = {"front": IMG, "back": IMG}
 
 
 def register(client, email="an@example.com"):
-    return client.post("/auth/register", json={"email": email, "password": "matkhau123"}).json()["token"]
+    from tests.conftest import register_and_verify
+
+    return register_and_verify(client, email=email).json()["token"]
 
 
 def auth(token, lang=None):

@@ -72,3 +72,50 @@ def send_password_changed(to: str, lang: str = "vi") -> None:
             "Nếu không phải bạn, hãy đặt lại mật khẩu ngay bằng \"Quên mật khẩu\" ở trang đăng nhập.\n\n"
             "Bạn có thể tắt loại email này trong Tài khoản > Bảo mật.\n",
         )
+
+
+def send_register_verification(to: str, code: str, minutes: int, lang: str = "vi") -> None:
+    """Send a 6-digit code to verify ownership of the email address on sign-up."""
+    if lang == "en":
+        subject = f"Your SkinRoutine verification code: {code}"
+        body = (
+            "Hello,\n\n"
+            "Thanks for creating a SkinRoutine account.\n"
+            f"Enter this verification code to confirm your email (valid for {minutes} minutes):\n\n"
+            f"    {code}\n\n"
+            "If you did not sign up for SkinRoutine, you can safely ignore this email.\n"
+        )
+    else:
+        subject = f"Mã xác minh SkinRoutine của bạn: {code}"
+        body = (
+            "Chào bạn,\n\n"
+            "Cảm ơn bạn đã đăng ký tài khoản SkinRoutine.\n"
+            f"Nhập mã xác minh sau để kích hoạt tài khoản (hiệu lực trong {minutes} phút):\n\n"
+            f"    {code}\n\n"
+            "Nếu bạn không đăng ký tài khoản này, hãy bỏ qua email này.\n"
+        )
+    send(to, subject, body)
+
+
+def send_password_change_code(to: str, code: str, minutes: int, lang: str = "vi") -> None:
+    """Send a 6-digit code to confirm a password change from account settings."""
+    if lang == "en":
+        subject = f"Confirm your SkinRoutine password change: {code}"
+        body = (
+            "Hello,\n\n"
+            "You requested to change the password for your SkinRoutine account.\n"
+            f"Enter this verification code to confirm the change (valid for {minutes} minutes):\n\n"
+            f"    {code}\n\n"
+            "If you did not request this change, ignore this email and check your signed-in devices.\n"
+        )
+    else:
+        subject = f"Mã xác nhận đổi mật khẩu SkinRoutine: {code}"
+        body = (
+            "Chào bạn,\n\n"
+            "Bạn vừa yêu cầu thay đổi mật khẩu cho tài khoản SkinRoutine.\n"
+            f"Nhập mã xác minh sau để xác nhận đổi mật khẩu (hiệu lực trong {minutes} phút):\n\n"
+            f"    {code}\n\n"
+            "Nếu bạn không yêu cầu thay đổi này, hãy bỏ qua email này và kiểm tra các thiết bị đang đăng nhập.\n"
+        )
+    send(to, subject, body)
+
