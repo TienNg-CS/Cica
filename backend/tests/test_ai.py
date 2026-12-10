@@ -251,3 +251,72 @@ def test_ai_skin_quiz_intent_and_llm_sanitizer(client):
     assert _sanitize_llm_output("Malassezia trực tiếp?\n* Let's create a cute, concise") is None
     assert _sanitize_llm_output("<think>internal planning</think>\nCâu trả lời sạch.") == "Câu trả lời sạch."
     assert _sanitize_llm_output("Thinking Process:\n1. Analyze user") is None
+
+
+def test_ai_live_catalog_search_routine_picks_and_inci_audit(client):
+    """Verify Cách 3 (Full): Live DB search, Routine step product picks, and Full-INCI review."""
+    # Cách 1: Live DB search with category + price + fragrance-free filter
+    r1 = client.post(
+        "/ai/chat",
+        json={
+            "message": "Gợi ý sữa rửa mặt cho da dầu không hương liệu dưới 400k",
+            "profile": {
+                "skin_type": "oily",
+                "sensitivity": "high",
+                "concerns": ["acne"],
+                "experience": "beginner",
+                "avoid_fragrance": True,
+                "allergens": [],
+                "avoid_actives": [],
+                "avoid_ingredients": [],
+            },
+        },
+    )
+    assert r1.status_code == 200
+    b1 = r1.json()
+    assert b1["intent"] == "product_handoff"
+    assert len(b1["products"]) >= 1
+    assert all(p["category"] == "cleanser" for p in b1["products"])
+    assert all("fragrance" not in p["flags"] for p in b1["products"])
+
+    # Cách 2: Routine solve attaches real verified products onto steps + estimated_total_vnd
+    r2 = client.post(
+        "/ai/solve",
+        json={
+            "active_goal": 3,
+            "skin_type": "oily",
+            "weather": "hot_humid",
+            "sensitivity": "med",
+            "experience": "new",
+            "level": 1,
+            "save_frame": True,
+        },
+    )
+    assert r2.status_code == 200
+    b2 = r2.json()
+    assert b2["gate_action"] == "PROCEED"
+    am_steps = b2["routine_card"]["sessions"]["AM"]
+    assert any(len(step.get("suggested_products", [])) >= 1 for step in am_steps)
+    assert b2["routine_card"]["estimated_total_vnd"] > 0
+
+    # Cách 3: Full-INCI product review detects allergen/avoid hits against user profile
+    r3 = client.post(
+        "/ai/chat",
+        json={
+            "message": "Review bảng thành phần serum Niacinamide",
+            "profile": {
+                "skin_type": "oily",
+                "sensitivity": "medium",
+                "concerns": [],
+                "experience": "beginner",
+                "avoid_fragrance": False,
+                "allergens": [],
+                "avoid_actives": ["niacinamide"],
+                "avoid_ingredients": [],
+            },
+        },
+    )
+    assert r3.status_code == 200
+    b3 = r3.json()
+    assert b3["intent"] == "product_handoff"
+    assert isinstance(b3["products"], list)

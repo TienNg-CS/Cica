@@ -253,14 +253,22 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
 PRODUCT_AUDIT_EXPLICIT_CUES = [
     "cham diem routine", "check inci", "check kich ung", "kiem tra san pham",
     "bang thanh phan", "review san pham", "san pham nao", "mua chai nao", "loai nao tot",
+    "goi y sua rua mat", "goi y srm", "goi y kem chong nang", "goi y kcn", "goi y serum",
+    "goi y kem duong", "goi y toner", "goi y tay trang", "goi y san pham", "de xuat san pham",
+    "tim sua rua mat", "tim srm", "tim kem chong nang", "tim kcn", "tim serum",
+    "tim kem duong", "tim toner", "tim tay trang", "tim san pham", "tim chai",
+    "recommend cleanser", "recommend sunscreen", "recommend serum", "recommend moisturizer",
+    "find cleanser", "find sunscreen", "find serum", "find moisturizer",
 ]
 
 PRODUCT_HANDOFF_CUES = [
     *PRODUCT_AUDIT_EXPLICIT_CUES,
-    "cerave", "paula's choice", "paulas choice", "paula", "la roche", "laroche",
+    "cerave", "paula's choice", "paulas choice", "paula", "la roche", "laroche", "lrp",
     "obagi", "the ordinary", "bioderma", "klairs", "cosrx", "anessa", "skin1004",
     "eucerin", "cocoon", "svr", "martiderm", "zo skin", "garnier", "loreal",
-    "l'oreal", "vichy", "avene", "kiehl", "innisfree",
+    "l'oreal", "vichy", "avene", "kiehl", "innisfree", "drceutics", "hada labo",
+    "cetaphil", "simple", "torriden", "round lab", "murad", "medicube", "some by mi",
+    "skin aqua", "biore", "senka", "neutrogena", "skinceuticals", "oh!oh!",
 ]
 
 

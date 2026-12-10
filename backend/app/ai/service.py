@@ -40,6 +40,7 @@ from .knowledge import (
     lookup_top_active_relations,
 )
 from .rag_store import HybridRagStore, get_rag_store
+from .products_tool import attach_products_to_routine_card, handle_product_query
 from .solver import (
     KnowledgeBase,
     SolverProfile,
@@ -72,12 +73,35 @@ class InlinePrompt(BaseModel):
     options: list[InlineChoice]
 
 
+class AiProductCardOut(BaseModel):
+    id: str
+    name: str
+    brand: str
+    category: str
+    category_label: str
+    texture: str | None = None
+    price_vnd: int | None = None
+    size: str | None = None
+    image_url: str | None = None
+    shopee_url: str | None = None
+    source_url: str | None = None
+    active_classes: list[str] = Field(default_factory=list)
+    flags: list[str] = Field(default_factory=list)
+    flag_labels: list[str] = Field(default_factory=list)
+    allergen_warnings: list[str] = Field(default_factory=list)
+    fit_score: int = 0
+    fit_reasons: list[str] = Field(default_factory=list)
+    inci_count: int = 0
+    step_lt: str | None = None
+
+
 class RoutineStepOut(BaseModel):
     stage: float
     lt: str
     active_id: int | None = None
     label: str
     notes: list[str] = Field(default_factory=list)
+    suggested_products: list[AiProductCardOut] = Field(default_factory=list)
 
 
 class SynergyOut(BaseModel):
@@ -105,6 +129,7 @@ class RoutineCardOut(BaseModel):
     synergies: list[SynergyOut] = Field(default_factory=list)
     kept_existing: list[str] = Field(default_factory=list)
     dropped_existing: list[DroppedItemOut] = Field(default_factory=list)
+    estimated_total_vnd: int = 0
 
 
 class FrameLinkOut(BaseModel):
@@ -151,6 +176,7 @@ class AiChatResponse(BaseModel):
     builder_handoff_url: str | None = None
     interactions: list[InteractionFactOut] = Field(default_factory=list)
     citations: list[CitationOut] = Field(default_factory=list)
+    products: list[AiProductCardOut] = Field(default_factory=list)
     inline_prompt: InlinePrompt | None = None
     llm_used: bool = False
 
@@ -176,6 +202,7 @@ class AiSolveRequest(BaseModel):
     uses_makeup_or_waterproof_uv: bool = False
     has_eye_concern: bool = False
     has_dry_lips: bool = False
+    profile: Profile | None = None
     save_frame: bool = True
 
 
@@ -447,7 +474,59 @@ def _llm_rerank_hits(
     return chosen[:top_n]
 
 
-def _to_routine_card(solved: dict[str, Any]) -> RoutineCardOut:
+def _polish_product_answer_with_openrouter(
+    user_message: str,
+    product_facts: str,
+    lang: Lang,
+    client: httpx.Client | None = None,
+) -> str | None:
+    """Natural, strictly grounded wording for live 989-SKU product recommendations & Full-INCI audits."""
+    sys_prompt = (
+        "Bạn là chuyên gia tư vấn mỹ phẩm thông minh, thân thiện, ngắn gọn (tối đa 190 chữ). "
+        "QUY TẮC CỨNG:\n"
+        "- Chỉ phân tích, so sánh hoặc gợi ý ĐÚNG các sản phẩm, giá, hoạt chất và cảnh báo INCI trong phần DỮ LIỆU KHO SẢN PHẨM bên dưới.\n"
+        "- Tuyệt đối KHÔNG tự bịa thêm tên sản phẩm, thương hiệu, giá bán hay thành phần không có trong dữ liệu.\n"
+        "- Nhấn mạnh rõ nếu có cảnh báo dị ứng/kích ứng (hương liệu, cồn khô, SLS, bít tắc) hoặc lưu ý tách buổi khi kết hợp.\n"
+        "- Trả lời bằng tiếng Việt."
+        if lang == "vi"
+        else "You are a concise, friendly skincare product advisor (max 180 words). STRICT RULES:\n"
+        "- Discuss ONLY the verified catalog products, prices, actives, and INCI flags listed below.\n"
+        "- NEVER invent products, brands, prices, or ingredients not present in the facts.\n"
+        "- Highlight allergen/irritant warnings or combining notes clearly. Answer in English."
+    )
+    return _openrouter_chat(
+        sys_prompt,
+        f"User request:\n{user_message}\n\nVERIFIED LIVE CATALOG PRODUCT FACTS:\n{product_facts}",
+        client=client,
+    )
+
+
+def _to_routine_card(
+    solved: dict[str, Any],
+    *,
+    db_session: Session | None = None,
+    profile: Profile | None = None,
+    solver_skin_type: str = "combo_oily",
+    solver_sensitivity: str = "med",
+    budget_vnd: int | None = None,
+    has_barrier_damage: bool = False,
+    has_fungal_acne: bool = False,
+    lang: Lang = "vi",
+) -> RoutineCardOut:
+    raw_sessions = {k: [dict(s) for s in v] for k, v in solved["sessions"].items()}
+    est_total = 0
+    if db_session is not None:
+        raw_sessions, est_total = attach_products_to_routine_card(
+            raw_sessions,
+            db_session,
+            profile=profile,
+            solver_skin_type=solver_skin_type,
+            solver_sensitivity=solver_sensitivity,
+            budget_vnd=budget_vnd,
+            has_barrier_damage=has_barrier_damage,
+            has_fungal_acne=has_fungal_acne,
+            lang=lang,
+        )
     return RoutineCardOut(
         eff_goal_name=solved["eff_goal_name"],
         eff_goal_idx=solved["eff_goal_idx"],
@@ -458,10 +537,11 @@ def _to_routine_card(solved: dict[str, Any]) -> RoutineCardOut:
         skip_sunscreen_mode=solved["skip_sunscreen_mode"],
         rec_nights=solved["rec_nights"],
         solve_ms=solved["solve_ms"],
-        sessions={k: [RoutineStepOut(**s) for s in v] for k, v in solved["sessions"].items()},
+        sessions={k: [RoutineStepOut(**s) for s in v] for k, v in raw_sessions.items()},
         synergies=[SynergyOut(**s) for s in solved["synergies"]],
         kept_existing=solved["kept_existing"],
         dropped_existing=[DroppedItemOut(**d) for d in solved["dropped_existing"]],
+        estimated_total_vnd=est_total,
     )
 
 
@@ -741,7 +821,16 @@ def handle_solve(request: AiSolveRequest, session: Session, kb: KnowledgeBase | 
 
     return AiSolveResponse(
         gate_action="PROCEED",
-        routine_card=_to_routine_card(solved),
+        routine_card=_to_routine_card(
+            solved,
+            db_session=session,
+            profile=request.profile,
+            solver_skin_type=request.skin_type,
+            solver_sensitivity=request.sensitivity,
+            budget_vnd=request.budget_vnd,
+            has_barrier_damage=request.has_barrier_damage,
+            has_fungal_acne=request.has_fungal_acne,
+        ),
         frame=frame_out,
     )
 
@@ -833,17 +922,36 @@ def handle_chat(
             llm_used=bool(direct),
         )
 
-    # 2B. Branded Product / Audit Handoff -> Routine Builder
+    # 2B. Live 989-SKU Product Search, Full-INCI Audit & Comparison (Cách 1 + Cách 3)
     if intent == "product_handoff":
+        prod_res = handle_product_query(
+            request.message,
+            session,
+            profile=request.profile,
+            has_barrier_damage=request.has_barrier_damage,
+            has_fungal_acne=request.has_fungal_acne,
+            lang=lang,
+        )
+        cards_out = [AiProductCardOut(**c) for c in prod_res.get("products", [])]
+        polished_prod: str | None = None
+        if cards_out and prod_res.get("grounded_facts"):
+            llm_ok_prod = bool(settings.openrouter_api_key) and _llm_budget.take(settings.ai_chat_llm_per_day)
+            if llm_ok_prod:
+                polished_prod = _polish_product_answer_with_openrouter(
+                    request.message,
+                    prod_res["grounded_facts"],
+                    lang,
+                    client=http_client,
+                )
         return AiChatResponse(
             intent="product_handoff",
             builder_handoff_url="/builder",
-            reply=T(
-                "Trợ lý AI chỉ tư vấn ở tầng **hoạt chất và khung routine chuẩn khoa học**, không tự chấm điểm hay đề xuất theo tên hãng mỹ phẩm cụ thể để tránh sai lệch thành phần.\n\n"
-                "Để **check kích ứng Full INCI của từng chai sản phẩm**, lọc theo thương hiệu/ngân sách và chấm điểm routine thật từ kho sản phẩm, bạn mở thẳng **Routine builder** hoặc trang **Sản phẩm** nhé!",
-                "The AI assistant focuses on **actives and routine frameworks** rather than reviewing specific branded products.\n\n"
-                "To run a **full-INCI conflict & irritation check** on specific bottles or browse verified products by brand and budget, head directly to the **Routine builder**!",
+            products=cards_out,
+            reply=polished_prod or prod_res.get("fallback_reply") or T(
+                "Bạn mở thẳng **Routine builder** hoặc trang **Sản phẩm** để kiểm tra Full INCI và lọc sản phẩm phù hợp nhất nhé!",
+                "Open the **Routine builder** or **Products** catalog to check Full INCI and browse verified products!",
             ),
+            llm_used=bool(polished_prod),
         )
 
     # Paid model calls (query embedding, rerank, wording) are capped per day; past the cap the
@@ -1044,7 +1152,17 @@ def handle_chat(
     return AiChatResponse(
         intent="routine_advisory",
         reply=polished or default_reply,
-        routine_card=_to_routine_card(solved),
+        routine_card=_to_routine_card(
+            solved,
+            db_session=session,
+            profile=request.profile,
+            solver_skin_type=eff_skin,
+            solver_sensitivity=eff_sens,
+            budget_vnd=eff_budget,
+            has_barrier_damage=prof.has_barrier_damage,
+            has_fungal_acne=prof.has_fungal_acne,
+            lang=lang,
+        ),
         frame=frame_link,
         llm_used=bool(polished),
     )
