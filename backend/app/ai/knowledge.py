@@ -198,9 +198,9 @@ EDUCATIONAL_QA_CUES = [
 ]
 
 CHITCHAT_PATTERNS = [
-    r"^\s*(xin chao|chao|hello|hi|hey|alo|good morning|good afternoon|good evening)(?:\s+(?:ban|cau|ad|bot|shop|em|anh|chi|moi nguoi|nha|nhe|oi))*\b[!?.,\s]*$",
-    r"^\s*(cam on|thank you|thanks|tks|tk|ok cam on|oke cam on|da hieu|hieu roi|ok nha|oke nha)\b[^?]{0,25}$",
-    r"^\s*(tam biet|bye|goodbye|hen gap lai)\b[^?]{0,20}$",
+    r"^\s*(?:xin\s+chao+|chao+|he+l+o+|hi+|he+y+|alo+|yo+|good\s+morning|good\s+afternoon|good\s+evening|cau\s+oi+|ban\s+oi+|bot\s+oi+|ad\s+oi+|shop\s+oi+)(?:\s+(?:ban|cau|ad|bot|shop|em|anh|chi|moi\s+nguoi|nha+|nhe+|oi+|ne+|a|ha|hen))*\b[!?.,~\s]*$",
+    r"^\s*(?:cam\s+on+|thank\s+you|thanks|tks|tk|ok+e*|oki+|da\s+hieu|hieu\s+roi|da+|vang+|um+|uhm+|haha+|hehe+|hihi+|kkk+|tuyet\s+voi|hay\s+qua|gioi\s+qua)\b[^?]{0,25}$",
+    r"^\s*(?:tam\s+biet|bye+|goodbye|hen\s+gap\s+lai)\b[^?]{0,20}$",
     r"\b(ban la ai|cau la ai|ban lam duoc(?: nhung)? gi|cau lam duoc(?: nhung)? gi|ban giup duoc(?: nhung)? gi|co chuc nang gi|huong dan su dung|who are you|what can you do)\b",
 ]
 
