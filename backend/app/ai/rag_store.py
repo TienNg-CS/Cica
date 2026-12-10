@@ -91,6 +91,20 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("truoc hay sau", "thu tu layering tang"),
     ("nan mun", "mun dau den soi ba nhon"),
     ("dau mui", "mun dau den soi ba nhon"),
+    ("nhu hoa", "dau tay trang sua trang mun an double cleansing"),
+    ("dam lai", "kem chong nang kcn thoa lai sunstick makeup"),
+    ("2 ngon tay", "luong boi kem chong nang 2mg spf"),
+    ("cay mat", "avobenzone oxybenzone kcn vat ly zinc oxide"),
+    ("vet trang", "white cast kcn vat ly mang loc"),
+    ("seo ro", "seo lom seo loi thu thuat da lieu laser"),
+    ("seo loi", "seo ro seo lom thu thuat da lieu"),
+    ("mun vo", "hydrocolloid dan mun hocl"),
+    ("kem danh rang", "lam tuong fluoride bong hoa chat"),
+    ("kem tron", "corticoid ruou thuoc teo da"),
+    ("quang tham", "bong mat caffeine vitamin k haloxyl lt18"),
+    ("patch test", "quai ham 24 48 gio kich ung"),
+    ("retinization", "bong troc lam quen retinol sandwich"),
+    ("oxy hoa", "doi mau nau vang vitamin c l-aa"),
 ]
 
 # The documents are Vietnamese. Without dense embeddings an English question shares almost no
@@ -638,6 +652,7 @@ class HybridRagStore:
         hits = []
         if sufficient:
             act_count = 0
+            doc_counts: Counter[str] = Counter()
             for idx in final_ranked:
                 if len(hits) >= top_k:
                     break
@@ -648,6 +663,11 @@ class HybridRagStore:
                     if act_count >= 2:
                         continue
                     act_count += 1
+                else:
+                    # Per-document diversity cap: max 2 sections from the same KB doc in top_k
+                    if doc_counts[c.base_doc_id] >= 2:
+                        continue
+                    doc_counts[c.base_doc_id] += 1
                 hits.append(
                     {
                         "doc_id": c.doc_id,

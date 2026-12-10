@@ -43,10 +43,12 @@ interface Message {
 }
 
 const SUGGESTIONS = [
-  { vi: "Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?", en: "My skin is oily with forehead breakouts. Where do I start?" },
-  { vi: "Mình muốn mờ thâm mụn với ngân sách 1 triệu", en: "I want to fade acne marks on a 1,000,000 ₫ budget" },
+  { vi: "So sánh Retinol với Retinal, da mới nên chọn loại nào?", en: "Compare Retinol vs Retinal — which one is better for beginners?" },
   { vi: "Dùng retinol chung với BHA được không?", en: "Can I use retinol together with BHA?" },
   { vi: "Phân biệt đẩy mụn Purging với kích ứng Breakout?", en: "How do I tell Purging apart from Irritation?" },
+  { vi: "Bôi kem chống nắng lượng bao nhiêu và dặm lại khi makeup sao?", en: "How much sunscreen should I apply and how do I reapply over makeup?" },
+  { vi: "Cách nhũ hóa dầu tẩy trang để không bị bùng mụn ẩn?", en: "How do I emulsify cleansing oil properly to avoid clogged pores?" },
+  { vi: "Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?", en: "My skin is oily with forehead breakouts. Where do I start?" },
 ];
 
 const WELCOME: Message = { id: 0, role: "assistant", text: "" };

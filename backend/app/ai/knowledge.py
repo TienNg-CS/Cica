@@ -142,7 +142,13 @@ DISEASE_PATTERNS = [
 
 INTERACTION_CUES = [
     "dung chung", "ket hop", "xung dot", "mix", "chung voi", "cung luc", "cung buoi",
-    "co hop khong", "duoc khong", "together", "combine", "conflict", "layer",
+    "co hop khong", "duoc khong", "xong boi", "together", "combine", "conflict", "layer",
+]
+
+COMPARE_CUES = [
+    "so sanh", "khac nhau", "khac gi", "nen chon", "cai nao tot hon", "nao tot hon",
+    "tot hon", "cai nao", "chon cai nao", "hay la", " vs ", "compare", "difference between",
+    "better than", "which is better", "chon giua", "manh hon", "em hon",
 ]
 
 ROUTINE_EXPLICIT_CUES = [
@@ -167,6 +173,14 @@ EDUCATIONAL_QA_CUES = [
     "nuoc am", "nuoc lanh", "hut am nguoc", "co hai khong", "tot hay xau",
     "cetearyl", "cetyl alcohol", "alcohol denat", "mi/mci", "methylisothiazolinone",
     "avobenzone", "octinoxate", "copper peptide", "ghk-cu", "soi ba nhon",
+    "nhu hoa", "dam lai", "2 ngon tay", "cay mat", "vet trang", "spf", "ppd", "uva",
+    "patch test", "short-contact", "short contact", "retinization",
+    "mun vo", "vua vo", "bi vo", "nen lam gi", "xu ly sao", "seo ro", "seo loi",
+    "tam giac nguy hiem", "nan mun", "lot mun",
+    "kem danh rang", "nuoc vo gao", "kem tron", "ruou thuoc", "baking soda",
+    "chuom da", "nuoc da", "nha dam", "quang tham", "bong mat", "vung co",
+    "day thi", "nam gioi", "oxy hoa", "doi mau", "nong do", "double cleansing",
+    "cach dung", "thu tu", "before or after", "truoc hay sau",
     "why ", "difference between", "how long", "what is ", "purging vs",
 ]
 
@@ -288,10 +302,15 @@ def lookup_interactions(active_ids: list[int], kb: KnowledgeBase | None = None) 
 
 def lookup_active_info(active_ids: list[int], kb: KnowledgeBase | None = None) -> list[dict[str, Any]]:
     kb = kb or load_kb()
+    skin_labels = ["Da dầu", "Hỗn hợp dầu", "Hỗn hợp khô", "Da khô"]
     out = []
     for aid in active_ids[:4]:
         m = kb.meta[aid]
         top_goals = [kb.prob_names[p] for p in range(15) if kb.mat15[(aid, p)] == 3][:4]
+        banned_goals = [kb.prob_names[p] for p in range(15) if kb.mat15[(aid, p)] == -1][:4]
+        best_skins = [skin_labels[i] for i in range(4) if m["skin4"][i] >= 3]
+        if not best_skins:
+            best_skins = [skin_labels[i] for i in range(4) if m["skin4"][i] >= 2]
         out.append(
             {
                 "id": aid,
@@ -301,11 +320,32 @@ def lookup_active_info(active_ids: list[int], kb: KnowledgeBase | None = None) -
                 "ring": m["ring_str"],
                 "pm_only": m["pm_only"],
                 "fa_safe": m["fa_safe"],
+                "best_skins": best_skins,
                 "top_goals": top_goals,
+                "banned_goals": banned_goals,
                 "note": m["note"],
             }
         )
     return out
+
+
+def lookup_top_active_relations(aid: int, kb: KnowledgeBase | None = None) -> dict[str, list[str]]:
+    """Return top key synergies (++ HỢP) and conflicts (X TRÁNH / ! TÁCH) for a single OTC active."""
+    kb = kb or load_kb()
+    synergies: list[str] = []
+    avoids: list[str] = []
+    splits: list[str] = []
+    for other in range(1, 56):
+        if other == aid or kb.meta[other]["scope"] == "RX_BLOCKED":
+            continue
+        rel = kb.mat55[(aid, other)]
+        if rel == "++ HỢP" and len(synergies) < 4:
+            synergies.append(kb.names[other])
+        elif rel == "X TRÁNH" and len(avoids) < 4:
+            avoids.append(kb.names[other])
+        elif rel == "! TÁCH" and len(splits) < 3:
+            splits.append(kb.names[other])
+    return {"synergies": synergies, "avoids": avoids, "splits": splits}
 
 
 def extract_profile_signals(text: str) -> dict[str, Any]:
@@ -432,6 +472,7 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
 
     folded = fold_vietnamese(text)
     has_interaction_cue = any(c in folded for c in INTERACTION_CUES)
+    has_compare_cue = any(c in folded for c in COMPARE_CUES)
     has_explicit_routine = any(c in folded for c in ROUTINE_EXPLICIT_CUES)
     has_edu_cue = any(c in folded for c in EDUCATIONAL_QA_CUES)
     has_audit_cue = any(c in folded for c in PRODUCT_AUDIT_EXPLICIT_CUES)
@@ -445,7 +486,11 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     if has_audit_cue or (has_product_cue and not has_explicit_routine):
         return "product_handoff"
 
-    # 3. Educational / troubleshooting questions ('tại sao', 'phân biệt', 'purging', 'pilling', INCI)
+    # 3. Two+ actives + comparison cue (and NOT asking for full routine) -> Active comparison Q&A
+    if len(mentioned_actives) >= 2 and has_compare_cue and not has_explicit_routine:
+        return "compare_qa"
+
+    # 4. Educational / troubleshooting questions ('tại sao', 'phân biệt', 'purging', 'pilling', INCI)
     #    MUST NOT be hijacked into spawning a routine card unless user explicitly asked for a routine!
     if has_edu_cue and not has_explicit_routine:
         return "knowledge_qa"
