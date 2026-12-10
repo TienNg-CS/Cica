@@ -127,12 +127,21 @@ ACTIVE_ALIASES: list[tuple[str, int]] = [
 ]
 
 PREGNANCY_PATTERNS = [
-    r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b",
-    r"\bcho con bu\b", r"\bem be.*bu\b", r"\bpregnant\b", r"\bbreastfeeding\b", r"\bnursing\b",
+    r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b", r"\bmang bau\b",
+    r"\bco thai\b(?!\s+do\b)",  # not 'có thái độ'
+    r"\bbau (?:duoc )?\d+ (?:thang|tuan)\b", r"\bsap sinh\b",
+    r"\bcho con bu\b", r"\bem be.*bu\b", r"\bpregnant\b", r"\bpregnancy\b",
+    r"\bexpecting a (?:baby|child)\b", r"\bbreast ?feeding\b", r"\bnursing\b",
 ]
+# 'mình không mang thai' / 'I am not pregnant' must not stop the conversation.
+NEGATED_PREGNANCY = (
+    r"\b(?:khong|ko|chua|not)\s+(?:he\s+|phai\s+(?:la\s+)?|dang\s+)?"
+    r"(?:mang thai|mang bau|co thai|co bau|bau|cho con bu|pregnant|breast ?feeding|nursing)\b"
+)
 SEVERE_ACNE_PATTERNS = [
     r"\bmun nang\b", r"\bmun boc\b", r"\bmun cuc\b", r"\bmun viem nang\b",
-    r"\bmuc 3\b", r"\bsevere acne\b", r"\bcystic acne\b", r"\bnodular\b",
+    # 'mức 3' only when it is about acne, not 'nồng độ ở mức 3%'.
+    r"\bmun\b[^.!?%]{0,40}\bmuc 3\b(?!\s*%)", r"\bsevere acne\b", r"\bcystic acne\b", r"\bnodular\b",
 ]
 DISEASE_PATTERNS = [
     r"\bviem da co dia\b", r"\bvay nen\b", r"\brosacea\b", r"\beczema\b",
@@ -292,7 +301,7 @@ def detect_owned_and_negated_actives(text: str) -> tuple[list[int], list[int]]:
             if m_id != aid:
                 continue
             if re.search(
-                r"\b(?:khong dung|khong hop|di ung|kich ung|bi rat|tranh|ngung|bo qua|ne)\b[^,.!;]{0,20}\b"
+                r"\b(?:khong dung|khong hop|di ung|kich ung|bi rat|tranh|ngung|bo qua|ne|allergic to|allergy to|cannot use|can't use|avoid)\b[^,.!;]{0,20}\b"
                 + re.escape(alias)
                 + r"\b",
                 folded,
@@ -314,7 +323,8 @@ def detect_owned_and_negated_actives(text: str) -> tuple[list[int], list[int]]:
 
 def detect_medical_stop(text: str) -> tuple[str | None, str | None]:
     folded = fold_vietnamese(text)
-    if any(re.search(p, folded) for p in PREGNANCY_PATTERNS):
+    without_negated = re.sub(NEGATED_PREGNANCY, " ", folded)
+    if any(re.search(p, without_negated) for p in PREGNANCY_PATTERNS):
         return (
             "HARD_STOP_MEDICAL",
             "Bạn đang mang thai hoặc cho con bú — để đảm bảo an toàn tuyệt đối cho mẹ và bé, hệ thống không tự kê routine đặc trị. Bạn nên tham khảo trực tiếp bác sĩ sản khoa hoặc bác sĩ da liễu nhé.",

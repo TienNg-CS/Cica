@@ -13,6 +13,7 @@ import type {
   Facets,
   LabelReadResult,
   Meta,
+  PersonalInfo,
   Product,
   ProductDetail,
   ProductPage,
@@ -134,6 +135,9 @@ export const api = {
   uploadAvatar: (token: string, image: Blob) =>
     request<User>("/me/avatar", { method: "PUT", body: image, token, headers: { "content-type": image.type } }),
   deleteAvatar: (token: string) => request<User>("/me/avatar", { method: "DELETE", token }),
+  getInfo: (token: string) => request<PersonalInfo>("/me/info", { token }),
+  putInfo: (token: string, info: PersonalInfo) =>
+    request<PersonalInfo>("/me/info", { method: "PUT", body: JSON.stringify(info), token }),
   getPreferences: (token: string) => request<Preferences>("/me/preferences", { token }),
   putPreferences: (token: string, prefs: Preferences) =>
     request<Preferences>("/me/preferences", { method: "PUT", body: JSON.stringify(prefs), token }),
