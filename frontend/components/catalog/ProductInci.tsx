@@ -354,7 +354,9 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
                 <Button variant="secondary" asChild>
                   <a href={product.shopee_url} target="_blank" rel="noopener noreferrer">
                     <ShoppingBagIcon className="size-4" />
-                    {t("Tìm trên Shopee", "Find on Shopee")}
+                    {product.shopee_url.includes("-i.") || product.shopee_url.includes("/product/")
+                      ? t("Mua trên Shopee", "Shop on Shopee")
+                      : t("Tìm trên Shopee", "Find on Shopee")}
                     <ExternalLinkIcon className="size-3.5 opacity-70" />
                   </a>
                 </Button>

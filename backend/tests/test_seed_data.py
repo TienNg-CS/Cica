@@ -16,8 +16,15 @@ def test_every_seed_product_has_ingredients_and_price():
 
 
 def test_every_seed_product_has_shopee_url():
-    for p in load_seed():
-        assert p.shopee_url and p.shopee_url.startswith("https://shopee.vn/search?keyword="), p.id
+    products = load_seed()
+    direct = 0
+    for p in products:
+        assert p.shopee_url and p.shopee_url.startswith("https://shopee.vn/"), p.id
+        if "-i." in p.shopee_url or "/product/" in p.shopee_url:
+            direct += 1
+        else:
+            assert p.shopee_url.startswith("https://shopee.vn/search?keyword="), p.id
+    assert direct >= 900
 
 
 def test_every_seed_product_has_image_url():
