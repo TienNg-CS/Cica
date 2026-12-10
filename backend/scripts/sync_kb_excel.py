@@ -326,8 +326,11 @@ def build_excel() -> tuple[int, int, int]:
             doc_id, ("Biên soạn chuẩn hóa (Curated)", "Tài liệu tri thức nội bộ dự án")
         )
         source_url = str(fm.get("source_url", "")).strip()
+        source_id = str(fm.get("source_id", "")).strip()
         source_kind = str(fm.get("source_type", "Cào web (Crawled)" if source_url else default_kind))
         source_ref = str(fm.get("source", default_src))
+        if source_id and source_id not in source_ref:
+            source_ref = f"{source_ref} [{source_id}]"
         updated_at = str(fm.get("updated_at", today))
 
         section_summary = " • ".join(h for h, _ in sections)

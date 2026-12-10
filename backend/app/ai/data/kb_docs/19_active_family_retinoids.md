@@ -3,6 +3,10 @@ doc_id: DOC-ACT-19
 doc_type: actives_and_layering
 title: Hồ sơ chuyên sâu Họ Retinoids & Trẻ hóa: Retinol, Retinal, Bakuchiol và Ranh giới Rx
 tags: [retinoid, retinol, retinal, retinaldehyde, bakuchiol, adapalene, tretinoin, tazarotene, chong lao hoa, mun an, sandwich]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Milosheska D, Roškar R (Adv Ther, 2022)
+source_id: PMID:36220974 | DOI:10.1007/s12325-022-02319-7
+source_url: https://pubmed.ncbi.nlm.nih.gov/36220974/
 ---
 
 ## Cơ chế hoạt động của Họ Retinoids
@@ -26,3 +30,6 @@ tags: [retinoid, retinol, retinal, retinaldehyde, bakuchiol, adapalene, tretinoi
 ## Lưu ý an toàn & Cờ đỏ
 - **Thuốc kê đơn Rx (`#4 Adapalene`, `#5 Tretinoin`, `#6 Tazarotene`)**: Khóa cứng ngoài phạm vi tự kê của trợ lý AI — chỉ dùng khi có chỉ định và theo dõi của bác sĩ da liễu.
 - **Cấm tuyệt đối** dùng Retinoids khi **mang thai / cho con bú**, khi **hàng rào da đang đỏ rát bong tróc (`#1`)**, hoặc không dùng kem chống nắng ban ngày.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Tổng quan Retinoids chống lão hóa & Nanoformulation (Milosheska D & Roškar R, *Adv Ther*, 2022 — `PMID:36220974`)**: Phân định rõ `Tretinoin`, `Tazarotene`, `Adapalene` thuộc nhóm **thuốc kê đơn**, còn `Retinol`, `Retinaldehyde (Retinal)` thuộc nhóm **dược mỹ phẩm OTC**; đồng thời chỉ ra 3 thách thức bào chế của Retinoids *(kém ổn định, độ thấm hạn chế, dễ gây kích ứng)* và lý do **công nghệ bọc nano / Liposome** giúp tăng độ ổn định và tăng tuân thủ điều trị cho người dùng. Nguồn: https://pubmed.ncbi.nlm.nih.gov/36220974/

@@ -3,6 +3,10 @@ doc_id: DOC-TRBL-02
 doc_type: troubleshooting_playbooks
 title: Cấp cứu Hàng rào da tổn thương, đỏ rát sau Retinol hoặc Peel/Acid
 tags: [hang rao, barrier, do rat, mong do, xot, cham chich, bong troc, retinol, peel, phuc hoi]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Baldwin H, Del Rosso J (J Drugs Dermatol, 2024)
+source_id: PMID:38834224 | DOI:10.36849/JDD.8358
+source_url: https://pubmed.ncbi.nlm.nih.gov/38834224/
 ---
 
 ## Dấu hiệu nhận biết vỡ hàng rào bảo vệ da
@@ -20,3 +24,6 @@ Hàng rào lipid lớp sừng bị suy yếu khi bạn lạm dụng Acid (`AHA /
 
 ## 3 dấu hiệu da đã khỏe lại và Lưu ý an toàn
 Chỉ được mở lại hoạt chất đặc trị (bắt đầu từ tần suất 1–2 lần/tuần) khi đạt đủ **3 dấu hiệu**: (1) Hết hoàn toàn cảm giác rát/châm chích khi rửa mặt & thoa kem; (2) Hết đỏ mảng & hết bong tróc đau; (3) Da êm ổn định liên tục tối thiểu **5–7 ngày**. Nếu có chảy dịch vàng, sưng phù hoặc nghi nhiễm corticoid → **dừng mỹ phẩm và đi khám bác sĩ da liễu ngay**.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- Nghiên cứu tổng quan của **Baldwin & Del Rosso (J Drugs Dermatol, 2024 — `PMID:38834224`)** nhấn mạnh ngoài **Ceramides** đóng vai trò cấu trúc lipid ngăn mất nước TEWL, nhóm yếu tố giữ ẩm tự nhiên **NMFs** *(Amino Acids, Urea nồng độ thấp, Lactate, PCA, điện giải)* đóng vai trò thiết yếu giữ nước trong lớp sừng, giúp phục hồi độ mềm mượt, đàn hồi và quá trình bong sừng sinh lý bình thường. Nguồn: https://pubmed.ncbi.nlm.nih.gov/38834224/

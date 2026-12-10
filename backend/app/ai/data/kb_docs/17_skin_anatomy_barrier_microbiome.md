@@ -3,6 +3,10 @@ doc_id: DOC-SCI-17
 doc_type: science_mechanisms
 title: Cấu trúc 3 tầng da, Hàng rào bảo vệ (Stratum Corneum), Màng Acid Mantle và Hệ vi sinh da
 tags: [cau truc da, thuong bi, trung bi, ha bi, stratum corneum, tewl, acid mantle, ph da, microbiome, he vi sinh, chu ky thay da, 28 ngay]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Lee HJ, Kim M (IJMS 2022) & Baldwin H, Del Rosso J (JDD 2024)
+source_id: PMID:36361857 | PMID:38834224
+source_url: https://pubmed.ncbi.nlm.nih.gov/36361857/
 ---
 
 ## Cấu trúc 3 tầng da và Vai trò trong Skincare
@@ -21,3 +25,7 @@ tags: [cau truc da, thuong bi, trung bi, ha bi, stratum corneum, tewl, acid mant
 
 ## Lưu ý an toàn & Cờ đỏ
 - Mọi chiến lược điều trị mụn, sắc tố hay chống lão hóa đều phải giữ nguyên vẹn **Lớp sừng và Màng Acid Mantle**; khi có dấu hiệu xót rát kéo dài phải quay về phục hồi hàng rào (`#1`) ngay.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Hàng rào da & Hệ vi sinh (Lee HJ & Kim M, *Int J Mol Sci*, 2022 — `PMID:36361857`)**: Phân tích mối quan hệ cộng sinh 3 chiều *(vật lý, hóa học, miễn dịch)* giữa **hệ vi sinh da (Skin Microbiome)** và hàng rào bảo vệ da; loạn khuẩn (*dysbiosis*) làm suy yếu hàng rào và liên quan trực tiếp đến mụn trứng cá, viêm da cơ địa và bệnh lý viêm da. Nguồn: https://pubmed.ncbi.nlm.nih.gov/36361857/
+- **Vai trò Ceramides & NMFs (Baldwin H & Del Rosso J, *JDD*, 2024 — `PMID:38834224`)**: Bổ sung **NMFs** *(Amino Acids, Urea, Lactate, PCA)* cùng **Ceramides** giúp giữ cân bằng nước tầng sừng, đàn hồi và bong sừng sinh lý chuẩn. Nguồn: https://pubmed.ncbi.nlm.nih.gov/38834224/

@@ -3,6 +3,10 @@ doc_id: DOC-CMP-13
 doc_type: actives_and_layering
 title: So sánh kinh điển các nhóm hoạt chất Skincare và Hướng dẫn chọn nồng độ chuẩn
 tags: [so sanh, retinol, retinal, bakuchiol, aha, bha, pha, lha, vitamin c, l-aa, niacinamide, txa, arbutin, thiamidol, melasyl, 377, pdrn, exosome, nong do]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Enescu CD et al. (JCD 2022) & Ong RR, Goh CF (DDTR 2024) & Liu H et al. (Cochrane 2020)
+source_id: PMID:34559950 | PMID:38722460 | PMID:32356369
+source_url: https://pubmed.ncbi.nlm.nih.gov/32356369/
 ---
 
 ## So sánh Retinol vs Retinal vs Bakuchiol vs Adapalene (Rx)
@@ -43,3 +47,7 @@ tags: [so sanh, retinol, retinal, bakuchiol, aha, bha, pha, lha, vitamin c, l-aa
 ## Lưu ý an toàn & Cờ đỏ
 - Không dùng đồng thời 2 Retinoid (`Retinol + Retinal`), không chồng 2 chất ức chế Tyrosinase (`Arbutin + 377 + Thiamidol`), và không chồng 2 acid tẩy tế bào chết trong cùng một buổi.
 - Dị ứng aspirin/salicylate phải tránh cả **`BHA`** lẫn **`LHA`**.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Tổng quan hệ thống Cochrane 49 thử nghiệm lâm sàng (Liu H et al., *Cochrane Database Syst Rev*, 2020 — `PMID:32356369`, 3.880 người)**: Đánh giá đối đầu `Azelaic Acid`, `Salicylic Acid`, `Nicotinamide (Niacinamide)`, `Sulfur`, `Zinc` và `AHA` cho mụn mức nhẹ–vừa (phần lớn kéo dài >8 tuần), cho thấy `Benzoyl Peroxide` nhỉnh hơn `Azelaic Acid` về đáp ứng tổng thể (RR 0.82), trong khi `Azelaic Acid` và `Salicylic Acid` đạt mức đáp ứng gần tương đương nhóm so sánh trong các thử nghiệm chọn lọc. Nguồn: https://pubmed.ncbi.nlm.nih.gov/32356369/
+- **Tổng quan dẫn xuất Vitamin C (Enescu CD et al., *JCD*, 2022 — `PMID:34559950`)** & **Niacinamide (Ong RR & Goh CF, *Drug Deliv Transl Res*, 2024 — `PMID:38722460`)**: Xác nhận thách thức lớn nhất của Vitamin C là tính ổn định và khả năng thấm qua da (lý do phát triển các dẫn xuất), còn Niacinamide có hồ sơ an toàn cao với chứng cứ rõ ràng cho hàng rào da, sáng da và hỗ trợ mụn. Nguồn: https://pubmed.ncbi.nlm.nih.gov/34559950/ • https://pubmed.ncbi.nlm.nih.gov/38722460/

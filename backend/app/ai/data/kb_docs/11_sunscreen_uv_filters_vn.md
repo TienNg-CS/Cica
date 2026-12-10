@@ -3,6 +3,10 @@ doc_id: DOC-SUN-11
 doc_type: science_mechanisms
 title: Kem chống nắng toàn tập: Màng lọc UV, chỉ số SPF/PA/PPD, lượng bôi chuẩn và cách dặm lại
 tags: [kem chong nang, kcn, spf, pa, ppd, uva, uvb, vat ly, hoa hoc, mang loc, dam lai, cay mat, vet trang]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Abdel Azim S et al. (JAAD 2025) & Lyons AB et al. (JAAD 2021 — Tinted Sunscreens)
+source_id: PMID:38772426 | PMID:32335182
+source_url: https://pubmed.ncbi.nlm.nih.gov/38772426/
 ---
 
 ## Phân biệt Kem chống nắng Vật lý, Hóa học và Lai
@@ -29,3 +33,7 @@ tags: [kem chong nang, kcn, spf, pa, ppd, uva, uvb, vat ly, hoa hoc, mang loc, d
 ## Lưu ý an toàn & Cờ đỏ
 - Mọi routine dùng nhóm nhạy nắng (`Retinol`, `Retinal`, `AHA`, `BHA`, `BPO`, `Spicule`) hoặc điều trị thâm/nám/lão hóa **bắt buộc dùng KCN ban ngày**.
 - Buổi tối sau khi dùng KCN (đặc biệt KCN kháng nước / nâng tông) cần làm sạch kép bằng nước tẩy trang Micellar (`LT01`) hoặc dầu/sáp tẩy trang (`LT02`) trước bước sữa rửa mặt (`LT03`) để tránh bít tắc sinh mụn ẩn.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Cơ chế & Hiệu quả KCN (Abdel Azim S et al., *JAAD*, 2025 — `PMID:38772426`)**: Khẳng định KCN là trụ cột chống cháy nắng, quang lão hóa, ung thư da và rối loạn sắc tố, đồng thời phân tích khoảng trống bảo vệ phổ ở từng nhóm màng lọc và đặc thù lựa chọn KCN cho người da có sắc tố (skin of color). Nguồn: https://pubmed.ncbi.nlm.nih.gov/38772426/
+- **KCN có màu & Ánh sáng nhìn thấy (Lyons AB et al., *JAAD*, 2021 — `PMID:32335182`)**: Chứng minh KCN phổ rộng thông thường (kể cả Zinc Oxide/Titanium Dioxide dạng hạt nano trong suốt) **không đủ chắn ánh sáng nhìn thấy (Visible Light)** — vốn gây tăng sắc tố mạnh trên da có sắc tố; chỉ **KCN có màu chứa Iron Oxides** và Titanium Dioxide dạng sắc tố mới bảo vệ tốt trước ánh sáng nhìn thấy cho bệnh nhân **nám mảng & PIH**. Nguồn: https://pubmed.ncbi.nlm.nih.gov/32335182/
