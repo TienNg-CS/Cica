@@ -7,7 +7,6 @@ import { ShieldAlertIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { ProductBadges } from "@/components/catalog/ProductCard";
-import { ProductImage } from "@/components/catalog/ProductImage";
 import { SPRING, m } from "@/components/motion";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -320,7 +319,6 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
                 {product.texture ? `, ${label("textures", product.texture).toLowerCase()}` : ""}
               </DialogDescription>
             </DialogHeader>
-            {product.image_url && <ProductImage product={product} className="h-48 w-full" />}
             <Facts product={product} />
             {error ? (
               <p className="rounded-lg bg-danger-soft px-3 py-2 text-sm">

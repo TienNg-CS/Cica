@@ -30,7 +30,6 @@ class ProductRow(Base):
     actives: Mapped[list] = mapped_column(JSONType, default=list)
     verified: Mapped[bool] = mapped_column(Boolean, default=False)
     source_url: Mapped[str | None] = mapped_column(Text)
-    image_url: Mapped[str | None] = mapped_column(String(500))
     # accent-folded "brand name" for search ("bi dao" finds "Bí Đao")
     search_text: Mapped[str] = mapped_column(Text, default="")
 
