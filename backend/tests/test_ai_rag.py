@@ -168,3 +168,127 @@ def test_dense_index_is_built_cached_and_used(monkeypatch, store, tmp_path):
     # A fresh store loads the vectors from the cache without calling the API.
     fresh = HybridRagStore(load_kb())
     assert fresh.build_dense_index(client=httpx.Client(transport=httpx.MockTransport(_no_network))) is True
+
+
+# ---------------------------------------------------------------- second review: edge cases
+
+
+from app.ai.knowledge import detect_medical_stop  # noqa: E402
+from app.ai.service import ChatTurn  # noqa: E402
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Mình không mang thai, da dầu muốn trị mụn",
+        "Không phải mụn nang đâu, chỉ là mụn ẩn thôi",
+        "Mình chưa có bầu",
+        "I'm not pregnant, is retinol ok?",
+        "Da mình không bị viêm da cơ địa",
+    ],
+)
+def test_a_denied_condition_does_not_stop_the_chat(text):
+    assert detect_medical_stop(text) == (None, None)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Mình đang mang thai, không biết dùng gì",
+        "Không biết có phải mụn nang không, sưng to lắm",
+        "Mình không mang thai nhưng đang cho con bú",
+    ],
+)
+def test_conditions_that_are_stated_or_uncertain_still_stop(text):
+    assert detect_medical_stop(text)[0] is not None
+
+
+def test_a_denial_earlier_in_the_chat_does_not_block_later_questions():
+    history = [ChatTurn(role="user", text="Mình không mang thai đâu nhé"), ChatTurn(role="assistant", text="Ok")]
+    res = handle_chat(AiChatRequest(message="Niacinamide dùng sáng hay tối?", history=history), session=None)
+    assert res.hard_stop is False
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Mình muốn da có căng bóng, da hỗn hợp",  # 'có căng' contains 'co can'
+        "Da khô, muốn chống lão hóa, mình ở nhà suốt",  # 'ở nhà' describes, it does not ask
+        "Da mình dầu và có nhạy cảm, muốn trị mụn ẩn",
+    ],
+)
+def test_descriptions_of_skin_still_get_a_routine(text):
+    assert _intent(text) == "routine_advisory"
+
+
+def test_what_does_it_do_is_a_question_not_a_routine_request():
+    assert _intent("Collagen bôi có tác dụng gì?") != "routine_advisory"
+    res = handle_chat(AiChatRequest(message="Collagen bôi có tác dụng gì?"), session=None)
+    assert res.intent == "active_qa" and res.routine_card is None
+
+
+def test_amounts_are_budgets_not_actives():
+    assert detect_actives("Ngân sách 377.000đ") == []
+    assert detect_actives("SymWhite 377 có tốt không") == [19]
+    assert extract_profile_signals("Ngân sách 500.000đ")["budget_vnd"] == 500_000
+    assert extract_profile_signals("tầm 300 nghìn")["budget_vnd"] == 300_000
+    assert extract_profile_signals("1.500.000 thôi")["budget_vnd"] == 1_500_000
+
+
+def test_follow_up_combines_with_the_active_named_before():
+    history = [ChatTurn(role="user", text="Mình đang dùng retinol buổi tối"), ChatTurn(role="assistant", text="Ok")]
+    res = handle_chat(AiChatRequest(message="Vậy dùng chung với vitamin C được không?", history=history), session=None)
+    assert res.intent == "interaction_qa"
+    assert {res.interactions[0].active_a, res.interactions[0].active_b} == {"#1 Retinol", "#15 Vitamin C"}
+
+
+def test_follow_up_ignores_an_active_the_person_said_they_avoid():
+    history = [ChatTurn(role="user", text="Mình không dùng được retinol vì kích ứng"), ChatTurn(role="assistant", text="Ok")]
+    res = handle_chat(AiChatRequest(message="Vậy dùng chung với vitamin C được không?", history=history), session=None)
+    assert res.intent != "interaction_qa"
+
+
+@pytest.mark.parametrize(
+    "text", ["Uống collagen có tốt không?", "Cà phê caffeine có hại không?", "Uống nước chanh có đẹp da không"]
+)
+def test_eating_and_drinking_are_not_answered_from_skincare_documents(text):
+    res = handle_chat(AiChatRequest(message=text), session=None)
+    assert res.refusal is True and not res.citations
+
+
+def test_diet_questions_the_documents_cover_are_answered():
+    res = handle_chat(AiChatRequest(message="Ăn đồ ngọt nhiều có bị nổi mụn không?"), session=None)
+    assert res.refusal is False
+    assert res.citations[0].doc_id.startswith("DOC-LIFE-08")
+
+
+def test_english_answer_without_the_model_says_the_text_is_vietnamese():
+    res = handle_chat(AiChatRequest(message="Why does my sunscreen pill?"), session=None, lang="en")
+    assert res.reply.startswith("*An English summary is not available")
+
+
+def test_a_ready_index_does_not_embed_queries_during_the_cool_down(monkeypatch, store):
+    _with_key(monkeypatch)
+    store._dense_vectors, store._dense_hash = [[1.0, 0.0]] * store.N, store._corpus_fingerprint()
+    calls = []
+
+    def fail(request):
+        calls.append(request)
+        raise httpx.ConnectTimeout("slow")
+
+    http = httpx.Client(transport=httpx.MockTransport(fail))
+    for _ in range(5):
+        assert store.search("da dầu bị mụn ẩn", client=http)["sufficient_evidence"] is True
+    assert len(calls) == 1
+
+
+def test_dense_similarity_alone_does_not_admit_an_off_topic_question(monkeypatch, store):
+    _with_key(monkeypatch)
+    store._dense_vectors, store._dense_hash = [[1.0, 0.0]] * store.N, store._corpus_fingerprint()
+
+    def same_vector(request):  # every query looks identical to every chunk
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0, 0.0]}]})
+
+    http = httpx.Client(transport=httpx.MockTransport(same_vector))
+    res = store.search("Giá vàng hôm nay bao nhiêu?", client=http)
+    assert res["dense_used"] is True and res["sufficient_evidence"] is False

@@ -198,14 +198,16 @@ Trang `/ai` (`POST /ai/chat`) trả lời từ `backend/app/ai/`:
 - **Kho kiến thức**: 10 tài liệu markdown trong `data/kb_docs/` (chia theo mục `##`) và hồ sơ 55 hoạt chất. Mọi câu trả lời kèm nguồn `[DOC-…]` / `[ACT-…]`; câu hỏi ngoài chăm sóc da bị từ chối thay vì bịa.
 - **Tìm kiếm lai**: BM25 + n-gram ký tự (chạy offline, gõ không dấu vẫn tìm được), thêm embedding OpenRouter khi có key; trộn bằng Reciprocal Rank Fusion. Câu hỏi tiếng Anh được nối sang từ tiếng Việt của tài liệu.
 - **Lên routine**: mô tả làn da/mục tiêu (hoặc nói rõ "lên routine") thì bộ giải CP-SAT chọn hoạt chất và lịch skin cycling, kiểm 22 luật an toàn. Câu hỏi dạng "… là sao?", "how do I …" được trả lời từ tài liệu, không tự tạo routine.
-- Mang thai/cho con bú, mụn nang, bệnh da nền: dừng và khuyên gặp bác sĩ.
+- Mang thai/cho con bú, mụn nang, bệnh da nền: dừng và khuyên gặp bác sĩ. Câu phủ định ("mình không mang thai", "không phải mụn nang") không bị chặn; câu còn lưỡng lự ("không biết có phải mụn nang không") vẫn bị chặn.
+- Câu hỏi nối tiếp như "Vậy dùng chung với vitamin C được không?" được ghép với hoạt chất nhắc ở tin nhắn trước (trừ hoạt chất người dùng nói là không dùng được).
+- Câu hỏi về ăn uống, viên uống ("uống collagen", "cà phê") chỉ được trả lời từ đoạn tài liệu nói về chế độ ăn; không có thì từ chối, không trả hồ sơ hoạt chất bôi ngoài da.
 
 Không có key OpenRouter thì trợ lý vẫn chạy: trả nguyên đoạn tài liệu phù hợp nhất. Có key thì model viết lại câu trả lời gọn hơn, chỉ từ các đoạn đã tìm được; trích dẫn nào không nằm trong các đoạn đó bị xoá.
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `AI_CHAT_MODEL` | `google/gemini-3.8-flash` | Model viết câu trả lời |
-| `AI_EMBEDDING_MODEL` | `google/gemini-embedding-2` | Để trống để chỉ dùng tìm kiếm offline. Lỗi embedding thì tự quay về offline và 10 phút sau mới thử lại |
+| `AI_EMBEDDING_MODEL` | `google/gemini-embedding-2` | Để trống để chỉ dùng tìm kiếm offline. Lỗi embedding thì tự quay về offline và 10 phút sau mới thử lại (kể cả embedding của câu hỏi). Độ giống embedding chỉ được tính là bằng chứng khi câu hỏi có từ vựng chăm sóc da |
 | `AI_RERANK_ENABLED` | `false` | Cho model xếp lại thứ tự các đoạn tìm được |
 | `AI_CHAT_LLM_PER_DAY` | `500` | Số câu trả lời được gọi model trong 24 giờ cho cả hệ thống (`/ai/chat` không cần đăng nhập); quá mức thì trả lời offline |
 

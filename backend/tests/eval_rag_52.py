@@ -82,6 +82,11 @@ INTENT_GOLDEN = [
     ("Da đang vỡ hàng rào đỏ rát cần routine phục hồi", "routine_advisory"),
     ("Mình bị mụn nấm ngứa vùng trán tư vấn routine FA-Safe", "routine_advisory"),
     ("Da hỗn hợp chữ T dầu 2 má khô muốn dưỡng sáng da", "routine_advisory"),
+    # Found in the second review: denials, words inside other words, and amounts
+    ("Mình không mang thai, da dầu muốn trị mụn", "routine_advisory"),
+    ("Mình muốn da có căng bóng, da hỗn hợp", "routine_advisory"),
+    ("Da khô, muốn chống lão hóa, mình ở nhà suốt", "routine_advisory"),
+    ("Ngân sách 377.000đ, da dầu muốn trị mụn", "routine_advisory"),
 ]
 
 OUT_OF_CORPUS = [

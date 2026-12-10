@@ -525,10 +525,12 @@ class HybridRagStore:
         broken embeddings API never holds up an answer."""
         if not settings.openrouter_api_key or not settings.ai_embedding_model:
             return None
-        if self._dense_vectors is not None and self._dense_hash == self._corpus_fingerprint():
-            return self._dense_vectors
+        # Checked first: after a failure, even a ready index must not send the query to be embedded,
+        # or every request waits out the embeddings timeout while the API is down.
         if self._dense_cooling_down():
             return None
+        if self._dense_vectors is not None and self._dense_hash == self._corpus_fingerprint():
+            return self._dense_vectors
         with self._dense_lock:
             if self._dense_building:
                 return None
@@ -629,9 +631,10 @@ class HybridRagStore:
         # Out-of-corpus gate: the question must use skincare vocabulary AND match the documents.
         folded_q = fold_vietnamese(query)
         has_domain_evidence = any(_cue_in(term, folded_q) for term in self.domain_terms)
+        # Dense similarity alone is not evidence: embeddings of unrelated sentences can still score
+        # high, so it counts only for a question that uses skincare vocabulary.
         sufficient = (
-            (best_dense >= 0.55)
-            or (has_domain_evidence and (best_bm25 >= 3.0 or best_ng >= 0.20))
+            (has_domain_evidence and (best_dense >= 0.55 or best_bm25 >= 3.0 or best_ng >= 0.20))
             or (best_bm25 >= 18.0 and best_ng >= 0.24)
         )
 
