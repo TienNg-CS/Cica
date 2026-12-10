@@ -142,7 +142,20 @@ DISEASE_PATTERNS = [
 
 INTERACTION_CUES = [
     "dung chung", "ket hop", "xung dot", "mix", "chung voi", "cung luc", "cung buoi",
-    "co hop khong", "duoc khong", "together", "combine", "conflict", "layer",
+    "co hop khong", "duoc khong", "xong boi", "together", "combine", "conflict", "layer",
+]
+
+COMPARE_CUES = [
+    "so sanh", "khac nhau", "khac gi", "nen chon", "cai nao tot hon", "nao tot hon",
+    "tot hon", "cai nao", "chon cai nao", "hay la", " vs ", "compare", "difference between",
+    "better than", "which is better", "chon giua", "manh hon", "em hon",
+]
+
+SKIN_QUIZ_CUES = [
+    "lam quiz", "skin quiz", "quiz lan da", "mo quiz", "bat dau quiz",
+    "lam bai test", "bai test da", "test lan da", "test da", "khao sat da",
+    "trac nghiem da", "trac nghiem lan da", "kiem tra loai da", "do loai da",
+    "start quiz", "take quiz", "open quiz", "skin test",
 ]
 
 ROUTINE_EXPLICIT_CUES = [
@@ -166,8 +179,75 @@ EDUCATIONAL_QA_CUES = [
     "co can", "co nen", "hut am nguoc", "co hai khong", "tot hay xau",
     "cetearyl", "cetyl alcohol", "alcohol denat", "mi/mci", "methylisothiazolinone",
     "avobenzone", "octinoxate", "copper peptide", "ghk-cu", "soi ba nhon",
+    "nhu hoa", "dam lai", "2 ngon tay", "cay mat", "vet trang", "spf", "ppd", "uva",
+    "patch test", "short-contact", "short contact", "retinization",
+    "mun vo", "vua vo", "bi vo", "nen lam gi", "xu ly sao", "seo ro", "seo loi",
+    "tam giac nguy hiem", "nan mun", "lot mun",
+    "kem danh rang", "nuoc vo gao", "kem tron", "ruou thuoc", "baking soda",
+    "chuom da", "nuoc da", "nha dam", "quang tham", "bong mat", "vung co",
+    "day thi", "nam gioi", "oxy hoa", "doi mau", "nong do", "double cleansing",
+    "cach dung", "thu tu", "before or after", "truoc hay sau",
+    "cau truc da", "stratum corneum", "acid mantle", "microbiome", "he vi sinh",
+    "photoaging", "glycation", "duong hoa", "test giay tham dau", "nhan dien loai da",
+    "sau laser", "sau peel", "lan kim", "lay nhan mun", "sau thu thuat",
+    "han su dung", "pao", "bao quan", "bien chat", "moc nen", "cakey", "xuong tong",
+    "sua bo", "whey", "thuc khuya", "cortisol", "vo goi", "an cay",
+    "mun lung", "mun nguc", "viem nang long", "day sung nang long", "da ga", "keratosis",
     "why ", "difference between", "how long", "what is ", "purging vs",
 ]
+
+CHITCHAT_PATTERNS = [
+    r"^\s*(?:xin\s+chao+|chao+|he+l+o+|hi+|he+y+|alo+|yo+|good\s+morning|good\s+afternoon|good\s+evening|cau\s+oi+|ban\s+oi+|bot\s+oi+|ad\s+oi+|shop\s+oi+)(?:\s+(?:ban|cau|ad|bot|shop|em|anh|chi|moi\s+nguoi|nha+|nhe+|oi+|ne+|a|ha|hen))*\b[!?.,~\s]*$",
+    r"^\s*(?:cam\s+on+|thank\s+you|thanks|tks|tk|ok+e*|oki+|da\s+hieu|hieu\s+roi|da+|vang+|um+|uhm+|haha+|hehe+|hihi+|kkk+|tuyet\s+voi|hay\s+qua|gioi\s+qua)\b[^?]{0,25}$",
+    r"^\s*(?:tam\s+biet|bye+|goodbye|hen\s+gap\s+lai)\b[^?]{0,20}$",
+    r"\b(ban la ai|cau la ai|ban lam duoc(?: nhung)? gi|cau lam duoc(?: nhung)? gi|ban giup duoc(?: nhung)? gi|co chuc nang gi|huong dan su dung|who are you|what can you do)\b",
+]
+
+DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
+    "troubleshooting_playbooks": (
+        "purging", "breakout", "day mun", "bung mun", "von cuc", "pilling", "ghet trang",
+        "vun", "vo hang rao", "cap cuu", "do rat", "mun vo", "vua vo", "bi vo", "seo ro",
+        "seo loi", "tam giac nguy hiem", "di ung my pham", "72h", "han su dung", "pao",
+        "bao quan", "bien chat", "moc nen", "cakey", "xuong tong", "pill", "damaged", "repair",
+    ),
+    "diagnosis_rubrics": (
+        "loai da", "nhan dien loai da", "test giay tham dau", "test 2 tieng",
+        "da dau that", "da thieu nuoc", "nhay cam bam sinh", "nhay cam mac phai",
+        "nhan dien mun", "6 dang mun", "an ngon tay", "nam chan sau", "bot hori",
+        "oily or dehydrated", "skin type",
+    ),
+    "routine_frameworks": (
+        "thu tu", "7 tang", "cac buoc", "truoc hay sau", "before or after", "order", "layering",
+        "skin cycling", "sandwich", "short-contact", "short contact", "patch test",
+        "lam quen", "onboarding", "4 dot", "retinization", "den xanh", "den do",
+        "bao lau", "how long", "28 ngay", "mua dong", "mua he", "hanh kho", "du lich",
+        "sau laser", "sau peel", "lan kim", "lay nhan mun", "sau thu thuat", "clinic",
+    ),
+    "lifestyle_and_vn_context": (
+        "dieu hoa", "may lanh", "o nha", "indoors", "khau trang", "maskne", "tap gym", "workout",
+        "hut am nguoc", "dinh duong", "che do an", "sua bo", "dairy", "sugar", "duong", "tra sua",
+        "whey", "thuc khuya", "stress", "cortisol", "vo goi", "dien thoai", "mu bao hiem", "an cay",
+        "mun lung", "mun nguc", "mun co the", "viem nang long", "folliculitis", "day sung nang long",
+        "da ga", "keratosis", "quang tham", "bong mat", "vung mat", "vung co", "duong moi",
+        "day thi", "nam gioi", "kem danh rang", "kem tron", "ruou thuoc", "baking soda",
+        "nuoc vo gao", "nha dam", "chuom da", "nuoc da", "lam tuong",
+    ),
+    "actives_and_layering": (
+        "inci", "con beo", "con kho", "cetearyl", "cetyl", "alcohol denat", "mi/mci",
+        "methylisothiazolinone", "avobenzone", "octinoxate", "copper peptide", "ghk-cu",
+        "fragrance", "huong lieu", "so sanh", "khac nhau", "nong do", "oxy hoa", "doi mau",
+        "liposome", "spicule", "vi kim", "pdrn", "exosome", "nad+", "nmn", "biotech",
+    ),
+    "science_mechanisms": (
+        "cau truc da", "thuong bi", "trung bi", "stratum corneum", "tewl", "acid mantle",
+        "microbiome", "he vi sinh", "lao hoa", "photoaging", "glycation", "duong hoa",
+        "kem chong nang", "kcn", "spf", "ppd", "uva", "uvb", "2 ngon tay", "dam lai",
+        "cay mat", "vet trang", "vat ly", "hoa hoc", "mang loc", "double cleansing",
+        "nhu hoa", "dau tay trang", "micellar", "sua rua mat", "srm", "sls", "surfactant",
+        "soi ba nhon", "sebaceous", "malassezia", "mun nam", "fungal", "pie", "pih",
+        "nam nong", "nam mang", "aad 2024", "blackhead", "lot mun",
+    ),
+}
 
 PRODUCT_AUDIT_EXPLICIT_CUES = [
     "cham diem routine", "check inci", "check kich ung", "kiem tra san pham",
@@ -320,10 +400,15 @@ def lookup_interactions(active_ids: list[int], kb: KnowledgeBase | None = None) 
 
 def lookup_active_info(active_ids: list[int], kb: KnowledgeBase | None = None) -> list[dict[str, Any]]:
     kb = kb or load_kb()
+    skin_labels = ["Da dầu", "Hỗn hợp dầu", "Hỗn hợp khô", "Da khô"]
     out = []
     for aid in active_ids[:4]:
         m = kb.meta[aid]
         top_goals = [kb.prob_names[p] for p in range(15) if kb.mat15[(aid, p)] == 3][:4]
+        banned_goals = [kb.prob_names[p] for p in range(15) if kb.mat15[(aid, p)] == -1][:4]
+        best_skins = [skin_labels[i] for i in range(4) if m["skin4"][i] >= 3]
+        if not best_skins:
+            best_skins = [skin_labels[i] for i in range(4) if m["skin4"][i] >= 2]
         out.append(
             {
                 "id": aid,
@@ -333,11 +418,32 @@ def lookup_active_info(active_ids: list[int], kb: KnowledgeBase | None = None) -
                 "ring": m["ring_str"],
                 "pm_only": m["pm_only"],
                 "fa_safe": m["fa_safe"],
+                "best_skins": best_skins,
                 "top_goals": top_goals,
+                "banned_goals": banned_goals,
                 "note": m["note"],
             }
         )
     return out
+
+
+def lookup_top_active_relations(aid: int, kb: KnowledgeBase | None = None) -> dict[str, list[str]]:
+    """Return top key synergies (++ HỢP) and conflicts (X TRÁNH / ! TÁCH) for a single OTC active."""
+    kb = kb or load_kb()
+    synergies: list[str] = []
+    avoids: list[str] = []
+    splits: list[str] = []
+    for other in range(1, 56):
+        if other == aid or kb.meta[other]["scope"] == "RX_BLOCKED":
+            continue
+        rel = kb.mat55[(aid, other)]
+        if rel == "++ HỢP" and len(synergies) < 4:
+            synergies.append(kb.names[other])
+        elif rel == "X TRÁNH" and len(avoids) < 4:
+            avoids.append(kb.names[other])
+        elif rel == "! TÁCH" and len(splits) < 3:
+            splits.append(kb.names[other])
+    return {"synergies": synergies, "avoids": avoids, "splits": splits}
 
 
 def extract_profile_signals(text: str) -> dict[str, Any]:
@@ -470,15 +576,38 @@ def is_diet_passage(content: str) -> bool:
     return _DIET_PASSAGE_TERMS.search(fold_vietnamese(content)) is not None
 
 
-def recent_actives(history_texts: list[str], exclude: list[int], limit: int = 3) -> list[int]:
-    """Actives named in the latest earlier message that names any (and not as ones to avoid), so
-    'Vậy dùng chung với vitamin C được không?' is read against the retinol mentioned before."""
-    for text in reversed(history_texts):
-        _, negated = detect_owned_and_negated_actives(text)
-        found = [a for a in detect_actives(text) if a not in negated and a not in exclude]
-        if found:
-            return found[:limit]
-    return []
+def is_chitchat(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> bool:
+    """Detect greetings, thanks, farewells, and assistant capability intros (routed to Direct LLM, no RAG)."""
+    if mentioned_actives or signals:
+        return False
+    folded = fold_vietnamese(text).strip()
+    if has_cue(ROUTINE_EXPLICIT_CUES, folded) or has_cue(PRODUCT_HANDOFF_CUES, folded):
+        return False
+    if has_cue(EDUCATIONAL_QA_CUES, folded):
+        return False
+    return any(re.search(pat, folded) for pat in CHITCHAT_PATTERNS)
+
+
+def infer_doc_types(text: str, intent: str, mentioned_actives: list[int]) -> set[str] | None:
+    """Infer target KB `doc_type` metadata filter(s) for high-precision Hybrid RAG retrieval."""
+    folded = fold_vietnamese(text)
+    scores: dict[str, int] = {}
+    for dtype, cues in DOC_TYPE_CUES.items():
+        hit = sum(1 for c in cues if c in folded)
+        if hit > 0:
+            scores[dtype] = hit
+
+    if intent in ("compare_qa", "active_qa") and not scores:
+        return {"actives_and_layering", "science_mechanisms"}
+    if not scores:
+        return {"actives_and_layering", "science_mechanisms"} if mentioned_actives else None
+
+    ranked = sorted(scores.items(), key=lambda kv: -kv[1])
+    top_score = ranked[0][1]
+    selected = {dtype for dtype, sc in ranked[:2] if sc >= max(1, top_score - 1)}
+    if mentioned_actives and len(selected) == 1 and "actives_and_layering" not in selected:
+        selected.add("actives_and_layering")
+    return selected
 
 
 def is_question(text: str) -> bool:
@@ -488,14 +617,21 @@ def is_question(text: str) -> bool:
 
 def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> str:
     """Context-aware intent classifier:
-    medical_stop | product_handoff | interaction_qa | knowledge_qa | routine_advisory | active_qa | general_qa
+    medical_stop | skin_quiz | chitchat | product_handoff | interaction_qa | compare_qa | knowledge_qa | routine_advisory | active_qa
     """
     stop_code, _ = detect_medical_stop(text)
     if stop_code:
         return "medical_stop"
 
     folded = fold_vietnamese(text)
+    if has_cue(SKIN_QUIZ_CUES, folded):
+        return "skin_quiz"
+
+    if is_chitchat(text, mentioned_actives, signals):
+        return "chitchat"
+
     has_interaction_cue = has_cue(INTERACTION_CUES, folded)
+    has_compare_cue = has_cue(COMPARE_CUES, folded)
     # 'tác dụng gì' (what does it do) contains 'dụng gì' but is not asking what to use.
     has_explicit_routine = has_cue(ROUTINE_EXPLICIT_CUES, re.sub(r"\btac dung\b", " ", folded))
     has_edu_cue = has_cue(EDUCATIONAL_QA_CUES, folded)
@@ -510,7 +646,11 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     if has_audit_cue or (has_product_cue and not has_explicit_routine):
         return "product_handoff"
 
-    # 3. Educational / troubleshooting questions ('tại sao', 'phân biệt', 'purging', 'pilling', INCI)
+    # 3. Two+ actives + comparison cue (and NOT asking for full routine) -> Active comparison Q&A
+    if len(mentioned_actives) >= 2 and has_compare_cue and not has_explicit_routine:
+        return "compare_qa"
+
+    # 4. Educational / troubleshooting questions ('tại sao', 'phân biệt', 'purging', 'pilling', INCI)
     #    MUST NOT be hijacked into spawning a routine card unless user explicitly asked for a routine!
     if has_edu_cue and not has_explicit_routine:
         return "knowledge_qa"

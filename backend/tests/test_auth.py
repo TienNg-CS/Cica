@@ -1,10 +1,11 @@
 from app.auth import hash_password, verify_password
+from tests.conftest import register_and_verify
 
 PROFILE = {"skin_type": "oily", "concerns": ["acne"]}
 
 
 def register(client, email="an@example.com", password="matkhau123"):
-    return client.post("/auth/register", json={"email": email, "password": password})
+    return register_and_verify(client, email=email, password=password)
 
 
 def bearer(token):
@@ -21,8 +22,9 @@ def test_password_hashing():
 
 def test_register_login_me_logout(client):
     created = register(client, email="  An@Example.com ")
-    assert created.status_code == 201
+    assert created.status_code == 200
     assert created.json()["user"]["email"] == "an@example.com"
+    assert created.json()["user"]["email_verified"] is True
 
     login = client.post("/auth/login", json={"email": "an@example.com", "password": "matkhau123"})
     assert login.status_code == 200
@@ -33,11 +35,19 @@ def test_register_login_me_logout(client):
     assert client.get("/auth/me", headers=bearer(token)).status_code == 401
 
 
+def test_register_requires_email_verification_before_login(client):
+    pending = client.post("/auth/register", json={"email": "new@example.com", "password": "matkhau123"})
+    assert pending.status_code == 201
+    assert pending.json()["requires_verification"] is True
+    assert client.post("/auth/login", json={"email": "new@example.com", "password": "matkhau123"}).status_code == 403
+    assert client.post("/auth/verify-email", json={"email": "new@example.com", "code": "000000"}).status_code == 400
+
+
 def test_register_rejects_duplicates_and_weak_input(client):
-    assert register(client).status_code == 201
-    assert register(client).status_code == 409
-    assert register(client, email="khong-phai-email").status_code == 422
-    assert register(client, email="b@example.com", password="ngan").status_code == 422
+    assert register(client).status_code == 200
+    assert client.post("/auth/register", json={"email": "an@example.com", "password": "matkhau123"}).status_code == 409
+    assert client.post("/auth/register", json={"email": "khong-phai-email", "password": "matkhau123"}).status_code == 422
+    assert client.post("/auth/register", json={"email": "b@example.com", "password": "ngan"}).status_code == 422
 
 
 def test_login_failures_do_not_reveal_which_part_was_wrong(client):
@@ -99,3 +109,19 @@ def test_put_profile_creates_state_and_validates(client):
     assert client.put("/me/profile", headers=bearer(token), json={"skin_type": "alien"}).status_code == 422
     assert client.put("/me/profile", headers=bearer(token), json={"skin_type": "oily", "budget_vnd": -5}).status_code == 422
     assert client.put("/me/profile", json={"skin_type": "oily"}).status_code == 401
+
+
+def test_cookie_session_lifecycle(client):
+    res = register(client, email="cookie@example.com")
+    assert res.status_code == 200
+    set_cookie = res.headers.get("set-cookie", "")
+    assert "skincare_session=" in set_cookie
+    assert "HttpOnly" in set_cookie
+
+    # Authenticated without an explicit Authorization header (cookie is sent automatically by TestClient)
+    assert client.get("/auth/me").json()["email"] == "cookie@example.com"
+    assert client.get("/me/state").status_code == 200
+
+    out = client.post("/auth/logout")
+    assert out.status_code == 204
+    assert client.get("/auth/me").status_code == 401

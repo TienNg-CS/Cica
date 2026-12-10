@@ -71,7 +71,8 @@ function formFrom(product: Product): Form {
 
 export function AddProductDialog({ open, onOpenChange, product, onSaved, savedAction }: Props) {
   const { t, pick } = useI18n();
-  const { token } = useAuth();
+  const { status } = useAuth();
+  const signedIn = status === "signed-in";
   const { meta, label } = useMeta();
   const { upsert } = useMyProducts();
   const id = useId();
@@ -124,11 +125,11 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, savedAc
   const ingredientList = splitIngredients(form.ingredients);
   const previewKey = JSON.stringify([ingredientList, form.actives]);
   useEffect(() => {
-    if (!open || !token || step !== "form") return;
+    if (!open || !signedIn || step !== "form") return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       api
-        .previewMyProduct(token, { ingredients: ingredientList, actives: form.actives }, controller.signal)
+        .previewMyProduct({ ingredients: ingredientList, actives: form.actives }, controller.signal)
         .then(setDetected)
         .catch(() => {}); // the preview is a hint; saving still works without it
     }, PREVIEW_DEBOUNCE_MS);
@@ -137,7 +138,7 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, savedAc
       controller.abort();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, token, step, previewKey]);
+  }, [open, signedIn, step, previewKey]);
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((f) => ({ ...f, [key]: value }));
 
@@ -181,11 +182,11 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, savedAc
   };
 
   const read = async () => {
-    if (!token || !front || !back) return;
+    if (!signedIn || !front || !back) return;
     setReading(true);
     setReadError(null);
     try {
-      applyRead(await api.readLabel(token, front.blob, back.blob));
+      applyRead(await api.readLabel(front.blob, back.blob));
     } catch (e) {
       setReadError(photoReadError(e, t("Không đọc được ảnh, bạn nhập tay nhé.", "Could not read the photos. Please enter the product by hand.")));
     } finally {
@@ -209,7 +210,7 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, savedAc
   const save = async () => {
     setTried(true);
     setSaveError(null);
-    if (!token || Object.values(missing).some(Boolean)) return;
+    if (!signedIn || Object.values(missing).some(Boolean)) return;
     const price = form.price.replace(/[^\d]/g, "");
     const input: UserProductInput = {
       name: form.name.trim(),
@@ -224,7 +225,7 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, savedAc
     };
     setSaving(true);
     try {
-      const saved = product ? await api.updateMyProduct(token, product.id, input) : await api.createMyProduct(token, input);
+      const saved = product ? await api.updateMyProduct(product.id, input) : await api.createMyProduct(input);
       upsert(saved);
       onSaved?.(saved);
       toast.success(t("Đã lưu sản phẩm", "Product saved"), savedAction ? { action: savedAction } : undefined);

@@ -54,6 +54,7 @@ function AccountMenu() {
   const signOut = async () => {
     await logout();
     router.replace("/login");
+    router.refresh();
   };
 
   return (
@@ -141,6 +142,7 @@ function MobileNav() {
                 setOpen(false);
                 await logout();
                 router.replace("/login");
+                router.refresh();
               }}
             >
               <LogOutIcon />

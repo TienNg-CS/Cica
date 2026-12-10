@@ -61,30 +61,62 @@ function rankOf(products: Record<string, Product>, id: string): number {
   return p ? CATEGORY_RANK[p.category] : 99;
 }
 
-export function Builder() {
+interface BuilderProps {
+  initialFrame?: StoredFrame | null;
+  initialState?: { profile: Profile | null; routine: Routine | null } | null;
+}
+
+export function Builder({ initialFrame = null, initialState = null }: BuilderProps) {
   const frameId = useSearchParams().get("frame");
   const { error: metaError } = useMeta();
   const { t, lang } = useI18n();
-  const { status: authStatus, token } = useAuth();
+  const { status: authStatus } = useAuth();
+  const signedIn = authStatus === "signed-in";
   const { byId: myProducts, loaded: myLoaded, failed: myFailed, reload: reloadMine } = useMyProducts();
 
-  const [ready, setReady] = useState(false);
-  const [profile, setProfile] = useState<Profile>(DEFAULT_PROFILE);
-  const [hasProfile, setHasProfile] = useState(false);
-  const [routine, setRoutine] = useState<Routine>(EMPTY_ROUTINE);
+  const initialMatchesFrame = Boolean(frameId && initialFrame?.id === frameId);
+  const initialMatchesAccount = Boolean(!frameId && initialState);
+  const initialHydrated = initialMatchesFrame || initialMatchesAccount;
+  const seedProfile = initialMatchesFrame ? initialFrame!.profile : initialMatchesAccount ? initialState!.profile : null;
+  const seedRoutine = initialMatchesAccount ? initialState!.routine : null;
+
+  const [ready, setReady] = useState(initialHydrated);
+  const [profile, setProfile] = useState<Profile>({ ...DEFAULT_PROFILE, ...seedProfile });
+  const [hasProfile, setHasProfile] = useState(seedProfile !== null);
+  const [routine, setRoutine] = useState<Routine>(seedRoutine ?? EMPTY_ROUTINE);
   const [products, setProducts] = useState<Record<string, Product>>({});
-  const [frame, setFrame] = useState<StoredFrame | null>(null);
+  const [frame, setFrame] = useState<StoredFrame | null>(initialMatchesFrame ? initialFrame : null);
   const [frameError, setFrameError] = useState<string | null>(null);
   const [category, setCategory] = useState("");
   const [result, setResult] = useState<ScoreResult | null>(null);
   const [scoring, setScoring] = useState(false);
   const [scoreError, setScoreError] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
-  const [cycling, setCycling] = useState(false);
+  const [cycling, setCycling] = useState(Object.keys(seedRoutine?.pm_days ?? {}).length > 0);
+  const skipFirstLoad = useRef(initialHydrated);
 
   // 1. Load state: a RAG frame (?frame=id), the signed-in account, or what this browser saved last time.
   useEffect(() => {
-    if (authStatus === "loading") return;
+    if (skipFirstLoad.current) {
+      skipFirstLoad.current = false;
+      // If server had no saved profile/routine yet, fall back to local browser draft.
+      const scope = initialMatchesFrame ? frameId : null;
+      if (!seedProfile) {
+        const localP = loadProfile(scope);
+        if (localP) {
+          setHasProfile(true);
+          setProfile({ ...DEFAULT_PROFILE, ...localP });
+        }
+      }
+      if (!seedRoutine) {
+        const localR = loadRoutine(scope);
+        if (localR) {
+          setRoutine(localR);
+          setCycling(Object.keys(localR.pm_days ?? {}).length > 0);
+        }
+      }
+      return;
+    }
     let cancelled = false;
     setReady(false);
     (async () => {
@@ -104,9 +136,9 @@ export function Builder() {
           setFrameError(t("Không tải được khung routine từ đường dẫn này. Bạn vẫn có thể tự build routine.", "Could not load the routine frame from this link. You can still build a routine yourself."));
         }
       }
-      if (!scope && token) {
+      if (!scope && signedIn) {
         try {
-          const saved = await api.getState(token);
+          const saved = await api.getState();
           if (cancelled) return;
           initialProfile = saved.profile;
           initialRoutine = saved.routine;
@@ -118,7 +150,7 @@ export function Builder() {
       }
       // Refresh the person's own products after the routine is loaded: step 3a treats an own
       // product missing from that list as deleted, and the list from sign-in can be hours old.
-      if (token) {
+      if (signedIn) {
         await reloadMine();
         if (cancelled) return;
       }
@@ -133,7 +165,8 @@ export function Builder() {
     return () => {
       cancelled = true;
     };
-  }, [frameId, authStatus, token, reloadMine]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frameId, signedIn, reloadMine]);
 
   const scope = frame?.id ?? null;
 
@@ -142,15 +175,15 @@ export function Builder() {
     if (!ready) return;
     saveProfile(profile, scope);
     saveRoutine(routine, scope);
-    if (!token || scope) return;
+    if (!signedIn || scope) return;
     const timer = setTimeout(() => {
       api
-        .putState(token, { profile, routine })
+        .putState({ profile, routine })
         .then(() => setSyncError(null))
         .catch(() => setSyncError(t("Chưa lưu được lên tài khoản; thay đổi vẫn được giữ trên máy này.", "Not saved to your account yet; changes are kept on this device.")));
     }, SYNC_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [ready, profile, routine, scope, token]);
+  }, [ready, profile, routine, scope, signedIn]);
 
   // 3a. The person's own products: drop the ones deleted since (e.g. on another device),
   //     and keep the cards in step with edits made in the dialog or on the account page.
@@ -199,7 +232,7 @@ export function Builder() {
     const timer = setTimeout(() => {
       setScoring(true);
       api
-        .score(profile, routine, controller.signal, token)
+        .score(profile, routine, controller.signal)
         .then((r) => {
           setResult(r);
           setScoreError(null);
@@ -231,7 +264,7 @@ export function Builder() {
     };
     // The score text comes back in the chosen language, so re-score when it changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, myLoaded, profile, routine, lang, token]);
+  }, [ready, myLoaded, profile, routine, lang, signedIn]);
 
   const productScores = useMemo(() => {
     const map: Record<string, ProductScore> = {};

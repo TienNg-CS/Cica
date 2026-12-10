@@ -7,7 +7,7 @@ def test_ai_meta(client):
     data = r.json()
     assert len(data["goals"]) == 15
     assert len(data["popular_existing_actives"]) >= 10
-    assert data["kb_chunks_count"] >= 70
+    assert data["kb_chunks_count"] >= 150
 
 
 def test_ai_chat_medical_hard_stops_including_history(client):
@@ -140,6 +140,80 @@ def test_ai_solve_fungal_acne_and_barrier(client):
     assert len(d2["routine_card"]["rec_nights"]) == 4
 
 
+def test_ai_chat_compare_qa_active_qa_and_multiturn_followup(client):
+    # 1. Side-by-side active comparison Q&A
+    r_cmp = client.post("/ai/chat", json={"message": "So sánh Retinol và Retinal khác nhau chỗ nào?"})
+    assert r_cmp.status_code == 200
+    b_cmp = r_cmp.json()
+    assert b_cmp["intent"] == "compare_qa"
+    assert b_cmp["routine_card"] is None
+    assert len(b_cmp["interactions"]) == 1
+    assert any(c["doc_id"] == "ACT-01" for c in b_cmp["citations"])
+    assert any(c["doc_id"] == "ACT-02" for c in b_cmp["citations"])
+    assert any("DOC-CMP-13" in c["doc_id"] for c in b_cmp["citations"])
+
+    # 2. Single active Q&A enriched with top relations + KB docs
+    r_act = client.post("/ai/chat", json={"message": "Retinol"})
+    assert r_act.status_code == 200
+    b_act = r_act.json()
+    assert b_act["intent"] == "active_qa"
+    assert "Hợp ghép (++ HỢP)" in b_act["reply"]
+    assert b_act["citations"][0]["doc_id"] == "ACT-01"
+
+    # 3. Multi-turn follow-up Q&A carries over prior active ('Retinol') into Turn 2 ('B5')!
+    r_fu = client.post(
+        "/ai/chat",
+        json={
+            "message": "Vậy dùng chung với B5 được không?",
+            "history": [
+                {"role": "user", "text": "Cho mình hỏi về Retinol"},
+                {"role": "assistant", "text": "Retinol là hoạt chất nhóm Retinoids..."},
+            ],
+        },
+    )
+    assert r_fu.status_code == 200
+    b_fu = r_fu.json()
+    assert b_fu["intent"] == "interaction_qa"
+    assert b_fu["interactions"][0]["relation"] == "++ HỢP"
+
+    # 4. New KB docs (Sunscreen, Double Cleansing, Acne Troubleshooting, VN Myths)
+    for q, expected_doc in [
+        ("Cách nhũ hóa dầu tẩy trang để không bị bùng mụn ẩn?", "DOC-CLN-12"),
+        ("Bôi kem chống nắng lượng 2 ngón tay và dặm lại khi makeup sao?", "DOC-SUN-11"),
+        ("Mỹ phẩm có trị được sẹo rỗ không?", "DOC-ACNE-15"),
+        ("Chấm kem đánh răng lên mụn có hết không?", "DOC-MYTH-16"),
+    ]:
+        r = client.post("/ai/chat", json={"message": q})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["intent"] == "knowledge_qa", f"Wrong intent for {q}: {body['intent']}"
+        assert any(expected_doc in c["doc_id"] for c in body["citations"]), f"Missing {expected_doc} in {body['citations']}"
+
+
+def test_ai_chat_chitchat_direct_and_metadata_filtered_qa(client):
+    # 1. Chitchat routes directly without RAG refusal or false citations
+    for msg in ["Xin chào bạn!", "Cảm ơn bạn nhiều nha", "Bạn làm được những gì?", "Tạm biệt nhé"]:
+        r = client.post("/ai/chat", json={"message": msg})
+        assert r.status_code == 200
+        b = r.json()
+        assert b["intent"] == "chitchat", f"Expected chitchat for '{msg}', got {b['intent']}"
+        assert b["refusal"] is False
+        assert b["citations"] == []
+        assert b["routine_card"] is None
+
+    # 2. Metadata filter & 28-doc coverage check on new deep docs (17..28)
+    for q, expected_doc in [
+        ("Cấu trúc 3 tầng da và màng Acid Mantle là gì?", "DOC-SCI-17"),
+        ("Chăm sóc da sau laser và sau peel clinic thế nào?", "DOC-RTN-27"),
+        ("Xử lý dị ứng mỹ phẩm trong 72 giờ và đọc hạn PAO?", "DOC-TRBL-28"),
+    ]:
+        r = client.post("/ai/chat", json={"message": q})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["intent"] == "knowledge_qa", f"Wrong intent for {q}: {body['intent']}"
+        assert any(expected_doc in c["doc_id"] for c in body["citations"]), f"Missing {expected_doc} in {body['citations']}"
+
+
 def test_ai_eval_harness_52_queries(client):
     """Run automated 52-query Golden Eval Harness verifying Recall@5, MRR, Intent & Hard-Stop accuracy."""
     from tests.eval_rag_52 import run_eval
@@ -152,3 +226,28 @@ def test_ai_eval_harness_52_queries(client):
     assert metrics["refusal_accuracy"] == 1.0, f"Failed out-of-corpus refusal: {metrics}"
     assert metrics["heldout_recall_at_3"] >= 0.85, f"Low held-out Recall@3: {metrics}"
     assert metrics["heldout_refusal_accuracy"] == 1.0, f"Answered an off-topic question: {metrics}"
+
+
+def test_ai_skin_quiz_intent_and_llm_sanitizer(client):
+    from app.ai.service import _sanitize_llm_output
+
+    for msg in ["làm quiz ik cậu", "Mở skin quiz cho mình nhé", "start quiz"]:
+        r = client.post("/ai/chat", json={"message": msg})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["intent"] == "skin_quiz", f"Expected skin_quiz for {msg!r}, got {body['intent']}"
+        assert body["citations"] == []
+        assert body["inline_prompt"] is not None
+        assert body["inline_prompt"]["field"] == "open_skin_quiz"
+        assert body["inline_prompt"]["options"][0]["value"] == "__OPEN_SKIN_QUIZ__"
+
+    for msg in ["Hiii", "Heellooo cậu", "Alooo", "Cậu ơi", "Okee nha", "Haha cảm ơn"]:
+        r = client.post("/ai/chat", json={"message": msg})
+        assert r.status_code == 200
+        body = r.json()
+        assert body["intent"] == "chitchat", f"Expected chitchat for {msg!r}, got {body['intent']}"
+        assert body["refusal"] is False
+
+    assert _sanitize_llm_output("Malassezia trực tiếp?\n* Let's create a cute, concise") is None
+    assert _sanitize_llm_output("<think>internal planning</think>\nCâu trả lời sạch.") == "Câu trả lời sạch."
+    assert _sanitize_llm_output("Thinking Process:\n1. Analyze user") is None

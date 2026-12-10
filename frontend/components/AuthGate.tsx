@@ -1,16 +1,17 @@
 "use client";
 
-// Only signed-in users see the app. Signed-out visitors can open just the pages below;
-// anything else sends them to /login and brings them back to the same page afterwards.
-//
-// This decides what the browser shows. Data that must stay private is protected by the
-// backend, which checks the token on every account endpoint.
+// Client-side fallback guard for in-app sign-out transitions.
+// Initial route protection happens on the server via middleware.ts and requireServerUser(),
+// so signed-in visitors never see a "Checking sign-in..." screen on page load.
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, type ReactNode } from "react";
 
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
+import { isPublicPath, loginUrlFor, PUBLIC_PATHS } from "@/lib/routes";
+
+export { isPublicPath, PUBLIC_PATHS };
 
 export function PageLoading({ label }: { label?: string }) {
   const { t } = useI18n();
@@ -21,29 +22,21 @@ export function PageLoading({ label }: { label?: string }) {
   );
 }
 
-export const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password"];
-
-export function isPublicPath(pathname: string): boolean {
-  return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
-}
-
 function Gate({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   const pathname = usePathname();
   const search = useSearchParams().toString();
   const router = useRouter();
   const open = isPublicPath(pathname);
-  const { t } = useI18n();
 
   useEffect(() => {
     if (status === "signed-out" && !open) {
-      const here = pathname + (search ? `?${search}` : "");
-      router.replace(here === "/" ? "/login" : `/login?next=${encodeURIComponent(here)}`);
+      router.replace(loginUrlFor(pathname, search));
     }
   }, [status, open, pathname, search, router]);
 
   if (open || status === "signed-in") return <>{children}</>;
-  return <PageLoading label={t("Đang kiểm tra đăng nhập...", "Checking sign-in...")} />;
+  return null;
 }
 
 export function AuthGate({ children }: { children: ReactNode }) {

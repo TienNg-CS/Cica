@@ -57,6 +57,9 @@ export interface Product {
   skin_types: SkinType[];
   ingredients: string[];
   verified: boolean;
+  source_url?: string | null;
+  shopee_url?: string | null;
+  image_url?: string | null;
   /** Declared concentrations, e.g. { name: "niacinamide", percent: 10 }. */
   actives?: ActiveSpec[];
   active_classes: string[];
@@ -240,6 +243,7 @@ export interface User {
   email: string;
   has_password: boolean;
   has_google: boolean;
+  email_verified?: boolean;
   /** Path on the API, e.g. "/avatars/abc…"; null when there is no picture. */
   avatar_url: string | null;
 }
@@ -247,6 +251,17 @@ export interface User {
 export interface AuthResponse {
   token: string;
   user: User;
+}
+
+export interface RegisterPendingResponse {
+  requires_verification: boolean;
+  email: string;
+  expires_in_minutes: number;
+}
+
+export interface VerificationSentResponse {
+  message: string;
+  expires_in_minutes: number;
 }
 
 export interface UserState {

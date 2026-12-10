@@ -5,10 +5,11 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from app import auth, main
+from tests.conftest import register_and_verify, request_password_code
 
 
 def register(client, email="an@example.com", password="matkhau123"):
-    return client.post("/auth/register", json={"email": email, "password": password})
+    return register_and_verify(client, email=email, password=password)
 
 
 def bearer(token):
@@ -26,12 +27,27 @@ def test_change_password_keeps_this_device_and_signs_out_others(client):
     phone = register(client).json()["token"]
     laptop = login(client).json()["token"]
 
-    wrong = client.post("/auth/change-password", headers=bearer(phone),
-                        json={"current_password": "sai-mat-khau", "new_password": "matkhaumoi1"})
-    assert wrong.status_code == 400
+    # Wrong current password is rejected already when requesting the verification code.
+    wrong_req = client.post(
+        "/auth/change-password/request-code",
+        headers=bearer(phone),
+        json={"current_password": "sai-mat-khau"},
+    )
+    assert wrong_req.status_code == 400
 
-    ok = client.post("/auth/change-password", headers=bearer(phone),
-                     json={"current_password": "matkhau123", "new_password": "matkhaumoi1"})
+    code = request_password_code(client, bearer(phone), current_password="matkhau123")
+    wrong_code = client.post(
+        "/auth/change-password",
+        headers=bearer(phone),
+        json={"current_password": "matkhau123", "new_password": "matkhaumoi1", "code": "000000"},
+    )
+    assert wrong_code.status_code == 400
+
+    ok = client.post(
+        "/auth/change-password",
+        headers=bearer(phone),
+        json={"current_password": "matkhau123", "new_password": "matkhaumoi1", "code": code},
+    )
     assert ok.status_code == 204
     assert client.get("/auth/me", headers=bearer(phone)).status_code == 200
     assert client.get("/auth/me", headers=bearer(laptop)).status_code == 401
@@ -42,9 +58,9 @@ def test_change_password_keeps_this_device_and_signs_out_others(client):
 def test_change_password_validation(client):
     token = register(client).json()["token"]
     short = client.post("/auth/change-password", headers=bearer(token),
-                        json={"current_password": "matkhau123", "new_password": "ngan"})
+                        json={"current_password": "matkhau123", "new_password": "ngan", "code": "123456"})
     assert short.status_code == 422
-    assert client.post("/auth/change-password", json={"new_password": "matkhaumoi1"}).status_code == 401
+    assert client.post("/auth/change-password", json={"new_password": "matkhaumoi1", "code": "123456"}).status_code == 401
 
 
 # ---------------------------------------------------------------- forgot / reset password
@@ -141,9 +157,10 @@ def test_google_creates_account_without_password(client, google):
 
     # No password to log in with yet...
     assert login(client, email="moi@gmail.com", password="!").status_code in (401, 422)
-    # ...but one can be set without a current password.
+    # ...but one can be set without a current password (after email OTP confirmation).
     token = response.json()["token"]
-    set_pw = client.post("/auth/change-password", headers=bearer(token), json={"new_password": "matkhau123"})
+    code = request_password_code(client, bearer(token))
+    set_pw = client.post("/auth/change-password", headers=bearer(token), json={"new_password": "matkhau123", "code": code})
     assert set_pw.status_code == 204
     assert login(client, email="moi@gmail.com").status_code == 200
 

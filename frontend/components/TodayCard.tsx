@@ -94,7 +94,7 @@ export function TodayCard({ routine }: { routine: Routine }) {
                 variant="secondary"
                 data-testid="today-night-type"
                 className={cn(
-                  "h-5 text-[0.7rem]",
+                  "h-5 text-xs",
                   type.tone === "rest" && "bg-good-soft text-good",
                   type.tone === "active" && "bg-accent text-accent-foreground",
                   type.tone === "bad" && "bg-danger-soft text-danger",

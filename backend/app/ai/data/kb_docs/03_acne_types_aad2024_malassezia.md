@@ -3,6 +3,10 @@ doc_id: DOC-SCI-03
 doc_type: science_mechanisms
 title: Phân biệt 3 loại mụn (Mụn không viêm, Mụn viêm mức 1–2, Mụn nấm Malassezia) & Sợi bã nhờn
 tags: [mun an, mun viem, mun nam, malassezia, soi ba nhon, mun dau den, aad 2024, fa-safe]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Reynolds RV et al. (JAAD 2024, AAD Acne Guidelines) & Martínez-Ortega JI et al. (Cureus 2024)
+source_id: PMID:38300170 | PMID:39664138
+source_url: https://pubmed.ncbi.nlm.nih.gov/38300170/
 ---
 
 ## Phân biệt Mụn đầu đen vs Sợi bã nhờn (Sebaceous Filaments)
@@ -20,3 +24,7 @@ tags: [mun an, mun viem, mun nam, malassezia, soi ba nhon, mun dau den, aad 2024
 - **4 dấu hiệu nhận diện vàng**: (1) Nốt sần nhỏ **đều tăm tắp** (*monomorphic*); (2) Hay mọc cụm ở **trán, chân tóc, đường quai hàm, ngực, lưng**; (3) **NGỨA** rõ rệt khi đổ mồ hôi, trời nóng ẩm hoặc sau tập gym; (4) Dùng thuốc trị mụn thông thường hoặc kháng sinh bôi/uống không đỡ thậm chí nặng thêm.
 - **Cơ chế & Cấm kỵ (FA-Safe)**: Nấm *Malassezia* ăn axit béo chuỗi carbon **C11–C24**. Vì vậy phải **CẤM TUYỆT ĐỐI**: Dầu thực vật tự nhiên (`#55`), Tẩy trang dầu (`LT02`), Lên men nấm (`Galactomyces / Saccharomyces #44`), và các `Esters / Polysorbates / Fatty Acids C11–C24` trong kem dưỡng/KCN.
 - **Giải pháp OTC hỗ trợ & Giới hạn y khoa**: Kiểm soát môi trường bằng `Lưu huỳnh Sulfur (3–10% — kháng nấm trực tiếp)`, `BHA dịu FA-Safe` (dọn bít tắc nang lông), `Azelaic Acid`, `Zinc PCA`, `Đất sét Kaolin`, `Urea ≤5%`, `Xịt HOCl` sau đổ mồ hôi, và dưỡng ẩm thuần FA-Safe (`Squalane tinh khiết`, `HA`, `B5`, `Glycerin`). Lưu ý trung thực: tiêu chuẩn vàng điều trị dứt điểm mụn nấm là hoạt chất kháng nấm chuyên biệt (`Ketoconazole / Ciclopirox`) theo chỉ định bác sĩ da liễu nếu dùng mỹ phẩm OTC 2–4 tuần chưa cải thiện.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **AAD 2024 Acne Clinical Guidelines (Reynolds RV et al., *JAAD*, 2024 — `PMID:38300170`, DOI: `10.1016/j.jaad.2023.12.017`)**: Đưa ra **18 khuyến cáo theo thang GRADE** và **5 tuyên bố thực hành tốt**: *Khuyến cáo Mạnh (Strong)* cho **Benzoyl Peroxide** và **Topical Retinoids** (cùng thuốc kê đơn ở mức nặng); *Khuyến cáo Có điều kiện (Conditional)* cho **Salicylic Acid** và **Azelaic Acid**; đồng thời khuyến nghị phối hợp **đa cơ chế bôi thoa** và **giới hạn kháng sinh**; mụn nặng/gây sẹo cần gặp bác sĩ. Nguồn: https://pubmed.ncbi.nlm.nih.gov/38300170/
+- **Malassezia Folliculitis (Martínez-Ortega JI et al., *Cureus*, 2024 — `PMID:39664138`)**: Khẳng định viêm nang lông do *Malassezia* có đặc trưng sẩn/mụn mủ **ngứa** rất dễ bị chẩn đoán nhầm thành mụn vi khuẩn, **không đáp ứng kháng sinh** và chỉ cải thiện rõ khi điều trị đúng hướng kháng nấm. Nguồn: https://pubmed.ncbi.nlm.nih.gov/39664138/

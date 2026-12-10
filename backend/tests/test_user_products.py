@@ -3,13 +3,14 @@ import json
 import pytest
 
 from app import repository, user_products
+from tests.conftest import register_and_verify
 
 PROFILE = {"skin_type": "oily", "sensitivity": "low", "concerns": ["acne"], "experience": "intermediate"}
 BODY = {"name": "My Toner", "brand": "MyOwnBrand", "category": "toner", "ingredients": ["Aqua", "Niacinamide"]}
 
 
 def register(client, email="an@example.com"):
-    return client.post("/auth/register", json={"email": email, "password": "matkhau123"}).json()["token"]
+    return register_and_verify(client, email=email).json()["token"]
 
 
 def auth(token):

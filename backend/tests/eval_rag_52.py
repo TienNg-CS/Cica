@@ -44,6 +44,38 @@ RETRIEVAL_GOLDEN = [
     ("Bôi Hyaluronic Acid HA lên da khô có bị hút ẩm ngược không?", "DOC-LIFE-08"),
     ("Dùng trị thâm mụn hay mụn ẩn bao lâu mới thấy hiệu quả?", "DOC-RTN-09"),
     ("Làm sao phân biệt da dầu thật với da thiếu nước tiết dầu bù?", "DOC-DIAG-10"),
+    # 18 New Golden Retrieval Questions covering DOC-SUN-11 -> DOC-MYTH-16
+    ("Phân biệt kem chống nắng vật lý, hóa học và màng lọc thế hệ mới?", "DOC-SUN-11"),
+    ("Bôi kem chống nắng lượng 2 ngón tay bao nhiêu là đủ và cách dặm lại khi makeup?", "DOC-SUN-11"),
+    ("Tại sao bôi kem chống nắng bị cay mắt và vệt trắng?", "DOC-SUN-11"),
+    ("Chỉ số SPF 50 và PPD UVA dài quan trọng sao với nám mảng?", "DOC-SUN-11"),
+    ("Cách nhũ hóa dầu tẩy trang chuẩn để không bị bùng mụn ẩn?", "DOC-CLN-12"),
+    ("Buổi sáng da khô có cần dùng sữa rửa mặt hay chỉ rửa nước mát?", "DOC-CLN-12"),
+    ("Chọn sữa rửa mặt pH 5.5 tránh SLS như thế nào?", "DOC-CLN-12"),
+    ("So sánh Retinol với Retinal và Bakuchiol khác nhau chỗ nào?", "DOC-CMP-13"),
+    ("Nên chọn AHA hay BHA hay PHA hay LHA cho từng loại da?", "DOC-CMP-13"),
+    ("Serum Vitamin C L-AA bị oxy hóa đổi màu nâu còn dùng được không?", "DOC-CMP-13"),
+    ("Niacinamide 5% với 10% 20% khác gì và khi nào dễ gây đỏ flush?", "DOC-CMP-13"),
+    ("Cách patch test mỹ phẩm mới và lộ trình làm quen hoạt chất 4 đợt?", "DOC-ONB-14"),
+    ("Kỹ thuật Short-Contact tiếp xúc ngắn cho BPO Sulfur làm sao?", "DOC-ONB-14"),
+    ("Hiện tượng Retinization bong tróc khi mới dùng Retinol xử lý thế nào?", "DOC-ONB-14"),
+    ("Nốt mụn mủ vừa vỡ nên xử lý sao và khi nào dán Hydrocolloid?", "DOC-ACNE-15"),
+    ("Mỹ phẩm bôi ngoài da có trị được sẹo rỗ hay sẹo lồi không?", "DOC-ACNE-15"),
+    ("Trị quầng thâm mắt với bọng mắt dùng Caffeine hay Vitamin K?", "DOC-MYTH-16"),
+    ("Chấm kem đánh răng lên mụn hoặc dùng kem trộn rượu thuốc có hại không?", "DOC-MYTH-16"),
+    # 14 New Golden Retrieval Questions covering DOC-SCI-17 -> DOC-LIFE-30
+    ("Cấu trúc 3 tầng da, lớp sừng Stratum Corneum và màng Acid Mantle là gì?", "DOC-SCI-17"),
+    ("Cơ chế quang lão hóa Photoaging và đường hóa Glycation gây xỉn vàng da thế nào?", "DOC-SCI-18"),
+    ("Cơ chế chuyển hóa của họ Retinoids (Retinol, Retinal, Bakuchiol) và ranh giới thuốc Rx?", "DOC-ACT-19"),
+    ("Họ Acid tẩy tế bào chết BHA LHA AHA PHA khác nhau về cơ chế tan dầu tan nước sao?", "DOC-ACT-20"),
+    ("4 cửa chặn melanin của nhóm dưỡng sáng TXA Thiamidol Melasyl Niacinamide là gì?", "DOC-ACT-21"),
+    ("Phân biệt Signal Peptides với Copper Peptide GHK-Cu và tỷ lệ Ceramide 3:1:1?", "DOC-ACT-22"),
+    ("Cơ chế của BPO 2.5%, Lưu huỳnh Sulfur kháng nấm và xịt HOCl trong trị mụn OTC?", "DOC-ACT-23"),
+    ("Bio-Spicule vi kim sinh học, PDRN cá hồi và Exosome hoạt động thế nào và cấm khi nào?", "DOC-ACT-24"),
+    ("Cách làm bài test 2 tiếng giấy thấm dầu nhận diện 4 loại da và phân biệt nhạy cảm bẩm sinh?", "DOC-DIAG-25"),
+    ("Cách ấn ngón tay phân biệt thâm đỏ PIE, thâm đen PIH, nám nông và nám chân sâu?", "DOC-DIAG-26"),
+    ("Chăm sóc da sau thủ thuật clinic như sau laser, sau peel, lăn kim lấy nhân mụn thế nào?", "DOC-RTN-27"),
+    ("Quy trình xử lý dị ứng mỹ phẩm 72 giờ và cách đọc hạn PAO sau mở nắp?", "DOC-TRBL-28"),
 ]
 
 # Intent classification golden cases (multi-category)
@@ -66,13 +98,30 @@ INTENT_GOLDEN = [
     ("Nên mua serum The Ordinary hay La Roche Posay?", "product_handoff"),
     ("Chấm điểm routine có sẵn sản phẩm giúp mình", "product_handoff"),
     ("Kiểm tra sản phẩm Anessa có gây bít tắc không?", "product_handoff"),
-    # Knowledge QA (6)
+    # Chitchat (4)
+    ("Xin chào bạn!", "chitchat"),
+    ("Cảm ơn bạn nhiều nha", "chitchat"),
+    ("Bạn làm được những gì?", "chitchat"),
+    ("Tạm biệt nhé", "chitchat"),
+    # Compare QA (5)
+    ("So sánh Retinol và Retinal khác nhau chỗ nào?", "compare_qa"),
+    ("Nên chọn AHA hay BHA cho da mụn ẩn?", "compare_qa"),
+    ("TXA với Arbutin cái nào mờ thâm tốt hơn?", "compare_qa"),
+    ("Retinol vs Bakuchiol khác gì nhau?", "compare_qa"),
+    ("So sánh BHA và LHA loại nào êm hơn?", "compare_qa"),
+    # Knowledge QA (12)
     ("Phân biệt thâm đỏ PIE và thâm đen PIH?", "knowledge_qa"),
     ("Tại sao bị mụn nấm Malassezia không dùng được dầu tẩy trang?", "knowledge_qa"),
     ("Cetearyl Alcohol có phải cồn khô không?", "knowledge_qa"),
     ("Bôi kem chống nắng bị vón cục pilling phải làm sao?", "knowledge_qa"),
     ("Dùng retinol bao lâu mới thấy hiệu quả?", "knowledge_qa"),
     ("Ngồi điều hòa có cần bôi KCN không?", "knowledge_qa"),
+    ("Cách nhũ hóa dầu tẩy trang chuẩn để không bị bùng mụn ẩn?", "knowledge_qa"),
+    ("Bôi kem chống nắng lượng 2 ngón tay và cách dặm lại khi makeup?", "knowledge_qa"),
+    ("Mụn mủ vừa vỡ nên làm gì?", "knowledge_qa"),
+    ("Mỹ phẩm có trị hết sẹo rỗ không?", "knowledge_qa"),
+    ("Chấm kem đánh răng lên mụn có hết không?", "knowledge_qa"),
+    ("Cách patch test mỹ phẩm mới trước khi bôi lên mặt?", "knowledge_qa"),
     # Routine advisory (8)
     ("Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?", "routine_advisory"),
     ("Mình muốn mờ thâm mụn với ngân sách 1 triệu", "routine_advisory"),
@@ -144,7 +193,12 @@ def run_eval(client=None) -> dict[str, float]:
     rr_sum = 0.0
     retrieval_misses = []
     for q, exp_doc in RETRIEVAL_GOLDEN:
-        res = rag.search(q, top_k=5, use_dense=False)
+        acts = detect_actives(q)
+        sigs = extract_profile_signals(q)
+        intent = classify_intent(q, acts, sigs)
+        from app.ai.knowledge import infer_doc_types
+        dtypes = infer_doc_types(q, intent, acts)
+        res = rag.search(q, top_k=5, doc_types=dtypes, use_dense=False)
         doc_ids = [h["base_doc_id"] for h in res["hits"]]
         if exp_doc in doc_ids:
             hits_at_5 += 1
@@ -222,6 +276,6 @@ def run_eval(client=None) -> dict[str, float]:
 
 if __name__ == "__main__":
     m = run_eval()
-    print("=== 56-QUERY RAG EVALUATION REPORT ===")
+    print(f"=== {m['total_eval_cases']}-QUERY RAG EVALUATION REPORT ===")
     for k, v in m.items():
         print(f"  {k}: {v}")

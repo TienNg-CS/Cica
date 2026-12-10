@@ -28,20 +28,27 @@ interface MyProductsState {
 
 const MyProductsContext = createContext<MyProductsState | null>(null);
 
-export function MyProductsProvider({ children }: { children: ReactNode }) {
-  const { status, token } = useAuth();
-  const [items, setItems] = useState<Product[]>([]);
-  const [loaded, setLoaded] = useState(false);
+export function MyProductsProvider({
+  initialItems = null,
+  children,
+}: {
+  initialItems?: Product[] | null;
+  children: ReactNode;
+}) {
+  const { status } = useAuth();
+  const [items, setItems] = useState<Product[]>(initialItems ?? []);
+  const [loaded, setLoaded] = useState(initialItems !== null || status === "signed-out");
   const [failed, setFailed] = useState(false);
+  const skipInitialFetch = useRef(initialItems !== null);
 
   // Only the newest request may set the list: an older response arriving late must not undo a newer one.
   const latest = useRef(0);
 
   const reload = useCallback(async (): Promise<Product[] | null> => {
-    if (!token) return null;
+    if (status !== "signed-in") return null;
     const request = ++latest.current;
     try {
-      const list = await api.myProducts(token);
+      const list = await api.myProducts();
       if (request === latest.current) {
         setItems(list);
         setFailed(false);
@@ -54,13 +61,18 @@ export function MyProductsProvider({ children }: { children: ReactNode }) {
     } finally {
       if (request === latest.current) setLoaded(true);
     }
-  }, [token]);
+  }, [status]);
 
   useEffect(() => {
     if (status === "signed-in") {
+      if (skipInitialFetch.current) {
+        skipInitialFetch.current = false;
+        return;
+      }
       setLoaded(false);
       void reload();
-    } else if (status === "signed-out") {
+    } else {
+      skipInitialFetch.current = false;
       setItems([]);
       setFailed(false);
       setLoaded(true);
@@ -74,11 +86,11 @@ export function MyProductsProvider({ children }: { children: ReactNode }) {
 
   const remove = useCallback(
     async (id: string) => {
-      if (!token) return;
-      await api.deleteMyProduct(token, id);
+      if (status !== "signed-in") return;
+      await api.deleteMyProduct(id);
       setItems((list) => list.filter((p) => p.id !== id));
     },
-    [token],
+    [status],
   );
 
   const byId = useMemo(() => Object.fromEntries(items.map((p) => [p.id, p])), [items]);

@@ -2,7 +2,11 @@
 doc_id: DOC-TRBL-01
 doc_type: troubleshooting_playbooks
 title: Phân biệt Đẩy mụn (Purging), Bùng mụn (Breakout) và Kích ứng tiếp xúc
-tags: [purging, breakout, kich ung, day mun, bha, aha, retinol, retinal, azelaic]
+tags: [purging, breakout, kich ung, di ung, viem da tiep xuc, icd, acd, day mun, bha, aha, retinol, retinal, azelaic]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Scheinman PL et al. (Nature Reviews. Disease Primers, 2021)
+source_id: PMID:34045488 | DOI:10.1038/s41572-021-00271-4
+source_url: https://pubmed.ncbi.nlm.nih.gov/34045488/
 ---
 
 ## Cơ chế đẩy mụn (Purging) là gì
@@ -24,3 +28,6 @@ tags: [purging, breakout, kich ung, day mun, bha, aha, retinol, retinal, azelaic
 - **Nếu là Purging nhẹ đúng vùng mụn ẩn**: Không nặn, tiếp tục giữ tần suất thấp (1–2 tối/tuần với người mới) + tăng phục hồi (`B5`, `Ceramide`, `Rau má`) + chống nắng kỹ.
 - **Nếu có dấu hiệu Kích ứng (đỏ rát, châm chích kéo dài, mụn nước)**: Ngưng ngay hoạt chất treatment vừa thêm, chuyển về chu trình phục hồi hàng rào (`#1 Hàng rào tổn thương`) tối thiểu 1–2 tuần.
 - **Cờ đỏ cần khám bác sĩ**: Sưng phù môi/mắt, mề đay lan rộng, hoặc mụn viêm nang sưng to đau nhức diện rộng.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- Tổng quan **Scheinman PL et al. (Nature Reviews. Disease Primers, 2021 — `PMID:34045488`)** phân loại rõ **viêm da tiếp xúc (Contact Dermatitis)** gồm 5 thể có cơ chế miễn dịch/phơi nhiễm khác nhau: **viêm da tiếp xúc kích ứng (ICD)**, **viêm da tiếp xúc dị ứng (ACD)**, **dị ứng quang học (photoallergic)**, **độc quang học (phototoxic/photoirritant)** và **viêm da tiếp xúc protein** — đồng thời lưu ý nhiều thể có thể xảy ra đồng thời trên cùng một nền da. Việc chẩn đoán xác định dựa vào đánh giá tiền sử phơi nhiễm và **patch testing** tại chuyên khoa da liễu, còn nền tảng xử trí là tránh đúng tác nhân gây phản ứng. Nguồn: https://pubmed.ncbi.nlm.nih.gov/34045488/

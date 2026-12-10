@@ -72,10 +72,11 @@ def test_allergen_in_routine_is_a_danger_with_remove_fix(catalog):
 
 
 def test_catalog_filters_out_allergens(client):
-    all_items = client.get("/products", params={"limit": 100}).json()["items"]
-    safe = client.get("/products", params={"limit": 100, "allergen": ["paraben"], "avoid_active": ["niacinamide"],
-                                           "avoid_ingredient": ["lanolin"]}).json()["items"]
-    assert 0 < len(safe) < len(all_items)
+    all_res = client.get("/products", params={"limit": 100}).json()
+    safe_res = client.get("/products", params={"limit": 100, "allergen": ["paraben"], "avoid_active": ["niacinamide"],
+                                              "avoid_ingredient": ["lanolin"]}).json()
+    safe = safe_res["items"]
+    assert 0 < safe_res["total"] < all_res["total"]
     assert all("niacinamide" not in p["active_classes"] for p in safe)
     assert all(not any("paraben" in i.lower() or "lanolin" in i.lower() for i in p["ingredients"]) for p in safe)
 
@@ -95,7 +96,9 @@ def test_meta_lists_allergen_groups(client):
 
 
 def test_profile_saved_with_allergies(client):
-    token = client.post("/auth/register", json={"email": "allergy@example.com", "password": "matkhau123"}).json()["token"]
+    from tests.conftest import register_and_verify
+
+    token = register_and_verify(client, email="allergy@example.com").json()["token"]
     body = {"skin_type": "dry", "allergens": ["lanolin"], "avoid_actives": ["retinoid"], "avoid_ingredients": ["Shea"]}
     saved = client.put("/me/profile", json=body, headers={"Authorization": f"Bearer {token}"}).json()
     assert saved["allergens"] == ["lanolin"] and saved["avoid_ingredients"] == ["Shea"]
