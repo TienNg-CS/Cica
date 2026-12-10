@@ -115,7 +115,7 @@ export function usePrefsSyncState(): SyncState {
  * (including the language picked in the header) back to the account.
  */
 export function PrefsSync() {
-  const { token, status } = useAuth();
+  const { status } = useAuth();
   const { prefs } = usePrefs();
   const { lang } = useI18n();
   const [ready, setReady] = useState(false);
@@ -125,10 +125,10 @@ export function PrefsSync() {
 
   useEffect(() => {
     setReady(false);
-    if (status !== "signed-in" || !token) return;
+    if (status !== "signed-in") return;
     let live = true;
     api
-      .getPreferences(token)
+      .getPreferences()
       .then((server) => {
         if (!live) return;
         const { language, ...rest } = server;
@@ -141,10 +141,10 @@ export function PrefsSync() {
     return () => {
       live = false;
     };
-  }, [status, token]);
+  }, [status]);
 
   useEffect(() => {
-    if (!ready || !token) return;
+    if (!ready || status !== "signed-in") return;
     const payload = { ...prefs, language: lang };
     const json = JSON.stringify(payload);
     if (json === synced.current) return;
@@ -152,7 +152,7 @@ export function PrefsSync() {
     setSyncState("saving");
     timer.current = setTimeout(() => {
       api
-        .putPreferences(token, payload)
+        .putPreferences(payload)
         .then(() => {
           synced.current = json;
           setSyncState("saved");
@@ -162,7 +162,7 @@ export function PrefsSync() {
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [ready, token, prefs, lang]);
+  }, [ready, status, prefs, lang]);
 
   return null;
 }

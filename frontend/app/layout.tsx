@@ -17,6 +17,7 @@ import { HtmlLang } from "@/lib/i18n";
 import { MetaProvider } from "@/lib/meta";
 import { MyProductsProvider } from "@/lib/myProducts";
 import { ApplyPrefs, PrefsSync, THEME_BOOT_SCRIPT } from "@/lib/prefs";
+import { getServerLang, getServerMeta, getServerMyProducts, getServerUser } from "@/lib/serverApi";
 
 export const metadata: Metadata = {
   title: "SkinRoutine",
@@ -31,9 +32,12 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const [lang, user, meta] = await Promise.all([getServerLang(), getServerUser(), getServerMeta()]);
+  const initialMyProducts = user ? await getServerMyProducts() : null;
+
   return (
-    <html lang="vi" suppressHydrationWarning>
+    <html lang={lang} suppressHydrationWarning>
       <head>
         {/* Sets data-theme before the first paint so a dark theme never flashes light. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
@@ -42,23 +46,23 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <HtmlLang />
         <ApplyPrefs />
         <MotionProvider>
-        <TooltipProvider delayDuration={200}>
-          <MetaProvider>
-            <AuthProvider>
-              <PrefsSync />
-              <MyProductsProvider>
-                <div className="flex min-h-dvh flex-col">
-                  <SiteHeader />
-                  <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-16 sm:px-6">
-                    <AuthGate>{children}</AuthGate>
-                  </main>
-                  <SiteFooter />
-                </div>
-                <Toaster position="bottom-center" />
-              </MyProductsProvider>
-            </AuthProvider>
-          </MetaProvider>
-        </TooltipProvider>
+          <TooltipProvider delayDuration={200}>
+            <MetaProvider initialMeta={meta} initialLang={lang}>
+              <AuthProvider initialUser={user}>
+                <PrefsSync />
+                <MyProductsProvider initialItems={initialMyProducts}>
+                  <div className="flex min-h-dvh flex-col">
+                    <SiteHeader />
+                    <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-16 sm:px-6">
+                      <AuthGate>{children}</AuthGate>
+                    </main>
+                    <SiteFooter />
+                  </div>
+                  <Toaster position="bottom-center" />
+                </MyProductsProvider>
+              </AuthProvider>
+            </MetaProvider>
+          </TooltipProvider>
         </MotionProvider>
       </body>
     </html>

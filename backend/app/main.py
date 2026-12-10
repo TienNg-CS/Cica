@@ -74,6 +74,7 @@ app.add_middleware(LanguageMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins,
+    allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -179,21 +180,31 @@ def create_frame(frame: RoutineFrame, session: Session = Depends(get_session)) -
 
 
 @app.post("/auth/register", response_model=auth.AuthResponse, status_code=201)
-def register(request: auth.RegisterRequest, http: Request, session: Session = Depends(get_session)) -> auth.AuthResponse:
+def register(
+    request: auth.RegisterRequest, http: Request, response: Response, session: Session = Depends(get_session)
+) -> auth.AuthResponse:
     user = auth.register(session, request)
-    return auth.AuthResponse(token=auth.issue_token(session, user, http.headers.get("user-agent")), user=auth.to_out(user))
+    token = auth.issue_token(session, user, http.headers.get("user-agent"))
+    auth.set_session_cookie(response, token, http)
+    return auth.AuthResponse(token=token, user=auth.to_out(user))
 
 
 @app.post("/auth/login", response_model=auth.AuthResponse)
-def login(credentials: auth.Credentials, http: Request, session: Session = Depends(get_session)) -> auth.AuthResponse:
+def login(
+    credentials: auth.Credentials, http: Request, response: Response, session: Session = Depends(get_session)
+) -> auth.AuthResponse:
     user = auth.authenticate(session, credentials)
-    return auth.AuthResponse(token=auth.issue_token(session, user, http.headers.get("user-agent")), user=auth.to_out(user))
+    token = auth.issue_token(session, user, http.headers.get("user-agent"))
+    auth.set_session_cookie(response, token, http)
+    return auth.AuthResponse(token=token, user=auth.to_out(user))
 
 
 @app.post("/auth/logout", status_code=204)
 def logout(token: str = Depends(auth.bearer_token), session: Session = Depends(get_session)) -> Response:
     auth.revoke_token(session, token)
-    return Response(status_code=204)
+    response = Response(status_code=204)
+    auth.clear_session_cookie(response)
+    return response
 
 
 @app.get("/auth/me", response_model=auth.UserOut)
@@ -209,10 +220,12 @@ def auth_config() -> dict:
 
 @app.post("/auth/google", response_model=auth.AuthResponse)
 def google_login(
-    request: auth.GoogleLoginRequest, http: Request, session: Session = Depends(get_session)
+    request: auth.GoogleLoginRequest, http: Request, response: Response, session: Session = Depends(get_session)
 ) -> auth.AuthResponse:
     user = auth.google_login(session, request.credential)
-    return auth.AuthResponse(token=auth.issue_token(session, user, http.headers.get("user-agent")), user=auth.to_out(user))
+    token = auth.issue_token(session, user, http.headers.get("user-agent"))
+    auth.set_session_cookie(response, token, http)
+    return auth.AuthResponse(token=token, user=auth.to_out(user))
 
 
 @app.post("/auth/change-password", status_code=204)
@@ -297,7 +310,9 @@ def delete_account(
 ) -> Response:
     """Delete the account and everything saved with it. Asks for the email, and the password if there is one."""
     account.delete_account(session, user, request)
-    return Response(status_code=204)
+    response = Response(status_code=204)
+    auth.clear_session_cookie(response)
+    return response
 
 
 @app.get("/me/state", response_model=UserState)

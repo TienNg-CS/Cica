@@ -34,7 +34,7 @@ function Fact({ label, children, wide }: { label: string; children: React.ReactN
 }
 
 export function SkinProfilePanel({ profile, onSaved }: Props) {
-  const { token } = useAuth();
+  const { status } = useAuth();
   const { meta, label } = useMeta();
   const { t } = useI18n();
   const avoid = useAvoidLabels(profile ? { ...DEFAULT_PROFILE, ...profile } : null);
@@ -57,11 +57,11 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!token) return;
+    if (status !== "signed-in") return;
     setBusy(true);
     setError(null);
     try {
-      const result = await api.putProfile(token, draft);
+      const result = await api.putProfile(draft);
       saveProfile(result);
       onSaved(result);
       setEditing(false);
