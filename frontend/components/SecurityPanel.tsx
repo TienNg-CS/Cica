@@ -11,6 +11,7 @@ import {
   Loader2Icon,
   LockIcon,
   LogOutIcon,
+  MailCheckIcon,
   MonitorIcon,
   SmartphoneIcon,
   TabletIcon,
@@ -106,33 +107,80 @@ function RuleChips({ password, confirm }: { password: string; confirm: string })
 function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const { user, refresh } = useAuth();
   const { t } = useI18n();
+  const [step, setStep] = useState<"passwords" | "verify">("passwords");
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
+  const [code, setCode] = useState("");
+  const [cooldown, setCooldown] = useState(0);
+  const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (cooldown <= 0) return;
+    const timer = setTimeout(() => setCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
+
   if (!user) return null;
   const hasPassword = user.has_password;
   const strongEnough = next.length >= 8 && /[a-z]/.test(next) && /[A-Z]/.test(next) && /\d/.test(next);
-  const canSubmit = strongEnough && next === confirm && (!hasPassword || current.length > 0);
+  const canRequestCode = strongEnough && next === confirm && (!hasPassword || current.length > 0);
 
   const close = (o: boolean) => {
     onOpenChange(o);
     if (!o) {
+      setStep("passwords");
       setCurrent("");
       setNext("");
       setConfirm("");
+      setCode("");
+      setCooldown(0);
       setError(null);
     }
   };
 
-  const submit = async (e: FormEvent) => {
+  const requestCode = async (e: FormEvent) => {
     e.preventDefault();
-    if (!canSubmit) return;
+    if (!canRequestCode) return;
     setError(null);
     setBusy(true);
     try {
-      await api.changePassword(hasPassword ? current : null, next);
+      await api.requestPasswordChangeCode(hasPassword ? current : null);
+      setStep("verify");
+      setCode("");
+      setCooldown(30);
+      toast.info(t("Mã xác minh 6 chữ số đã được gửi tới email của bạn.", "A 6-digit verification code has been sent to your email."));
+    } catch (err) {
+      setError(errorMessage(err, t("Không gửi được mã xác minh.", "Could not send the verification code.")));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const resendCode = async () => {
+    if (cooldown > 0 || resending) return;
+    setResending(true);
+    setError(null);
+    try {
+      await api.requestPasswordChangeCode(hasPassword ? current : null);
+      setCooldown(30);
+      toast.success(t("Đã gửi lại mã xác minh mới.", "A new verification code has been sent."));
+    } catch (err) {
+      setError(errorMessage(err, t("Không gửi lại được mã xác minh.", "Could not resend the verification code.")));
+    } finally {
+      setResending(false);
+    }
+  };
+
+  const submitChange = async (e: FormEvent) => {
+    e.preventDefault();
+    if (code.length !== 6) return;
+    setError(null);
+    setBusy(true);
+    try {
+      await api.changePassword(hasPassword ? current : null, next, code);
       await refresh();
       close(false);
       toast.success(
@@ -151,66 +199,135 @@ function PasswordDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (
   return (
     <Dialog open={open} onOpenChange={close}>
       <DialogContent className="gap-0 overflow-hidden p-0 sm:max-w-md" data-testid="password-dialog">
-        <form onSubmit={submit} noValidate>
-          <DialogHeader className="px-6 pt-6 pb-5">
-            <DialogTitle className="text-xl">{title}</DialogTitle>
-            <DialogDescription>
-              {t(
-                "Sử dụng ít nhất 8 ký tự và bao gồm ít nhất một chữ hoa, một chữ thường và một số.",
-                "Use at least 8 characters, including an uppercase letter, a lowercase letter and a number.",
+        {step === "passwords" ? (
+          <form onSubmit={requestCode} noValidate>
+            <DialogHeader className="px-6 pt-6 pb-5">
+              <DialogTitle className="text-xl">{title}</DialogTitle>
+              <DialogDescription>
+                {t(
+                  "Sử dụng ít nhất 8 ký tự và bao gồm ít nhất một chữ hoa, một chữ thường và một số. Chúng tôi sẽ gửi mã xác minh về email để xác nhận.",
+                  "Use at least 8 characters, including an uppercase letter, a lowercase letter and a number. We will email you a verification code to confirm.",
+                )}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-3 px-6 pb-6">
+              {hasPassword && (
+                <PasswordInput
+                  aria-label={t("Mật khẩu hiện tại", "Current password")}
+                  placeholder={t("Nhập mật khẩu hiện tại", "Current password")}
+                  autoComplete="current-password"
+                  value={current}
+                  onChange={(e) => setCurrent(e.target.value)}
+                  autoFocus
+                />
               )}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-3 px-6 pb-6">
-            {hasPassword && (
               <PasswordInput
-                aria-label={t("Mật khẩu hiện tại", "Current password")}
-                placeholder={t("Nhập mật khẩu hiện tại", "Current password")}
-                autoComplete="current-password"
-                value={current}
-                onChange={(e) => setCurrent(e.target.value)}
-                autoFocus
+                aria-label={t("Mật khẩu mới", "New password")}
+                placeholder={t("Nhập mật khẩu mới", "New password")}
+                autoComplete="new-password"
+                value={next}
+                onChange={(e) => setNext(e.target.value)}
+                autoFocus={!hasPassword}
               />
-            )}
-            <PasswordInput
-              aria-label={t("Mật khẩu mới", "New password")}
-              placeholder={t("Nhập mật khẩu mới", "New password")}
-              autoComplete="new-password"
-              value={next}
-              onChange={(e) => setNext(e.target.value)}
-              autoFocus={!hasPassword}
-            />
-            <PasswordInput
-              aria-label={t("Xác nhận mật khẩu mới", "Confirm new password")}
-              placeholder={t("Xác nhận mật khẩu mới", "Confirm new password")}
-              autoComplete="new-password"
-              value={confirm}
-              aria-invalid={(confirm.length > 0 && confirm !== next) || undefined}
-              onChange={(e) => setConfirm(e.target.value)}
-            />
-            {(next || confirm) && <RuleChips password={next} confirm={confirm} />}
-            {error && (
-              <p role="alert" className="flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2 text-sm">
-                <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-danger" />
-                {error}
-              </p>
-            )}
-            {hasPassword && (
-              <Link href="/forgot-password" className="justify-self-start text-xs text-primary underline-offset-4 hover:underline">
-                {t("Quên mật khẩu hiện tại?", "Forgot your current password?")}
-              </Link>
-            )}
-          </div>
-          <DialogFooter className="m-0 flex-row justify-end gap-2 border-t bg-muted/40 px-6 py-4">
-            <Button type="button" variant="secondary" onClick={() => close(false)}>
-              {t("Huỷ", "Cancel")}
-            </Button>
-            <Button type="submit" disabled={busy || !canSubmit}>
-              {busy && <Loader2Icon className="animate-spin" />}
-              {title}
-            </Button>
-          </DialogFooter>
-        </form>
+              <PasswordInput
+                aria-label={t("Xác nhận mật khẩu mới", "Confirm new password")}
+                placeholder={t("Xác nhận mật khẩu mới", "Confirm new password")}
+                autoComplete="new-password"
+                value={confirm}
+                aria-invalid={(confirm.length > 0 && confirm !== next) || undefined}
+                onChange={(e) => setConfirm(e.target.value)}
+              />
+              {(next || confirm) && <RuleChips password={next} confirm={confirm} />}
+              {error && (
+                <p role="alert" className="flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2 text-sm">
+                  <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-danger" />
+                  {error}
+                </p>
+              )}
+              {hasPassword && (
+                <Link href="/forgot-password" className="justify-self-start text-xs text-primary underline-offset-4 hover:underline">
+                  {t("Quên mật khẩu hiện tại?", "Forgot your current password?")}
+                </Link>
+              )}
+            </div>
+            <DialogFooter className="m-0 flex-row justify-end gap-2 border-t bg-muted/40 px-6 py-4">
+              <Button type="button" variant="secondary" onClick={() => close(false)}>
+                {t("Huỷ", "Cancel")}
+              </Button>
+              <Button type="submit" disabled={busy || !canRequestCode}>
+                {busy && <Loader2Icon className="animate-spin" />}
+                {t("Gửi mã xác minh", "Send verification code")}
+              </Button>
+            </DialogFooter>
+          </form>
+        ) : (
+          <form onSubmit={submitChange} noValidate>
+            <DialogHeader className="px-6 pt-6 pb-5">
+              <span className="mb-1 grid size-9 place-items-center rounded-xl bg-accent text-accent-foreground">
+                <MailCheckIcon className="size-4" aria-hidden="true" />
+              </span>
+              <DialogTitle className="text-xl">{t("Xác nhận qua email", "Confirm via email")}</DialogTitle>
+              <DialogDescription>
+                {t(
+                  `Nhập mã 6 chữ số đã gửi tới ${user.email} để hoàn tất đổi mật khẩu.`,
+                  `Enter the 6-digit code sent to ${user.email} to complete the password change.`,
+                )}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-3 px-6 pb-6">
+              <div className="grid gap-2">
+                <Label htmlFor="pw-verify-code">{t("Mã xác minh", "Verification code")}</Label>
+                <Input
+                  id="pw-verify-code"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  placeholder="000000"
+                  className="h-11 text-center font-mono text-lg tracking-[0.35em]"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  autoFocus
+                />
+              </div>
+              {error && (
+                <p role="alert" className="flex items-start gap-2 rounded-lg bg-danger-soft px-3 py-2 text-sm">
+                  <TriangleAlertIcon className="mt-0.5 size-4 shrink-0 text-danger" />
+                  {error}
+                </p>
+              )}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={cooldown > 0 || resending}
+                  className="text-xs font-medium text-primary underline-offset-4 hover:underline disabled:cursor-not-allowed disabled:text-muted-foreground disabled:no-underline"
+                  onClick={resendCode}
+                >
+                  {resending
+                    ? t("Đang gửi...", "Sending...")
+                    : cooldown > 0
+                      ? t(`Gửi lại mã (${cooldown}s)`, `Resend code (${cooldown}s)`)
+                      : t("Gửi lại mã", "Resend code")}
+                </button>
+              </div>
+            </div>
+            <DialogFooter className="m-0 flex-row justify-end gap-2 border-t bg-muted/40 px-6 py-4">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setStep("passwords");
+                  setError(null);
+                }}
+              >
+                {t("Quay lại", "Back")}
+              </Button>
+              <Button type="submit" disabled={busy || code.length !== 6}>
+                {busy && <Loader2Icon className="animate-spin" />}
+                {title}
+              </Button>
+            </DialogFooter>
+          </form>
+        )}
       </DialogContent>
     </Dialog>
   );

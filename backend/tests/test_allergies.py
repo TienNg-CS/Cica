@@ -96,7 +96,9 @@ def test_meta_lists_allergen_groups(client):
 
 
 def test_profile_saved_with_allergies(client):
-    token = client.post("/auth/register", json={"email": "allergy@example.com", "password": "matkhau123"}).json()["token"]
+    from tests.conftest import register_and_verify
+
+    token = register_and_verify(client, email="allergy@example.com").json()["token"]
     body = {"skin_type": "dry", "allergens": ["lanolin"], "avoid_actives": ["retinoid"], "avoid_ingredients": ["Shea"]}
     saved = client.put("/me/profile", json=body, headers={"Authorization": f"Bearer {token}"}).json()
     assert saved["allergens"] == ["lanolin"] and saved["avoid_ingredients"] == ["Shea"]

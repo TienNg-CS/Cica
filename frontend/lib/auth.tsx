@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useState, type ReactNode } from
 
 import { api } from "./api";
 import { clearLocalData } from "./storage";
-import type { User } from "./types";
+import type { RegisterPendingResponse, User } from "./types";
 
 type Status = "signed-out" | "signed-in";
 
@@ -12,7 +12,8 @@ interface AuthState {
   status: Status;
   user: User | null;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string) => Promise<void>;
+  register: (email: string, password: string) => Promise<RegisterPendingResponse>;
+  verifyEmail: (email: string, code: string) => Promise<void>;
   loginWithGoogle: (credential: string) => Promise<void>;
   refresh: () => Promise<void>;
   /** Replace the signed-in user after a change made elsewhere (e.g. a new profile picture). */
@@ -42,7 +43,11 @@ export function AuthProvider({
   }, []);
 
   const register = useCallback(async (email: string, password: string) => {
-    const res = await api.register(email, password);
+    return api.register(email, password);
+  }, []);
+
+  const verifyEmail = useCallback(async (email: string, code: string) => {
+    const res = await api.verifyEmail(email, code);
     setUserState(res.user);
   }, []);
 
@@ -63,7 +68,7 @@ export function AuthProvider({
   }, []);
 
   return (
-    <AuthContext.Provider value={{ status, user, login, register, loginWithGoogle, refresh, logout, setUser }}>
+    <AuthContext.Provider value={{ status, user, login, register, verifyEmail, loginWithGoogle, refresh, logout, setUser }}>
       {children}
     </AuthContext.Provider>
   );
