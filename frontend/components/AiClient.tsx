@@ -151,6 +151,9 @@ export function AiClient({
           inlinePrompt: res.inline_prompt,
         },
       ]);
+      if (res.intent === "skin_quiz") {
+        setQuizOpen(true);
+      }
     } catch (err) {
       setMessages((m) => [
         ...m,
@@ -521,7 +524,13 @@ export function AiClient({
                         size="sm"
                         variant="outline"
                         disabled={thinking}
-                        onClick={() => void send(opt.value)}
+                        onClick={() => {
+                          if (opt.value === "__OPEN_SKIN_QUIZ__") {
+                            setQuizOpen(true);
+                          } else {
+                            void send(opt.value);
+                          }
+                        }}
                       >
                         {opt.label}
                       </Button>

@@ -271,17 +271,39 @@ def _keep_known_citations(text: str, allowed: set[str]) -> str:
     return re.sub(r"[ \t]{2,}", " ", _CITATION.sub(repl, text)).strip()
 
 
+_THINK_BLOCK = re.compile(r"<(?:think|thought|reasoning)>.*?</(?:think|thought|reasoning)>", re.DOTALL | re.IGNORECASE)
+_LEAKED_SCRATCHPAD = re.compile(
+    r"(?:^\s*\*\s*Let'?s\b|\bThinking Process:|\bLet'?s (?:create|draft|write|respond|answer|check)\b|\bThe user (?:is asking|wants)\b)",
+    re.IGNORECASE | re.MULTILINE,
+)
+
+
+def _sanitize_llm_output(raw: str | None) -> str | None:
+    """Strip leaked reasoning blocks and reject truncated/scratchpad model outputs."""
+    if not isinstance(raw, str):
+        return None
+    cleaned = _THINK_BLOCK.sub("", raw).strip()
+    if not cleaned:
+        return None
+    # Strip dangling unclosed <think> tag if model ran out of tokens mid-thought
+    if re.search(r"<(?:think|thought|reasoning)\b", cleaned, re.IGNORECASE):
+        cleaned = re.split(r"<(?:think|thought|reasoning)\b", cleaned, maxsplit=1, flags=re.IGNORECASE)[0].strip()
+    if not cleaned or _LEAKED_SCRATCHPAD.search(cleaned):
+        return None
+    return cleaned
+
+
 def _openrouter_chat(
     system_prompt: str,
     user_prompt: str,
     *,
-    max_tokens: int = 550,
+    max_tokens: int = 1000,
     timeout: float = 25.0,
     client: httpx.Client | None = None,
 ) -> str | None:
     if not settings.openrouter_api_key:
         return None
-    body = {
+    base_body: dict[str, Any] = {
         "model": settings.ai_chat_model,
         "messages": [
             {"role": "system", "content": system_prompt},
@@ -290,6 +312,7 @@ def _openrouter_chat(
         "max_tokens": max_tokens,
         "temperature": 0.15,
     }
+    body = {**base_body, "reasoning": {"effort": "none", "exclude": True}}
     headers = {
         "Authorization": f"Bearer {settings.openrouter_api_key}",
         "HTTP-Referer": settings.frontend_url,
@@ -298,12 +321,20 @@ def _openrouter_chat(
     http = client or httpx.Client(timeout=timeout)
     try:
         resp = http.post(OPENROUTER_URL, json=body, headers=headers, timeout=timeout)
+        if resp.status_code == 400:
+            # Some OpenRouter providers reject the `reasoning` field; retry once without it.
+            resp = http.post(OPENROUTER_URL, json=base_body, headers=headers, timeout=timeout)
         if resp.status_code != 200:
             log.warning("OpenRouter chat returned HTTP %s", resp.status_code)
             return None
         data = resp.json()
-        content = ((data.get("choices") or [{}])[0].get("message") or {}).get("content")
-        return content.strip() if isinstance(content, str) and content.strip() else None
+        choice = (data.get("choices") or [{}])[0]
+        content = (choice.get("message") or {}).get("content")
+        cleaned = _sanitize_llm_output(content)
+        if not cleaned:
+            log.warning("OpenRouter output rejected after sanitization (possible reasoning leak)")
+            return None
+        return cleaned
     except Exception as exc:
         log.warning("OpenRouter chat call skipped: %s", exc)
         return None
@@ -357,7 +388,7 @@ def _chitchat_with_openrouter(
         else "You are a warm, concise skincare assistant (2–3 sentences). Respond naturally to greetings/thanks "
         "and briefly mention you can help with skincare Q&A, active comparisons/conflicts, and personalized routine frames."
     )
-    return _openrouter_chat(sys_prompt, user_message, max_tokens=160, timeout=12.0, client=client)
+    return _openrouter_chat(sys_prompt, user_message, max_tokens=300, timeout=12.0, client=client)
 
 
 def _rewrite_query_for_rag(
@@ -752,6 +783,26 @@ def handle_chat(
         last_asst = next((t.text for t in reversed(request.history) if t.role == "assistant"), "")
         if "loại da" in last_asst.lower() or "mục tiêu" in last_asst.lower() or "skin type" in last_asst.lower():
             intent = "routine_advisory"
+
+    # 2. Skin Quiz intent -> Open interactive 6-step Skin Quiz modal directly (no RAG!)
+    if intent == "skin_quiz":
+        return AiChatResponse(
+            intent="skin_quiz",
+            reply=T(
+                "Okee, mình mở **Skin Quiz 6 bước (~1 phút)** ngay cho bạn nhé! Quiz sẽ kiểm tra an toàn y khoa, xác định loại da, môi trường sống VN, độ nhạy cảm, mục tiêu & dị ứng để đồng bộ thẳng vào Trợ lý AI.",
+                "Sure! Opening the **6-step Skin Quiz (~1 min)** for you now to check safety, skin type, climate, sensitivity, goals & allergies and sync everything straight to the AI.",
+            ),
+            inline_prompt=InlinePrompt(
+                question=T("Bấm nút bên dưới nếu bảng Quiz chưa tự mở:", "Click below if the quiz modal didn't open:"),
+                field="open_skin_quiz",
+                options=[
+                    InlineChoice(
+                        label=T("Mở Skin Quiz (6 bước)", "Open Skin Quiz (6 steps)"),
+                        value="__OPEN_SKIN_QUIZ__",
+                    )
+                ],
+            ),
+        )
 
     # 2A. Chitchat / Greetings / Bot Capabilities -> Direct LLM (no RAG call, no false refusal!)
     if intent == "chitchat":
