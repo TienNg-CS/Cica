@@ -26,4 +26,5 @@ tags: [biotech, len men, galactomyces, bifida, liposome, spicule, vi kim, reedle
 
 ## Lưu ý an toàn & Cờ đỏ
 - **Cấm dùng `#47 Spicule`** trên: hàng rào đang tổn thương (`#1`), mụn viêm sưng/mủ (`#5`), mụn nấm (`#6`), thâm đỏ PIE (`#8`), và nám nông (`#11` — vi tổn thương dễ làm nám dội ngược!).
+- **Exosome**: cơ quan quản lý Mỹ (FDA) **chưa phê duyệt sản phẩm exosome nào** và đã cảnh báo về tác dụng phụ nghiêm trọng khi dùng qua đường tiêm/thủ thuật. Không tự tiêm hoặc lăn kim với exosome.
 - Người dị ứng cá hồi/cá biển nên tránh PDRN nguồn gốc cá hồi (chỉ chọn bản thực vật/thuần chay).

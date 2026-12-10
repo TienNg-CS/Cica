@@ -18,6 +18,7 @@ tags: [di ung my pham, kich ung cap, xu ly 72h, bao quan, han su dung, pao, oxy 
   - `Vitamin C L-AA (nền nước)`: **3–6 tháng** sau mở nắp — nên đóng nắp thật chặt ngay sau khi nhỏ giọt, tránh ánh nắng trực tiếp (có thể cất ngăn mát tủ lạnh mini).
   - `Retinol / Retinal`: **6–9 tháng**, ưu tiên chai tối màu hoặc vòi pump chân không (airless) tránh ánh sáng và không khí.
   - `Kem chống nắng`: **6–12 tháng** sau mở nắp — không để trong cốp xe máy nóng rực vì nhiệt độ cao làm tách pha và phá hủy màng lọc UV!
+- Các mốc tháng ở trên chỉ là **ước lượng tham khảo**; luôn ưu tiên ký hiệu PAO và hướng dẫn trên bao bì.
 - **4 dấu hiệu mỹ phẩm đã biến chất cần bỏ ngay**: (1) Tách lớp dầu–nước không lắc đều lại được; (2) Đổi màu bất thường *(VD: Vit C L-AA chuyển nâu sẫm/cánh gián)*; (3) Có mùi hôi khét, mùi chua hoặc mùi hắc lạ; (4) Vón hạt lợn cợn hoặc nổi đốm mốc.
 
 ## Khắc phục da bị Xuống tông cuối ngày và Mốc nền (Cakey)
