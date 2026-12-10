@@ -7,7 +7,7 @@ def test_ai_meta(client):
     data = r.json()
     assert len(data["goals"]) == 15
     assert len(data["popular_existing_actives"]) >= 10
-    assert data["kb_chunks_count"] >= 160
+    assert data["kb_chunks_count"] >= 150
 
 
 def test_ai_chat_medical_hard_stops_including_history(client):
@@ -201,13 +201,11 @@ def test_ai_chat_chitchat_direct_and_metadata_filtered_qa(client):
         assert b["citations"] == []
         assert b["routine_card"] is None
 
-    # 2. Metadata filter & 30-doc coverage check on new deep docs (17..30)
+    # 2. Metadata filter & 28-doc coverage check on new deep docs (17..28)
     for q, expected_doc in [
         ("Cấu trúc 3 tầng da và màng Acid Mantle là gì?", "DOC-SCI-17"),
         ("Chăm sóc da sau laser và sau peel clinic thế nào?", "DOC-RTN-27"),
         ("Xử lý dị ứng mỹ phẩm trong 72 giờ và đọc hạn PAO?", "DOC-TRBL-28"),
-        ("Uống Whey Protein với thức khuya stress cortisol có gây mụn không?", "DOC-LIFE-29"),
-        ("Cách trị mụn lưng và dày sừng nang lông da gà KP?", "DOC-LIFE-30"),
     ]:
         r = client.post("/ai/chat", json={"message": q})
         assert r.status_code == 200

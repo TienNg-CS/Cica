@@ -63,8 +63,6 @@ CURATED_PROVENANCE: dict[str, tuple[str, str]] = {
     "DOC-DIAG-26": ("Biên soạn chuẩn hóa (Curated)", "Cây nhận diện 6 dạng mụn & bài test ấn ngón tay (Diascopy) phân biệt sắc tố"),
     "DOC-RTN-27": ("Biên soạn chuẩn hóa (Curated)", "Hướng dẫn chỉnh routine theo 2 mùa khí hậu VN & chăm sóc hậu thủ thuật clinic"),
     "DOC-TRBL-28": ("Biên soạn chuẩn hóa (Curated)", "Playbook xử lý kích ứng/dị ứng 72h & quy chuẩn đọc hạn PAO / bảo quản mỹ phẩm"),
-    "DOC-LIFE-29": ("Biên soạn chuẩn hóa (Curated)", "Tham chiếu AAD 2024 về chỉ số đường huyết GI cao, sữa/whey & tác động cortisol"),
-    "DOC-LIFE-30": ("Biên soạn chuẩn hóa (Curated)", "Tổng hợp xử lý mụn cơ thể (lưng/ngực), viêm nang lông & dày sừng nang lông KP"),
 }
 
 CRAWL_LOG_HEADERS = [
@@ -374,7 +372,7 @@ def build_excel() -> tuple[int, int, int]:
     write_xlsx(
         OUT_XLSX,
         [
-            ("Danh Muc 30 Tai Lieu KB", doc_rows, [6, 15, 24, 42, 26, 44, 34, 34, 11, 46, 75, 34, 14]),
+            ("Danh Muc Tai Lieu KB", doc_rows, [6, 15, 24, 42, 26, 44, 34, 34, 11, 46, 75, 34, 14]),
             ("Chi Tiet Chunks RAG", chunk_rows, [6, 18, 15, 24, 38, 34, 72, 48]),
             ("Nhat Ky Cao Web (Crawl Log)", crawl_rows, [6, 14, 32, 24, 30, 44, 60, 32, 20]),
         ],
