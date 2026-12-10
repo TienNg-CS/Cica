@@ -2,7 +2,11 @@
 doc_id: DOC-ONB-14
 doc_type: routine_frameworks
 title: Lộ trình làm quen hoạt chất (Onboarding 4 đợt), Patch Test, kỹ thuật Sandwich và Short-Contact
-tags: [onboarding, lam quen, patch test, sandwich, short contact, retinization, bong troc, tan suat, moi bat dau, den xanh, den do]
+tags: [onboarding, lam quen, patch test, roat, di ung my pham, sandwich, short contact, retinization, bong troc, tan suat, moi bat dau, den xanh, den do]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Fonacier L et al. (J Allergy Clin Immunol Pract, 2024); Smale NE et al. (JAAD, 2026)
+source_id: PMID:38768899; PMID:42309282
+source_url: https://pubmed.ncbi.nlm.nih.gov/38768899/
 ---
 
 ## Nguyên tắc vàng: Lộ trình đưa hoạt chất vào da theo 4 đợt
@@ -32,3 +36,7 @@ Không bao giờ đưa **2 sản phẩm hoặc 2 hoạt chất mới** vào da t
 ## Lưu ý an toàn & Cờ đỏ
 - Tuyệt đối không nôn nóng tăng nồng độ hay bôi dày hơn lượng hạt đậu xanh vì không giúp da đẹp nhanh hơn mà chỉ làm vỡ hàng rào lipid.
 - Nếu phản ứng sưng đỏ, ngứa dữ dội không giảm sau khi ngưng 48–72 giờ, cần khám bác sĩ da liễu.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Fonacier L et al. (J Allergy Clin Immunol Pract, 2024 — `PMID:38768899`)** nhấn mạnh **patch testing tại chuyên khoa** là tiêu chuẩn tham chiếu (reference standard) để chẩn đoán viêm da tiếp xúc dị ứng, với nhóm dị nguyên dương tính phổ biến hàng đầu gồm **hương liệu (fragrance)**, **chất bảo quản `MCI/MI`** và **nickel**; xác định đúng thủ phạm và tránh tiếp xúc triệt để là nền tảng điều trị lâu dài. Nguồn: https://pubmed.ncbi.nlm.nih.gov/38768899/
+- **Smale NE et al. (JAAD, 2026 — `PMID:42309282`)** lưu ý bộ patch test tiêu chuẩn đôi khi bỏ sót các dị nguyên mỹ phẩm mới nổi, vì vậy bác sĩ thường kết hợp thêm **bộ dị nguyên chuyên biệt** và nghiệm pháp **ROAT (Repeated Open Application Test — thoa lặp lại vùng da thử)** để xác nhận phản ứng với sản phẩm chăm sóc cá nhân. Nguồn: https://pubmed.ncbi.nlm.nih.gov/42309282/
