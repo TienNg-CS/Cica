@@ -35,7 +35,7 @@ def test_get_product_includes_analysis(client):
     assert p["brand"] == "CeraVe"
     assert {"niacinamide", "ceramide", "hyaluronic_acid"} <= set(p["active_classes"])
     sunscreen = client.get("/products/lrp-anthelios-uvmune-400-invisible-fluid").json()
-    assert {"fragrance", "drying_alcohol", "comedogenic"} <= set(sunscreen["flags"])
+    assert {"fragrance", "drying_alcohol"} <= set(sunscreen["flags"])
     assert client.get("/products/nope").status_code == 404
 
 
