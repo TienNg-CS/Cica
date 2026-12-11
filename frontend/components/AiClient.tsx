@@ -19,7 +19,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AiProductCards } from "@/components/AiProductCards";
 import { AiRoutineCard } from "@/components/AiRoutineCard";
-import { AiSkinQuizDialog, type AiQuizResult } from "@/components/AiSkinQuizDialog";
+import { AiSkinQuizDialog } from "@/components/AiSkinQuizDialog";
 import { CicaMascotCard } from "@/components/CicaMascotCard";
 import { Disclaimer } from "@/components/SiteChrome";
 import { Badge } from "@/components/ui/badge";
@@ -34,7 +34,6 @@ import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { loadProfile, saveProfile } from "@/lib/storage";
-import { normalizeProfile } from "@/lib/types";
 import type {
   AiCitation,
   AiFrameLink,
@@ -43,7 +42,6 @@ import type {
   AiMeta,
   AiProductCardData,
   AiRoutineCardData,
-  AiWeather,
   Profile,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -127,14 +125,8 @@ export function AiClient({
   const [thinking, setThinking] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [aiMeta, setAiMeta] = useState<AiMeta | null>(initialAiMeta);
-  // Starts from the skin profile's climate; the AI quiz can change it (and saves it to the profile).
-  const [weather, setWeather] = useState<AiWeather>(initialProfile?.weather ?? "hot_humid");
   const [quizOpen, setQuizOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [existingActives, setExistingActives] = useState<number[]>([]);
-  const [hasBarrierDamage, setHasBarrierDamage] = useState(false);
-  const [hasFungalAcne, setHasFungalAcne] = useState(false);
-  const [quizSummary, setQuizSummary] = useState<string | null>(null);
   const [justReplied, setJustReplied] = useState(false);
   const [waveNonce, setWaveNonce] = useState(0);
   const [isDesktopLg, setIsDesktopLg] = useState<boolean | null>(null);
@@ -193,19 +185,12 @@ export function AiClient({
     }
     if (initialProfile) return;
     const local = loadProfile();
-    if (local) {
-      setProfile(local);
-      setWeather(local.weather);
-    }
+    if (local) setProfile(local);
     if (!signedIn) return;
     api
       .getState()
       .then((st) => {
-        const saved = normalizeProfile(st.profile);
-        if (saved) {
-          setProfile(saved);
-          setWeather(saved.weather);
-        }
+        if (st.profile) setProfile(st.profile);
       })
       .catch(() => undefined);
   }, [initialAiMeta, initialProfile, signedIn]);
@@ -237,10 +222,6 @@ export function AiClient({
           message: content,
           history,
           profile,
-          weather,
-          existing_actives: existingActives,
-          has_barrier_damage: hasBarrierDamage,
-          has_fungal_acne: hasFungalAcne,
         },
         controller.signal,
       );
@@ -283,32 +264,35 @@ export function AiClient({
     }
   };
 
-  const handleQuizComplete = async (res: AiQuizResult) => {
-    setProfile(res.profile);
-    setWeather(res.weather);
-    setExistingActives(res.existingActives);
-    setHasBarrierDamage(res.hasBarrierDamage);
-    setHasFungalAcne(res.hasFungalAcne);
-    setQuizSummary(res.summaryText);
+  // The profile in a few words, from the same labels the rest of the app uses.
+  const profileSummary = (p: Profile) =>
+    [
+      label("skin_types", p.skin_type),
+      label("sensitivities", p.sensitivity),
+      ...p.concerns.map((c) => label("concerns", c)),
+    ].join(" · ");
 
-    saveProfile(res.profile);
+  const handleQuizComplete = (next: Profile) => {
+    setProfile(next);
+    saveProfile(next);
     if (signedIn) {
-      api.putProfile(res.profile).catch(() => undefined);
+      api.putProfile(next).catch(() => undefined);
     }
+    const summaryText = profileSummary(next);
 
     setMessages((m) => [
       ...m,
       {
         id: Date.now(),
         role: "user",
-        text: t(`Đã hoàn thành Skin Quiz: ${res.summaryText}`, `Completed Skin Quiz: ${res.summaryText}`),
+        text: t(`Đã hoàn thành Skin Quiz: ${summaryText}`, `Completed Skin Quiz: ${summaryText}`),
       },
       {
         id: Date.now() + 1,
         role: "assistant",
         text: t(
-          `Mình đã lưu hồ sơ làn da của bạn (**${res.summaryText}**). Khi bạn tìm hoặc nhờ gợi ý sản phẩm từ kho **989 sản phẩm**, mình sẽ lọc theo loại da và dị ứng này. Câu hỏi kiến thức (hoạt chất, thứ tự thoa, xử lý kích ứng) vẫn trả lời theo tài liệu chung, nên bạn cứ kể thêm tình trạng da khi hỏi nhé. Bạn muốn hỏi gì trước?`,
-          `Saved your skin profile (**${res.summaryText}**). When you search for or ask me to suggest products from our **989-product catalog**, I'll filter by this skin type and your allergies. Knowledge questions (actives, layering order, irritation) are answered from the general guides, so mention your skin when you ask. What would you like to ask first?`,
+          `Mình đã lưu hồ sơ làn da của bạn (**${summaryText}**). Khi bạn tìm hoặc nhờ gợi ý sản phẩm từ kho **989 sản phẩm**, mình sẽ lọc theo loại da và dị ứng này. Câu hỏi kiến thức (hoạt chất, thứ tự thoa, xử lý kích ứng) vẫn trả lời theo tài liệu chung, nên bạn cứ kể thêm tình trạng da khi hỏi nhé. Bạn muốn hỏi gì trước?`,
+          `Saved your skin profile (**${summaryText}**). When you search for or ask me to suggest products from our **989-product catalog**, I'll filter by this skin type and your allergies. Knowledge questions (actives, layering order, irritation) are answered from the general guides, so mention your skin when you ask. What would you like to ask first?`,
         ),
         inlinePrompt: {
           question: "",
@@ -371,16 +355,10 @@ export function AiClient({
           <UserCheckIcon className="size-3.5 text-primary" />
           <span>{t("Hồ sơ làn da & Skin Quiz", "Skin Profile & Quiz")}</span>
         </div>
-        {quizSummary ? (
-          <p className="leading-relaxed text-muted-foreground">
-            <strong className="text-foreground">{quizSummary}</strong>
+        {profile ? (
+          <p className="leading-relaxed text-muted-foreground" data-testid="ai-profile-summary">
+            <strong className="text-foreground">{profileSummary(profile)}</strong>
           </p>
-        ) : profile ? (
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="rounded-md bg-accent px-2 py-0.5 font-medium text-accent-foreground">
-              {label("skin_types", profile.skin_type)} · {label("sensitivities", profile.sensitivity)}
-            </span>
-          </div>
         ) : (
           <p className="leading-relaxed text-muted-foreground">
             {t("Làm nhanh Skin Quiz 1 phút để AI cá nhân hóa & lọc dị ứng sát hơn.", "Take the 1-min Skin Quiz for tailored advice & allergen filtering.")}
@@ -397,7 +375,7 @@ export function AiClient({
           }}
         >
           <ClipboardListIcon className="size-3.5 text-primary" />
-          {quizSummary || profile ? t("Cập nhật Skin Quiz", "Update Skin Quiz") : t("Làm Skin Quiz (1 phút)", "Take 1-min Skin Quiz")}
+          {profile ? t("Cập nhật Skin Quiz", "Update Skin Quiz") : t("Làm Skin Quiz (1 phút)", "Take 1-min Skin Quiz")}
         </Button>
       </div>
 
@@ -530,7 +508,7 @@ export function AiClient({
                         {t("Muốn AI cá nhân hóa chuẩn xác theo nền da của bạn?", "Want personalized answers tailored to your skin?")}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {t("Trả lời 6 bước Skin Quiz nhanh (an toàn, loại da, khí hậu, mục tiêu & dị ứng) ngay tại đây.", "Complete the 6-step Skin Quiz (safety gate, skin type, climate, goals & allergies) right here.")}
+                        {t("Trả lời 6 câu Skin Quiz (loại da, độ nhạy cảm, mối lo, kinh nghiệm, ngân sách & dị ứng), dùng chung với hồ sơ da của bạn.", "Answer the 6-question Skin Quiz (skin type, sensitivity, concerns, experience, budget & allergies), shared with your skin profile.")}
                       </p>
                     </div>
                   </div>
@@ -761,11 +739,8 @@ export function AiClient({
       <AiSkinQuizDialog
         open={quizOpen}
         onOpenChange={setQuizOpen}
-        aiMeta={aiMeta}
         initialProfile={profile}
-        initialWeather={weather}
-        initialLevel={2}
-        onComplete={(res) => void handleQuizComplete(res)}
+        onComplete={handleQuizComplete}
       />
     </div>
   );
