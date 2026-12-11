@@ -9,7 +9,7 @@ import { isPublicPath, loginUrlFor, SESSION_COOKIE } from "@/lib/routes";
  * Full session verification against the backend happens in Server Components (lib/serverApi.ts)
  * so an expired or revoked cookie is caught without risking a redirect loop on /login.
  */
-export function middleware(request: NextRequest) {
+export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (isPublicPath(pathname)) {
     return NextResponse.next();

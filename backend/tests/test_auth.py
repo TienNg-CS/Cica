@@ -108,6 +108,7 @@ def test_put_profile_creates_state_and_validates(client):
     assert client.get("/me/state", headers=bearer(token)).json()["routine"] is None
     assert client.put("/me/profile", headers=bearer(token), json={"skin_type": "alien"}).status_code == 422
     assert client.put("/me/profile", headers=bearer(token), json={"skin_type": "oily", "budget_vnd": -5}).status_code == 422
+    client.cookies.clear()  # sign-up also set the session cookie; this checks a request with neither
     assert client.put("/me/profile", json={"skin_type": "oily"}).status_code == 401
 
 

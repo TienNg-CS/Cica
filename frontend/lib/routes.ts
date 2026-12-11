@@ -1,4 +1,4 @@
-// Shared route and cookie constants used by middleware, Server Components and client guards.
+// Shared route and cookie constants used by the proxy (proxy.ts), Server Components and client guards.
 
 export const SESSION_COOKIE = "skincare_session";
 export const LANG_COOKIE = "skincare_lang";
