@@ -25,7 +25,7 @@ backend/                 FastAPI + SQLAlchemy + Alembic (Python 3.11+)
   app/data/products.seed.json   43 sản phẩm mẫu (chưa xác minh)
   migrations/            Alembic
   tests/                 pytest
-frontend/                Next.js 15 (App Router) + Tailwind CSS v4 + shadcn/ui
+frontend/                Next.js 16 (App Router) + Tailwind CSS v4 + shadcn/ui
   app/                   Các trang: /, /login, /builder, /products, /ai, /account, /quiz...
   app/globals.css        Token màu (sáng/tối), font, tiện ích chung
   components/ui/         Component shadcn/ui (sinh bằng CLI, sửa được trực tiếp)

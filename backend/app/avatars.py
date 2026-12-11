@@ -26,7 +26,7 @@ def _check(data: bytes, content_type: str) -> str:
     if not data:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, T("Chưa có ảnh", "No image provided"))
     if len(data) > MAX_BYTES:
-        raise HTTPException(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, T("Ảnh quá lớn (tối đa 300KB)", "Image is too large (max 300KB)"))
+        raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, T("Ảnh quá lớn (tối đa 300KB)", "Image is too large (max 300KB)"))
     ok = any(data.startswith(sig) for sig in SIGNATURES[content_type])
     if content_type == "image/webp":
         ok = ok and data[8:12] == b"WEBP"

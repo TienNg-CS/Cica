@@ -1,7 +1,7 @@
 "use client";
 
 // Client-side fallback guard for in-app sign-out transitions.
-// Initial route protection happens on the server via middleware.ts and requireServerUser(),
+// Initial route protection happens on the server via proxy.ts and requireServerUser(),
 // so signed-in visitors never see a "Checking sign-in..." screen on page load.
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";

@@ -60,6 +60,7 @@ def test_change_password_validation(client):
     short = client.post("/auth/change-password", headers=bearer(token),
                         json={"current_password": "matkhau123", "new_password": "ngan", "code": "123456"})
     assert short.status_code == 422
+    client.cookies.clear()  # sign-up also set the session cookie; this checks a request with neither
     assert client.post("/auth/change-password", json={"new_password": "matkhaumoi1", "code": "123456"}).status_code == 401
 
 

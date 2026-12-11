@@ -40,6 +40,7 @@ def test_rejects_bad_uploads(client):
     assert put(client, token, b"not an image at all", "image/jpeg").status_code == 400
     assert put(client, token, b"\xff\xd8\xff" + b"\x00" * (301 * 1024), "image/jpeg").status_code == 413
     assert put(client, token, b"", "image/png").status_code == 400
+    client.cookies.clear()  # sign-up also set the session cookie; this checks a request with neither
     assert client.put("/me/avatar", content=JPEG, headers={"Content-Type": "image/jpeg"}).status_code == 401
 
 
