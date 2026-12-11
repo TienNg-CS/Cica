@@ -37,3 +37,25 @@ def test_declared_actives_are_detected_or_kept():
         found = analyze(p).active_classes
         for spec in p.actives:
             assert spec.name in found, (p.id, spec.name)
+
+
+def test_reseeding_removes_products_taken_out_of_the_seed():
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session
+    from sqlalchemy.pool import StaticPool
+
+    from app.db import Base, ProductRow
+    from app.repository import load_seed, prune_products, upsert_products
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    products = load_seed()
+    with Session(engine) as session:
+        upsert_products(session, products)
+        # An older catalog had a product (e.g. a prescription drug) that the new file dropped.
+        old = products[0].model_copy(update={"id": "old-rx-gel", "name": "Old Rx Gel"})
+        upsert_products(session, [old])
+        removed = prune_products(session, {p.id for p in products})
+        ids = set(session.scalars(select(ProductRow.id)))
+    assert removed == ["old-rx-gel"]
+    assert ids == {p.id for p in products}
