@@ -360,3 +360,13 @@ def test_ai_solve_is_closed_while_routine_builder_paused(client):
         json={"active_goal": 3, "skin_type": "oily", "weather": "hot_humid", "sensitivity": "med", "experience": "new", "level": 1},
     )
     assert r.status_code == 503
+
+
+def test_product_query_detects_the_extra_catalog_actives():
+    from app.ai.products_tool import parse_product_query
+    from app.models import ActiveClass
+
+    assert ActiveClass.kojic_acid in parse_product_query("serum kojic acid trị thâm", []).actives
+    assert ActiveClass.thiamidol in parse_product_query("kem có isobutylamido thiazolyl resorcinol", []).actives
+    assert ActiveClass.sulfur in parse_product_query("chấm mụn lưu huỳnh", []).actives
+    assert parse_product_query("serum cấp ẩm", []).actives == []

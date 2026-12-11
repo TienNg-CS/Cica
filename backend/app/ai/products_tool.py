@@ -352,7 +352,7 @@ def parse_product_query(
         if cls and cls not in pq.actives:
             pq.actives.append(cls)
     for cls, cues in EXTRA_ACTIVE_CLASS_CUES:
-        if any(has_cue(folded, c) for c in cues) and cls not in pq.actives:
+        if has_cue(list(cues), folded) and cls not in pq.actives:
             pq.actives.append(cls)
 
     # Skin type (message overrides profile)
