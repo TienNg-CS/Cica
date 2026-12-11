@@ -226,3 +226,23 @@ def test_product_scores_cover_every_product_once(oily_profile, catalog, basic_ro
     ids = [p.product_id for p in result.products]
     assert sorted(ids) == sorted(set(basic_routine.am + basic_routine.pm))
     assert product(result, "cleanser").sessions == ["am", "pm"]
+
+
+def test_trace_acid_does_not_conflict_with_retinoid(oily_profile, catalog):
+    from .conftest import make_product
+
+    # A moisturizer with a pinch of lactic acid as pH adjuster, after the preservative.
+    items = dict(catalog)
+    items["ph-cream"] = make_product("ph-cream", "moisturizer", ["Aqua", "Glycerin", "Squalane", "Dimethicone", "Phenoxyethanol", "Lactic Acid"])
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "retinol", "ph-cream"])
+    assert "retinoid_aha" not in codes(score(oily_profile, routine, items))
+
+
+def test_sulfur_spot_treatment_with_retinoid_warns(oily_profile, catalog):
+    from .conftest import make_product
+
+    items = dict(catalog)
+    items["sulfur"] = make_product("sulfur", "treatment", ["Sulfur 10%", "Zinc Oxide", "Talc"])
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "retinol", "sulfur", "moisturizer"])
+    result = score(oily_profile, routine, items)
+    assert "sulfur_drying" in codes(result)

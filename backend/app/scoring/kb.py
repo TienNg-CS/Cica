@@ -46,6 +46,7 @@ ACTIVE_DEFS: list[ActiveDef] = [
     # vitamin C: only pure L-ascorbic acid is treated as the strong form
     ActiveDef("ascorbic acid", A.vitamin_c, 2, exact=True),
     ActiveDef("l-ascorbic acid", A.vitamin_c, 2, exact=True),
+    ActiveDef("l ascorbic acid", A.vitamin_c, 2, exact=True),
     ActiveDef("ethyl ascorbic acid", A.vitamin_c_derivative, 0),
     ActiveDef("ascorbic acid 2-glucoside", A.vitamin_c_derivative, 0),
     ActiveDef("ascorbyl glucoside", A.vitamin_c_derivative, 0),
@@ -73,6 +74,17 @@ ACTIVE_DEFS: list[ActiveDef] = [
     ActiveDef("peptide", A.peptide, 0),
     ActiveDef("zinc pca", A.zinc, 0),
     ActiveDef("zinc gluconate", A.zinc, 0),
+    ActiveDef("zinc sulfate", A.zinc, 0),
+    # added for the full Vietnamese catalog
+    ActiveDef("sulfur", A.sulfur, 1, exact=True),
+    ActiveDef("sulphur", A.sulfur, 1, exact=True),
+    ActiveDef("colloidal sulfur", A.sulfur, 1),
+    ActiveDef("bakuchiol", A.bakuchiol, 0),
+    ActiveDef("kojic acid", A.kojic_acid, 1),
+    ActiveDef("kojic dipalmitate", A.kojic_acid, 0),
+    ActiveDef("isobutylamido thiazolyl resorcinol", A.thiamidol, 0),
+    ActiveDef("thiamidol", A.thiamidol, 0),
+    ActiveDef("glutathione", A.glutathione, 0),
 ]
 
 # Used when a product declares an active in `actives` that INCI matching missed.
@@ -84,6 +96,8 @@ DEFAULT_POINTS: dict[A, float] = {
     A.vitamin_c: 2,
     A.benzoyl_peroxide: 3,
     A.azelaic_acid: 1,
+    A.sulfur: 1,
+    A.kojic_acid: 1,
 }
 
 # Actives strong enough that two products with them in one session is redundant.
@@ -91,6 +105,58 @@ STRONG_ACTIVES: set[A] = {A.retinoid, A.aha, A.bha, A.vitamin_c, A.benzoyl_perox
 
 # Actives that make skin more sensitive to sunlight.
 PHOTOSENSITIZING: set[A] = {A.retinoid, A.aha, A.bha}
+
+# Actives that only work well above about 1%, so a pinch near the end of a label (a pH adjuster,
+# or an ingredient added for the name) is not a treatment and must not trigger conflicts:
+# AHA/PHA work from about 4-5%, L-ascorbic acid from about 8%, benzoyl peroxide from 2.5%,
+# sulfur from about 3%. Retinoids and BHA are left out on purpose: retinol works at 0.1-1% and
+# salicylic acid at 0.5-2%, which is often listed after the preservative.
+DOSE_DEPENDENT: set[A] = {A.aha, A.pha, A.vitamin_c, A.benzoyl_peroxide, A.sulfur}
+
+# Ingredients that are almost always used at 1% or less. Everything listed after the first of
+# them on a label is present at about 1% or less too (INCI lists go by amount down to 1%).
+ONE_PERCENT_MARKERS = (
+    "phenoxyethanol",
+    "ethylhexylglycerin",
+    "chlorphenesin",
+    "sodium benzoate",
+    "potassium sorbate",
+    "methylparaben",
+    "propylparaben",
+    "xanthan gum",
+    "carbomer",
+    "disodium edta",
+    "tetrasodium edta",
+    "parfum",
+    "fragrance",
+)
+
+
+# A marker this close to the top means the label is not in order of amount (some local labels
+# list thickeners second), so it says nothing about the 1% line.
+MIN_LINE_POSITION = 3
+
+
+def one_percent_line(ingredients: list[str]) -> int | None:
+    """Index of the first ingredient that marks the ~1% line, or None if there is none."""
+    for i, raw in enumerate(ingredients):
+        if i < MIN_LINE_POSITION:
+            continue
+        ing = normalize_inci(raw)
+        if any(ing.startswith(m) for m in ONE_PERCENT_MARKERS):
+            return i
+    return None
+
+
+def is_trace(cls: A, position: int, line: int | None, declared: dict, raw: str) -> bool:
+    """A dose-dependent active listed below the ~1% line, with no strength given anywhere."""
+    return (
+        cls in DOSE_DEPENDENT
+        and cls not in declared
+        and inci_percent(raw) is None
+        and line is not None
+        and position > line
+    )
 
 
 def adjust_points(cls: A, base: float, percent: float | None) -> float:
@@ -183,7 +249,7 @@ HARSH_SURFACTANTS = ["sodium lauryl sulfate", "ammonium lauryl sulfate"]
 
 # Which actives address which concern.
 CONCERN_ACTIVES: dict[C, list[A]] = {
-    C.acne: [A.bha, A.benzoyl_peroxide, A.azelaic_acid, A.retinoid, A.niacinamide, A.zinc],
+    C.acne: [A.bha, A.benzoyl_peroxide, A.azelaic_acid, A.retinoid, A.niacinamide, A.zinc, A.sulfur],
     C.pores: [A.bha, A.niacinamide, A.retinoid],
     C.dark_spots: [
         A.vitamin_c,
@@ -194,19 +260,36 @@ CONCERN_ACTIVES: dict[C, list[A]] = {
         A.arbutin,
         A.aha,
         A.retinoid,
+        A.kojic_acid,
+        A.thiamidol,
+        A.glutathione,
     ],
-    C.dullness: [A.vitamin_c, A.vitamin_c_derivative, A.aha, A.pha, A.niacinamide],
+    C.dullness: [A.vitamin_c, A.vitamin_c_derivative, A.aha, A.pha, A.niacinamide, A.glutathione],
     C.dehydration: [A.hyaluronic_acid, A.ceramide, A.panthenol],
-    C.aging: [A.retinoid, A.peptide, A.vitamin_c, A.aha],
+    C.aging: [A.retinoid, A.peptide, A.vitamin_c, A.aha, A.bakuchiol],
     C.redness: [A.centella, A.azelaic_acid, A.panthenol, A.niacinamide],
-    C.oiliness: [A.niacinamide, A.zinc, A.bha],
+    C.oiliness: [A.niacinamide, A.zinc, A.bha, A.sulfur],
 }
 
 
+# A strength written into the label, e.g. "L Ascorbic Acid 15.0%", "Retinal 300ppm".
+_PERCENT = re.compile(r"\s*(\d+(?:[.,]\d+)?)\s*(%|ppm)\s*$")
+
+
 def normalize_inci(name: str) -> str:
-    """Lowercase, drop parenthesised common names, collapse whitespace."""
+    """Lowercase, drop parenthesised common names and a trailing strength, collapse whitespace."""
     name = re.sub(r"\s*\([^)]*\)", "", name.lower())
+    name = _PERCENT.sub("", name)
     return re.sub(r"\s+", " ", name).strip()
+
+
+def inci_percent(name: str) -> float | None:
+    """The strength written after an ingredient on some labels, as a percentage."""
+    m = _PERCENT.search(re.sub(r"\s*\([^)]*\)", "", name.lower()).strip())
+    if not m:
+        return None
+    value = float(m.group(1).replace(",", "."))
+    return value / 10_000 if m.group(2) == "ppm" else value
 
 
 def match_active(ingredient: str) -> ActiveDef | None:

@@ -23,6 +23,9 @@ class ProductAnalysis:
     essential_oils: list[str] = field(default_factory=list)
     comedogenic: list[str] = field(default_factory=list)
     harsh_surfactants: list[str] = field(default_factory=list)
+    # Strong actives present only in traces (below the ~1% line, strength not declared). They
+    # are shown on the label but don't count as treatments, conflicts or irritation.
+    trace_actives: dict[ActiveClass, list[str]] = field(default_factory=dict)
 
     @property
     def id(self) -> str:
@@ -60,6 +63,7 @@ class ProductAnalysis:
 def analyze(product: Product) -> ProductAnalysis:
     result = ProductAnalysis(product=product)
     declared = {spec.name: spec.percent for spec in product.actives}
+    line = kb.one_percent_line(product.ingredients)
 
     for position, raw in enumerate(product.ingredients):
         ing = kb.normalize_inci(raw)
@@ -67,8 +71,14 @@ def analyze(product: Product) -> ProductAnalysis:
             continue
         d = kb.match_active(ing)
         if d is not None:
-            points = kb.adjust_points(d.cls, d.points, declared.get(d.cls))
-            result.actives[d.cls] = max(points, result.actives.get(d.cls, 0))
+            percent = declared.get(d.cls)
+            if percent is None:
+                percent = kb.inci_percent(raw)
+            if kb.is_trace(d.cls, position, line, declared, raw):
+                result.trace_actives.setdefault(d.cls, []).append(raw)
+            else:
+                points = kb.adjust_points(d.cls, d.points, percent)
+                result.actives[d.cls] = max(points, result.actives.get(d.cls, 0))
         if ing in kb.FRAGRANCE:
             result.fragrance = True
         if ing in kb.FRAGRANCE_ALLERGENS:
@@ -88,4 +98,8 @@ def analyze(product: Product) -> ProductAnalysis:
             base = kb.DEFAULT_POINTS.get(cls, 0)
             result.actives[cls] = kb.adjust_points(cls, base, percent)
 
+    # A class found both in a real amount and in traces counts once, as the real amount.
+    for cls in list(result.trace_actives):
+        if cls in result.actives:
+            del result.trace_actives[cls]
     return result

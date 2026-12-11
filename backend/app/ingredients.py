@@ -89,6 +89,11 @@ ACTIVE_NOTES = Labels({
     ActiveClass.panthenol: ("Vitamin B5, cấp ẩm và làm dịu da.", "Vitamin B5; hydrates and soothes."),
     ActiveClass.peptide: ("Chuỗi axit amin hỗ trợ da săn chắc.", "Amino acid chains that support firmer skin."),
     ActiveClass.zinc: ("Kẽm, giúp kiềm dầu và làm dịu da mụn.", "Zinc; controls oil and calms acne-prone skin."),
+    ActiveClass.sulfur: ("Lưu huỳnh, làm khô và giảm mụn viêm, hút dầu. Có mùi và dễ làm khô da.", "Sulfur dries out and calms breakouts and absorbs oil. Has a smell and can dry the skin."),
+    ActiveClass.bakuchiol: ("Chiết xuất thực vật có tác dụng gần giống retinol nhưng dịu hơn, không làm da nhạy nắng.", "A plant extract that works somewhat like retinol but is gentler and doesn't make skin sun-sensitive."),
+    ActiveClass.kojic_acid: ("Ức chế sắc tố, giúp mờ thâm nám. Có thể gây kích ứng nhẹ ở da nhạy cảm.", "Inhibits pigment to fade dark spots. May mildly irritate sensitive skin."),
+    ActiveClass.thiamidol: ("Hoạt chất làm mờ đốm nâu, nám của Eucerin, dịu với da.", "Eucerin's dark-spot ingredient; fades brown spots and melasma, gentle on skin."),
+    ActiveClass.glutathione: ("Chất chống oxy hoá, hỗ trợ làm sáng da và đều màu.", "An antioxidant that helps brighten and even out skin tone."),
 })
 
 ACTIVE_ROLE: dict[ActiveClass, str] = {
@@ -254,8 +259,17 @@ def _lookup(ing: str) -> Entry | None:
     return next((e for e in ENTRIES if e.matches(ing)), None)
 
 
-def explain_one(raw: str, position: int, declared: dict[ActiveClass, float | None], avoid: Avoid | None = None) -> IngredientInfo:
-    """`position` is 0-based; the result uses 1-based positions like a label."""
+def explain_one(
+    raw: str,
+    position: int,
+    declared: dict[ActiveClass, float | None],
+    avoid: Avoid | None = None,
+    line: int | None = None,
+) -> IngredientInfo:
+    """`position` is 0-based; the result uses 1-based positions like a label.
+
+    `line` is the index of the ~1% line on this label (kb.one_percent_line), if known.
+    """
     ing = kb.normalize_inci(raw)
     flags: list[str] = []
     if ing in kb.FRAGRANCE:
@@ -303,14 +317,25 @@ def explain_one(raw: str, position: int, declared: dict[ActiveClass, float | Non
         flags=flags,
         notes=notes,
     )
-    if active is not None:
+    if active is not None and kb.is_trace(active.cls, position, line, declared, raw):
+        # Same rule as the scorer: a pinch near the end of the list is not a treatment.
+        info.irritation = 0
+        info.notes.append(T(
+            f"Chỉ có lượng rất nhỏ (đứng sau mốc ~1% trong bảng thành phần), không đủ để có tác dụng như {ACTIVE[active.cls]} "
+            "nên không được tính khi chấm điểm routine.",
+            f"Only a tiny amount (listed after the ~1% line), not enough to work as {ACTIVE[active.cls]}, "
+            "so it doesn't count when scoring the routine.",
+        ))
+    elif active is not None:
         info.active = active.cls
         info.active_label = ACTIVE[active.cls]
-        info.irritation = kb.adjust_points(active.cls, active.points, declared.get(active.cls))
+        percent = declared.get(active.cls)
+        info.irritation = kb.adjust_points(active.cls, active.points, percent if percent is not None else kb.inci_percent(raw))
     return info
 
 
 def explain(product: ProductOut, avoid: Avoid | None = None) -> ProductDetail:
     declared = {spec.name: spec.percent for spec in product.actives}
-    details = [explain_one(raw, i, declared, avoid) for i, raw in enumerate(product.ingredients) if raw.strip()]
+    line = kb.one_percent_line(product.ingredients)
+    details = [explain_one(raw, i, declared, avoid, line) for i, raw in enumerate(product.ingredients) if raw.strip()]
     return ProductDetail(**product.model_dump(), ingredient_details=details, roles={k: ROLE_LABELS[k] for k in ROLE_LABELS})

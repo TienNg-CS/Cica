@@ -76,6 +76,11 @@ ACTIVE = Labels({
     ActiveClass.panthenol: ("Panthenol (B5)", "Panthenol (B5)"),
     ActiveClass.peptide: ("Peptide", "Peptide"),
     ActiveClass.zinc: ("Kẽm", "Zinc"),
+    ActiveClass.sulfur: ("Lưu huỳnh (Sulfur)", "Sulfur"),
+    ActiveClass.bakuchiol: ("Bakuchiol", "Bakuchiol"),
+    ActiveClass.kojic_acid: ("Kojic acid", "Kojic acid"),
+    ActiveClass.thiamidol: ("Thiamidol", "Thiamidol"),
+    ActiveClass.glutathione: ("Glutathione", "Glutathione"),
 })
 
 ALLERGEN = Labels({

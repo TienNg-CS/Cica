@@ -70,3 +70,46 @@ def test_rinse_off_halves_irritation_load():
 
 def test_fold_vietnamese():
     assert fold_vietnamese("Gel Bí Đao  rửa mặt") == "gel bi dao rua mat"
+
+
+# ---- full catalog: strengths on the label, traces below the 1% line, new actives
+
+
+def test_strength_written_on_the_label_is_read():
+    p = analyze(make_product("c", "serum", ["Water", "Ethoxydiglycol", "L Ascorbic Acid 15.0%", "Phenoxyethanol"]))
+    assert p.actives[A.vitamin_c] == 3  # L-AA, raised for 15%
+    assert normalize_inci("Retinal 300ppm") == "retinal"
+
+
+def test_acid_below_the_one_percent_line_is_only_a_trace():
+    p = analyze(make_product("m", "makeup_remover", ["Aqua", "Hexylene Glycol", "Glycerin", "Phenoxyethanol", "Lactic Acid"]))
+    assert A.aha not in p.actives
+    assert p.trace_actives[A.aha] == ["Lactic Acid"]
+
+
+def test_retinoids_and_bha_count_even_below_the_line():
+    # Retinol works at 0.1-1% and salicylic acid at 0.5-2%, often listed after the preservative.
+    p = analyze(make_product("r", "serum", ["Aqua", "Glycerin", "Squalane", "Phenoxyethanol", "Retinol", "Salicylic Acid"]))
+    assert {A.retinoid, A.bha} <= p.active_classes
+
+
+def test_unordered_label_has_no_one_percent_line():
+    p = analyze(make_product("g", "treatment", ["Deionized Water", "Carbomer", "Glycolic Acid", "Sodium Hydroxide", "Potassium Sorbate"]))
+    assert A.aha in p.actives
+
+
+def test_declared_active_below_the_line_still_counts():
+    p = analyze(make_product("s", "serum", ["Aqua", "Glycerin", "Squalane", "Phenoxyethanol", "Glycolic Acid"], actives=[{"name": "aha", "percent": 7}]))
+    assert A.aha in p.actives and not p.trace_actives
+
+
+def test_supporting_actives_count_wherever_they_are():
+    p = analyze(make_product("n", "serum", ["Aqua", "Glycerin", "Squalane", "Phenoxyethanol", "Niacinamide", "Panthenol"]))
+    assert {A.niacinamide, A.panthenol} <= p.active_classes
+
+
+def test_new_actives_from_the_full_catalog():
+    p = analyze(make_product("x", "treatment", ["Sulfur", "Bakuchiol", "Kojic Acid", "Isobutylamido Thiazolyl Resorcinol", "Glutathione"]))
+    assert {A.sulfur, A.bakuchiol, A.kojic_acid, A.thiamidol, A.glutathione} <= p.active_classes
+    # Sulfates are not sulfur.
+    assert A.sulfur not in analyze(make_product("y", "cleanser", ["Sodium Laureth Sulfate"])).actives

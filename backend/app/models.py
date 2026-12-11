@@ -79,6 +79,11 @@ class ActiveClass(str, Enum):
     panthenol = "panthenol"
     peptide = "peptide"
     zinc = "zinc"
+    sulfur = "sulfur"
+    bakuchiol = "bakuchiol"
+    kojic_acid = "kojic_acid"
+    thiamidol = "thiamidol"
+    glutathione = "glutathione"
 
 
 Session = Literal["am", "pm"]

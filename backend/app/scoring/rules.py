@@ -81,6 +81,13 @@ CONFLICT_RULES: list[ConflictRule] = [
         "Benzoyl peroxide cùng acid tẩy da chết dễ gây khô, bong tróc.",
         "Benzoyl peroxide with an exfoliating acid easily causes dryness and peeling.",
     ),
+    _r(
+        {A.sulfur}, {A.retinoid, A.benzoyl_peroxide, A.aha, A.bha}, "warning", 10, "sulfur_drying",
+        "Lưu huỳnh cùng retinoid, benzoyl peroxide hoặc acid trong một buổi dễ làm da khô, bong tróc. "
+        "Nên dùng lưu huỳnh để chấm mụn vào buổi khác.",
+        "Sulfur with a retinoid, benzoyl peroxide or an acid in one session easily dries and peels the skin. "
+        "Use the sulfur spot treatment at another time.",
+    ),
 ]
 
 DUPLICATE_ACTIVE_PENALTY = 15
