@@ -5,15 +5,13 @@ import {
   ArrowRightIcon,
   BookOpenIcon,
   ClipboardListIcon,
-  CloudSunIcon,
   FlaskConicalIcon,
-  LayersIcon,
   PlusIcon,
   SendHorizontalIcon,
   ShieldCheckIcon,
+  ShoppingBagIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
-  TargetIcon,
   UserCheckIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -21,13 +19,11 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { AiProductCards } from "@/components/AiProductCards";
 import { AiRoutineCard } from "@/components/AiRoutineCard";
-import { AiSkinQuizDialog, type AiQuizResult, type QuizSkinType } from "@/components/AiSkinQuizDialog";
+import { AiSkinQuizDialog, type AiQuizResult } from "@/components/AiSkinQuizDialog";
 import { Disclaimer } from "@/components/SiteChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/api";
@@ -89,16 +85,16 @@ const SUGGESTIONS = [
     en: "Audit the Full INCI of Paula's Choice BHA 2%",
   },
   {
-    tag: { vi: "Lên routine", en: "Build routine" },
-    vi: "Da mình dầu, hay nổi mụn ở trán, nên bắt đầu từ đâu?",
-    en: "My skin is oily with forehead breakouts. Where do I start?",
+    tag: { vi: "Làm sạch & Lỗ chân lông", en: "Cleansing science" },
+    vi: "Cách nhũ hóa dầu tẩy trang chuẩn để không bị bùng mụn ẩn?",
+    en: "How do I emulsify cleansing oil properly to avoid clogged pores?",
   },
 ];
 
 const WELCOME: Message = { id: 0, role: "assistant", text: "" };
 const WELCOME_TEXT = {
-  vi: "Kể về làn da, tìm sản phẩm phù hợp trong kho 989 SKU, soi bảng INCI, hoặc kiểm tra tương khắc giữa 2 hoạt chất — mình sẽ lên lịch Sáng/Tối an toàn và mở thẳng trong Routine builder.",
-  en: "Describe your skin, search 989 verified SKUs, audit Full INCI lists, or check active interactions — I will build a safe AM/PM routine you can open straight in the Routine builder.",
+  vi: "Hỏi mọi kiến thức skincare chuẩn PubMed, tìm & so sánh 989 sản phẩm theo Full INCI, kiểm tra tương khắc 55 hoạt chất, hoặc làm Skin Quiz nhanh để cá nhân hóa theo nền da của bạn.",
+  en: "Ask PubMed-backed skincare questions, search & compare 989 verified SKUs by Full INCI, check 55-active conflicts, or take the Skin Quiz to personalize answers for your skin.",
 };
 
 function relationStyle(rel: string): string {
@@ -128,15 +124,11 @@ export function AiClient({
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [aiMeta, setAiMeta] = useState<AiMeta | null>(initialAiMeta);
   const [weather, setWeather] = useState<AiWeather>("hot_humid");
-  const [level, setLevel] = useState<number>(2);
-  const [quickGoal, setQuickGoal] = useState<number>(3);
   const [quizOpen, setQuizOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [aiSkinType, setAiSkinType] = useState<QuizSkinType | null>(null);
   const [existingActives, setExistingActives] = useState<number[]>([]);
   const [hasBarrierDamage, setHasBarrierDamage] = useState(false);
   const [hasFungalAcne, setHasFungalAcne] = useState(false);
-  const [hasEyeConcern, setHasEyeConcern] = useState(false);
   const [quizSummary, setQuizSummary] = useState<string | null>(null);
   const { t, pick } = useI18n();
   const { status } = useAuth();
@@ -182,7 +174,6 @@ export function AiClient({
         history,
         profile,
         weather,
-        level,
         existing_actives: existingActives,
         has_barrier_damage: hasBarrierDamage,
         has_fungal_acne: hasFungalAcne,
@@ -220,85 +211,12 @@ export function AiClient({
     }
   };
 
-  const runQuickSolve = async () => {
-    if (thinking) return;
-    setDrawerOpen(false);
-    const goalLabel = aiMeta?.goals.find((g) => g.idx === quickGoal)?.label ?? `#${quickGoal + 1}`;
-    const skinMap: Record<string, "oily" | "combo_oily" | "combo_dry" | "dry"> = {
-      oily: "oily",
-      dry: "dry",
-      combination: "combo_oily",
-      normal: "combo_oily",
-    };
-    const sensMap: Record<string, "low" | "med" | "high"> = { low: "low", medium: "med", high: "high" };
-    const expMap: Record<string, "new" | "mid" | "pro"> = { beginner: "new", intermediate: "mid", advanced: "pro" };
-
-    setMessages((m) => [
-      ...m,
-      {
-        id: Date.now(),
-        role: "user",
-        text: t(`Lên khung routine nhanh cho mục tiêu: ${goalLabel} (Level ${level})`, `Build quick routine frame for: ${goalLabel} (Level ${level})`),
-      },
-    ]);
-    setThinking(true);
-    try {
-      const res = await api.aiSolve({
-        active_goal: quickGoal,
-        skin_type: aiSkinType ?? (profile ? skinMap[profile.skin_type] ?? "combo_oily" : "combo_oily"),
-        weather,
-        sensitivity: profile ? sensMap[profile.sensitivity] ?? "med" : "med",
-        experience: profile ? expMap[profile.experience] ?? "new" : "new",
-        level,
-        budget_vnd: profile?.budget_vnd ?? null,
-        existing_actives: existingActives,
-        has_barrier_damage: hasBarrierDamage,
-        has_fungal_acne: hasFungalAcne,
-        has_eye_concern: hasEyeConcern,
-        profile,
-        save_frame: true,
-      });
-      setMessages((m) => [
-        ...m,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          hardStop: res.gate_action !== "PROCEED",
-          text:
-            res.gate_action !== "PROCEED"
-              ? res.reason || t("Cần tham khảo bác sĩ da liễu.", "Please consult a dermatologist.")
-              : t(
-                  `Đã giải xong khung routine chuẩn 22/22 luật an toàn cho mục tiêu **${res.routine_card?.eff_goal_name}**. Bạn có thể xem lịch 4 tối bên dưới và bấm mở thẳng trong Routine builder!`,
-                  `Solved a verified 22/22-invariant routine frame for **${res.routine_card?.eff_goal_name}**. Inspect the 4-night schedule below or open it in the Routine builder!`,
-                ),
-          routineCard: res.routine_card,
-          frame: res.frame,
-        },
-      ]);
-    } catch (err) {
-      setMessages((m) => [
-        ...m,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          text: errorMessage(err, t("Không thể tính routine lúc này.", "Could not solve routine right now.")),
-        },
-      ]);
-    } finally {
-      setThinking(false);
-    }
-  };
-
-  const handleQuizComplete = async (res: AiQuizResult, solveImmediately: boolean) => {
+  const handleQuizComplete = async (res: AiQuizResult) => {
     setProfile(res.profile);
-    setAiSkinType(res.aiSkinType);
     setWeather(res.weather);
-    setLevel(res.level);
-    setQuickGoal(res.activeGoal);
     setExistingActives(res.existingActives);
     setHasBarrierDamage(res.hasBarrierDamage);
     setHasFungalAcne(res.hasFungalAcne);
-    setHasEyeConcern(res.hasEyeConcern);
     setQuizSummary(res.summaryText);
 
     saveProfile(res.profile);
@@ -306,98 +224,40 @@ export function AiClient({
       api.putProfile(res.profile).catch(() => undefined);
     }
 
-    if (!solveImmediately) {
-      setMessages((m) => [
-        ...m,
-        {
-          id: Date.now(),
-          role: "user",
-          text: t(`Đã hoàn thành Skin Quiz: ${res.summaryText}`, `Completed Skin Quiz: ${res.summaryText}`),
-        },
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          text: t(
-            `Mình đã lưu và đồng bộ hồ sơ làn da của bạn (**${res.summaryText}**). Từ giờ mọi câu hỏi về hoạt chất, thứ tự thoa hay xử lý kích ứng đều sẽ được cá nhân hóa theo đúng nền da này! Bạn muốn hỏi gì trước?`,
-            `Saved and synced your skin profile (**${res.summaryText}**). All answers about actives, layering, and troubleshooting will now be tailored to your skin! What would you like to ask first?`,
-          ),
-          inlinePrompt: {
-            question: "",
-            field: "quiz_next",
-            options: [
-              {
-                label: t("Thứ tự thoa chuẩn cho nền da mình", "Best layering order for my skin"),
-                value: t("Thứ tự bôi skincare chuẩn 7 tầng cho nền da mình là gì?", "What is the proper skincare layering order for my skin?"),
-              },
-              {
-                label: t("Hoạt chất nào hợp mục tiêu của mình?", "Which actives fit my goal?"),
-                value: t("Với hồ sơ da vừa làm quiz, mình nên ưu tiên những hoạt chất nào và cần tránh chất nào?", "Based on my quiz profile, which actives should I prioritize and avoid?"),
-              },
-              {
-                label: t("Lộ trình làm quen hoạt chất an toàn", "Safe onboarding plan"),
-                value: t("Cách làm quen hoạt chất mới và Patch Test an toàn cho da mình?", "How should I safely patch test and onboard new actives for my skin?"),
-              },
-            ],
-          },
-        },
-      ]);
-      return;
-    }
-
     setMessages((m) => [
       ...m,
       {
         id: Date.now(),
         role: "user",
-        text: t(`Hoàn thành Skin Quiz & lên khung routine: ${res.summaryText}`, `Completed Skin Quiz & solve routine: ${res.summaryText}`),
+        text: t(`Đã hoàn thành Skin Quiz: ${res.summaryText}`, `Completed Skin Quiz: ${res.summaryText}`),
+      },
+      {
+        id: Date.now() + 1,
+        role: "assistant",
+        text: t(
+          `Mình đã lưu và đồng bộ hồ sơ làn da của bạn (**${res.summaryText}**). Từ giờ mọi câu hỏi về hoạt chất, thứ tự thoa, xử lý kích ứng và tìm kiếm/review từ kho **989 sản phẩm** đều sẽ tự lọc theo đúng nền da & dị ứng này! Bạn muốn hỏi gì trước?`,
+          `Saved and synced your skin profile (**${res.summaryText}**). All Q&A and searches across our **989-SKU catalog** will now respect your skin type & allergies! What would you like to ask first?`,
+        ),
+        inlinePrompt: {
+          question: "",
+          field: "quiz_next",
+          options: [
+            {
+              label: t("Gợi ý sữa rửa mặt hợp da mình", "Recommend a cleanser for my skin"),
+              value: t("Gợi ý sữa rửa mặt dịu nhẹ phù hợp với hồ sơ da của mình", "Recommend a gentle cleanser for my skin profile"),
+            },
+            {
+              label: t("Thứ tự thoa chuẩn cho các loại sản phẩm", "Proper layering order for products"),
+              value: t("Thứ tự bôi skincare chuẩn 7 tầng cho nền da mình là gì?", "What is the proper skincare layering order for my skin?"),
+            },
+            {
+              label: t("Lộ trình làm quen hoạt chất & Patch Test", "Safe onboarding & Patch Test"),
+              value: t("Cách làm quen hoạt chất mới và Patch Test an toàn cho da mình?", "How should I safely patch test and onboard new actives for my skin?"),
+            },
+          ],
+        },
       },
     ]);
-    setThinking(true);
-    try {
-      const solved = await api.aiSolve({
-        active_goal: res.activeGoal,
-        skin_type: res.aiSkinType,
-        weather: res.weather,
-        sensitivity: res.sensitivity,
-        experience: res.experience,
-        level: res.level,
-        budget_vnd: res.profile.budget_vnd ?? null,
-        existing_actives: res.existingActives,
-        has_barrier_damage: res.hasBarrierDamage,
-        has_fungal_acne: res.hasFungalAcne,
-        has_eye_concern: res.hasEyeConcern,
-        profile: res.profile,
-        save_frame: true,
-      });
-      setMessages((m) => [
-        ...m,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          hardStop: solved.gate_action !== "PROCEED",
-          text:
-            solved.gate_action !== "PROCEED"
-              ? solved.reason || t("Cần tham khảo bác sĩ da liễu.", "Please consult a dermatologist.")
-              : t(
-                  `Đã đồng bộ hồ sơ Skin Quiz và giải xong khung routine an toàn 22/22 luật cho mục tiêu **${solved.routine_card?.eff_goal_name}**. Bạn có thể xem chi tiết bên dưới hoặc mở thẳng trong Routine builder!`,
-                  `Synced your Skin Quiz profile and solved a verified 22/22-invariant routine for **${solved.routine_card?.eff_goal_name}**. Review it below or open it in the Routine builder!`,
-                ),
-          routineCard: solved.routine_card,
-          frame: solved.frame,
-        },
-      ]);
-    } catch (err) {
-      setMessages((m) => [
-        ...m,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          text: errorMessage(err, t("Đã lưu hồ sơ Quiz nhưng chưa tính được khung routine lúc này.", "Saved your quiz profile, but could not solve a routine right now.")),
-        },
-      ]);
-    } finally {
-      setThinking(false);
-    }
   };
 
   const submit = (e: FormEvent) => {
@@ -419,73 +279,10 @@ export function AiClient({
         {t("Cuộc trò chuyện mới", "New conversation")}
       </Button>
 
-      <Card className="gap-3.5 border-border/80 bg-card/95 p-4 text-xs shadow-xs">
-        <div className="flex items-center justify-between gap-2 border-b pb-2.5">
-          <div className="flex items-center gap-2 font-semibold text-foreground">
-            <span className="grid size-6 place-items-center rounded-md bg-accent text-accent-foreground">
-              <SlidersHorizontalIcon className="size-3.5" />
-            </span>
-            <span>{t("Cấu hình CP-SAT", "CP-SAT Controls")}</span>
-          </div>
-          <Badge variant="outline" className="font-mono text-[11px] text-primary">
-            22 {t("luật", "rules")}
-          </Badge>
-        </div>
-
-        <div className="grid gap-1.5">
-          <Label htmlFor="ai-weather" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CloudSunIcon className="size-3.5 text-primary/80" />
-            {t("Môi trường / Thời tiết VN", "Environment / Weather")}
-          </Label>
-          <NativeSelect id="ai-weather" className="h-9 w-full text-xs" value={weather} onChange={(e) => setWeather(e.target.value as AiWeather)}>
-            <NativeSelectOption value="hot_humid">{t("Nóng ẩm / Ngoài trời", "Hot & humid")}</NativeSelectOption>
-            <NativeSelectOption value="ac_office">{t("Điều hòa văn phòng", "AC office")}</NativeSelectOption>
-            <NativeSelectOption value="cold_dry">{t("Lạnh / Hanh khô", "Cold & dry")}</NativeSelectOption>
-          </NativeSelect>
-        </div>
-
-        <div className="grid gap-1.5">
-          <Label htmlFor="ai-level" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <LayersIcon className="size-3.5 text-primary/80" />
-            {t("Độ dài chu trình", "Routine level")}
-          </Label>
-          <NativeSelect id="ai-level" className="h-9 w-full text-xs" value={String(level)} onChange={(e) => setLevel(Number(e.target.value))}>
-            <NativeSelectOption value="1">{t("Level 1 — Cơ bản (3–4 bước)", "Level 1 — Minimal")}</NativeSelectOption>
-            <NativeSelectOption value="2">{t("Level 2 — Tiêu chuẩn (5–6 bước)", "Level 2 — Balanced")}</NativeSelectOption>
-            <NativeSelectOption value="3">{t("Level 3 — Chuyên sâu Cycling", "Level 3 — Advanced Cycling")}</NativeSelectOption>
-          </NativeSelect>
-        </div>
-
-        {aiMeta && (
-          <div className="grid gap-2 border-t pt-3">
-            <Label htmlFor="ai-quick-goal" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <TargetIcon className="size-3.5 text-primary/80" />
-              {t("Chọn nhanh mục tiêu", "Quick-pick a goal")}
-            </Label>
-            <NativeSelect
-              id="ai-quick-goal"
-              className="h-9 w-full text-xs"
-              value={String(quickGoal)}
-              onChange={(e) => setQuickGoal(Number(e.target.value))}
-            >
-              {aiMeta.goals.map((g) => (
-                <NativeSelectOption key={g.idx} value={String(g.idx)}>
-                  {g.label}
-                </NativeSelectOption>
-              ))}
-            </NativeSelect>
-            <Button type="button" size="sm" variant="secondary" className="h-9 font-medium" disabled={thinking} onClick={() => void runQuickSolve()}>
-              <SparklesIcon className="size-3.5 text-primary" />
-              {t("Lên Routine ngay", "Generate Routine")}
-            </Button>
-          </div>
-        )}
-      </Card>
-
       <div className="grid gap-2.5 rounded-xl border border-border/80 bg-card/90 p-3.5 text-xs shadow-2xs">
         <div className="flex items-center gap-2 font-semibold text-foreground">
           <UserCheckIcon className="size-3.5 text-primary" />
-          <span>{t("Hồ sơ làn da", "Skin profile")}</span>
+          <span>{t("Hồ sơ làn da & Skin Quiz", "Skin Profile & Quiz")}</span>
         </div>
         {quizSummary ? (
           <p className="leading-relaxed text-muted-foreground">
@@ -499,14 +296,14 @@ export function AiClient({
           </div>
         ) : (
           <p className="leading-relaxed text-muted-foreground">
-            {t("Làm nhanh Skin Quiz 1 phút để AI tư vấn sát hơn.", "Take the 1-min Skin Quiz for tailored advice.")}
+            {t("Làm nhanh Skin Quiz 1 phút để AI cá nhân hóa & lọc dị ứng sát hơn.", "Take the 1-min Skin Quiz for tailored advice & allergen filtering.")}
           </p>
         )}
         <Button
           type="button"
           size="sm"
-          variant="outline"
-          className="h-8 w-full bg-background/80"
+          variant="secondary"
+          className="h-8 w-full"
           onClick={() => {
             setDrawerOpen(false);
             setQuizOpen(true);
@@ -517,8 +314,24 @@ export function AiClient({
         </Button>
       </div>
 
+      <Card className="gap-2 border-border/80 bg-card/95 p-3.5 text-xs shadow-2xs">
+        <p className="font-semibold text-foreground">{t("Lối tắt nhanh", "Quick links")}</p>
+        <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
+          <Link href="/products">
+            <ShoppingBagIcon className="size-3.5 text-primary" />
+            {t("Duyệt kho 989 sản phẩm", "Browse 989 products")}
+          </Link>
+        </Button>
+        <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
+          <Link href="/builder">
+            <ArrowRightIcon className="size-3.5 text-primary" />
+            {t("Mở Routine builder thủ công", "Open manual Routine builder")}
+          </Link>
+        </Button>
+      </Card>
+
       <p className="mt-auto border-t px-1 pt-3 text-xs leading-relaxed text-muted-foreground">
-        {t("Khung routine trợ lý tạo sẽ mở thẳng được trong", "Routine frames from the assistant open directly in the")}{" "}
+        {t("Tính năng AI tự lên khung routine đang tạm đóng để nâng cấp — bạn có thể tự ghép & chấm điểm Full INCI trong", "AI auto routine building is temporarily paused for upgrades — assemble & score products in the")}{" "}
         <Link href="/builder" className="font-medium text-primary underline-offset-4 hover:underline">
           Routine builder
         </Link>
@@ -543,11 +356,11 @@ export function AiClient({
               <p className="truncate font-semibold tracking-tight">{t("Trợ lý chăm sóc da AI", "AI Skincare Advisor")}</p>
               <Badge variant="secondary" className="hidden bg-background/80 font-mono text-[11px] sm:inline-flex">
                 <span className="mr-1.5 inline-block size-1.5 rounded-full bg-good" aria-hidden="true" />
-                {aiMeta?.ai_llm_enabled ? "CP-SAT + LLM" : "CP-SAT + KB"}
+                {aiMeta?.ai_llm_enabled ? "RAG + LLM" : "RAG + KB"}
               </Badge>
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              {t("55 hoạt chất · 22 luật an toàn · 989 sản phẩm · 407 cặp tương khắc", "55 actives · 22 safety invariants · 989 SKUs · 407 interaction pairs")}
+              {t("Kiến thức PubMed · 55 hoạt chất & 407 cặp tương khắc · 989 sản phẩm Full INCI", "PubMed RAG · 55 actives & 407 interaction pairs · 989 Full-INCI SKUs")}
             </p>
           </div>
 
@@ -590,7 +403,7 @@ export function AiClient({
                     <FlaskConicalIcon className="size-6" aria-hidden="true" />
                   </span>
                   <h1 className="mt-4 text-xl font-bold tracking-tight sm:text-2xl">
-                    {t("Hỏi mọi điều về hoạt chất, sản phẩm & routine", "Ask anything about actives, products & routines")}
+                    {t("Hỏi mọi điều về hoạt chất, làn da & 989 sản phẩm", "Ask anything about actives, skincare & 989 products")}
                   </h1>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     {pick(WELCOME_TEXT)}
@@ -598,7 +411,7 @@ export function AiClient({
                   <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
                       <ShieldCheckIcon className="size-3.5 text-primary" />
-                      {t("Kiểm toán 22 luật an toàn", "22 safety invariants")}
+                      {t("55 hoạt chất & 407 cặp tương khắc", "55 actives & 407 interaction pairs")}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
                       <BookOpenIcon className="size-3.5 text-primary" />
@@ -850,8 +663,8 @@ export function AiClient({
         aiMeta={aiMeta}
         initialProfile={profile}
         initialWeather={weather}
-        initialLevel={level}
-        onComplete={(res, solve) => void handleQuizComplete(res, solve)}
+        initialLevel={2}
+        onComplete={(res) => void handleQuizComplete(res)}
       />
     </div>
   );

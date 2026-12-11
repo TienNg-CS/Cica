@@ -486,6 +486,7 @@ export interface AiSolveResponse {
 export interface AiMeta {
   ai_llm_enabled: boolean;
   ai_embedding_enabled: boolean;
+  ai_routine_builder_enabled?: boolean;
   kb_chunks_count: number;
   goals: { idx: number; label: string }[];
   popular_existing_actives: { id: number; label: string }[];
