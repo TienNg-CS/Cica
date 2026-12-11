@@ -194,6 +194,32 @@ class ParsedProductQuery:
     is_audit_or_review: bool = False
     is_combine_check: bool = False
     raw_terms: list[str] = field(default_factory=list)
+    wants_mask: bool = False
+    wants_exfoliant: bool = False
+
+
+# Masks are filed under other categories (mostly moisturizer); they are recommended only when asked for.
+MASK_CUES = ["mat na", "mask", "sheet mask", "sleeping mask", "clay mask", "wash off pack"]
+_MASK_NAME = re.compile(r"\b(?:mask|mat na|pack|mieng dan)\b")
+
+
+EXFOLIANT_CUES = ["tay te bao chet", "tay da chet", "tay tbc", "exfoliant", "exfoliate", "exfoliating", "peel", "peeling", "gommage"]
+_EXFOLIANT_NAME = re.compile(r"\b(?:peel\w*|gommage|exfoliat\w*|tay (?:te bao|da) chet|scrub)\b")
+
+
+_SPOT_NAME = re.compile(r"\b(?:spot|cham|ngua mun|sealing|acne gel|gel for acne|trouble|mieng dan|patch)\b")
+
+
+def is_exfoliant(product: Product, analysis: ProductAnalysis) -> bool:
+    name = kb.fold_vietnamese(product.name)
+    if _EXFOLIANT_NAME.search(name):
+        return True
+    has_acid = bool({ActiveClass.aha, ActiveClass.bha, ActiveClass.pha} & set(analysis.active_classes))
+    return has_acid and _SPOT_NAME.search(name) is None
+
+
+def is_mask(product: Product) -> bool:
+    return _MASK_NAME.search(kb.fold_vietnamese(product.name)) is not None
 
 
 # ---------------------------------------------------------------------------
@@ -302,6 +328,9 @@ def parse_product_query(
             if cat not in pq.categories:
                 pq.categories.append(cat)
 
+    pq.wants_mask = has_cue(MASK_CUES, folded)
+    pq.wants_exfoliant = has_cue(EXFOLIANT_CUES, folded)
+
     # Brands from live catalog
     pq.brands = _extract_brands(folded, catalog_brands)
 
@@ -404,7 +433,7 @@ def _score_product_fit(
     lang: Lang = "vi",
 ) -> tuple[int, list[str], list[str]]:
     """Return (fit_score 0..100, fit_reasons, allergen_warnings)."""
-    score = 72
+    score = 60
     reasons: list[str] = []
     warnings: list[str] = []
 
@@ -432,7 +461,8 @@ def _score_product_fit(
     # 2. Skin type & texture match
     if eff_skin:
         if not product.skin_types or eff_skin in product.skin_types:
-            score += 8
+            # A product made for this skin type beats one that lists no skin type at all.
+            score += 10 if product.skin_types else 3
             if product.skin_types and eff_skin in product.skin_types:
                 reasons.append(
                     f"Phù hợp {_lbl(L.SKIN_TYPE, eff_skin, eff_skin.value, lang).lower()}"
@@ -466,7 +496,7 @@ def _score_product_fit(
 
     if has_barrier_damage or eff_sens == Sensitivity.high or gentle_preferred:
         if not flags:
-            score += 10
+            score += 8
             reasons.append("Công thức dịu nhẹ, không hương liệu/cồn khô/SLS" if lang == "vi" else "Gentle formula without common irritant flags")
         else:
             if analysis.fragrance:
@@ -489,20 +519,16 @@ def _score_product_fit(
     # 5. Price fit
     if max_price is not None and product.price_vnd is not None:
         if product.price_vnd <= max_price:
-            score += 6
+            score += 5
             reasons.append(f"Nằm gọn trong ngân sách ({_format_vnd(product.price_vnd)})" if lang == "vi" else f"Within budget ({_format_vnd(product.price_vnd)})")
         else:
             score -= 15
 
     # 6. Catalog data completeness quality bonus
     if product.ingredients:
-        score += 4
-    if product.verified:
-        score += 3
-    if product.shopee_url:
         score += 2
-    if product.image_url:
-        score += 1
+    if product.verified:
+        score += 2
 
     # Add top detected active highlight if no reason yet
     if not reasons and analysis.active_classes:
@@ -622,7 +648,7 @@ def handle_product_query(
     avoid = Avoid.of(profile) if profile else Avoid()
 
     # Pure "chấm điểm routine có sẵn" with NO category/brand/active/price filter -> clean handoff to Builder
-    if not (pq.categories or pq.brands or pq.actives or pq.max_price or pq.min_price or pq.exclude_flags):
+    if not (pq.categories or pq.brands or pq.actives or pq.max_price or pq.min_price or pq.exclude_flags or pq.wants_mask):
         return {
             "mode": "handoff",
             "products": [],
@@ -721,6 +747,16 @@ def handle_product_query(
             }
 
     # --- MODE B: Live DB Product Search & Recommendation (Cách 1) ---
+    def search_all(f: catalog.Filters) -> tuple[list[Product], int]:
+        # Every match is scored, not only the first page (the catalog sorts by brand name).
+        found, _ = catalog.search(session, f, limit=len(all_products), offset=0)
+        found = [p for p in found if is_mask(p) == pq.wants_mask]
+        if pq.wants_exfoliant and not pq.actives:
+            # 'Tẩy tế bào chết' should not return spot gels that share the treatment category.
+            exfoliants = [p for p in found if is_exfoliant(p, analyze(p))]
+            found = exfoliants or found
+        return found, len(found)
+
     filters = catalog.Filters(
         categories=pq.categories,
         brands=pq.brands,
@@ -731,7 +767,7 @@ def handle_product_query(
         max_price=pq.max_price,
         avoid=avoid,
     )
-    candidates, total = catalog.search(session, filters, limit=40, offset=0)
+    candidates, total = search_all(filters)
 
     # Graceful relaxation if strict filters returned 0 results
     relaxed_note = ""
@@ -743,7 +779,7 @@ def handle_product_query(
             exclude=pq.exclude_flags,
             avoid=avoid,
         )
-        candidates, total = catalog.search(session, relaxed, limit=40, offset=0)
+        candidates, total = search_all(relaxed)
         if candidates:
             relaxed_note = (
                 " *(Mình đã nới nhẹ điều kiện giá/loại da để tìm các lựa chọn an toàn gần nhất còn khớp dị ứng của bạn.)*"
@@ -754,7 +790,7 @@ def handle_product_query(
     if not candidates and pq.brands:
         # Brand name asked, maybe category didn't match exact SKU
         relaxed_b = catalog.Filters(brands=pq.brands, avoid=avoid)
-        candidates, total = catalog.search(session, relaxed_b, limit=40, offset=0)
+        candidates, total = search_all(relaxed_b)
 
     if not candidates:
         return {
@@ -788,7 +824,7 @@ def handle_product_query(
         # Mild boost if extra name tokens match
         if pq.raw_terms:
             hay = kb.fold_vietnamese(f"{p.name} {p.brand}")
-            fit = min(100, fit + sum(3 for t in pq.raw_terms if t in hay))
+            fit = min(100, fit + min(6, sum(3 for t in pq.raw_terms if t in hay)))
         card = to_product_card_dict(p, a, fit_score=fit, fit_reasons=reasons, allergen_warnings=warns, lang=lang)
         ranked.append((fit, card))
 
@@ -883,6 +919,8 @@ def attach_products_to_routine_card(
     # Pre-analyze catalog once for fast multi-step matching
     analyzed_by_cat: dict[Category, list[tuple[Product, ProductAnalysis]]] = {}
     for p in all_products:
+        if is_mask(p):
+            continue
         analyzed_by_cat.setdefault(p.category, []).append((p, analyze(p)))
 
     # Count distinct product slots to compute reasonable per-step budget guideline
