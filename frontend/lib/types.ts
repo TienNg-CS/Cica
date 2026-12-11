@@ -512,3 +512,30 @@ export interface PersonalInfo {
   gender: "" | "female" | "male" | "other";
   city: string;
 }
+
+export interface AiChatStoredMessage {
+  id: number;
+  role: "user" | "assistant";
+  text: string;
+  hardStop?: boolean;
+  routineCard?: AiRoutineCardData | null;
+  frame?: AiFrameLink | null;
+  builderHandoffUrl?: string | null;
+  interactions?: AiInteractionFact[];
+  citations?: AiCitation[];
+  products?: AiProductCardData[];
+  inlinePrompt?: AiInlinePrompt | null;
+}
+
+export interface AiChatSummary {
+  id: string;
+  title: string;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AiChatDetail extends AiChatSummary {
+  messages: AiChatStoredMessage[];
+}
+

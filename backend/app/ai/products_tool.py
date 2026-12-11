@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from .. import catalog, labels as L
 from ..db import ProductRow
 from ..i18n import Lang, T
-from ..models import ActiveClass, AllergenGroup, Category, Product, Profile, Sensitivity, SkinType
+from ..models import ActiveClass, AllergenGroup, Category, Product, Profile, Sensitivity, SkinType, Texture
 from ..repository import _to_model
 from ..scoring import allergens, analyze, kb
 from ..scoring.allergens import Avoid
@@ -42,6 +42,16 @@ CATEGORY_CUES: list[tuple[Category, tuple[str, ...]]] = [
     (Category.essence, ("essence", "tinh chat nuoc", "first essence")),
     (Category.treatment, ("cham mun", "dac tri", "treatment", "tay te bao chet", "tay da chet", "exfoliant", "peel")),
     (Category.serum, ("serum", "ampoule", "tinh chat")),
+]
+
+TEXTURE_CUES: list[tuple[Texture, tuple[str, ...]]] = [
+    (Texture.gel, ("dang gel", "ket cau gel", "gel texture", "gel-based")),
+    (Texture.cream, ("dang kem", "ket cau kem", "cream texture")),
+    (Texture.lotion, ("dang sua", "dang lotion", "ket cau lotion", "sua duong")),
+    (Texture.liquid, ("dang nuoc", "ket cau long", "dang long", "watery")),
+    (Texture.foam, ("dang bot", "ket cau bot", "tao bot")),
+    (Texture.oil, ("dang dau", "ket cau dau")),
+    (Texture.balm, ("dang sap", "dang balm", "ket cau balm")),
 ]
 
 # Map 55-active solver IDs -> backend ActiveClass enum
@@ -208,6 +218,7 @@ class ParsedProductQuery:
     raw_terms: list[str] = field(default_factory=list)
     wants_mask: bool = False
     wants_exfoliant: bool = False
+    textures: list[Texture] = field(default_factory=list)
 
 
 # Masks are filed under other categories (mostly moisturizer); they are recommended only when asked for.
@@ -348,6 +359,11 @@ def parse_product_query(
         if has_cue(list(cues), folded):
             if cat not in pq.categories:
                 pq.categories.append(cat)
+
+    # Explicit texture cues ("dạng gel", "kết cấu kem", ...)
+    for tex, cues in TEXTURE_CUES:
+        if has_cue(list(cues), folded) and tex not in pq.textures:
+            pq.textures.append(tex)
 
     pq.wants_mask = has_cue(MASK_CUES, folded)
     pq.wants_exfoliant = has_cue(EXFOLIANT_CUES, folded)
@@ -756,6 +772,9 @@ def handle_product_query(
             # 'Tẩy tế bào chết' should not return spot gels that share the treatment category.
             exfoliants = [p for p in found if is_exfoliant(p, analyze(p))]
             found = exfoliants or found
+        if pq.textures:
+            tex_hits = [p for p in found if p.texture in pq.textures]
+            found = tex_hits or found
         return found, len(found)
 
     filters = catalog.Filters(
