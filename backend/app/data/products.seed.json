@@ -1,5 +1,5 @@
 {
-  "_note": "Kho 989 sản phẩm skincare chuẩn hóa từ master_skincare_vietnam.csv và 975 bảng INCI thực tế (INCIDecoder / DailyMed FDA / OpenBeautyFacts / Web chính hãng). Các sản phẩm chưa có INCI đầy đủ hoặc trích đoạn có verified=false.",
+  "_note": "Kho 978 sản phẩm skincare chuẩn hóa từ master_skincare_vietnam.csv và 975 bảng INCI thực tế (INCIDecoder / DailyMed FDA / OpenBeautyFacts / Web chính hãng). Các sản phẩm chưa có INCI đầy đủ hoặc trích đoạn có verified=false.",
   "products": [
     {
       "id": "shu-uemura-ultime8-sublime-beauty-cleansing-oil-chai-nau",
@@ -5767,99 +5767,6 @@
       "image_url": "/products/beauty-of-joseon-glow-serum-propolis-niacinamide.webp"
     },
     {
-      "id": "obagi-tretinoin-cream-gel-0-025-obagi-aret-rx",
-      "name": "Tretinoin Cream / Gel 0.025% (Obagi / Aret) [Rx]",
-      "brand": "Obagi",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 705000,
-      "size": null,
-      "skin_types": [],
-      "ingredients": [
-        "Tretinoin",
-        "Stearic Acid",
-        "Isopropyl Myristate",
-        "Polyoxyl 40 Stearate",
-        "Stearyl Alcohol",
-        "Xanthan Gum",
-        "Sorbic Acid",
-        "Butylated Hydroxytoluene",
-        "Purified Water"
-      ],
-      "actives": [
-        {
-          "name": "retinoid",
-          "percent": 0.025
-        }
-      ],
-      "verified": true,
-      "source_url": "https://world.openbeautyfacts.org/product/0305742205202",
-      "shopee_url": "https://shopee.vn/-H%C3%80NG-AUTH-Tretinoin-tretiheal-cream-0.025-0.05-0.1-kem-gi%E1%BA%A3m-m%E1%BB%A5n-ch%E1%BB%91ng-l%C3%A3o-h%C3%B3a-i.686687699.17801178921",
-      "image_url": "/products/obagi-tretinoin-cream-gel-0-025-obagi-aret-rx.webp"
-    },
-    {
-      "id": "obagi-tretinoin-cream-gel-0-05-obagi-aret-rx",
-      "name": "Tretinoin Cream / Gel 0.05% (Obagi / Aret) [Rx]",
-      "brand": "Obagi",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 815000,
-      "size": null,
-      "skin_types": [],
-      "ingredients": [
-        "Tretinoin",
-        "Stearic Acid",
-        "Isopropyl Myristate",
-        "Polyoxyl 40 Stearate",
-        "Stearyl Alcohol",
-        "Xanthan Gum",
-        "Sorbic Acid",
-        "Butylated Hydroxytoluene",
-        "Purified Water"
-      ],
-      "actives": [
-        {
-          "name": "retinoid",
-          "percent": 0.05
-        }
-      ],
-      "verified": true,
-      "source_url": "https://world.openbeautyfacts.org/product/0305742205202",
-      "shopee_url": "https://shopee.vn/Combo-kh%C3%A1ch-%C4%91%E1%BA%B7t-Tretinoin-0.05-cream-i.67904061.6520959152",
-      "image_url": "/products/obagi-tretinoin-cream-gel-0-05-obagi-aret-rx.webp"
-    },
-    {
-      "id": "galderma-0-1-gel-galderma-adapalene-0-1-rx",
-      "name": "0.1% Gel (Galderma — Adapalene 0.1%) [Rx]",
-      "brand": "Galderma",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 195000,
-      "size": "15g",
-      "skin_types": [],
-      "ingredients": [
-        "Adapalene",
-        "Carbomer Homopolymer Type C",
-        "Edetate Disodium",
-        "Methylparaben",
-        "Propylene Glycol",
-        "Water",
-        "Sodium Hydroxide",
-        "Hydrochloric Acid",
-        "Poloxamer 124"
-      ],
-      "actives": [
-        {
-          "name": "retinoid",
-          "percent": 0.1
-        }
-      ],
-      "verified": true,
-      "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=a0031324-92a6-4c11-90e2-c2818f7278ec",
-      "shopee_url": "https://shopee.vn/-CH%C3%8DNH-H%C3%83NG-C%C3%93-BILL-Differin-gel-0-1-adapalene-b%E1%BA%A3n-M%E1%BB%B9-c%C3%B2n-98--i.308788781.41409452187",
-      "image_url": "/products/galderma-0-1-gel-galderma-adapalene-0-1-rx.webp"
-    },
-    {
       "id": "murad-rapid-dark-spot-correcting-serum",
       "name": "Rapid Dark Spot Correcting Serum",
       "brand": "Murad",
@@ -7121,37 +7028,6 @@
       "image_url": "/products/the-ordinary-niacinamide-10-zinc-1.webp"
     },
     {
-      "id": "gamma-chemicals-advanced-gel-gamma-vn",
-      "name": "Advanced Gel (Gamma VN)",
-      "brand": "Gamma Chemicals",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 122000,
-      "size": "15g",
-      "skin_types": [],
-      "ingredients": [
-        "Water",
-        "Tazarotene",
-        "Ascorbic Acid",
-        "Tocopherol",
-        "Collagen",
-        "Ubiquinone",
-        "Carbomer",
-        "Squalane",
-        "Centella Asiatica Extract",
-        "Curcuma Longa Root Extract",
-        "Glycolic Acid",
-        "Sodium Hydroxide",
-        "EDTA",
-        "Potassium Sorbate"
-      ],
-      "actives": [],
-      "verified": true,
-      "source_url": "https://incidecoder.com/products/alcom-pharma-jsc-derma-forte-advanced",
-      "shopee_url": "https://shopee.vn/Derma-Forte-15g-Gamma-B%E1%BA%A3n-Th%C6%B0%E1%BB%9Dng-Advanced-Gel-Gi%C3%BAp-Gi%E1%BA%A3m-M%E1%BB%A5n-Tr%E1%BB%A9ng-C%C3%A1-Ng%E1%BB%ABa-Th%C3%A2m-M%E1%BB%9D-S%E1%BA%B9o-Da-D%E1%BA%A7u-M%E1%BB%A5n-Dr-Th%C3%AAm-i.18363975.2421653980",
-      "image_url": "/products/gamma-chemicals-advanced-gel-gamma-vn.webp"
-    },
-    {
       "id": "skinoren-20-azelaic-acid-cream-leo-pharma",
       "name": "20% Azelaic Acid Cream (LEO Pharma)",
       "brand": "Skinoren",
@@ -7186,56 +7062,6 @@
       "source_url": "https://incidecoder.com/products/skinoren-azelaic-acid-20-2",
       "shopee_url": "https://shopee.vn/Skinoren-20-Azelaic-Acid-Cream-30g-%E2%80%93-Kem-H%E1%BB%97-Tr%E1%BB%A3-Ch%C4%83m-S%C3%B3c-Da-M%E1%BB%A5n-Gi%E1%BA%A3m-Th%C3%A2m-L%C3%A0m-S%C3%A1ng-Da-i.1839475733.27695594520",
       "image_url": "/products/skinoren-20-azelaic-acid-cream-leo-pharma.webp"
-    },
-    {
-      "id": "glenmark-c-gel-rx-adapalene-0-1-clindamycin-1",
-      "name": "C Gel [Rx] (Adapalene 0.1% + Clindamycin 1%)",
-      "brand": "Glenmark",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 140000,
-      "size": "15g",
-      "skin_types": [],
-      "ingredients": [
-        "Aqua",
-        "Adapalene",
-        "Clindamycin"
-      ],
-      "actives": [
-        {
-          "name": "retinoid",
-          "percent": 0.1
-        }
-      ],
-      "verified": false,
-      "source_url": null,
-      "shopee_url": "https://shopee.vn/Kem-D%C6%B0%E1%BB%A1ng-Ch%E1%BA%A5m-M%E1%BB%A5n-Klenzit-C-Klenzit-MS-Megadou-Derma-Forte-i.140873230.4068899020",
-      "image_url": "/products/glenmark-c-gel-rx-adapalene-0-1-clindamycin-1.webp"
-    },
-    {
-      "id": "glenmark-ms-gel-rx-adapalene-0-1",
-      "name": "MS Gel [Rx] (Adapalene 0.1%)",
-      "brand": "Glenmark",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 140000,
-      "size": "15g",
-      "skin_types": [],
-      "ingredients": [
-        "Dinatri edetat",
-        "Carbomer 940",
-        "Propylen glycol",
-        "Methyl hydroxy benzoat",
-        "Poloxamer 407",
-        "Phenoxyethanol",
-        "Natri hydroxid",
-        "nước tinh khiết vừa đủ. 2. Công"
-      ],
-      "actives": [],
-      "verified": false,
-      "source_url": "https://www.nhathuocankhang.com/thuoc-tri-benh-da-lieu/thuoc-boi-da-tri-mun-trung-ca-klenzit-ms",
-      "shopee_url": "https://shopee.vn/Kem-gi%E1%BA%A3m-m%E1%BB%A5n-Klenzit-MS-15g-Date-9-2025-i.94685249.27482202653",
-      "image_url": "/products/glenmark-ms-gel-rx-adapalene-0-1.webp"
     },
     {
       "id": "l-oreal-paris-revitalift-1-5-hyaluronic-acid-serum",
@@ -11999,44 +11825,6 @@
       "image_url": "/products/geek-gorgeous-101-c-glow.webp"
     },
     {
-      "id": "galderma-gel-galderma-phap",
-      "name": "Gel (Galderma Pháp)",
-      "brand": "Galderma",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 250000,
-      "size": "15g",
-      "skin_types": [],
-      "ingredients": [
-        "Adapalene",
-        "Benzoyl Peroxide",
-        "Acrylamide/Sodium Acryloyldimethyltaurate Copolymer",
-        "Docusate Sodium",
-        "Edetate Disodium",
-        "Glycerin",
-        "Isohexadecane",
-        "Poloxamer 124",
-        "Polysorbate 80",
-        "Propylene Glycol",
-        "Purified Water",
-        "Sorbitan Oleate"
-      ],
-      "actives": [
-        {
-          "name": "retinoid",
-          "percent": 0.1
-        },
-        {
-          "name": "benzoyl_peroxide",
-          "percent": 2.5
-        }
-      ],
-      "verified": true,
-      "source_url": "https://incidecoder.com/products/differin-epiduo-acne-gel",
-      "shopee_url": "https://shopee.vn/ch%E1%BA%A5m-m%E1%BB%A5n-epiduo-i.998196659.29704310978",
-      "image_url": "/products/galderma-gel-galderma-phap.webp"
-    },
-    {
       "id": "martiderm-pigment-zero-dsp-bright-ampoules",
       "name": "Pigment Zero DSP-Bright Ampoules",
       "brand": "MartiDerm",
@@ -12867,74 +12655,6 @@
       "image_url": "/products/hada-labo-gokujyun-premium-lotion-chai-vang-nhat.webp"
     },
     {
-      "id": "pharma-0-05-gel-tazret-gel-rx",
-      "name": "0.05% Gel (Tazret Gel) [Rx]",
-      "brand": "Pharma",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 215000,
-      "size": "20g",
-      "skin_types": [],
-      "ingredients": [
-        "Tazarotene",
-        "Benzyl Alcohol",
-        "Ascorbic Acid",
-        "Butylated Hydroxyanisole",
-        "Butylated Hydroxytoluene",
-        "Carbomer Homopolymer Type B (Allyl Pentaerythritol Crosslinked)",
-        "Edetate Disodium",
-        "Hexylene Glycol",
-        "Poloxamer 407",
-        "Polyethylene Glycol 400",
-        "Polysorbate 40",
-        "Water",
-        "Tromethamine"
-      ],
-      "actives": [
-        {
-          "name": "retinoid",
-          "percent": 0.05
-        }
-      ],
-      "verified": true,
-      "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=4e4e4b81-420e-4492-8a74-80b692a80057",
-      "shopee_url": "https://shopee.vn/search?keyword=Tazarotene%200.05%25%20Gel",
-      "image_url": "/products/pharma-0-05-gel-tazret-gel-rx.webp"
-    },
-    {
-      "id": "pharma-0-1-cream-tazret-forte-rx",
-      "name": "0.1% Cream (Tazret Forte) [Rx]",
-      "brand": "Pharma",
-      "category": "treatment",
-      "texture": "cream",
-      "price_vnd": 215000,
-      "size": "20g",
-      "skin_types": [],
-      "ingredients": [
-        "Benzyl Alcohol",
-        "Carbomer Copolymer Type A (Allyl Pentaerythritol Crosslinked)",
-        "Carbomer Homopolymer Type B (Allyl Pentaerythritol Crosslinked)",
-        "Edetate Disodium",
-        "Medium-Chain Triglycerides",
-        "Mineral Oil",
-        "Water",
-        "Sodium Hydroxide",
-        "Sodium Thiosulfate",
-        "Sorbitan Monooleate",
-        "Tazarotene"
-      ],
-      "actives": [
-        {
-          "name": "retinoid",
-          "percent": 0.1
-        }
-      ],
-      "verified": true,
-      "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0296f0e9-f940-45d9-987e-1ee26a7ca961",
-      "shopee_url": "https://shopee.vn/search?keyword=Tazarotene%200.1%25%20Cream",
-      "image_url": "/products/pharma-0-1-cream-tazret-forte-rx.webp"
-    },
-    {
       "id": "kose-softymo-speedy-cleansing-oil-chai-hong",
       "name": "Softymo Speedy Cleansing Oil (Chai hồng)",
       "brand": "Kosé",
@@ -12966,33 +12686,6 @@
       "source_url": "https://incidecoder.com/products/kose-softymo-cleansing-oil-speedy",
       "shopee_url": "https://shopee.vn/N%C6%AF%E1%BB%9AC-T%E1%BA%A8Y-TRANG-KOSE-SOFTYMO-SPEEDY-CLEANSING-OIL-230ML-m%C3%A0u-xanh-i.483154635.21793481628",
       "image_url": "/products/kose-softymo-speedy-cleansing-oil-chai-hong.webp"
-    },
-    {
-      "id": "bailleul-gel-laboratoires-bailleul-phap",
-      "name": "Gel (Laboratoires Bailleul Pháp)",
-      "brand": "Bailleul",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 160000,
-      "size": "30g",
-      "skin_types": [],
-      "ingredients": [
-        "Erythromycin (4%)",
-        "Tretinoin (0.025%)",
-        "Ethyl Alcohol",
-        "Hydroxypropylcellulose",
-        "Butylhydroxytoluene"
-      ],
-      "actives": [
-        {
-          "name": "retinoid",
-          "percent": 0.025
-        }
-      ],
-      "verified": true,
-      "source_url": "https://incidecoder.com/products/plm-erylik-gel",
-      "shopee_url": "https://shopee.vn/Gel-ng%E1%BB%ABa-m%E1%BB%A5n-Erylik-30g-i.47352698.12147100802",
-      "image_url": "/products/bailleul-gel-laboratoires-bailleul-phap.webp"
     },
     {
       "id": "sudocrem-antiseptic-healing-cream",
@@ -17347,18 +17040,13 @@
       "size": null,
       "skin_types": [],
       "ingredients": [
-        "Glycerin",
-        "Aqua/Water",
-        "PEG-7 Glyceryl Cocoate",
-        "C15-19 Alkane",
-        "Polysorbate 20",
-        "Glycereth-26",
-        "Rosa Damascena Flower Oil",
-        "Tocopheryl Acetate"
+        "Caprylic/Capric Triglyceride",
+        "Butyrospermum Parkii Butter",
+        "Rosa Damascena Flower Oil"
       ],
       "actives": [],
-      "verified": true,
-      "source_url": "https://incidecoder.com/products/the-cocoon-rose-cleansing-oil",
+      "verified": false,
+      "source_url": null,
       "shopee_url": "https://shopee.vn/Bigsize-N%C6%B0%E1%BB%9Bc-t%E1%BA%A9y-trang-hoa-h%E1%BB%93ng-Cocoon-t%E1%BA%A9y-s%E1%BA%A1ch-makeup-c%E1%BA%A5p-%E1%BA%A9m-500ml-i.175753395.23043197283",
       "image_url": "/products/cocoon-sap-tay-trang-hoa-hong-rose-cleansing-balm.webp"
     },
@@ -26565,28 +26253,19 @@
       "size": "50g",
       "skin_types": [],
       "ingredients": [
-        "1,2-Hexanediol",
-        "Sodium Chloride",
-        "Disteardimonium Hectorite",
-        "Ozokerite",
-        "Hydroxyacetophenone",
-        "Lauryl PEG-9 Polydimethylsiloxyethyl Dimethicone",
-        "Tocopherol Acetate",
-        "Polysilicone-11",
-        "Phenylethyl Resorcinol (Symwhite 377)",
-        "Glabridin",
-        "Carnosine",
-        "Sodium Hyaluronate",
-        "Sodium Ascorbyl Phosphate",
-        "Hydroxypropyl Cyclodextrin",
-        "Pentylene Glycol",
-        "Edetate Disodium",
-        "Fullerenes",
-        "Parfum"
+        "Phenylethyl Resorcinol",
+        "Niacinamide",
+        "Glycerin",
+        "Aqua"
       ],
-      "actives": [],
-      "verified": true,
-      "source_url": "https://incidecoder.com/products/skynfuture-symwhite-377-skin-genesis-spot-whitening-cream",
+      "actives": [
+        {
+          "name": "niacinamide",
+          "percent": 5.0
+        }
+      ],
+      "verified": false,
+      "source_url": null,
       "shopee_url": "https://shopee.vn/SIGHTFUTURE-SymWhite-377-S%E1%BB%AFa-d%C6%B0%E1%BB%A1ng-th%E1%BB%83-tr%E1%BA%AFng-da-VB3-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-d%E1%BB%8Bu-nh%E1%BA%B9-i.1447226547.42206403838",
       "image_url": "/products/skynfuture-sightfuture-symwhite-377-whitening-cream.webp"
     },
@@ -31884,41 +31563,14 @@
       "size": "120ml",
       "skin_types": [],
       "ingredients": [
-        "Water",
+        "Aqua",
+        "Hydrolyzed Collagen",
         "Glycerin",
-        "Butylene Glycol",
-        "PEG/PPG-14/7 Dimethyl Ether",
-        "Saccharide Isomerate",
-        "Soluble Collagen",
-        "Panthenol",
-        "Tetrahydromethylpiperidine Carboxamide",
-        "Fermented Rice Filtrate",
-        "1,2-Hexanediol",
-        "Caprylyl Glycol",
-        "Carbomer",
-        "Sodium Hyaluronate",
-        "Urea",
-        "Aminomethyl Propanol",
-        "Glyceryl Glucoside",
-        "Disodium EDTA",
-        "PEG-40 Hydrogenated Castor Oil",
-        "β-Glucan",
-        "Polyglyceryl-10 Diisostearate",
-        "Chamomilla Recutita Flower Oil",
-        "Polyglyceryl-10 Laurate",
-        "Ethylhexylglycerin",
-        "Citrus Aurantium Amara Flower Oil",
-        "Butylene Glycol",
-        "Oxybenzone",
-        "Arginine/Lysine Polypeptide",
-        "Nonapeptide-1",
-        "Dextrin",
-        "Sodium Citrate",
-        "Citric Acid"
+        "Sodium Hyaluronate"
       ],
       "actives": [],
-      "verified": true,
-      "source_url": "https://www.yesstyle.com/en/marubi-recombinant-collagen-essence-10pcs-essence-10pcs/info.html/pid.1129989890",
+      "verified": false,
+      "source_url": null,
       "shopee_url": "https://shopee.vn/M%E1%BA%B7t-n%E1%BA%A1-d%C6%B0%E1%BB%A1ng-da-cao-c%E1%BA%A5p-Marubi-Collagen-Facial-Mask-25ml-i.121089816.24079741321",
       "image_url": "/products/marubi-recombinant-collagen-firming-mask.webp"
     },
@@ -31932,41 +31584,14 @@
       "size": "120ml",
       "skin_types": [],
       "ingredients": [
-        "Water",
+        "Aqua",
+        "Hydrolyzed Collagen",
         "Glycerin",
-        "Butylene Glycol",
-        "PEG/PPG-14/7 Dimethyl Ether",
-        "Saccharide Isomerate",
-        "Soluble Collagen",
-        "Panthenol",
-        "Tetrahydromethylpiperidine Carboxamide",
-        "Fermented Rice Filtrate",
-        "1,2-Hexanediol",
-        "Caprylyl Glycol",
-        "Carbomer",
-        "Sodium Hyaluronate",
-        "Urea",
-        "Aminomethyl Propanol",
-        "Glyceryl Glucoside",
-        "Disodium EDTA",
-        "PEG-40 Hydrogenated Castor Oil",
-        "β-Glucan",
-        "Polyglyceryl-10 Diisostearate",
-        "Chamomilla Recutita Flower Oil",
-        "Polyglyceryl-10 Laurate",
-        "Ethylhexylglycerin",
-        "Citrus Aurantium Amara Flower Oil",
-        "Butylene Glycol",
-        "Oxybenzone",
-        "Arginine/Lysine Polypeptide",
-        "Nonapeptide-1",
-        "Dextrin",
-        "Sodium Citrate",
-        "Citric Acid"
+        "Niacinamide"
       ],
       "actives": [],
-      "verified": true,
-      "source_url": "https://www.yesstyle.com/en/marubi-recombinant-collagen-essence-10pcs-essence-10pcs/info.html/pid.1129989890",
+      "verified": false,
+      "source_url": null,
       "shopee_url": "https://shopee.vn/Marubi-(%E2%9D%88-%F0%9F%8E%80)-Kem-d%C6%B0%E1%BB%A1ng-th%E1%BB%83-s%E1%BB%ADa-ch%E1%BB%AFa-ch%E1%BB%91ng-nh%C4%83n-Collagen-t%C3%A1i-t%E1%BB%95-h%E1%BB%A3p-55g-Ch%C3%ADnh-h%C3%A3ng-i.1933825360.57119121058",
       "image_url": "/products/marubi-recombinant-collagen-essence-lotion.webp"
     },
@@ -32800,7 +32425,12 @@
         "Caprylyl Glycol",
         "Potassium Sorbate"
       ],
-      "actives": [],
+      "actives": [
+        {
+          "name": "aha",
+          "percent": 8.0
+        }
+      ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/face-reality-8-l-mandelic-serum",
       "shopee_url": "https://shopee.vn/-5-8-11-15-Tinh-Ch%E1%BA%A5t-Gi%E1%BA%A3m-M%E1%BB%A5n-M%E1%BB%9D-Th%C3%A2m-v%C3%A0-L%C3%A0m-S%C3%A1ng-Da-Face-Reality-L-mandelic-Serum-i.1206793.24632635230",
@@ -32833,7 +32463,12 @@
         "Cymbopogon Martini Oil",
         "Citrus Sinensis Oil"
       ],
-      "actives": [],
+      "actives": [
+        {
+          "name": "aha",
+          "percent": 11.0
+        }
+      ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/face-reality-11-l-mandelic-serum",
       "shopee_url": "https://shopee.vn/-5-8-11-15-Tinh-Ch%E1%BA%A5t-Gi%E1%BA%A3m-M%E1%BB%A5n-M%E1%BB%9D-Th%C3%A2m-v%C3%A0-L%C3%A0m-S%C3%A1ng-Da-Face-Reality-L-mandelic-Serum-i.1206793.24632635230",
@@ -43453,47 +43088,6 @@
       "source_url": "https://inolabderma.vn/kem-cham-mun-inolab-derma-fac-spot-cream-10g",
       "shopee_url": "https://shopee.vn/Kem-Ch%E1%BA%A5m-M%E1%BB%A5n-INOLAB-DERMA-FAC-SPOT-CREAM-10G-Be-Glow-Beauty-i.606061105.44601647150",
       "image_url": "/products/inolab-derma-fac-spot-cream-cham-mun-free-acid-nano-sulfur.webp"
-    },
-    {
-      "id": "medisun-gel-medisun-vn-adapalene-0-1-bpo-2-5",
-      "name": "Gel (Medisun VN — Adapalene 0.1% + BPO 2.5%)",
-      "brand": "Medisun",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 155000,
-      "size": "15g",
-      "skin_types": [
-        "oily",
-        "combination"
-      ],
-      "ingredients": [
-        "Adapalene",
-        "Benzoyl Peroxide",
-        "Acrylamide/Sodium Acryloyldimethyltaurate Copolymer (120000 Mpa.S At 1%)",
-        "Docusate Sodium",
-        "Edetate Disodium",
-        "Glycerin",
-        "Isohexadecane",
-        "Poloxamer 124",
-        "Polysorbate 80",
-        "Propylene Glycol",
-        "Water",
-        "Sorbitan Monooleate"
-      ],
-      "actives": [
-        {
-          "name": "retinoid",
-          "percent": 0.1
-        },
-        {
-          "name": "benzoyl_peroxide",
-          "percent": 2.5
-        }
-      ],
-      "verified": true,
-      "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ae3f8cd9-9046-4b69-b80f-3e9d4468ba7f",
-      "shopee_url": "https://shopee.vn/search?keyword=Azaduo%20Gel",
-      "image_url": "/products/medisun-gel-medisun-vn-adapalene-0-1-bpo-2-5.webp"
     },
     {
       "id": "peter-thomas-roth-therapeutic-sulfur-masque-10-sulfur",
