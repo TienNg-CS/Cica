@@ -25,6 +25,7 @@ import { LEVEL_BADGE, level } from "@/lib/score";
 import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { parseBuilderSyncParams } from "@/lib/builderSync";
 import { applyFix, classicCycling, cleanDays, withDays } from "@/lib/cycling";
 import { dropInto, indexAt, isDuplicate, type DragItem, type DropTarget } from "@/lib/dnd";
 import { useMeta } from "@/lib/meta";
@@ -68,7 +69,9 @@ interface BuilderProps {
 }
 
 export function Builder({ initialFrame = null, initialState = null }: BuilderProps) {
-  const frameId = useSearchParams().get("frame");
+  const searchParams = useSearchParams();
+  const frameId = searchParams.get("frame");
+  const syncIntent = useMemo(() => parseBuilderSyncParams(searchParams), [searchParams]);
   const { error: metaError } = useMeta();
   const { t, lang } = useI18n();
   const { status: authStatus } = useAuth();
@@ -95,6 +98,7 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
   const [syncError, setSyncError] = useState<string | null>(null);
   const [cycling, setCycling] = useState(Object.keys(seedRoutine?.pm_days ?? {}).length > 0);
   const skipFirstLoad = useRef(initialHydrated);
+  const handledAddRef = useRef<string | null>(null);
 
   // 1. Load state: a RAG frame (?frame=id), the signed-in account, or what this browser saved last time.
   useEffect(() => {
@@ -111,7 +115,12 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
       }
       if (!seedRoutine) {
         const localR = loadRoutine(scope);
-        if (localR) {
+        if (localR && (localR.am.length > 0 || localR.pm.length > 0)) {
+          setRoutine(localR);
+          setCycling(Object.keys(localR.pm_days ?? {}).length > 0);
+        } else if (initialMatchesFrame && (syncIntent.frameAmIds.length > 0 || syncIntent.framePmIds.length > 0)) {
+          setRoutine({ am: syncIntent.frameAmIds, pm: syncIntent.framePmIds, pm_days: {} });
+        } else if (localR) {
           setRoutine(localR);
           setCycling(Object.keys(localR.pm_days ?? {}).length > 0);
         }
@@ -158,7 +167,14 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
       initialProfile = initialProfile ?? loadProfile(scope);
       setHasProfile(initialProfile !== null);
       setProfile({ ...DEFAULT_PROFILE, ...initialProfile });
-      const loaded = initialRoutine ?? loadRoutine(scope) ?? EMPTY_ROUTINE;
+      const localR = loadRoutine(scope);
+      const loaded =
+        initialRoutine ??
+        (localR && (localR.am.length > 0 || localR.pm.length > 0)
+          ? localR
+          : scope && (syncIntent.frameAmIds.length > 0 || syncIntent.framePmIds.length > 0)
+            ? { am: syncIntent.frameAmIds, pm: syncIntent.framePmIds, pm_days: {} }
+            : localR ?? EMPTY_ROUTINE);
       setRoutine(loaded);
       setCycling(Object.keys(loaded.pm_days ?? {}).length > 0);
       setReady(true);
@@ -186,6 +202,45 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
     }, SYNC_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [ready, hasProfile, profile, routine, scope, signedIn]);
+
+  // 2b. Sync a single product handed off from the AI assistant or catalog (?add=<id>&session=am|pm).
+  useEffect(() => {
+    if (!ready || !myLoaded || frameId || !syncIntent.add) return;
+    const { id, session } = syncIntent.add;
+    const key = `${id}:${session}`;
+    if (handledAddRef.current === key) return;
+    handledAddRef.current = key;
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const product = isUserProductId(id) ? myProducts[id] : (products[id] ?? (await api.product(id)));
+        if (cancelled) return;
+        if (!product) {
+          toast.error(t("Không tìm thấy sản phẩm để thêm vào routine.", "Could not find that product to add."));
+          return;
+        }
+        add(product, session);
+        toast.success(
+          session === "am"
+            ? t(`Đã thêm "${product.name}" vào buổi Sáng.`, `Added "${product.name}" to Morning.`)
+            : t(`Đã thêm "${product.name}" vào buổi Tối.`, `Added "${product.name}" to Evening.`),
+        );
+      } catch {
+        if (!cancelled) {
+          toast.error(t("Không tải được sản phẩm để thêm vào routine.", "Could not load that product to add."));
+        }
+      } finally {
+        if (!cancelled && typeof window !== "undefined") {
+          window.history.replaceState(null, "", "/builder");
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, myLoaded, frameId, syncIntent.add, myProducts]);
 
   // 3a. The person's own products: drop the ones deleted since (e.g. on another device),
   //     and keep the cards in step with edits made in the dialog or on the account page.

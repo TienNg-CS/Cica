@@ -19,6 +19,7 @@ def test_ai_meta(client):
     assert len(data["goals"]) == 15
     assert len(data["popular_existing_actives"]) >= 10
     assert data["kb_chunks_count"] >= 150
+    assert data["catalog_count"] >= 900
 
 
 def test_ai_chat_medical_hard_stops_including_history(client):
@@ -134,6 +135,9 @@ def test_ai_chat_negated_active_not_treated_as_existing(client, monkeypatch):
     card = r.json()["routine_card"]
     for steps in card["sessions"].values():
         assert all(s["active_id"] != 7 for s in steps), "Negated BHA (#7) leaked into routine!"
+    frame_res = client.get(f"/frames/{r.json()['frame']['id']}")
+    assert frame_res.status_code == 200
+    assert "bha" in frame_res.json()["profile"]["avoid_actives"]
 
 
 def test_ai_solve_fungal_acne_and_barrier(client, monkeypatch):

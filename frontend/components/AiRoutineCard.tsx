@@ -5,6 +5,7 @@ import {
   CheckCircle2Icon,
   ExternalLinkIcon,
   MoonIcon,
+  PlusIcon,
   ShieldCheckIcon,
   ShoppingBagIcon,
   SparklesIcon,
@@ -18,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatVnd } from "@/lib/api";
+import { builderAddUrl, builderFrameUrl, collectFrameProductIds } from "@/lib/builderSync";
 import { useI18n } from "@/lib/i18n";
 import type { AiFrameLink, AiProductCardData, AiRoutineCardData } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -35,6 +37,8 @@ export function AiRoutineCard({ card, frame }: Props) {
   const amSteps = card.sessions["AM"] ?? [];
   const pmSteps = card.sessions[night] ?? [];
   const isRecNight = card.rec_nights.includes(night);
+  const { am: pickedAm, pm: pickedPm } = collectFrameProductIds(card);
+  const hasSuggestedPicks = pickedAm.length > 0 || pickedPm.length > 0;
 
   return (
     <Card className="mt-2 gap-0 overflow-hidden border-primary/25 bg-card py-0 shadow-sm">
@@ -98,7 +102,7 @@ export function AiRoutineCard({ card, frame }: Props) {
                   {s.notes.length > 0 && (
                     <p className="mt-0.5 text-xs text-muted-foreground">{s.notes.join(" • ")}</p>
                   )}
-                  <StepProductPicks items={s.suggested_products} />
+                  <StepProductPicks items={s.suggested_products} session="am" />
                 </div>
               </li>
             ))}
@@ -162,7 +166,7 @@ export function AiRoutineCard({ card, frame }: Props) {
                     {s.notes.length > 0 && (
                       <p className="mt-0.5 text-xs text-muted-foreground">{s.notes.join(" • ")}</p>
                     )}
-                    <StepProductPicks items={s.suggested_products} />
+                    <StepProductPicks items={s.suggested_products} session="pm" />
                   </div>
                 </li>
               ))}
@@ -214,20 +218,30 @@ export function AiRoutineCard({ card, frame }: Props) {
       )}
 
       {frame && (
-        <CardFooter className="border-t bg-card px-4 py-3">
+        <CardFooter className="flex flex-wrap gap-2 border-t bg-card px-4 py-3">
           <Button asChild size="sm" className="group w-full sm:w-auto">
-            <Link href={frame.builder_path}>
-              {t("Mở khung này trong Routine builder", "Open frame in Routine builder")}
+            <Link href={builderFrameUrl(frame.builder_path, card)}>
+              {hasSuggestedPicks
+                ? t("Mở khung & sản phẩm trong Routine builder", "Open frame & picks in Routine builder")
+                : t("Mở khung này trong Routine builder", "Open frame in Routine builder")}
               <ArrowRightIcon className="size-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </Button>
+          {hasSuggestedPicks && (
+            <Button asChild size="sm" variant="outline" className="w-full sm:w-auto">
+              <Link href={frame.builder_path}>
+                {t("Chỉ mở khung trống", "Open empty frame only")}
+              </Link>
+            </Button>
+          )}
         </CardFooter>
       )}
     </Card>
   );
 }
 
-function StepProductPicks({ items }: { items?: AiProductCardData[] }) {
+function StepProductPicks({ items, session }: { items?: AiProductCardData[]; session: "am" | "pm" }) {
+  const { t } = useI18n();
   if (!items || items.length === 0) return null;
   return (
     <div className="mt-2 grid gap-1.5">
@@ -254,6 +268,14 @@ function StepProductPicks({ items }: { items?: AiProductCardData[] }) {
               {p.price_vnd ? formatVnd(p.price_vnd) : "—"} · {p.fit_score}/100
             </span>
           </div>
+          <Link
+            href={builderAddUrl(p.id, session)}
+            className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-md border bg-card px-1.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary/50 hover:text-primary"
+            title={session === "am" ? t("Thêm vào buổi Sáng trong Routine builder", "Add to Morning in Routine builder") : t("Thêm vào buổi Tối trong Routine builder", "Add to Evening in Routine builder")}
+          >
+            <PlusIcon className="size-3" />
+            {session === "am" ? t("Sáng", "AM") : t("Tối", "PM")}
+          </Link>
           {p.shopee_url && (
             <a
               href={p.shopee_url}

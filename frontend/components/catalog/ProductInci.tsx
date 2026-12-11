@@ -3,7 +3,8 @@
 // Popup that explains every INCI ingredient of a product. Opened from the catalog and from the
 // routine builder, in place, without leaving the page.
 
-import { ExternalLinkIcon, ShieldAlertIcon, ShoppingBagIcon, TriangleAlertIcon } from "lucide-react";
+import { ExternalLinkIcon, MoonIcon, PlusIcon, ShieldAlertIcon, ShoppingBagIcon, SunIcon, TriangleAlertIcon } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { ProductBadges } from "@/components/catalog/ProductCard";
@@ -13,9 +14,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Skeleton } from "@/components/ui/skeleton";
 import { ApiError, api, formatVnd } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { builderAddUrl } from "@/lib/builderSync";
 import { useMeta } from "@/lib/meta";
 import { loadProfile } from "@/lib/storage";
-import { normalizeProfile, type IngredientInfo, type Product, type ProductDetail, type Profile } from "@/lib/types";
+import { normalizeProfile, type IngredientInfo, type Product, type ProductDetail, type Profile, type Session } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -322,7 +324,15 @@ function shopeeFallbackSearchUrl(product: Product): string {
   return `https://shopee.vn/search?keyword=${encodeURIComponent(kw)}`;
 }
 
-export function ProductInciDialog({ product, onClose }: { product: Product | null; onClose: () => void }) {
+export function ProductInciDialog({
+  product,
+  onClose,
+  onAdd,
+}: {
+  product: Product | null;
+  onClose: () => void;
+  onAdd?: (product: Product, session: Session) => void;
+}) {
   const { label } = useMeta();
   const { t } = useI18n();
   const { detail, error } = useProductDetail(product?.id ?? null);
@@ -377,6 +387,49 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
               </div>
             )}
             <DialogFooter>
+              {onAdd ? (
+                <>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      onAdd(product, "am");
+                      onClose();
+                    }}
+                  >
+                    <PlusIcon className="size-4" />
+                    <SunIcon className="size-4 text-warning" />
+                    {t("Thêm Sáng", "Add AM")}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      onAdd(product, "pm");
+                      onClose();
+                    }}
+                  >
+                    <PlusIcon className="size-4" />
+                    <MoonIcon className="size-4 text-info" />
+                    {t("Thêm Tối", "Add PM")}
+                  </Button>
+                </>
+              ) : (
+                <>
+                  <Button variant="outline" asChild>
+                    <Link href={builderAddUrl(product.id, "am")}>
+                      <PlusIcon className="size-4" />
+                      <SunIcon className="size-4 text-warning" />
+                      {t("Vào Sáng", "Add to AM")}
+                    </Link>
+                  </Button>
+                  <Button variant="outline" asChild>
+                    <Link href={builderAddUrl(product.id, "pm")}>
+                      <PlusIcon className="size-4" />
+                      <MoonIcon className="size-4 text-info" />
+                      {t("Vào Tối", "Add to PM")}
+                    </Link>
+                  </Button>
+                </>
+              )}
               {product.shopee_url?.startsWith("https://") && (
                 <>
                   <Button variant="secondary" asChild>

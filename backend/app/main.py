@@ -515,9 +515,9 @@ def get_frame(frame_id: str, session: Session = Depends(get_session)) -> StoredF
 
 
 @app.get("/ai/meta", response_model=ai.AiMetaResponse)
-def get_ai_meta() -> ai.AiMetaResponse:
+def get_ai_meta(session: Session = Depends(get_session)) -> ai.AiMetaResponse:
     """Options for the AI skincare assistant (15 goals, common existing actives, RAG KB status)."""
-    return ai.ai_meta()
+    return ai.ai_meta(session=session)
 
 
 @app.post("/ai/chat", response_model=ai.AiChatResponse)

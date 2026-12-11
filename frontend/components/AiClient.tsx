@@ -140,6 +140,7 @@ export function AiClient({
   const [thinking, setThinking] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [aiMeta, setAiMeta] = useState<AiMeta | null>(initialAiMeta);
+  const catalogCount = aiMeta?.catalog_count ?? 978;
   const [quizOpen, setQuizOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [justReplied, setJustReplied] = useState(false);
@@ -506,7 +507,7 @@ export function AiClient({
         <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
           <Link href="/products">
             <ShoppingBagIcon className="size-3.5 text-primary" />
-            {t("Duyệt kho 978 sản phẩm", "Browse 978 products")}
+            {t(`Duyệt kho ${catalogCount} sản phẩm`, `Browse ${catalogCount} products`)}
           </Link>
         </Button>
         <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
@@ -664,7 +665,7 @@ export function AiClient({
               </Badge>
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              {t("Kiến thức PubMed · 55 hoạt chất & 407 cặp tương khắc · 978 sản phẩm Full INCI", "PubMed RAG · 55 actives & 407 interaction pairs · 978 Full-INCI SKUs")}
+              {t(`Kiến thức PubMed · 55 hoạt chất & 407 cặp tương khắc · ${catalogCount} sản phẩm Full INCI`, `PubMed RAG · 55 actives & 407 interaction pairs · ${catalogCount} Full-INCI SKUs`)}
             </p>
           </div>
 
@@ -719,7 +720,7 @@ export function AiClient({
                     <FlaskConicalIcon className="size-6" aria-hidden="true" />
                   </span>
                   <h1 className="mt-4 text-xl font-bold tracking-tight sm:text-2xl">
-                    {t("Hỏi mọi điều về hoạt chất, làn da & 978 sản phẩm", "Ask anything about actives, skincare & 978 products")}
+                    {t(`Hỏi mọi điều về hoạt chất, làn da & ${catalogCount} sản phẩm`, `Ask anything about actives, skincare & ${catalogCount} products`)}
                   </h1>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     {pick(WELCOME_TEXT)}
@@ -731,7 +732,7 @@ export function AiClient({
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
                       <BookOpenIcon className="size-3.5 text-primary" />
-                      {t("Trích nguồn PubMed & 978 SKU", "PubMed citations & 978 SKUs")}
+                      {t(`Trích nguồn PubMed & ${catalogCount} SKU`, `PubMed citations & ${catalogCount} SKUs`)}
                     </span>
                   </div>
                 </div>

@@ -168,7 +168,7 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
           {t("Thêm sản phẩm của bạn", "Add your own product")}
         </Button>
       </div>
-      <ProductInciDialog product={selected} onClose={() => setSelected(null)} />
+      <ProductInciDialog product={selected} onClose={() => setSelected(null)} onAdd={onAdd} />
       <AddProductDialog open={adding} onOpenChange={setAdding} />
     </Card>
   );

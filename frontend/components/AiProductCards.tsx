@@ -1,11 +1,12 @@
 "use client";
 
-import { AlertTriangleIcon, ExternalLinkIcon, FlaskConicalIcon, SearchIcon, ShoppingBagIcon } from "lucide-react";
+import { AlertTriangleIcon, ExternalLinkIcon, FlaskConicalIcon, MoonIcon, PlusIcon, SearchIcon, ShoppingBagIcon, SunIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatVnd } from "@/lib/api";
+import { builderAddUrl } from "@/lib/builderSync";
 import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
 import type { AiProductCardData } from "@/lib/types";
@@ -103,21 +104,39 @@ export function AiProductCards({ products }: { products: AiProductCardData[] }) 
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5 border-t pt-2">
-            <Button asChild size="sm" variant="outline" className="h-7 flex-1 text-xs">
-              <Link href={`/products?q=${encodeURIComponent(`${p.brand} ${p.name}`.slice(0, 60))}`}>
-                <SearchIcon className="size-3" />
-                {t("Xem INCI", "View INCI")}
-              </Link>
-            </Button>
-            {p.shopee_url && (
-              <Button asChild size="sm" variant="secondary" className="h-7 flex-1 text-xs">
-                <a href={p.shopee_url} target="_blank" rel="noopener noreferrer">
-                  Shopee
-                  <ExternalLinkIcon className="size-3" />
-                </a>
+          <div className="grid gap-1.5 border-t pt-2">
+            <div className="flex items-center gap-1.5">
+              <Button asChild size="sm" variant="outline" className="h-7 flex-1 text-xs">
+                <Link href={builderAddUrl(p.id, "am")}>
+                  <PlusIcon className="size-3" />
+                  <SunIcon className="size-3 text-warning" />
+                  {t("Sáng", "AM")}
+                </Link>
               </Button>
-            )}
+              <Button asChild size="sm" variant="outline" className="h-7 flex-1 text-xs">
+                <Link href={builderAddUrl(p.id, "pm")}>
+                  <PlusIcon className="size-3" />
+                  <MoonIcon className="size-3 text-info" />
+                  {t("Tối", "PM")}
+                </Link>
+              </Button>
+            </div>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Button asChild size="sm" variant="outline" className="h-7 flex-1 text-xs">
+                <Link href={`/products?q=${encodeURIComponent(`${p.brand} ${p.name}`.slice(0, 60))}`}>
+                  <SearchIcon className="size-3" />
+                  {t("Xem INCI", "View INCI")}
+                </Link>
+              </Button>
+              {p.shopee_url && (
+                <Button asChild size="sm" variant="secondary" className="h-7 flex-1 text-xs">
+                  <a href={p.shopee_url} target="_blank" rel="noopener noreferrer">
+                    Shopee
+                    <ExternalLinkIcon className="size-3" />
+                  </a>
+                </Button>
+              )}
+            </div>
           </div>
         </div>
       ))}
