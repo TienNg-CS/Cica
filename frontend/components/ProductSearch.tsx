@@ -97,7 +97,7 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
         </div>
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" placeholder={t("Tên hoặc thương hiệu...", "Name or brand...")} className="h-9 pl-8" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("Tìm sản phẩm", "Search products")} />
+          <Input type="search" placeholder={t("Tên, thương hiệu hoặc hoạt chất...", "Name, brand or active...")} className="h-9 pl-8" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("Tìm sản phẩm", "Search products")} />
         </div>
         {/* Product types as quick chips; scrolls sideways in the narrow column. */}
         <div

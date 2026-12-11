@@ -254,7 +254,7 @@ function Catalog({
               <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
-                placeholder={t("Tìm theo tên hoặc thương hiệu, gõ không dấu cũng được", "Search by name or brand")}
+                placeholder={t("Tìm theo tên, thương hiệu hoặc hoạt chất, gõ không dấu cũng được", "Search by name, brand or active")}
                 className="h-10 bg-card pl-9"
                 value={filters.q}
                 onChange={(e) => update({ q: e.target.value })}
