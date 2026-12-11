@@ -816,28 +816,7 @@ export function AiSkinQuizDialog({
                 </div>
               </div>
 
-              <div className="grid gap-3 border-t pt-4 sm:grid-cols-2">
-                <div className="grid gap-1.5">
-                  <Label className="text-xs font-semibold">{t("Độ dài chu trình mong muốn", "Preferred routine length")}</Label>
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {[
-                      { val: 1, label: t("Cơ bản", "Minimal") },
-                      { val: 2, label: t("Tiêu chuẩn", "Balanced") },
-                      { val: 3, label: t("Chuyên sâu", "Cycling") },
-                    ].map((opt) => (
-                      <Button
-                        key={opt.val}
-                        type="button"
-                        size="sm"
-                        variant={level === opt.val ? "default" : "outline"}
-                        onClick={() => setLevel(opt.val)}
-                      >
-                        {opt.label}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-
+              <div className="grid gap-3 border-t pt-4">
                 <div className="grid gap-1.5">
                   <Label htmlFor="quiz-budget" className="text-xs font-semibold">
                     {t("Ngân sách dự kiến (VND, tùy chọn)", "Estimated budget (VND, optional)")}
@@ -887,7 +866,6 @@ export function AiSkinQuizDialog({
                 <Badge variant="default">
                   {t("Ưu tiên #1:", "Goal #1:")} {lang === "en" ? activeGoalObj.en : activeGoalObj.vi}
                 </Badge>
-                <Badge variant="outline">Level {level}</Badge>
                 {effectiveBarrier && (
                   <Badge variant="destructive">{t("Phục hồi hàng rào trước", "Barrier-First")}</Badge>
                 )}
@@ -913,14 +891,10 @@ export function AiSkinQuizDialog({
                 </div>
               )}
 
-              <div className="grid gap-2 pt-1 sm:grid-cols-2">
-                <Button type="button" variant="outline" className="h-10" onClick={() => finish(false)}>
+              <div className="pt-1">
+                <Button type="button" className="h-10 w-full" onClick={() => finish(false)}>
                   <CheckCircle2Icon className="size-4" />
-                  {t("Lưu hồ sơ & chat tiếp với AI", "Save profile & keep chatting")}
-                </Button>
-                <Button type="button" className="h-10" onClick={() => finish(true)}>
-                  <SparklesIcon className="size-4" />
-                  {t("Lưu & Lên khung Routine ngay", "Save & Generate Routine")}
+                  {t("Lưu hồ sơ & Đồng bộ vào Trợ lý AI", "Save profile & Sync to AI Advisor")}
                 </Button>
               </div>
             </div>
