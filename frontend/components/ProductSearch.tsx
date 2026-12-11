@@ -1,7 +1,7 @@
 "use client";
 
 import { useDraggable } from "@dnd-kit/core";
-import { GripVerticalIcon, PackagePlusIcon, PlusIcon, SearchIcon } from "lucide-react";
+import { GripVerticalIcon, PackagePlusIcon, PlusIcon, SearchIcon, ThermometerSunIcon, TriangleAlertIcon } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 
 import { AddProductDialog } from "@/components/AddProductDialog";
@@ -16,7 +16,8 @@ import { useMyProducts } from "@/lib/myProducts";
 import { FLAG_LABELS } from "@/lib/score";
 import type { DragItem } from "@/lib/dnd";
 import { filterOwn } from "@/lib/textSearch";
-import type { Product, Routine, Session } from "@/lib/types";
+import type { AiWeather, Product, Routine, Session } from "@/lib/types";
+import { textureFit } from "@/lib/climate";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
@@ -28,9 +29,11 @@ interface Props {
   onCategoryChange: (category: string) => void;
   routine: Routine;
   onAdd: (product: Product, session: Session) => void;
+  /** The skin profile's climate: textures are marked as suiting it or not. */
+  weather?: AiWeather;
 }
 
-export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Props) {
+export function ProductSearch({ category, onCategoryChange, routine, onAdd, weather = "hot_humid" }: Props) {
   const { meta, label } = useMeta();
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Product[]>([]);
@@ -136,13 +139,13 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
           <li className="bg-muted/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground">{t("Sản phẩm của bạn", "Your products")}</li>
         )}
         {mine.map((p) => (
-          <ProductRow key={p.id} product={p} routine={routine} onAdd={onAdd} onOpen={setSelected} own />
+          <ProductRow key={p.id} product={p} routine={routine} onAdd={onAdd} onOpen={setSelected} weather={weather} own />
         ))}
         {mine.length > 0 && items.length > 0 && (
           <li className="bg-muted/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground">{t("Trong kho", "Catalog")}</li>
         )}
         {items.map((p) => (
-          <ProductRow key={p.id} product={p} routine={routine} onAdd={onAdd} onOpen={setSelected} />
+          <ProductRow key={p.id} product={p} routine={routine} onAdd={onAdd} onOpen={setSelected} weather={weather} />
         ))}
         {items.length < total && (
           <li className="bg-card p-2">
@@ -177,12 +180,14 @@ function ProductRow({
   onAdd,
   onOpen,
   own,
+  weather,
 }: {
   product: Product;
   routine: Routine;
   onAdd: (product: Product, session: Session) => void;
   onOpen: (product: Product) => void;
   own?: boolean;
+  weather: AiWeather;
 }) {
   const { label } = useMeta();
   const { t, pick } = useI18n();
@@ -231,11 +236,34 @@ function ProductRow({
       {(own || p.texture || badges.length > 0) && (
         <div className="flex flex-wrap gap-1">
           {own && <Badge className="font-normal">{t("Của bạn", "Yours")}</Badge>}
-          {p.texture && (
-            <Badge variant="outline" className="border-primary/30 bg-primary/5 font-normal text-primary">
-              {label("textures", p.texture)}
-            </Badge>
-          )}
+          {p.texture && (() => {
+            const fit = textureFit(weather, p.texture, p.category);
+            const climate = label("weathers", weather).toLowerCase();
+            return (
+              <Badge
+                variant="outline"
+                data-testid="texture-badge"
+                data-fit={fit}
+                title={
+                  fit > 0
+                    ? t(`Kết cấu hợp thời tiết của bạn (${climate})`, `Texture suits your climate (${climate})`)
+                    : fit < 0
+                      ? t(`Kết cấu có thể không hợp thời tiết của bạn (${climate})`, `Texture may not suit your climate (${climate})`)
+                      : undefined
+                }
+                className={cn(
+                  "font-normal",
+                  fit > 0 && "border-good/40 bg-good-soft text-good",
+                  fit < 0 && "border-warning/40 bg-warning-soft text-warning",
+                  fit === 0 && "border-primary/30 bg-primary/5 text-primary",
+                )}
+              >
+                {fit > 0 && <ThermometerSunIcon aria-hidden="true" />}
+                {fit < 0 && <TriangleAlertIcon aria-hidden="true" />}
+                {label("textures", p.texture)}
+              </Badge>
+            );
+          })()}
           {badges.slice(0, 3).map((b) => (
             <Badge key={b.key} variant="secondary" className={cn("font-normal", b.warn ? "bg-warning-soft text-warning" : "bg-accent text-accent-foreground")}>
               {b.text}

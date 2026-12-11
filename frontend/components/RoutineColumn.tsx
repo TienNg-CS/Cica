@@ -38,6 +38,8 @@ interface Props {
   draggingId?: string | null;
   /** Show this product type in the product list (from the suggested steps of an empty session). */
   onPickCategory?: (category: string) => void;
+  /** Basic steps to suggest while the session is empty; defaults to STARTER_STEPS. */
+  starter?: string[];
 }
 
 // The basic steps suggested while a session is empty.
@@ -93,6 +95,7 @@ export function RoutineColumn({
   dropIndex = null,
   draggingId = null,
   onPickCategory,
+  starter,
 }: Props) {
   const { label } = useMeta();
   const { t, pick } = useI18n();
@@ -166,7 +169,7 @@ export function RoutineColumn({
             {!isOver && onPickCategory && (
               <div className="flex flex-wrap justify-center gap-1.5" data-testid={`starter-${session}`}>
                 <span className="w-full text-xs">{t("Gợi ý các bước cơ bản:", "Suggested basic steps:")}</span>
-                {STARTER_STEPS[session].map((c, i) => (
+                {(starter ?? STARTER_STEPS[session]).map((c, i) => (
                   <button
                     key={c}
                     type="button"

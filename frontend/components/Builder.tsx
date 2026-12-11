@@ -413,6 +413,7 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
   // From the suggested steps of an empty session: show that type in the product list.
   const pickCategory = (c: string) => {
     setCategory(c);
+    // Always bring the list into view on narrow screens; on wide ones it sits beside the routine.
     if (window.matchMedia("(max-width: 1023px)").matches) {
       document.getElementById("search-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
     }
@@ -481,7 +482,7 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
       >
       <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_21rem]">
         <div className="min-w-0 lg:sticky lg:top-20">
-          <ProductSearch category={category} onCategoryChange={setCategory} routine={routine} onAdd={add} />
+          <ProductSearch category={category} onCategoryChange={setCategory} routine={routine} onAdd={add} weather={profile.weather} />
         </div>
 
         <div className="grid min-w-0 gap-5">
@@ -518,6 +519,10 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
                 onSetDays={setDays}
                 onApplyFix={fix}
                 onPickCategory={pickCategory}
+                starter={
+                  // No makeup: the evening starts with the cleanser (sunscreen comes off with it).
+                  session === "pm" && profile.makeup === "none" ? ["cleanser", "serum", "moisturizer"] : undefined
+                }
                 dropIndex={drop?.session === session ? drop.index : null}
                 draggingId={dragging?.kind === "step" && dragging.session === session ? dragging.id : null}
               />
@@ -541,7 +546,7 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
         </div>
 
         <div id="score-panel" className="min-w-0 scroll-mt-20 lg:col-span-2 xl:sticky xl:top-20 xl:col-span-1 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pb-2">
-          <ScorePanel result={result} loading={scoring} error={scoreError} onApplyFix={fix} />
+          <ScorePanel result={result} loading={scoring} error={scoreError} onApplyFix={fix} onPickCategory={pickCategory} />
         </div>
       </div>
       <DragOverlay dropAnimation={null}>
