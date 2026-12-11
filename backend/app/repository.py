@@ -4,7 +4,7 @@ import json
 import uuid
 from pathlib import Path
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .db import FrameRow, ProductRow
@@ -68,6 +68,19 @@ def upsert_products(session: Session, products: list[Product]) -> int:
         session.add(row)
     session.commit()
     return len(products)
+
+
+def prune_products(session: Session, keep: set[str]) -> list[str]:
+    """Delete catalog products that are no longer in the seed file; return their ids.
+
+    Customers' own products live in another table and are never touched. Saved routines that
+    still name a deleted product drop it when the builder opens (the product returns 404).
+    """
+    stale = [pid for pid in session.scalars(select(ProductRow.id)) if pid not in keep]
+    if stale:
+        session.execute(delete(ProductRow).where(ProductRow.id.in_(stale)))
+        session.commit()
+    return sorted(stale)
 
 
 def load_seed(path: Path = SEED_PATH) -> list[Product]:

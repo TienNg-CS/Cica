@@ -148,15 +148,17 @@ def one_percent_line(ingredients: list[str]) -> int | None:
     return None
 
 
+# Fallback for long labels without a recognisable marker (sunscreens list 40-60 ingredients):
+# an acid or vitamin C used at a working strength sits near the top, never this far down.
+TRACE_POSITION = 15
+
+
 def is_trace(cls: A, position: int, line: int | None, declared: dict, raw: str) -> bool:
-    """A dose-dependent active listed below the ~1% line, with no strength given anywhere."""
-    return (
-        cls in DOSE_DEPENDENT
-        and cls not in declared
-        and inci_percent(raw) is None
-        and line is not None
-        and position > line
-    )
+    """A dose-dependent active listed below the ~1% line (or very far down the list), with no
+    strength given anywhere."""
+    if cls not in DOSE_DEPENDENT or cls in declared or inci_percent(raw) is not None:
+        return False
+    return (line is not None and position > line) or position >= TRACE_POSITION
 
 
 def adjust_points(cls: A, base: float, percent: float | None) -> float:

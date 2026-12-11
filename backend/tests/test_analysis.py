@@ -113,3 +113,9 @@ def test_new_actives_from_the_full_catalog():
     assert {A.sulfur, A.bakuchiol, A.kojic_acid, A.thiamidol, A.glutathione} <= p.active_classes
     # Sulfates are not sulfur.
     assert A.sulfur not in analyze(make_product("y", "cleanser", ["Sodium Laureth Sulfate"])).actives
+
+
+def test_vitamin_c_far_down_a_long_label_is_a_trace():
+    filler = [f"Filler {i}" for i in range(30)]
+    p = analyze(make_product("s", "sunscreen", ["Water", *filler, "Ascorbic Acid", *filler]))
+    assert A.vitamin_c not in p.actives and A.vitamin_c in p.trace_actives

@@ -75,7 +75,7 @@ alembic upgrade head && python -m scripts.seed
 uvicorn app.main:app --reload --port 8000
 ```
 
-Lần sau chỉ cần kích hoạt `.venv` rồi chạy lệnh `uvicorn`. Sau khi kéo code mới có migration, chạy lại `alembic upgrade head`.
+Lần sau chỉ cần kích hoạt `.venv` rồi chạy lệnh `uvicorn`. Sau khi kéo code mới có migration, chạy lại `alembic upgrade head`. Khi file `app/data/products.seed.json` thay đổi, chạy lại `python -m scripts.seed`: lệnh này cập nhật sản phẩm và xoá những sản phẩm đã bị bỏ khỏi file (thêm `--keep-missing` nếu không muốn xoá). Sản phẩm khách tự thêm không bị ảnh hưởng.
 
 ### 3. Frontend (terminal thứ hai)
 
