@@ -233,3 +233,57 @@
 @media (prefers-reduced-motion: reduce) {
   .aurora-blob, .float-chip { animation: none; }
 }
+
+/*
+ * Cica landing page (/welcome). Fixed light palette taken from the logo: deep leaf green,
+ * mint ribbon, gold drop on a cream page. The hero video is rendered on exactly --l-bg.
+ */
+.landing {
+  --l-bg: #f7f8f4;
+  --l-ink: #14231b;
+  --l-ink-2: #34453b;
+  --l-muted: #66756c;
+  --l-green: #1c4d38;
+  --l-green-2: #2a6a4f;
+  --l-mint: #cfe9dc;
+  --l-mint-soft: #e7f4ed;
+  --l-gold: #d2bd88;
+  --l-faint: #c9d0cb;
+  color-scheme: light;
+  background: var(--l-bg);
+  color: var(--l-ink);
+}
+
+/* Soft edges so the video blends into the page and the feet fade out like the reference. */
+.landing-video-mask {
+  /* Only the bottom fades out (the clip's own background is white and drawn with multiply). */
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 82%, transparent 99%);
+  mask-image: linear-gradient(to bottom, #000 0, #000 82%, transparent 99%);
+}
+
+/* Feeling chips drifting around the philosophy paragraph. */
+@keyframes landing-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg)); }
+  50% { transform: translate3d(0, -9px, 0) rotate(calc(var(--rot, 0deg) + 2deg)); }
+}
+.landing-drift { animation: landing-drift 6s ease-in-out infinite; }
+
+/* Two endless rows of skin concerns. The content is doubled, so -50% loops seamlessly. */
+@keyframes landing-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+.landing-marquee { animation: landing-marquee 38s linear infinite; }
+.landing-marquee-reverse { animation-direction: reverse; }
+.landing-marquee-row:hover .landing-marquee { animation-play-state: paused; }
+
+/* Cica bobbing in the closing band. */
+@keyframes landing-bob {
+  0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+  50% { transform: translateY(-14px) rotate(1.5deg); }
+}
+.landing-bob { animation: landing-bob 4.6s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-drift, .landing-marquee, .landing-bob { animation: none; }
+}
