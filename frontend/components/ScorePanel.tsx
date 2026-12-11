@@ -1,6 +1,6 @@
 "use client";
 
-import { WandSparklesIcon } from "lucide-react";
+import { SearchIcon, WandSparklesIcon } from "lucide-react";
 
 import { ScoreLabel } from "@/components/ScoreLabel";
 import { Button } from "@/components/ui/button";
@@ -9,13 +9,25 @@ import type { Fix, Issue, ScoreResult } from "@/lib/types";
 import { AnimatePresence, SPRING, m } from "@/components/motion";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
+import { useMeta } from "@/lib/meta";
 
 interface Props {
   result: ScoreResult | null;
   loading: boolean;
   error: string | null;
   onApplyFix?: (fix: Fix) => void;
+  /** Show this product type in the product list (for "missing step" issues). */
+  onPickCategory?: (category: string) => void;
 }
+
+// Issues about a missing step, and the product type that fills it.
+const MISSING_STEP: Record<string, string> = {
+  missing_makeup_remover: "makeup_remover",
+  missing_sunscreen: "sunscreen",
+  missing_moisturizer: "moisturizer",
+  missing_cleanser: "cleanser",
+  double_cleanse: "makeup_remover",
+};
 
 const SEVERITY = {
   danger: { label: { vi: "Nguy cơ", en: "Risk" }, box: "border-danger/40 bg-danger-soft", text: "text-danger" },
@@ -34,7 +46,8 @@ function issueKeys(issues: Issue[]): [string, Issue][] {
   });
 }
 
-export function ScorePanel({ result, loading, error, onApplyFix }: Props) {
+export function ScorePanel({ result, loading, error, onApplyFix, onPickCategory }: Props) {
+  const { label } = useMeta();
   const { t, pick } = useI18n();
   return (
     <div className="grid gap-4" aria-live="polite">
@@ -75,6 +88,14 @@ export function ScorePanel({ result, loading, error, onApplyFix }: Props) {
                 >
                   <span className={cn("font-semibold", s.text)}>{pick(s.label)}: </span>
                   {issue.message}
+                  {!issue.fix && onPickCategory && MISSING_STEP[issue.code] && (
+                    <div className="mt-2">
+                      <Button size="sm" variant="outline" className="bg-card" data-testid="issue-find" onClick={() => onPickCategory(MISSING_STEP[issue.code])}>
+                        <SearchIcon />
+                        {t(`Tìm ${label("categories", MISSING_STEP[issue.code]).toLowerCase()}`, `Find a ${label("categories", MISSING_STEP[issue.code]).toLowerCase()}`)}
+                      </Button>
+                    </div>
+                  )}
                   {issue.fix && onApplyFix && (
                     <div className="mt-2 flex flex-wrap items-center gap-2">
                       <span className="min-w-40 flex-1 text-xs text-muted-foreground">{t("Gợi ý", "Suggestion")}: {issue.fix.label}</span>
