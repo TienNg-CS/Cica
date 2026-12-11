@@ -516,4 +516,12 @@ def ai_solve(
     session: Session = Depends(get_session),
 ) -> ai.AiSolveResponse:
     """Direct deterministic OR-Tools CP-SAT routine solver that persists a RoutineFrame."""
+    if not settings.ai_routine_builder_enabled:
+        raise HTTPException(
+            status_code=503,
+            detail=T(
+                "Tính năng AI tự lên routine đang tạm đóng.",
+                "The AI routine builder is temporarily paused.",
+            ),
+        )
     return ai.handle_solve(request, session)
