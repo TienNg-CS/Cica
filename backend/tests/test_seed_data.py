@@ -87,3 +87,16 @@ def test_oil_free_products_are_not_labelled_as_oils():
         if p.texture and p.texture.value == "oil" and re.search(r"oil[- ]free|oil control|non-oily|oily skin", p.name, re.I)
     ]
     assert wrong == []
+
+
+def test_seed_textures_are_consistent():
+    for p in load_seed():
+        name_low = f"{p.brand} {p.name}".lower()
+        tex = p.texture.value if p.texture else None
+        if tex == "oil":
+            assert p.category.value != "sunscreen", p.id
+        if "mist" in name_low or "spray" in name_low:
+            assert tex in ("liquid", "lotion"), (p.id, tex)
+        if tex is None:
+            assert any(k in name_low for k in ("patch", "miếng dán", "trouble cure")), p.id
+
