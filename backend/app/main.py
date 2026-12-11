@@ -328,6 +328,18 @@ def put_preferences(
     return account.set_preferences(session, user, prefs)
 
 
+@app.get("/me/info", response_model=account.PersonalInfo)
+def get_info(user: UserRow = Depends(auth.current_user)) -> account.PersonalInfo:
+    return account.get_info(user)
+
+
+@app.put("/me/info", response_model=account.PersonalInfo)
+def put_info(
+    info: account.PersonalInfo, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> account.PersonalInfo:
+    return account.set_info(session, user, info)
+
+
 @app.get("/me/sessions", response_model=list[account.DeviceSession])
 def list_sessions(
     token: str = Depends(auth.bearer_token), user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)

@@ -7,7 +7,7 @@ tags: [dieu hoa, o nha, kem chong nang, tap gym, khau trang, maskne, rua mat nuo
 
 ## Ở nhà cả ngày hoặc ngồi điều hòa văn phòng có cần bôi Kem chống nắng không?
 - **Tia UVA xuyên qua kính cửa sổ và mây**, đồng thời tác động liên tục dù trời râm mát. Nếu bạn ngồi cạnh cửa sổ nhiều ánh sáng tự nhiên, đi ăn trưa ngoài trời, hoặc **đang dùng treatment (`Retinol, AHA, BHA, Vitamin C`) / đang trị thâm nám (`PIH, PIE, Nám`)** → **BẮT BUỘC bôi KCN phổ rộng buổi sáng** (chỉ cần chọn chất kem nhẹ, không cần thoa lại dày nếu ở phòng kín xa cửa sổ).
-- Trường hợp duy nhất được **tạm nghỉ KCN ngắn hạn 2–4 tuần** là da đang **mụn viêm dễ bí bít**, KHÔNG dùng bất kỳ hoạt chất nhạy nắng nào, không có mục tiêu trị thâm/nám, và cam kết ở trong nhà râm mát + che chắn vật lý tuyệt đối khi ra đường.
+- **Da đang mụn viêm, dễ bí** cũng không nên bỏ chống nắng: hãy đổi sang loại **phổ rộng SPF 30 trở lên, ghi non-comedogenic** (không gây bít tắc), kết cấu gel hoặc sữa mỏng, và che chắn thêm khi ra đường.
 
 ## Đeo khẩu trang nhiều bị mụn (Maskne) & Tập Gym chăm sóc thế nào?
 - **Maskne (mụn do ma sát + hơi ẩm nóng trong khẩu trang)**: Đổi khẩu trang sạch mỗi 4 tiếng; hạn chế trang điểm đậm vùng dưới mặt; mang theo chai xịt **`HOCl 0.018% (#43)`** xịt nhẹ hạ khuẩn – hạ đỏ sau khi tháo khẩu trang; dùng miếng dán `Hydrocolloid (#41)` che nốt mụn mủ tránh cọ xát vải.
@@ -18,4 +18,4 @@ tags: [dieu hoa, o nha, kem chong nang, tap gym, khau trang, maskne, rua mat nuo
 - **Bôi HA (#25) đúng cách**: Hyaluronic Acid là chất hút ẩm (*humectant*), nếu bôi lên mặt khô kiệt trong phòng điều hòa hanh khô, HA có thể hút ẩm ngược từ biểu bì gây căng rít. Luôn **bôi HA trên nền da còn hơi ẩm** (ngay sau khi thấm bớt nước hoặc xịt toner) rồi **khóa ẩm** bằng gel/kem dưỡng.
 
 ## Chế độ ăn (Sữa bò, Đồ ngọt) & Lối sống ảnh hưởng tới mụn
-Các nghiên cứu da liễu (AAD) cho thấy chế độ ăn **chỉ số đường huyết cao (High-GI: trà sữa, bánh ngọt, nước ngọt)** và một số chế phẩm từ **sữa bò (đặc biệt sữa tách béo / whey protein)** có thể kích thích tuyến bã nhờn qua con đường `IGF-1` ở người cơ địa dễ nổi mụn. Giảm đường tinh luyện, giữ vỏ gối sạch (thay 1–2 lần/tuần) và tránh bôi BPO sát giờ đi ngủ lên vỏ gối màu (gây bạc màu vải) là những thói quen hỗ trợ rất rõ.
+Theo Viện Da liễu Hoa Kỳ (AAD), bằng chứng còn hạn chế: một số nghiên cứu nhỏ cho thấy chế độ ăn **chỉ số đường huyết cao (High-GI: trà sữa, bánh ngọt, nước ngọt)** và **sữa bò (cả nguyên kem lẫn tách béo)** có liên quan tới mụn ở một số người, trong khi nghiên cứu khác không thấy liên quan. Đổi chế độ ăn không thay được việc điều trị. Giảm đường tinh luyện, giữ vỏ gối sạch (thay 1–2 lần/tuần) và tránh bôi BPO sát giờ đi ngủ lên vỏ gối màu (gây bạc màu vải) là những thói quen hỗ trợ rất rõ.

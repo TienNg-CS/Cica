@@ -127,12 +127,21 @@ ACTIVE_ALIASES: list[tuple[str, int]] = [
 ]
 
 PREGNANCY_PATTERNS = [
-    r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b",
-    r"\bcho con bu\b", r"\bem be.*bu\b", r"\bpregnant\b", r"\bbreastfeeding\b", r"\bnursing\b",
+    r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b", r"\bmang bau\b",
+    r"\bco thai\b(?!\s+do\b)",  # not 'có thái độ'
+    r"\bbau (?:duoc )?\d+ (?:thang|tuan)\b", r"\bsap sinh\b",
+    r"\bcho con bu\b", r"\bem be.*bu\b", r"\bpregnant\b", r"\bpregnancy\b",
+    r"\bexpecting a (?:baby|child)\b", r"\bbreast ?feeding\b", r"\bnursing\b",
 ]
+# 'mình không mang thai' / 'I am not pregnant' must not stop the conversation.
+NEGATED_PREGNANCY = (
+    r"\b(?:khong|ko|chua|not)\s+(?:he\s+|phai\s+(?:la\s+)?|dang\s+)?"
+    r"(?:mang thai|mang bau|co thai|co bau|bau|cho con bu|pregnant|breast ?feeding|nursing)\b"
+)
 SEVERE_ACNE_PATTERNS = [
     r"\bmun nang\b", r"\bmun boc\b", r"\bmun cuc\b", r"\bmun viem nang\b",
-    r"\bmuc 3\b", r"\bsevere acne\b", r"\bcystic acne\b", r"\bnodular\b",
+    # 'mức 3' only when it is about acne, not 'nồng độ ở mức 3%'.
+    r"\bmun\b[^.!?%]{0,40}\bmuc 3\b(?!\s*%)", r"\bsevere acne\b", r"\bcystic acne\b", r"\bnodular\b",
 ]
 DISEASE_PATTERNS = [
     r"\bviem da co dia\b", r"\bvay nen\b", r"\brosacea\b", r"\beczema\b",
@@ -170,7 +179,10 @@ ROUTINE_EXPLICIT_CUES = [
 QUESTION_CUES = [
     "la sao", "the nao", "lam sao", "tai sao", "vi sao", "co nen", "co can", "co phai", "khac gi",
     "how ", "what ", "why ", "is my ", "should i ", "do i ", "can i ", " vs ", "difference",
+    " bao nhieu ", " khi nao ", " kieu gi ", " cho nao ", " duoc khong ", " la gi ",
 ]
+# Vietnamese questions are often typed without '?'; they end in one of these words.
+QUESTION_ENDINGS = ("khong", "ko", "sao", "gi", "nao", "chua", "nhi")
 
 EDUCATIONAL_QA_CUES = [
     "tai sao", "vi sao", "phan biet", "khac gi", "khac nhau", "la gi", "tac dung",
@@ -208,7 +220,7 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
         "purging", "breakout", "day mun", "bung mun", "von cuc", "pilling", "ghet trang",
         "vun", "vo hang rao", "cap cuu", "do rat", "mun vo", "vua vo", "bi vo", "seo ro",
         "seo loi", "tam giac nguy hiem", "di ung my pham", "72h", "han su dung", "pao",
-        "bao quan", "bien chat", "moc nen", "cakey", "xuong tong", "pill", "damaged", "repair",
+        "bao quan", "bien chat", "mo nap", "moc nen", "cakey", "xuong tong", "pill", "damaged", "repair",
     ),
     "diagnosis_rubrics": (
         "loai da", "nhan dien loai da", "test giay tham dau", "test 2 tieng",
@@ -242,7 +254,7 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
     "science_mechanisms": (
         "cau truc da", "thuong bi", "trung bi", "stratum corneum", "tewl", "acid mantle",
         "microbiome", "he vi sinh", "lao hoa", "photoaging", "glycation", "duong hoa",
-        "kem chong nang", "kcn", "spf", "ppd", "uva", "uvb", "2 ngon tay", "dam lai",
+        "kem chong nang", "kcn", "spf", "ppd", "uva", "uvb", "2 ngon tay", "dam lai", "boi lai", "reapply",
         "cay mat", "vet trang", "vat ly", "hoa hoc", "mang loc", "double cleansing",
         "nhu hoa", "dau tay trang", "micellar", "sua rua mat", "srm", "sls", "surfactant",
         "soi ba nhon", "sebaceous", "malassezia", "mun nam", "fungal", "pie", "pih",
@@ -358,7 +370,7 @@ def detect_owned_and_negated_actives(text: str) -> tuple[list[int], list[int]]:
             if m_id != aid:
                 continue
             if re.search(
-                r"\b(?:khong dung|khong hop|di ung|kich ung|bi rat|tranh|ngung|bo qua|ne)\b[^,.!;]{0,20}\b"
+                r"\b(?:khong dung|khong hop|di ung|kich ung|bi rat|tranh|ngung|bo qua|ne|allergic to|allergy to|cannot use|can't use|avoid)\b[^,.!;]{0,20}\b"
                 + re.escape(alias)
                 + r"\b",
                 folded,
@@ -399,7 +411,9 @@ def _mentions(patterns: list[str], folded: str) -> bool:
 
 def detect_medical_stop(text: str) -> tuple[str | None, str | None]:
     folded = fold_vietnamese(text)
-    if _mentions(PREGNANCY_PATTERNS, folded):
+    # Both guards: "không mang thai" phrases are removed first, then any other negation in the clause.
+    without_negated = re.sub(NEGATED_PREGNANCY, " ", folded)
+    if _mentions(PREGNANCY_PATTERNS, without_negated):
         return (
             "HARD_STOP_MEDICAL",
             "Bạn đang mang thai hoặc cho con bú — để đảm bảo an toàn tuyệt đối cho mẹ và bé, hệ thống không tự kê routine đặc trị. Bạn nên tham khảo trực tiếp bác sĩ sản khoa hoặc bác sĩ da liễu nhé.",
@@ -713,7 +727,12 @@ def infer_doc_types(text: str, intent: str, mentioned_actives: list[int]) -> set
 
 def is_question(text: str) -> bool:
     folded = f" {fold_vietnamese(text)} "
-    return text.strip().endswith("?") or has_cue(QUESTION_CUES, folded)
+    words = re.findall(r"[a-z0-9]+", folded)
+    return (
+        text.strip().endswith("?")
+        or bool(words and words[-1] in QUESTION_ENDINGS)
+        or has_cue(QUESTION_CUES, folded)
+    )
 
 
 def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> str:
@@ -750,6 +769,11 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     # 3. Two+ actives + comparison cue (and NOT asking for full routine) -> Active comparison Q&A
     if len(mentioned_actives) >= 2 and has_compare_cue and not has_explicit_routine:
         return "compare_qa"
+
+    # 'Skin cycling là gì' asks what something is, even though it names a routine technique.
+    asks_meaning = re.search(r"\bla (gi|sao)\W*$", folded) is not None
+    if asks_meaning and "routine" not in folded and "chu trinh" not in folded:
+        has_explicit_routine = False
 
     # 4. Educational / troubleshooting questions ('tại sao', 'phân biệt', 'purging', 'pilling', INCI)
     #    MUST NOT be hijacked into spawning a routine card unless user explicitly asked for a routine!
