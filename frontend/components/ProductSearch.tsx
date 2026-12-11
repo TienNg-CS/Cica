@@ -8,9 +8,8 @@ import { AddProductDialog } from "@/components/AddProductDialog";
 import { ProductInciDialog } from "@/components/catalog/ProductInci";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { api, formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
 import { useMyProducts } from "@/lib/myProducts";
@@ -81,37 +80,58 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
       .finally(() => setLoading(false));
   };
 
+  const categories = [{ value: "", label: t("Tất cả", "All") }, ...(meta?.categories ?? [])];
+
   return (
-    <Card className="gap-3" aria-labelledby="search-heading">
-      <CardHeader>
-        <CardTitle id="search-heading">{t("Thêm sản phẩm", "Add products")}</CardTitle>
-      </CardHeader>
-      <CardContent className="grid gap-2">
+    <Card className="flex min-h-0 flex-col gap-0 overflow-hidden py-0 lg:h-[calc(100dvh-6.5rem)]" aria-labelledby="search-heading">
+      <div className="grid gap-2.5 border-b px-4 pt-4 pb-3">
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 id="search-heading" className="font-semibold">{t("Thêm sản phẩm", "Add products")}</h2>
+          <span className="num text-xs text-muted-foreground" data-testid="search-count">
+            {loading && items.length === 0
+              ? t("Đang tìm...", "Searching...")
+              : mine.length > 0
+                ? t(`${mine.length} của bạn · ${total} trong kho`, `${mine.length} yours · ${total} in catalog`)
+                : t(`${total} sản phẩm`, `${total} products`)}
+          </span>
+        </div>
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" placeholder={t("Tên hoặc thương hiệu...", "Name or brand...")} className="pl-8" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("Tìm sản phẩm", "Search products")} />
+          <Input type="search" placeholder={t("Tên hoặc thương hiệu...", "Name or brand...")} className="h-9 pl-8" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("Tìm sản phẩm", "Search products")} />
         </div>
-        <NativeSelect className="w-full" value={category} onChange={(e) => onCategoryChange(e.target.value)} aria-label={t("Lọc theo loại sản phẩm", "Filter by product type")}>
-          <NativeSelectOption value="">{t("Tất cả loại", "All types")}</NativeSelectOption>
-          {meta?.categories.map((o) => (
-            <NativeSelectOption key={o.value} value={o.value}>
-              {o.label}
-            </NativeSelectOption>
-          ))}
-        </NativeSelect>
+        {/* Product types as quick chips; scrolls sideways in the narrow column. */}
+        <div
+          role="group"
+          aria-label={t("Lọc theo loại sản phẩm", "Filter by product type")}
+          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          data-testid="category-chips"
+        >
+          {categories.map((o) => {
+            const on = category === o.value;
+            return (
+              <button
+                key={o.value || "all"}
+                type="button"
+                aria-pressed={on}
+                onClick={() => onCategoryChange(o.value)}
+                className={cn(
+                  "shrink-0 rounded-full border px-2.5 py-1 text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  on ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground hover:border-primary/50 hover:text-foreground",
+                )}
+              >
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
         {error && <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs">{t("Không tải được danh sách sản phẩm.", "Could not load products.")}</p>}
-        <p className="num text-xs text-muted-foreground">{loading && items.length === 0
-            ? t("Đang tìm...", "Searching...")
-            : mine.length > 0
-              ? t(`${mine.length} của bạn, ${total} trong kho`, `${mine.length} yours, ${total} in the catalog`)
-              : t(`${total} sản phẩm`, `${total} products`)}</p>
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="drag-hint">
           <GripVerticalIcon className="size-3.5 shrink-0" aria-hidden="true" />
-          {t("Kéo sản phẩm thả vào Buổi sáng hoặc Buổi tối, hoặc bấm + Sáng / + Tối.", "Drag a product into Morning or Evening, or use + AM / + PM.")}
+          {t("Kéo thả vào Sáng/Tối, hoặc bấm + Sáng / + Tối.", "Drag into AM/PM, or use + AM / + PM.")}
         </p>
-      </CardContent>
+      </div>
 
-      <ul className="grid max-h-[min(70vh,44rem)] gap-px overflow-y-auto border-y bg-border">
+      <ul className="grid max-h-[55dvh] min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-px overflow-x-hidden overflow-y-auto overscroll-contain bg-border lg:max-h-none">
         {mine.length > 0 && (
           <li className="bg-muted/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground">{t("Sản phẩm của bạn", "Your products")}</li>
         )}
@@ -124,15 +144,15 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd }: Pr
         {items.map((p) => (
           <ProductRow key={p.id} product={p} routine={routine} onAdd={onAdd} onOpen={setSelected} />
         ))}
+        {items.length < total && (
+          <li className="bg-card p-2">
+            <Button variant="ghost" className="w-full" onClick={loadMore} disabled={loading}>
+              {t(`Xem thêm (${total - items.length})`, `Show more (${total - items.length})`)}
+            </Button>
+          </li>
+        )}
       </ul>
-      {items.length < total && (
-        <div className="px-4">
-          <Button variant="ghost" className="w-full" onClick={loadMore} disabled={loading}>
-            {t("Xem thêm", "Show more")}
-          </Button>
-        </div>
-      )}
-      <div className="grid gap-1.5 px-4">
+      <div className="grid gap-1.5 border-t px-4 py-3">
         {!loading && !error && total === 0 && mine.length === 0 && (
           <p className="text-sm text-muted-foreground">{t("Không thấy sản phẩm? Thêm sản phẩm của bạn.", "Can't find your product? Add it yourself.")}</p>
         )}
@@ -168,59 +188,61 @@ function ProductRow({
   const { t, pick } = useI18n();
   const item: DragItem = { kind: "new", product: p };
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: `new:${p.id}`, data: item });
+  // Actives first (what it does), then warnings (what to watch out for).
+  const badges = [
+    ...p.active_classes.map((a) => ({ key: a, text: label("actives", a), warn: false })),
+    ...p.flags.map((f) => ({ key: f, text: FLAG_LABELS[f] ? pick(FLAG_LABELS[f]) : f, warn: true })),
+  ];
   return (
     <li
       ref={setNodeRef}
       {...listeners}
       data-testid={own ? "own-product-item" : "product-item"}
       data-drag-product={p.id}
-      className={cn("group/drag relative grid cursor-grab touch-manipulation gap-2 bg-card px-4 py-3 select-none active:cursor-grabbing [-webkit-touch-callout:none]", isDragging && "opacity-50")}
+      className={cn("group/drag relative grid cursor-grab touch-manipulation gap-2 bg-card px-4 py-3 select-none transition-colors hover:bg-accent/30 active:cursor-grabbing [-webkit-touch-callout:none]", isDragging && "opacity-50")}
     >
       <GripVerticalIcon
-        className="absolute top-3 right-2 size-4 text-muted-foreground/40 transition-colors group-hover/drag:text-muted-foreground"
+        className="absolute top-3 right-2 size-4 text-muted-foreground/30 transition-colors group-hover/drag:text-muted-foreground"
         aria-hidden="true"
       />
-      <div className="flex items-start gap-2.5 pr-4">
-        {p.image_url && (
-          <div className="flex size-11 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-white p-1">
-            <img
-              src={p.image_url}
-              alt={p.name}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-contain"
-            />
-          </div>
-        )}
+      <div className="flex items-start gap-3 pr-4">
+        <div className="flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-white p-1">
+          {p.image_url ? (
+            <img src={p.image_url} alt={p.name} loading="lazy" decoding="async" className="h-full w-full object-contain" />
+          ) : (
+            <span className="text-xs font-semibold text-muted-foreground" aria-hidden="true">{p.brand.slice(0, 2).toUpperCase()}</span>
+          )}
+        </div>
         <div className="min-w-0 flex-1">
-          <p className="text-xs text-muted-foreground">{p.brand}</p>
+          <p className="truncate text-xs text-muted-foreground">
+            {p.brand} · {label("categories", p.category)}
+          </p>
           <button
             type="button"
             onClick={() => onOpen(p)}
             aria-haspopup="dialog"
             title={t("Xem thành phần", "View ingredients")}
-            className="text-left text-sm leading-snug font-medium underline-offset-2 outline-none hover:text-primary hover:underline focus-visible:underline"
+            className="line-clamp-2 text-left text-sm leading-snug font-medium underline-offset-2 outline-none hover:text-primary hover:underline focus-visible:underline"
           >
             {p.name}
           </button>
         </div>
       </div>
-      <div className="flex flex-wrap gap-1">
-        {own && <Badge className="font-normal">{t("Của bạn", "Yours")}</Badge>}
-        <Badge variant="outline" className="font-normal">
-          {label("categories", p.category)}
-        </Badge>
-        {p.active_classes.slice(0, 3).map((a) => (
-          <Badge key={a} variant="secondary" className="bg-accent font-normal text-accent-foreground">
-            {label("actives", a)}
-          </Badge>
-        ))}
-        {p.flags.map((f) => (
-          <Badge key={f} variant="secondary" className="bg-warning-soft font-normal text-warning">
-            {FLAG_LABELS[f] ? pick(FLAG_LABELS[f]) : f}
-          </Badge>
-        ))}
-      </div>
+      {(own || badges.length > 0) && (
+        <div className="flex flex-wrap gap-1">
+          {own && <Badge className="font-normal">{t("Của bạn", "Yours")}</Badge>}
+          {badges.slice(0, 3).map((b) => (
+            <Badge key={b.key} variant="secondary" className={cn("font-normal", b.warn ? "bg-warning-soft text-warning" : "bg-accent text-accent-foreground")}>
+              {b.text}
+            </Badge>
+          ))}
+          {badges.length > 3 && (
+            <Badge variant="outline" className="font-normal text-muted-foreground" title={badges.slice(3).map((b) => b.text).join(", ")}>
+              +{badges.length - 3}
+            </Badge>
+          )}
+        </div>
+      )}
       <div className="flex items-center gap-1.5">
         <span className="num flex-1 text-sm font-semibold">{formatVnd(p.price_vnd)}</span>
         <Button size="xs" variant="outline" disabled={routine.am.includes(p.id)} onClick={() => onAdd(p, "am")} aria-label={t(`Thêm ${p.name} vào buổi sáng`, `Add ${p.name} to the morning`)}>

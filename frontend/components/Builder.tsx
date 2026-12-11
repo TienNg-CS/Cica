@@ -15,12 +15,13 @@ import {
   type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { CalendarDaysIcon, GripVerticalIcon, Trash2Icon } from "lucide-react";
+import { CalendarDaysIcon, ChevronUpIcon, GripVerticalIcon, Loader2Icon, MoonIcon, SunIcon, Trash2Icon, WalletIcon } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { PageHeader } from "@/components/PageHeader";
+import { formatVnd } from "@/lib/api";
+import { LEVEL_BADGE, level } from "@/lib/score";
 import { Button } from "@/components/ui/button";
 import { ApiError, api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -408,23 +409,37 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
 
   const clearAll = () => setRoutine(EMPTY_ROUTINE);
 
+  // From the suggested steps of an empty session: show that type in the product list.
+  const pickCategory = (c: string) => {
+    setCategory(c);
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      document.getElementById("search-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  };
+
   if (metaError) {
     return <p className="py-16 text-center text-danger">{t("Không kết nối được tới máy chủ. Hãy kiểm tra backend đang chạy.", "Could not reach the server. Check that the backend is running.")}</p>;
   }
 
   return (
-    <div className="grid gap-5">
-      <PageHeader
-        className="mb-0"
-        title="Routine builder"
-        description={t("Kéo sản phẩm vào buổi sáng và buổi tối, kéo để đổi thứ tự. Điểm được tính lại sau mỗi thay đổi.", "Drag products into your morning and evening, and drag to reorder. The score updates after every change.")}
-        actions={
+    <div className="grid gap-5 pb-20 xl:pb-0">
+      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1 className="text-3xl font-bold tracking-tight">Routine builder</h1>
+          <p className="mt-1 max-w-2xl text-muted-foreground">
+            {t("Kéo sản phẩm vào buổi sáng và buổi tối, kéo để đổi thứ tự. Điểm được tính lại sau mỗi thay đổi.", "Drag products into your morning and evening, and drag to reorder. The score updates after every change.")}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2" data-testid="builder-stats">
+          <Stat icon={<SunIcon className="size-3.5 text-warning" />} label={t(`${routine.am.length} bước sáng`, `${routine.am.length} AM steps`)} />
+          <Stat icon={<MoonIcon className="size-3.5 text-info" />} label={t(`${routine.pm.length} bước tối`, `${routine.pm.length} PM steps`)} />
+          <Stat icon={<WalletIcon className="size-3.5 text-muted-foreground" />} label={formatVnd(result?.total_cost_vnd ?? 0)} />
           <Button variant="outline" size="sm" onClick={clearAll} disabled={routine.am.length + routine.pm.length === 0}>
             <Trash2Icon />
             {t("Xoá hết", "Clear all")}
           </Button>
-        }
-      />
+        </div>
+      </header>
       {frameError && <Banner tone="warning">{frameError}</Banner>}
       {syncError && <Banner tone="warning">{syncError}</Banner>}
       {frame && <Banner tone="info">{t("Routine này bắt đầu từ khung do trợ lý tư vấn gợi ý. Hồ sơ da đã được điền sẵn.", "This routine starts from a frame suggested by the assistant. Your skin profile is already filled in.")}</Banner>}
@@ -493,6 +508,7 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
                 onAutoSort={() => autoSort(session)}
                 onSetDays={setDays}
                 onApplyFix={fix}
+                onPickCategory={pickCategory}
                 dropIndex={drop?.session === session ? drop.index : null}
                 draggingId={dragging?.kind === "step" && dragging.session === session ? dragging.id : null}
               />
@@ -515,7 +531,7 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
           )}
         </div>
 
-        <div className="min-w-0 lg:col-span-2 xl:sticky xl:top-20 xl:col-span-1 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pb-2">
+        <div id="score-panel" className="min-w-0 scroll-mt-20 lg:col-span-2 xl:sticky xl:top-20 xl:col-span-1 xl:max-h-[calc(100dvh-6rem)] xl:overflow-y-auto xl:pb-2">
           <ScorePanel result={result} loading={scoring} error={scoreError} onApplyFix={fix} />
         </div>
       </div>
@@ -523,7 +539,36 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
         {draggedProduct && <DragPreview product={draggedProduct} />}
       </DragOverlay>
       </DndContext>
+      {/* Below the wide layout the score panel sits under the routine; keep the total in reach. */}
+      {result && result.products.length > 0 && (
+        <a
+          href="#score-panel"
+          data-testid="score-bar"
+          className="fixed inset-x-3 bottom-3 z-30 flex items-center gap-3 rounded-2xl border bg-card/95 px-4 py-2.5 shadow-lg backdrop-blur xl:hidden"
+        >
+          <span className={cn("num rounded-lg px-2 py-1 text-lg font-bold", LEVEL_BADGE[level(result.total)])}>{result.total}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold">{result.grade}</span>
+            <span className="block truncate text-xs text-muted-foreground">
+              {result.issues.filter((i) => i.severity !== "info").length
+                ? t(`${result.issues.filter((i) => i.severity !== "info").length} điều cần chú ý`, `${result.issues.filter((i) => i.severity !== "info").length} things to check`)
+                : t("Không có cảnh báo", "No warnings")}
+            </span>
+          </span>
+          {scoring ? <Loader2Icon className="size-4 animate-spin text-muted-foreground" /> : <ChevronUpIcon className="size-4 text-muted-foreground" />}
+          <span className="sr-only">{t("Xem chi tiết điểm", "See score details")}</span>
+        </a>
+      )}
     </div>
+  );
+}
+
+function Stat({ icon, label }: { icon: React.ReactNode; label: string }) {
+  return (
+    <span className="num inline-flex h-8 items-center gap-1.5 rounded-full border bg-card px-3 text-sm">
+      {icon}
+      {label}
+    </span>
   );
 }
 
