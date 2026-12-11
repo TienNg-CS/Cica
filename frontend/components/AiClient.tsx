@@ -88,8 +88,8 @@ const SUGGESTIONS = [
 
 const WELCOME: Message = { id: 0, role: "assistant", text: "" };
 const WELCOME_TEXT = {
-  vi: "Hỏi mọi kiến thức skincare chuẩn PubMed, tìm & so sánh 989 sản phẩm theo Full INCI, kiểm tra tương khắc 55 hoạt chất, hoặc làm Skin Quiz nhanh để cá nhân hóa theo nền da của bạn.",
-  en: "Ask PubMed-backed skincare questions, search & compare 989 verified SKUs by Full INCI, check 55-active conflicts, or take the Skin Quiz to personalize answers for your skin.",
+  vi: "Hỏi mọi kiến thức skincare chuẩn PubMed, tìm & so sánh 978 sản phẩm theo Full INCI, kiểm tra tương khắc 55 hoạt chất, hoặc làm Skin Quiz nhanh để cá nhân hóa theo nền da của bạn.",
+  en: "Ask PubMed-backed skincare questions, search & compare 978 verified SKUs by Full INCI, check 55-active conflicts, or take the Skin Quiz to personalize answers for your skin.",
 };
 
 function relationStyle(rel: string): string {
@@ -341,8 +341,8 @@ export function AiClient({
         id: Date.now() + 1,
         role: "assistant",
         text: t(
-          `Mình đã lưu hồ sơ làn da của bạn (**${summaryText}**). Khi bạn tìm hoặc nhờ gợi ý sản phẩm từ kho **989 sản phẩm**, mình sẽ lọc theo loại da và dị ứng này. Câu hỏi kiến thức (hoạt chất, thứ tự thoa, xử lý kích ứng) vẫn trả lời theo tài liệu chung, nên bạn cứ kể thêm tình trạng da khi hỏi nhé. Bạn muốn hỏi gì trước?`,
-          `Saved your skin profile (**${summaryText}**). When you search for or ask me to suggest products from our **989-product catalog**, I'll filter by this skin type and your allergies. Knowledge questions (actives, layering order, irritation) are answered from the general guides, so mention your skin when you ask. What would you like to ask first?`,
+          `Mình đã lưu hồ sơ làn da của bạn (**${summaryText}**). Khi bạn tìm hoặc nhờ gợi ý sản phẩm từ kho **978 sản phẩm**, mình sẽ lọc theo loại da và dị ứng này. Câu hỏi kiến thức (hoạt chất, thứ tự thoa, xử lý kích ứng) vẫn trả lời theo tài liệu chung, nên bạn cứ kể thêm tình trạng da khi hỏi nhé. Bạn muốn hỏi gì trước?`,
+          `Saved your skin profile (**${summaryText}**). When you search for or ask me to suggest products from our **978-product catalog**, I'll filter by this skin type and your allergies. Knowledge questions (actives, layering order, irritation) are answered from the general guides, so mention your skin when you ask. What would you like to ask first?`,
         ),
         inlinePrompt: {
           question: "",
@@ -506,7 +506,7 @@ export function AiClient({
         <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
           <Link href="/products">
             <ShoppingBagIcon className="size-3.5 text-primary" />
-            {t("Duyệt kho 989 sản phẩm", "Browse 989 products")}
+            {t("Duyệt kho 978 sản phẩm", "Browse 978 products")}
           </Link>
         </Button>
         <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
@@ -664,7 +664,7 @@ export function AiClient({
               </Badge>
             </div>
             <p className="truncate text-xs text-muted-foreground">
-              {t("Kiến thức PubMed · 55 hoạt chất & 407 cặp tương khắc · 989 sản phẩm Full INCI", "PubMed RAG · 55 actives & 407 interaction pairs · 989 Full-INCI SKUs")}
+              {t("Kiến thức PubMed · 55 hoạt chất & 407 cặp tương khắc · 978 sản phẩm Full INCI", "PubMed RAG · 55 actives & 407 interaction pairs · 978 Full-INCI SKUs")}
             </p>
           </div>
 
@@ -719,7 +719,7 @@ export function AiClient({
                     <FlaskConicalIcon className="size-6" aria-hidden="true" />
                   </span>
                   <h1 className="mt-4 text-xl font-bold tracking-tight sm:text-2xl">
-                    {t("Hỏi mọi điều về hoạt chất, làn da & 989 sản phẩm", "Ask anything about actives, skincare & 989 products")}
+                    {t("Hỏi mọi điều về hoạt chất, làn da & 978 sản phẩm", "Ask anything about actives, skincare & 978 products")}
                   </h1>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
                     {pick(WELCOME_TEXT)}
@@ -731,7 +731,7 @@ export function AiClient({
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">
                       <BookOpenIcon className="size-3.5 text-primary" />
-                      {t("Trích nguồn PubMed & 989 SKU", "PubMed citations & 989 SKUs")}
+                      {t("Trích nguồn PubMed & 978 SKU", "PubMed citations & 978 SKUs")}
                     </span>
                   </div>
                 </div>

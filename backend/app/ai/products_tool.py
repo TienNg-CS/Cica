@@ -1,6 +1,6 @@
 """Live SQL Product Intelligence Tool for the Skincare AI Assistant (Cách 3 — Full).
 
-Connects the AI directly to the live SQL product catalog (989+ SKUs with Full INCI,
+Connects the AI directly to the live SQL product catalog (978 SKUs with Full INCI,
 prices, textures, WebP thumbnails, and direct Shopee URLs) WITHOUT embedding volatile
 catalog data into the RAG vector store:
   1. Live DB Product Search & Recommendation (category, brand, active, price, skin type,
@@ -218,12 +218,22 @@ class ParsedProductQuery:
     raw_terms: list[str] = field(default_factory=list)
     wants_mask: bool = False
     wants_exfoliant: bool = False
+    wants_lip: bool = False
+    wants_lash: bool = False
     textures: list[Texture] = field(default_factory=list)
 
 
 # Masks are filed under other categories (mostly moisturizer); they are recommended only when asked for.
-MASK_CUES = ["mat na", "mask", "sheet mask", "sleeping mask", "clay mask", "wash off pack"]
-_MASK_NAME = re.compile(r"\b(?:mask|mat na|pack|mieng dan)\b")
+MASK_CUES = ["mat na", "mask", "masque", "sheet mask", "sleeping mask", "clay mask", "wash off pack"]
+_MASK_NAME = re.compile(r"\b(?:mask|masque|mat na|pack|mieng dan|clear kit|medical dressing)\b")
+
+
+# Lip balms/scrubs (stored under moisturizer) and lash serums (stored under eye_cream) should only appear when asked for.
+LIP_CUES = ["son duong", "duong moi", "tay da chet moi", "mat na moi", "lip balm", "lip mask", "lip scrub", "lip care", "lip essence", "moi kho", "nut ne moi"]
+_LIP_NAME = re.compile(r"\b(?:lip|lips|lipcerin|levres|son duong|duong moi|ngu moi|chet moi)\b")
+
+LASH_CUES = ["duong mi", "moc mi", "eyelash", "lash serum"]
+_LASH_NAME = re.compile(r"\b(?:eyelash|duong mi)\b")
 
 
 EXFOLIANT_CUES = ["tay te bao chet", "tay da chet", "tay tbc", "exfoliant", "exfoliate", "exfoliating", "peel", "peeling", "gommage"]
@@ -244,6 +254,16 @@ def is_exfoliant(product: Product, analysis: ProductAnalysis) -> bool:
 def is_mask(product: Product) -> bool:
     """Masks and patches: kept out of everyday product suggestions."""
     return _MASK_NAME.search(kb.fold_vietnamese(product.name)) is not None
+
+
+def is_lip_care(product: Product) -> bool:
+    """Lip balms, lip masks and lip scrubs: kept out of face moisturizer suggestions."""
+    return _LIP_NAME.search(kb.fold_vietnamese(product.name)) is not None
+
+
+def is_lash_care(product: Product) -> bool:
+    """Eyelash serums: kept out of under-eye cream suggestions."""
+    return _LASH_NAME.search(kb.fold_vietnamese(product.name)) is not None
 
 
 _PATCH_NAME = re.compile(r"\b(?:mieng dan|patch|patches)\b")
@@ -367,6 +387,8 @@ def parse_product_query(
 
     pq.wants_mask = has_cue(MASK_CUES, folded)
     pq.wants_exfoliant = has_cue(EXFOLIANT_CUES, folded)
+    pq.wants_lip = has_cue(LIP_CUES, folded)
+    pq.wants_lash = has_cue(LASH_CUES, folded)
 
     # Brands from live catalog
     pq.brands = _extract_brands(folded, catalog_brands)
@@ -655,29 +677,40 @@ def handle_product_query(
     has_fungal_acne: bool = False,
     lang: Lang = "vi",
 ) -> dict[str, Any]:
-    """Main entry for Cách 1 (Search) + Cách 3 (Full-INCI Review / Compare) over live 989-SKU DB."""
+    """Main entry for Cách 1 (Search) + Cách 3 (Full-INCI Review / Compare) over live catalog DB."""
     all_products = _load_all_products(session)
     if not all_products:
         return {"mode": "handoff", "products": [], "grounded_facts": "", "fallback_reply": ""}
 
+    catalog_count = len(all_products)
     catalog_brands = sorted({p.brand for p in all_products})
     pq = parse_product_query(message, catalog_brands, profile=profile)
     avoid = Avoid.of(profile) if profile else Avoid()
 
     # Pure "chấm điểm routine có sẵn" with NO category/brand/active/price filter -> clean handoff to Builder
-    if not (pq.categories or pq.brands or pq.actives or pq.max_price or pq.min_price or pq.exclude_flags or pq.wants_mask):
+    if not (
+        pq.categories
+        or pq.brands
+        or pq.actives
+        or pq.max_price
+        or pq.min_price
+        or pq.exclude_flags
+        or pq.wants_mask
+        or pq.wants_lip
+        or pq.wants_lash
+    ):
         return {
             "mode": "handoff",
             "products": [],
             "grounded_facts": "",
             "fallback_reply": T(
                 "Để **chấm điểm toàn bộ routine đang có** và quét xung đột từng chai một, bạn mở thẳng **Routine builder** nhé!\n\n"
-                "Ngoài ra, bạn cũng có thể nhắn ngay tại đây để mình tra cứu trong kho **989 sản phẩm** — ví dụ:\n"
+                f"Ngoài ra, bạn cũng có thể nhắn ngay tại đây để mình tra cứu trong kho **{catalog_count} sản phẩm** — ví dụ:\n"
                 "- *\"Gợi ý sữa rửa mặt cho da dầu không hương liệu dưới 300k\"*\n"
                 "- *\"Review bảng thành phần Paula's Choice BHA 2%\"*\n"
                 "- *\"So sánh kem chống nắng Anessa với La Roche-Posay\"*",
                 "To score your full existing routine bottle-by-bottle, head straight to the **Routine builder**!\n\n"
-                "You can also ask me right here to search or audit our **989-product catalog**, e.g. *\"Gentle fragrance-free cleanser under 300k\"* or *\"Compare Anessa vs La Roche-Posay sunscreen\"*.",
+                f"You can also ask me right here to search or audit our **{catalog_count}-product catalog**, e.g. *\"Gentle fragrance-free cleanser under 300k\"* or *\"Compare Anessa vs La Roche-Posay sunscreen\"*.",
             ),
         }
 
@@ -767,8 +800,19 @@ def handle_product_query(
     def search_all(f: catalog.Filters) -> tuple[list[Product], int]:
         # Every match is scored, not only the first page (the catalog sorts by brand name).
         found, _ = catalog.search(session, f, limit=len(all_products), offset=0)
-        found = [p for p in found if is_mask(p) == pq.wants_mask and not (pq.wants_mask and is_patch(p))]
-        if pq.wants_exfoliant and not pq.actives:
+        if pq.wants_lip:
+            found = [p for p in found if is_lip_care(p)]
+        elif pq.wants_lash:
+            found = [p for p in found if is_lash_care(p)]
+        else:
+            found = [
+                p for p in found
+                if is_mask(p) == pq.wants_mask
+                and not (pq.wants_mask and is_patch(p))
+                and not is_lip_care(p)
+                and not is_lash_care(p)
+            ]
+        if pq.wants_exfoliant and not pq.actives and not pq.wants_lip:
             # 'Tẩy tế bào chết' should not return spot gels that share the treatment category.
             exfoliants = [p for p in found if is_exfoliant(p, analyze(p))]
             found = exfoliants or found
@@ -818,7 +862,7 @@ def handle_product_query(
             "products": [],
             "grounded_facts": "",
             "fallback_reply": T(
-                "Hiện trong kho 989 sản phẩm chưa có chai nào khớp đồng thời tất cả tiêu chí lọc quá chặt trên. "
+                f"Hiện trong kho {catalog_count} sản phẩm chưa có chai nào khớp đồng thời tất cả tiêu chí lọc quá chặt trên. "
                 "Bạn thử nới rộng mức giá, đổi thương hiệu hoặc mở trang **Sản phẩm** / **Routine builder** để duyệt thêm nhé!",
                 "No product in our live catalog matched every strict filter at once. Try widening the price range or browsing the **Products** catalog!",
             ),
@@ -939,7 +983,7 @@ def attach_products_to_routine_card(
     # Pre-analyze catalog once for fast multi-step matching
     analyzed_by_cat: dict[Category, list[tuple[Product, ProductAnalysis]]] = {}
     for p in all_products:
-        if is_mask(p):
+        if is_mask(p) or is_lip_care(p) or is_lash_care(p):
             continue
         analyzed_by_cat.setdefault(p.category, []).append((p, analyze(p)))
 

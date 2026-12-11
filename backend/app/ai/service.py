@@ -428,12 +428,12 @@ def _chitchat_with_openrouter(
         "Bạn là trợ lý skincare thân thiện, ấm áp, trả lời ngắn gọn (2–3 câu) bằng tiếng Việt. "
         "Chỉ chào hỏi, đáp lời cảm ơn hoặc giới thiệu ngắn 3 khả năng của bạn: "
         "(1) Hỏi đáp kiến thức & so sánh/tương khắc 55 hoạt chất, "
-        "(2) Tìm kiếm, gợi ý & review/so sánh Full INCI từ kho 989 sản phẩm, "
+        "(2) Tìm kiếm, gợi ý & review/so sánh Full INCI từ kho 978 sản phẩm, "
         "(3) Làm Skin Quiz 6 bước & xử lý sự cố skincare (đẩy mụn, kích ứng, thứ tự thoa). "
         "Không hứa tự lên full routine nếu chưa bật tính năng và không kê thuốc kê đơn."
         if lang == "vi"
         else "You are a warm, concise skincare assistant (2–3 sentences). Respond naturally to greetings/thanks "
-        "and briefly mention you can help with skincare Q&A (55 actives & conflicts), searching/reviewing our 989-SKU product catalog by Full INCI, and a 6-step Skin Quiz."
+        "and briefly mention you can help with skincare Q&A (55 actives & conflicts), searching/reviewing our 978-SKU product catalog by Full INCI, and a 6-step Skin Quiz."
     )
     return _openrouter_chat(sys_prompt, user_message, max_tokens=300, timeout=12.0, client=client)
 
@@ -500,7 +500,7 @@ def _polish_product_answer_with_openrouter(
     lang: Lang,
     client: httpx.Client | None = None,
 ) -> str | None:
-    """Natural, strictly grounded wording for live 989-SKU product recommendations & Full-INCI audits."""
+    """Natural, strictly grounded wording for live 978-SKU product recommendations & Full-INCI audits."""
     sys_prompt = (
         "Bạn là chuyên gia tư vấn mỹ phẩm thông minh, thân thiện, ngắn gọn (tối đa 190 chữ). "
         "QUY TẮC CỨNG:\n"
@@ -1052,9 +1052,9 @@ def handle_chat(
             fallback_chat = T(
                 "Chào bạn! Mình là trợ lý skincare AI. Bạn có thể hỏi mình bất cứ điều gì về:\n"
                 "- **Kiến thức & So sánh 55 hoạt chất** *(Retinol vs Retinal, AHA/BHA, tương khắc dùng chung)*\n"
-                "- **Tìm kiếm & Review Full INCI 989 sản phẩm** *(lọc theo loại da, giá, dị ứng & so sánh 2 chai)*\n"
+                "- **Tìm kiếm & Review Full INCI 978 sản phẩm** *(lọc theo loại da, giá, dị ứng & so sánh 2 chai)*\n"
                 "- **Skin Quiz 6 bước & Xử lý sự cố** *(đẩy mụn vs kích ứng, dị ứng mỹ phẩm, thứ tự thoa, chống nắng)* nhé!",
-                "Hi! I'm your skincare AI assistant. Ask me about **55 actives & conflicts**, **searching or auditing our 989-product catalog by Full INCI**, **troubleshooting (purging, pilling, barrier repair)**, or take the **6-step Skin Quiz**!",
+                "Hi! I'm your skincare AI assistant. Ask me about **55 actives & conflicts**, **searching or auditing our 978-product catalog by Full INCI**, **troubleshooting (purging, pilling, barrier repair)**, or take the **6-step Skin Quiz**!",
             )
         return AiChatResponse(
             intent="chitchat",
@@ -1062,7 +1062,7 @@ def handle_chat(
             llm_used=bool(direct),
         )
 
-    # 2B. Live 989-SKU Product Search, Full-INCI Audit & Comparison (Cách 1 + Cách 3)
+    # 2B. Live 978-SKU Product Search, Full-INCI Audit & Comparison (Cách 1 + Cách 3)
     if intent == "product_handoff":
         prod_res = handle_product_query(
             request.message,
@@ -1210,9 +1210,9 @@ def handle_chat(
                 refusal=True,
                 reply=T(
                     "Xin lỗi bạn, câu hỏi này nằm ngoài phạm vi **kho kiến thức chăm sóc da chuẩn khoa học** của hệ thống (hoặc chưa có tài liệu đối chiếu đủ tin cậy).\n\n"
-                    "Bạn có thể hỏi mình về: *cơ chế & tương khắc 55 hoạt chất, phân biệt đẩy mụn/kích ứng, các loại mụn/thâm PIE-PIH, giải mã thành phần INCI, hoặc tìm kiếm & review 989 sản phẩm* nhé!",
+                    "Bạn có thể hỏi mình về: *cơ chế & tương khắc 55 hoạt chất, phân biệt đẩy mụn/kích ứng, các loại mụn/thâm PIE-PIH, giải mã thành phần INCI, hoặc tìm kiếm & review 978 sản phẩm* nhé!",
                     "I don't have enough verified information in my skincare knowledge base to answer that reliably. "
-                    "Feel free to ask about skincare actives, ingredient interactions, purging vs. irritation, INCI flags, or searching/auditing our 989-SKU product catalog!",
+                    "Feel free to ask about skincare actives, ingredient interactions, purging vs. irritation, INCI flags, or searching/auditing our 978-SKU product catalog!",
                 ),
             )
 
@@ -1226,9 +1226,9 @@ def handle_chat(
                 "Tính năng **AI tự động lên khung routine** hiện đang tạm đóng để nâng cấp thuật toán.\n\n"
                 "Trong lúc này, bạn có thể:\n"
                 "- Mở **Routine builder** bên dưới để tự ghép sản phẩm và chấm điểm kích ứng Full INCI.\n"
-                "- Hoặc nhắn ngay tại đây để mình **tìm/gợi ý từng sản phẩm từ kho 989 SKU** *(VD: \"Gợi ý sữa rửa mặt cho da dầu dưới 300k\")*, **so sánh 2 chai**, **check tương khắc hoạt chất**, hay hỏi **thứ tự thoa chuẩn** nhé!",
+                "- Hoặc nhắn ngay tại đây để mình **tìm/gợi ý từng sản phẩm từ kho 978 SKU** *(VD: \"Gợi ý sữa rửa mặt cho da dầu dưới 300k\")*, **so sánh 2 chai**, **check tương khắc hoạt chất**, hay hỏi **thứ tự thoa chuẩn** nhé!",
                 "The **AI automatic routine builder** is temporarily paused while we upgrade its algorithm.\n\n"
-                "In the meantime, you can open the **Routine builder** below to assemble and score your products, or ask me right here to **search/compare our 989-SKU catalog**, **check active conflicts**, or answer **skincare & layering questions**!",
+                "In the meantime, you can open the **Routine builder** below to assemble and score your products, or ask me right here to **search/compare our 978-SKU catalog**, **check active conflicts**, or answer **skincare & layering questions**!",
             ),
         )
 
