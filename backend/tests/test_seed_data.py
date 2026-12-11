@@ -59,3 +59,18 @@ def test_reseeding_removes_products_taken_out_of_the_seed():
         ids = set(session.scalars(select(ProductRow.id)))
     assert removed == ["old-rx-gel"]
     assert ids == {p.id for p in products}
+
+
+def test_seed_ingredients_are_clean_inci():
+    for p in load_seed():
+        seen: set[str] = set()
+        for ing in p.ingredients:
+            assert ing == ing.strip() and ing, (p.id, ing)
+            assert not any(c in ing for c in ("\xad", "\u200e", "\u200b", "‣", "･", "\\", '"')), (p.id, ing)
+            assert ing.count("(") == ing.count(")"), (p.id, ing)
+            low = ing.lower()
+            assert low not in seen, (p.id, ing)
+            seen.add(low)
+            assert low != "2-hexanediol", (p.id, ing)
+            assert "[more]" not in low and "formulated without" not in low, (p.id, ing)
+
