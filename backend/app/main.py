@@ -4,7 +4,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Req
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 
-from . import account, ai, auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
+from . import account, ai, ai_chats, auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
 from .config import settings
 from .i18n import LanguageMiddleware, T, get_lang
 from .db import UserRow, UserStateRow, get_session
@@ -544,3 +544,56 @@ def ai_solve(
             ),
         )
     return ai.handle_solve(request, session)
+
+
+# ---------------------------------------------------------------- saved AI chats
+
+
+@app.get("/me/ai-chats", response_model=list[ai_chats.AiChatSummary])
+def list_ai_chats(
+    user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> list[ai_chats.AiChatSummary]:
+    return ai_chats.list_for(session, user.id)
+
+
+@app.post("/me/ai-chats", response_model=ai_chats.AiChatDetail, status_code=201)
+def create_ai_chat(
+    data: ai_chats.AiChatSaveIn, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> ai_chats.AiChatDetail:
+    return ai_chats.create_for(session, user.id, data)
+
+
+@app.get("/me/ai-chats/{chat_id}", response_model=ai_chats.AiChatDetail)
+def get_ai_chat(
+    chat_id: str, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> ai_chats.AiChatDetail:
+    return ai_chats.get_for(session, user.id, chat_id)
+
+
+@app.put("/me/ai-chats/{chat_id}", response_model=ai_chats.AiChatDetail)
+def update_ai_chat(
+    chat_id: str,
+    data: ai_chats.AiChatSaveIn,
+    user: UserRow = Depends(auth.current_user),
+    session: Session = Depends(get_session),
+) -> ai_chats.AiChatDetail:
+    return ai_chats.update_for(session, user.id, chat_id, data)
+
+
+@app.patch("/me/ai-chats/{chat_id}", response_model=ai_chats.AiChatSummary)
+def rename_ai_chat(
+    chat_id: str,
+    data: ai_chats.AiChatRenameIn,
+    user: UserRow = Depends(auth.current_user),
+    session: Session = Depends(get_session),
+) -> ai_chats.AiChatSummary:
+    return ai_chats.rename_for(session, user.id, chat_id, data.title)
+
+
+@app.delete("/me/ai-chats/{chat_id}", status_code=204)
+def delete_ai_chat(
+    chat_id: str, user: UserRow = Depends(auth.current_user), session: Session = Depends(get_session)
+) -> Response:
+    ai_chats.delete_for(session, user.id, chat_id)
+    return Response(status_code=204)
+

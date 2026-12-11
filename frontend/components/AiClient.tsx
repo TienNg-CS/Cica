@@ -4,18 +4,26 @@ import {
   AlertTriangleIcon,
   ArrowRightIcon,
   BookOpenIcon,
+  CheckIcon,
   ClipboardListIcon,
   FlaskConicalIcon,
+  HistoryIcon,
+  Loader2Icon,
+  MessageSquareIcon,
+  PencilIcon,
   PlusIcon,
   SendHorizontalIcon,
   ShieldCheckIcon,
   ShoppingBagIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
+  Trash2Icon,
   UserCheckIcon,
+  XIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { toast } from "sonner";
 
 import { AiProductCards } from "@/components/AiProductCards";
 import { AiRoutineCard } from "@/components/AiRoutineCard";
@@ -25,6 +33,7 @@ import { Disclaimer } from "@/components/SiteChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/api";
@@ -35,30 +44,14 @@ import { useMeta } from "@/lib/meta";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { loadProfile, saveProfile } from "@/lib/storage";
 import type {
-  AiCitation,
-  AiFrameLink,
-  AiInlinePrompt,
-  AiInteractionFact,
+  AiChatStoredMessage,
+  AiChatSummary,
   AiMeta,
-  AiProductCardData,
-  AiRoutineCardData,
   Profile,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-interface Message {
-  id: number;
-  role: "user" | "assistant";
-  text: string;
-  hardStop?: boolean;
-  routineCard?: AiRoutineCardData | null;
-  frame?: AiFrameLink | null;
-  builderHandoffUrl?: string | null;
-  interactions?: AiInteractionFact[];
-  citations?: AiCitation[];
-  products?: AiProductCardData[];
-  inlinePrompt?: AiInlinePrompt | null;
-}
+type Message = AiChatStoredMessage;
 
 const SUGGESTIONS = [
   {
@@ -113,14 +106,36 @@ function relationBadgeStyle(rel: string): string {
   return "border-border text-muted-foreground";
 }
 
+function formatChatTime(iso: string, locale: string, t: (vi: string, en: string) => string): string {
+  const ts = new Date(iso).getTime();
+  if (Number.isNaN(ts)) return "";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+  if (diffSec < 60) return t("Vừa xong", "Just now");
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return t(`${diffMin} phút trước`, `${diffMin}m ago`);
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return t(`${diffHr} giờ trước`, `${diffHr}h ago`);
+  const diffDay = Math.floor(diffHr / 24);
+  if (diffDay === 1) return t("Hôm qua", "Yesterday");
+  if (diffDay < 7) return t(`${diffDay} ngày trước`, `${diffDay}d ago`);
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "short" }).format(new Date(ts));
+}
+
 export function AiClient({
   initialAiMeta = null,
   initialProfile = null,
+  initialChats = [],
 }: {
   initialAiMeta?: AiMeta | null;
   initialProfile?: Profile | null;
+  initialChats?: AiChatSummary[];
 }) {
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
+  const [chats, setChats] = useState<AiChatSummary[]>(initialChats);
+  const [activeChatId, setActiveChatId] = useState<string | null>(null);
+  const [loadingChatId, setLoadingChatId] = useState<string | null>(null);
+  const [editingChatId, setEditingChatId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
@@ -130,16 +145,50 @@ export function AiClient({
   const [justReplied, setJustReplied] = useState(false);
   const [waveNonce, setWaveNonce] = useState(0);
   const [isDesktopLg, setIsDesktopLg] = useState<boolean | null>(null);
-  const { t, pick } = useI18n();
+  const { t, pick, locale } = useI18n();
   const { label } = useMeta();
   const { status } = useAuth();
   const signedIn = status === "signed-in";
   const endRef = useRef<HTMLDivElement>(null);
-  // The request in flight; "New conversation" aborts it so its reply never lands in the new chat.
+  // The request in flight; "New conversation" or switching chats aborts it so its reply never lands in the wrong chat.
   const chatRequestRef = useRef<AbortController | null>(null);
+  const loadChatRef = useRef<AbortController | null>(null);
+  const activeChatIdRef = useRef<string | null>(null);
   const replyTimerRef = useRef<number | null>(null);
 
-  useEffect(() => () => chatRequestRef.current?.abort(), []);
+  useEffect(() => {
+    activeChatIdRef.current = activeChatId;
+  }, [activeChatId]);
+
+  useEffect(() => () => {
+    chatRequestRef.current?.abort();
+    loadChatRef.current?.abort();
+  }, []);
+
+  const persistConversation = async (allMessages: Message[], expectedChatId: string | null) => {
+    if (!signedIn) return;
+    const storable = allMessages.filter((m) => m.id !== 0);
+    if (storable.length === 0) return;
+    try {
+      const saved = expectedChatId
+        ? await api.updateAiChat(expectedChatId, storable)
+        : await api.createAiChat(storable);
+      const summary: AiChatSummary = {
+        id: saved.id,
+        title: saved.title,
+        message_count: saved.message_count,
+        created_at: saved.created_at,
+        updated_at: saved.updated_at,
+      };
+      setChats((prev) => [summary, ...prev.filter((c) => c.id !== summary.id)]);
+      if (activeChatIdRef.current === expectedChatId) {
+        activeChatIdRef.current = saved.id;
+        setActiveChatId(saved.id);
+      }
+    } catch {
+      // Saving history is best-effort; the live chat stays usable.
+    }
+  };
 
   const resetReplyHighlight = () => {
     if (replyTimerRef.current !== null) {
@@ -201,14 +250,17 @@ export function AiClient({
 
   const send = async (text: string) => {
     const content = text.trim();
-    if (!content || thinking) return;
+    if (!content || thinking || loadingChatId) return;
 
+    const targetChatId = activeChatIdRef.current;
     const history = messages
       .filter((m) => m.id !== 0)
       .slice(-10)
       .map((m) => ({ role: m.role, text: m.text }));
 
-    setMessages((m) => [...m, { id: Date.now(), role: "user", text: content }]);
+    const userMsg: Message = { id: Date.now(), role: "user", text: content };
+    const afterUser = [...messages, userMsg];
+    setMessages(afterUser);
     setInput("");
     resetReplyHighlight();
     setThinking(true);
@@ -226,36 +278,34 @@ export function AiClient({
         controller.signal,
       );
       if (controller.signal.aborted) return;
-      setMessages((m) => [
-        ...m,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          text: res.reply,
-          hardStop: res.hard_stop,
-          routineCard: res.routine_card,
-          frame: res.frame,
-          builderHandoffUrl: res.builder_handoff_url,
-          interactions: res.interactions,
-          citations: res.citations,
-          products: res.products,
-          inlinePrompt: res.inline_prompt,
-        },
-      ]);
+      const assistantMsg: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        text: res.reply,
+        hardStop: res.hard_stop,
+        routineCard: res.routine_card,
+        frame: res.frame,
+        builderHandoffUrl: res.builder_handoff_url,
+        interactions: res.interactions,
+        citations: res.citations,
+        products: res.products,
+        inlinePrompt: res.inline_prompt,
+      };
+      const nextMessages = [...afterUser, assistantMsg];
+      setMessages(nextMessages);
       markReplied(Boolean(res.hard_stop));
+      void persistConversation(nextMessages, targetChatId);
       if (res.intent === "skin_quiz") {
         setQuizOpen(true);
       }
     } catch (err) {
       if (controller.signal.aborted) return;
-      setMessages((m) => [
-        ...m,
-        {
-          id: Date.now() + 1,
-          role: "assistant",
-          text: errorMessage(err, t("Không thể kết nối tới trợ lý AI. Hãy kiểm tra backend đang chạy.", "Could not reach the AI assistant.")),
-        },
-      ]);
+      const errorMsg: Message = {
+        id: Date.now() + 1,
+        role: "assistant",
+        text: errorMessage(err, t("Không thể kết nối tới trợ lý AI. Hãy kiểm tra backend đang chạy.", "Could not reach the AI assistant.")),
+      };
+      setMessages([...afterUser, errorMsg]);
     } finally {
       if (chatRequestRef.current === controller) {
         chatRequestRef.current = null;
@@ -279,9 +329,9 @@ export function AiClient({
       api.putProfile(next).catch(() => undefined);
     }
     const summaryText = profileSummary(next);
-
-    setMessages((m) => [
-      ...m,
+    const targetChatId = activeChatIdRef.current;
+    const nextMessages: Message[] = [
+      ...messages,
       {
         id: Date.now(),
         role: "user",
@@ -313,8 +363,10 @@ export function AiClient({
           ],
         },
       },
-    ]);
+    ];
+    setMessages(nextMessages);
     markReplied(false);
+    void persistConversation(nextMessages, targetChatId);
   };
 
   const submit = (e: FormEvent) => {
@@ -325,11 +377,81 @@ export function AiClient({
   const resetChat = () => {
     chatRequestRef.current?.abort();
     chatRequestRef.current = null;
+    loadChatRef.current?.abort();
+    loadChatRef.current = null;
     setThinking(false);
+    setLoadingChatId(null);
     resetReplyHighlight();
+    activeChatIdRef.current = null;
+    setActiveChatId(null);
     setMessages([WELCOME]);
     setWaveNonce((n) => n + 1);
     setDrawerOpen(false);
+  };
+
+  const openChat = async (id: string) => {
+    if (id === activeChatId && messages.length > 1) {
+      setDrawerOpen(false);
+      return;
+    }
+    chatRequestRef.current?.abort();
+    chatRequestRef.current = null;
+    loadChatRef.current?.abort();
+    const controller = new AbortController();
+    loadChatRef.current = controller;
+    setThinking(false);
+    resetReplyHighlight();
+    setLoadingChatId(id);
+    setDrawerOpen(false);
+    try {
+      const detail = await api.aiChatDetail(id, controller.signal);
+      if (controller.signal.aborted) return;
+      activeChatIdRef.current = detail.id;
+      setActiveChatId(detail.id);
+      setMessages([WELCOME, ...detail.messages]);
+    } catch (err) {
+      if (controller.signal.aborted) return;
+      toast.error(errorMessage(err, t("Không tải được đoạn chat này.", "Could not load this conversation.")));
+    } finally {
+      if (loadChatRef.current === controller) {
+        loadChatRef.current = null;
+        setLoadingChatId(null);
+      }
+    }
+  };
+
+  const startRename = (chat: AiChatSummary) => {
+    setEditingChatId(chat.id);
+    setEditingTitle(chat.title);
+  };
+
+  const saveRename = async (id: string) => {
+    const trimmed = editingTitle.trim();
+    setEditingChatId(null);
+    if (!trimmed) return;
+    const prev = chats.find((c) => c.id === id);
+    if (prev && prev.title === trimmed) return;
+    try {
+      const updated = await api.renameAiChat(id, trimmed);
+      setChats((list) => list.map((c) => (c.id === id ? updated : c)));
+    } catch (err) {
+      toast.error(errorMessage(err, t("Không đổi được tên đoạn chat.", "Could not rename conversation.")));
+    }
+  };
+
+  const removeChat = async (id: string) => {
+    try {
+      await api.deleteAiChat(id);
+      setChats((list) => list.filter((c) => c.id !== id));
+      if (activeChatIdRef.current === id) {
+        activeChatIdRef.current = null;
+        setActiveChatId(null);
+        setMessages([WELCOME]);
+      }
+      toast.success(t("Đã xoá đoạn chat.", "Conversation deleted."));
+    } catch (err) {
+      toast.error(errorMessage(err, t("Không xoá được đoạn chat.", "Could not delete conversation.")));
+    }
   };
 
   const fresh = messages.length === 1;
@@ -395,7 +517,123 @@ export function AiClient({
         </Button>
       </Card>
 
-      <p className="mt-auto border-t px-1 pt-3 text-xs leading-relaxed text-muted-foreground">
+      <Card className="flex min-h-[11rem] flex-1 flex-col gap-2 overflow-hidden border-border/80 bg-card/95 p-3.5 text-xs shadow-2xs" data-testid="ai-chat-history">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 font-semibold text-foreground">
+            <HistoryIcon className="size-3.5 text-primary" />
+            <span>{t("Lịch sử trò chuyện", "Chat history")}</span>
+          </div>
+          {chats.length > 0 && (
+            <Badge variant="secondary" className="num px-1.5 py-0 font-mono text-[11px]">
+              {chats.length}
+            </Badge>
+          )}
+        </div>
+
+        {chats.length === 0 ? (
+          <div className="flex flex-1 flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed bg-muted/25 px-3 py-5 text-center text-muted-foreground">
+            <MessageSquareIcon className="size-4 opacity-60" aria-hidden="true" />
+            <p className="leading-snug">
+              {t("Các đoạn chat của bạn sẽ tự động lưu tại đây.", "Your conversations are saved here automatically.")}
+            </p>
+          </div>
+        ) : (
+          <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto pr-0.5">
+            {chats.map((chat) => {
+              const isActive = chat.id === activeChatId;
+              const isEditing = chat.id === editingChatId;
+              const isLoading = chat.id === loadingChatId;
+              return (
+                <li
+                  key={chat.id}
+                  className={cn(
+                    "group relative rounded-lg border border-transparent transition-colors",
+                    isActive
+                      ? "border-primary/25 bg-accent/65 text-accent-foreground"
+                      : "hover:bg-muted/60",
+                  )}
+                >
+                  {isEditing ? (
+                    <form
+                      className="flex items-center gap-1 p-1"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void saveRename(chat.id);
+                      }}
+                    >
+                      <Input
+                        value={editingTitle}
+                        onChange={(e) => setEditingTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Escape") setEditingChatId(null);
+                        }}
+                        className="h-7 flex-1 bg-background px-2 text-xs"
+                        maxLength={120}
+                        autoFocus
+                        aria-label={t("Tên cuộc trò chuyện", "Conversation title")}
+                      />
+                      <Button type="submit" size="icon-sm" variant="ghost" className="size-6 shrink-0" aria-label={t("Lưu tên", "Save title")}>
+                        <CheckIcon className="size-3.5 text-primary" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon-sm"
+                        variant="ghost"
+                        className="size-6 shrink-0"
+                        onClick={() => setEditingChatId(null)}
+                        aria-label={t("Huỷ", "Cancel")}
+                      >
+                        <XIcon className="size-3.5" />
+                      </Button>
+                    </form>
+                  ) : (
+                    <div className="flex items-center gap-1 px-2 py-1.5">
+                      <button
+                        type="button"
+                        onClick={() => void openChat(chat.id)}
+                        className="min-w-0 flex-1 text-left outline-none"
+                      >
+                        <p className={cn("truncate leading-snug", isActive ? "font-semibold" : "font-medium text-foreground")}>
+                          {chat.title}
+                        </p>
+                        <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
+                          <span className="num">{t(`${chat.message_count} tin`, `${chat.message_count} msgs`)}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{formatChatTime(chat.updated_at, locale, t)}</span>
+                        </p>
+                      </button>
+                      {isLoading ? (
+                        <Loader2Icon className="size-3.5 shrink-0 animate-spin text-primary" />
+                      ) : (
+                        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within:opacity-100 group-hover:opacity-100">
+                          <button
+                            type="button"
+                            onClick={() => startRename(chat)}
+                            className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-background/80 hover:text-foreground"
+                            aria-label={t("Đổi tên đoạn chat", "Rename conversation")}
+                          >
+                            <PencilIcon className="size-3" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void removeChat(chat.id)}
+                            className="grid size-6 place-items-center rounded text-muted-foreground hover:bg-danger-soft hover:text-danger"
+                            aria-label={t("Xoá đoạn chat", "Delete conversation")}
+                          >
+                            <Trash2Icon className="size-3" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
+
+      <p className="border-t px-1 pt-2.5 text-xs leading-relaxed text-muted-foreground">
         {t("Tính năng AI tự lên khung routine đang tạm đóng để nâng cấp — bạn có thể tự ghép & chấm điểm Full INCI trong", "AI auto routine building is temporarily paused for upgrades — assemble & score products in the")}{" "}
         <Link href="/builder" className="font-medium text-primary underline-offset-4 hover:underline">
           Routine builder

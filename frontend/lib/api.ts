@@ -1,7 +1,10 @@
 import type {
   ActiveSpec,
+  AiChatDetail,
   AiChatRequest,
   AiChatResponse,
+  AiChatStoredMessage,
+  AiChatSummary,
   AiMeta,
   AiSolveRequest,
   AiSolveResponse,
@@ -184,6 +187,24 @@ export const api = {
     request<AiChatResponse>("/ai/chat", { method: "POST", body: JSON.stringify(payload), signal }),
   aiSolve: (payload: AiSolveRequest, signal?: AbortSignal) =>
     request<AiSolveResponse>("/ai/solve", { method: "POST", body: JSON.stringify(payload), signal }),
+
+  aiChats: () => request<AiChatSummary[]>("/me/ai-chats"),
+  aiChatDetail: (id: string, signal?: AbortSignal) =>
+    request<AiChatDetail>(`/me/ai-chats/${encodeURIComponent(id)}`, { signal }),
+  createAiChat: (messages: AiChatStoredMessage[], title?: string) =>
+    request<AiChatDetail>("/me/ai-chats", { method: "POST", body: JSON.stringify({ title, messages }) }),
+  updateAiChat: (id: string, messages: AiChatStoredMessage[], title?: string) =>
+    request<AiChatDetail>(`/me/ai-chats/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ title, messages }),
+    }),
+  renameAiChat: (id: string, title: string) =>
+    request<AiChatSummary>(`/me/ai-chats/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify({ title }),
+    }),
+  deleteAiChat: (id: string) =>
+    request<void>(`/me/ai-chats/${encodeURIComponent(id)}`, { method: "DELETE" }),
 };
 
 function toBase64(blob: Blob): Promise<string> {
