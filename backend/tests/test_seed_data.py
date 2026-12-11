@@ -74,3 +74,16 @@ def test_seed_ingredients_are_clean_inci():
             assert low != "2-hexanediol", (p.id, ing)
             assert "[more]" not in low and "formulated without" not in low, (p.id, ing)
 
+
+
+def test_oil_free_products_are_not_labelled_as_oils():
+    # "Oil-free" / "Oil Control" in a name describes the result, not the texture.
+    import re
+
+    from app.repository import load_seed
+
+    wrong = [
+        p.id for p in load_seed()
+        if p.texture and p.texture.value == "oil" and re.search(r"oil[- ]free|oil control|non-oily|oily skin", p.name, re.I)
+    ]
+    assert wrong == []
