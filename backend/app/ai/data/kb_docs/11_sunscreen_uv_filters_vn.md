@@ -23,7 +23,7 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/38772426/
 - **Lượng bôi tiêu chuẩn phòng lab**: `2 mg/cm²`, tương đương khoảng **2 đốt ngón tay (hoặc ~1/4 thìa cà phê / 1–1.2 ml)** cho toàn bộ khuôn mặt và thêm 1 ngón tay cho vùng cổ. Nếu chỉ bôi một nửa lượng chuẩn, hiệu quả bảo vệ thực tế tụt xuống gần bằng căn bậc hai (ví dụ SPF 50 chỉ còn khoảng SPF 7–15!).
 - **Tần suất thoa lại**:
   - Ngồi văn phòng kín, không ra mồ hôi, xa cửa sổ nắng gắt: Thoa kỹ buổi sáng, có thể dặm 1 lần vào buổi trưa nếu ra ngoài ăn trưa.
-  - Đi ngoài trời, chạy xe máy, đi biển, đổ mồ hôi nhiều: **Bắt buộc thoa lại mỗi 2–3 giờ**.
+  - Đi ngoài trời, chạy xe máy, đi biển, đổ mồ hôi nhiều: **Bắt buộc thoa lại mỗi 2 giờ**, và ngay sau khi bơi hoặc đổ nhiều mồ hôi.
 - **Cách dặm lại khi đang trang điểm (Makeup)**: Dùng giấy thấm dầu ấn nhẹ (không lau kéo) → xịt nhẹ xịt khoáng nếu khô → dặm KCN bằng mút tán ẩm (cushion puff) theo kiểu dặm vỗ, hoặc dùng **thanh lăn chống nắng (sunstick)** / **phấn phủ chống nắng** làm lớp bổ trợ giữa ngày (lưu ý phấn/xịt chống nắng chỉ hỗ trợ dặm lại, không thay được lớp KCN dạng kem buổi sáng).
 
 ## Cách xử lý KCN gây cay mắt, vệt trắng hoặc đổ dầu

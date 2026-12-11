@@ -174,17 +174,18 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
   // 2. Persist edits: in this browser, and to the account when signed in (not for frame routines).
   useEffect(() => {
     if (!ready) return;
-    saveProfile(profile, scope);
+    // Until the person has a profile of their own, the defaults on screen are not saved as one.
+    if (hasProfile) saveProfile(profile, scope);
     saveRoutine(routine, scope);
     if (!signedIn || scope) return;
     const timer = setTimeout(() => {
       api
-        .putState({ profile, routine })
+        .putState({ profile: hasProfile ? profile : null, routine })
         .then(() => setSyncError(null))
         .catch(() => setSyncError(t("Chưa lưu được lên tài khoản; thay đổi vẫn được giữ trên máy này.", "Not saved to your account yet; changes are kept on this device.")));
     }, SYNC_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [ready, profile, routine, scope, signedIn]);
+  }, [ready, hasProfile, profile, routine, scope, signedIn]);
 
   // 3a. The person's own products: drop the ones deleted since (e.g. on another device),
   //     and keep the cards in step with edits made in the dialog or on the account page.
@@ -444,7 +445,14 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
       {syncError && <Banner tone="warning">{syncError}</Banner>}
       {frame && <Banner tone="info">{t("Routine này bắt đầu từ khung do trợ lý tư vấn gợi ý. Hồ sơ da đã được điền sẵn.", "This routine starts from a frame suggested by the assistant. Your skin profile is already filled in.")}</Banner>}
 
-      <ProfileBar profile={profile} onChange={setProfile} fromQuiz={hasProfile} />
+      <ProfileBar
+        profile={profile}
+        onChange={(next) => {
+          setProfile(next);
+          setHasProfile(true);
+        }}
+        fromQuiz={hasProfile}
+      />
 
       <DndContext
         id="routine-builder-dnd"
@@ -478,7 +486,8 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
 
         <div className="grid min-w-0 gap-5">
           {frame && <FrameGuide frame={frame} routine={routine} products={products} onPickCategory={setCategory} />}
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 2xl:grid-cols-[repeat(2,minmax(0,1fr))]">
+          {/* Stacked: side by side, the columns are too narrow to show product names. */}
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             {(["am", "pm"] as const).map((session) => (
               <RoutineColumn
                 key={session}

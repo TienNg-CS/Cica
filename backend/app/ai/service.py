@@ -26,7 +26,7 @@ from .. import repository
 from ..db import ProductRow
 from ..config import settings
 from ..i18n import Lang, T
-from ..models import Concern, Experience, Profile, Sensitivity, SkinType
+from ..models import ActiveClass, AllergenGroup, Concern, Experience, Profile, Sensitivity, SkinType
 from ..scoring.kb import fold_vietnamese
 from .knowledge import (
     COMPARE_CUES,
@@ -49,6 +49,7 @@ from .products_tool import attach_products_to_routine_card, handle_product_query
 from .solver import (
     KnowledgeBase,
     SolverProfile,
+    banned_ids,
     load_kb,
     solve_routine,
     to_routine_frame,
@@ -198,6 +199,8 @@ class AiSolveRequest(BaseModel):
     existing_actives: list[int] = Field(default_factory=list)
     tolerated_existing_actives: list[int] = Field(default_factory=list)
     allergies: list[str] = Field(default_factory=list)
+    avoid_actives: list[ActiveClass] = Field(default_factory=list)
+    avoid_ingredients: list[str] = Field(default_factory=list, max_length=30)
     pregnant_or_nursing: bool = False
     acne_severity: int = Field(default=0, ge=0, le=3)
     skin_disease_or_allergy: bool = False
@@ -243,6 +246,11 @@ CONCERN_TO_DEFAULT_GOAL: dict[Concern, int] = {
 }
 
 
+def _actives_named(ingredients: list[str]) -> list[int]:
+    """Actives among the free-text ingredient names a person wants to avoid."""
+    return [aid for name in ingredients for aid in detect_actives(name)]
+
+
 def _repo_profile_to_solver_defaults(p: Profile | None) -> dict[str, Any]:
     if p is None:
         return {}
@@ -261,6 +269,7 @@ def _repo_profile_to_solver_defaults(p: Profile | None) -> dict[str, Any]:
     if "bha" in [a.value for a in p.avoid_actives]:
         allergies.append("salicylate")
     return {
+        "avoid_active_ids": banned_ids(p.avoid_actives, _actives_named(p.avoid_ingredients)),
         "skin_type": skin_map[p.skin_type],
         "sensitivity": sens_map[p.sensitivity],
         "experience": exp_map[p.experience],
@@ -595,6 +604,20 @@ def _to_routine_card(
     )
 
 
+# Words of an eating/drinking question that don't name the food itself.
+_DIET_QUESTION_WORDS = {
+    "uong", "an", "nuoc", "co", "dep", "da", "khong", "bi", "nhieu", "noi", "mun", "tot", "hai", "lam",
+    "cho", "the", "nao", "gi", "ko", "giup", "trang", "sang", "moi", "ngay", "hay", "vien", "bo", "sung",
+    "drink", "drinking", "eat", "eating", "good", "bad", "for", "skin", "does", "the", "make",
+}
+
+
+def _food_terms(message: str) -> list[str]:
+    from .rag_store import _tokenize
+
+    return [t for t in _tokenize(fold_vietnamese(message)) if len(t) >= 3 and t not in _DIET_QUESTION_WORDS]
+
+
 def _says_more_than_actives(message: str) -> bool:
     from .knowledge import ACTIVE_ALIASES
     from .rag_store import _tokenize
@@ -602,7 +625,8 @@ def _says_more_than_actives(message: str) -> bool:
     folded = fold_vietnamese(message)
     for alias, _ in sorted(ACTIVE_ALIASES, key=lambda x: -len(x[0])):
         folded = re.sub(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", " ", folded)
-    generic = {"gi", "acid", "la", "nao", "nhu", "tac", "dung", "cong", "what", "about", "does", "is", "ve"}
+    # "bôi"/"có" only restate that it is a skincare question ('Collagen bôi có tác dụng gì?').
+    generic = {"gi", "acid", "la", "nao", "nhu", "tac", "dung", "cong", "what", "about", "does", "is", "ve", "boi", "co"}
     return any(t not in generic for t in _tokenize(folded))
 
 
@@ -862,6 +886,7 @@ def handle_solve(request: AiSolveRequest, session: Session, kb: KnowledgeBase | 
         existing_actives=request.existing_actives,
         tolerated_existing_actives=request.tolerated_existing_actives,
         allergies=request.allergies,
+        avoid_active_ids=banned_ids(request.avoid_actives, _actives_named(request.avoid_ingredients)),
         pregnant_or_nursing=request.pregnant_or_nursing,
         acne_severity=request.acne_severity,
         skin_disease_or_allergy=request.skin_disease_or_allergy,
@@ -879,6 +904,15 @@ def handle_solve(request: AiSolveRequest, session: Session, kb: KnowledgeBase | 
     frame_out: FrameLinkOut | None = None
     if request.save_frame:
         frame = to_routine_frame(prof, solved, kb)
+        # Keep the avoid list on the frame, so the builder warns about products that contain them.
+        frame.profile = Profile.model_validate(
+            {
+                **frame.profile.model_dump(),
+                "allergens": [AllergenGroup.essential_oil] if "essential_oil" in request.allergies else [],
+                "avoid_actives": request.avoid_actives,
+                "avoid_ingredients": request.avoid_ingredients,
+            }
+        )
         fid = repository.create_frame(session, frame)
         frame_out = FrameLinkOut(id=fid, builder_path=f"/builder?frame={fid}")
 
@@ -1124,7 +1158,13 @@ def handle_chat(
         hits = search_res["hits"] if search_res["sufficient_evidence"] else []
         oral = asks_about_ingestion(request.message)
         if oral:
-            hits = [h for h in hits if is_diet_passage(h["content"])]
+            # Only a passage about diet that names the food or drink asked about: a general note on
+            # sugar and milk is no answer to 'Uống nước chanh có đẹp da không'.
+            food = _food_terms(request.message)
+            hits = [
+                h for h in hits
+                if is_diet_passage(h["content"]) and (not food or any(f in fold_vietnamese(h["content"]) for f in food))
+            ]
         # Documents lead only when the message says more than the active's name.
         docs_lead = (
             bool(hits)
@@ -1132,9 +1172,10 @@ def handle_chat(
             and (not mentioned_now or _says_more_than_actives(request.message))
         )
 
-        # An active named on its own ('Niacinamide là gì?') gets its profile card, unless a
-        # document answers the question better ('kem chống nắng bị vón cục' -> pilling playbook).
-        names_only = bool(mentioned_now) and not _says_more_than_actives(request.message)
+        # An active named on its own ('Niacinamide là gì?', typed with or without accents) gets its
+        # profile card, unless a document answers the question better ('kem chống nắng bị vón cục'
+        # -> pilling playbook).
+        names_only = bool(mentioned_raw) and not _says_more_than_actives(request.message)
         if (
             mentioned_now
             and (intent == "active_qa" or not hits or names_only)
@@ -1262,6 +1303,7 @@ def handle_chat(
         existing_actives=existing,
         tolerated_existing_actives=request.tolerated_existing_actives,
         allergies=allergies,
+        avoid_active_ids=sorted({*base.get("avoid_active_ids", []), *banned_ids(active_ids=negated_from_text)}),
         has_barrier_damage=request.has_barrier_damage or bool(signals_all.get("has_barrier_damage")),
         has_fungal_acne=request.has_fungal_acne or bool(signals_all.get("has_fungal_acne")),
         has_eye_concern=bool(signals_all.get("has_eye_concern")),

@@ -31,6 +31,7 @@ import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { deriveCicaMood, selectActiveMascotSlot } from "@/lib/cicaState";
 import { useI18n } from "@/lib/i18n";
+import { useMeta } from "@/lib/meta";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { loadProfile, saveProfile } from "@/lib/storage";
 import type {
@@ -136,6 +137,7 @@ export function AiClient({
   const [waveNonce, setWaveNonce] = useState(0);
   const [isDesktopLg, setIsDesktopLg] = useState<boolean | null>(null);
   const { t, pick } = useI18n();
+  const { label } = useMeta();
   const { status } = useAuth();
   const signedIn = status === "signed-in";
   const endRef = useRef<HTMLDivElement>(null);
@@ -367,7 +369,7 @@ export function AiClient({
         ) : profile ? (
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="rounded-md bg-accent px-2 py-0.5 font-medium text-accent-foreground">
-              {profile.skin_type} · {profile.sensitivity}
+              {label("skin_types", profile.skin_type)} · {label("sensitivities", profile.sensitivity)}
             </span>
           </div>
         ) : (

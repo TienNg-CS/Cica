@@ -12,6 +12,8 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/34045488/
 ## Cơ chế đẩy mụn (Purging) là gì
 Đẩy mụn (Purging) xảy ra khi bạn bắt đầu dùng hoạt chất làm tăng tốc độ luân chuyển tế bào sừng (cell turnover) như `BHA (Salicylic Acid)`, `AHA (Glycolic / Lactic / Mandelic)`, `PHA / LHA`, `Retinoids (Retinol / Retinal)`, `Azelaic Acid` hoặc `Benzoyl Peroxide`. Các nhân mụn ẩn nằm sẵn dưới lỗ chân lông được đẩy lên bề mặt nhanh hơn cùng lúc thay vì trồi từ từ trong nhiều tháng.
 
+Lưu ý về bằng chứng: với **retinoid bôi ngoài da**, các nghiên cứu hiện có chưa chứng minh rõ là chúng làm mụn bùng nhiều hơn lúc mới dùng; khó chịu trong vài tuần đầu thường là do kích ứng. Vì vậy đừng cố chịu đựng chỉ vì nghĩ đó là đẩy mụn.
+
 ## 4 trục phân biệt Đẩy mụn vs Bùng mụn vs Kích ứng
 1. **Tác nhân gây ra**: Chỉ các hoạt chất tăng sừng hóa / tiêu sừng mới gây Purging. Nếu bạn chỉ đổi sữa rửa mặt, toner cấp ẩm, kem dưỡng hoặc kem chống nắng thông thường mà nổi mụn → **KHÔNG phải Purging**, đó là **Bùng mụn (Breakout)** do bí tắc hoặc không hợp nền sản phẩm.
 2. **Vị trí mọc mụn**:

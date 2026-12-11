@@ -17,7 +17,7 @@ Không bao giờ đưa **2 sản phẩm hoặc 2 hoạt chất mới** vào da t
 4. **Đợt 4 (Tuần 5–8+) — Hoạt chất mạnh #2 / Công nghệ cao**: Chỉ mở khi Đợt 3 đã ổn định ít nhất 3–4 tuần mới đưa `Retinol / Retinal`, `Bio-Spicule` hoặc Peel nông vào chu kỳ Skin Cycling ở mức **1 tối/tuần**.
 
 ## Cách Patch Test chuẩn trước khi bôi toàn mặt
-- Thoa một lượng nhỏ sản phẩm mới lên **vùng quai hàm dưới tai hoặc mặt trong cổ tay/cánh tay** trong **24–48 giờ** (với hoạt chất treatment mạnh nên test 2 tối liên tiếp tại quai hàm).
+- Thoa một lượng như bình thường lên một vùng nhỏ cỡ đồng xu ở **mặt trong cánh tay hoặc khuỷu tay**, **2 lần mỗi ngày trong 7–10 ngày** (khuyến cáo của AAD). Với sản phẩm rửa trôi như sữa rửa mặt, để trên da khoảng 5 phút rồi rửa.
 - Nếu không đỏ rát, không ngứa châm chích, không nổi mẩn sẩn nước → mới đưa lên mặt với tần suất thấp.
 
 ## Kỹ thuật Sandwich (Kẹp ẩm) và Short-Contact (Tiếp xúc ngắn)
