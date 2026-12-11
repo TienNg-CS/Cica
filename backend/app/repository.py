@@ -9,7 +9,9 @@ from sqlalchemy.orm import Session
 
 from .db import FrameRow, ProductRow
 from .models import USER_PRODUCT_PREFIX, Category, Product, RoutineFrame, StoredFrame
-from .scoring.kb import fold_vietnamese
+from .labels import ACTIVE
+from .scoring.analysis import analyze
+from .scoring.kb import fold_vietnamese, is_trace, match_active, normalize_inci, one_percent_line
 
 SEED_PATH = Path(__file__).parent / "data" / "products.seed.json"
 
@@ -37,7 +39,23 @@ def _apply(row: ProductRow, product: Product) -> None:
     data = product.model_dump(mode="json")
     for key, value in data.items():
         setattr(row, key, value)
-    row.search_text = fold_vietnamese(f"{product.brand} {product.name}")
+    row.search_text = search_text(product)
+
+
+def search_text(product: Product) -> str:
+    """What the search box matches: brand, name, and the actives the product really contains
+    (their names in both languages and as written on the label), so "kojic" or "lưu huỳnh"
+    finds products that don't say it in their name. Traces don't count, as in scoring."""
+    analysis = analyze(product)
+    words = [product.brand, product.name]
+    for cls in analysis.active_classes:
+        words.extend(dict.__getitem__(ACTIVE, cls))
+    line = one_percent_line(product.ingredients)
+    for position, raw in enumerate(product.ingredients):
+        d = match_active(normalize_inci(raw))
+        if d and d.cls in analysis.actives and not is_trace(d.cls, position, line, {s.name: s.percent for s in product.actives}, raw):
+            words.append(normalize_inci(raw))
+    return fold_vietnamese(" ".join(words))
 
 
 def list_products(

@@ -71,3 +71,16 @@ def test_facets(client):
     assert any(b["value"] == "CeraVe" and b["count"] >= 4 for b in f["brands"])
     assert f["actives"][0]["count"] >= f["actives"][-1]["count"]
     assert f["min_price"] < f["max_price"]
+
+
+def test_search_finds_products_by_the_actives_they_contain():
+    from app.repository import search_text
+
+    from .conftest import make_product
+
+    p = make_product("x", "serum", ["Aqua", "Kojic Acid", "Niacinamide", "Glycerin", "Squalane", "Phenoxyethanol", "Lactic Acid"], name="Bright Serum")
+    text = search_text(p)
+    assert "kojic acid" in text and "niacinamide" in text
+    assert "lactic acid" not in text and "aha" not in text.split()  # a trace is not searchable
+    sulfur = make_product("s", "treatment", ["Sulfur 10%", "Zinc Oxide"], name="Spot Cream")
+    assert "luu huynh" in search_text(sulfur)
