@@ -9,6 +9,7 @@ import { cache } from "react";
 import type { Lang } from "./i18n";
 import { LANG_COOKIE, loginUrlFor, SESSION_COOKIE } from "./routes";
 import type {
+  AiChatSummary,
   AiMeta,
   CatalogQuery,
   Facets,
@@ -122,3 +123,8 @@ export async function getServerProducts(
 export const getServerAiMeta = cache(async (): Promise<AiMeta | null> => {
   return serverFetch<AiMeta>("/ai/meta");
 });
+
+export const getServerAiChats = cache(async (): Promise<AiChatSummary[]> => {
+  return (await serverFetch<AiChatSummary[]>("/me/ai-chats", { auth: true })) ?? [];
+});
+
