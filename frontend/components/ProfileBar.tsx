@@ -55,6 +55,8 @@ export function ProfileBar({ profile, onChange, fromQuiz }: Props) {
     { id: "pb-skin", label: t("Loại da", "Skin type"), value: profile.skin_type, options: meta.skin_types, key: "skin_type" },
     { id: "pb-sensitivity", label: t("Độ nhạy cảm", "Sensitivity"), value: profile.sensitivity, options: meta.sensitivities, key: "sensitivity" },
     { id: "pb-experience", label: t("Kinh nghiệm", "Experience"), value: profile.experience, options: meta.experiences, key: "experience" },
+    { id: "pb-weather", label: t("Thời tiết", "Climate"), value: profile.weather, options: meta.weathers, key: "weather" },
+    { id: "pb-makeup", label: t("Trang điểm", "Makeup"), value: profile.makeup, options: meta.makeups, key: "makeup" },
   ];
 
   const labelOf = (options: { value: string; label: string }[], v: string) => options.find((o) => o.value === v)?.label ?? v;
@@ -62,6 +64,8 @@ export function ProfileBar({ profile, onChange, fromQuiz }: Props) {
     labelOf(meta.skin_types, profile.skin_type),
     labelOf(meta.sensitivities, profile.sensitivity),
     labelOf(meta.experiences, profile.experience),
+    labelOf(meta.weathers, profile.weather),
+    labelOf(meta.makeups, profile.makeup),
     profile.budget_vnd ? formatVnd(profile.budget_vnd) : t("Không giới hạn ngân sách", "No budget limit"),
   ];
   const concernLabels = profile.concerns.map((c) => labelOf(meta.concerns, c));
@@ -117,7 +121,7 @@ export function ProfileBar({ profile, onChange, fromQuiz }: Props) {
       </div>
       <Collapse open={open} id="profile-editor">
       <div className="grid gap-4 border-t bg-muted/30 px-4 py-4 sm:px-5">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
           {selects.map((s) => (
             <div key={s.id} className="grid gap-1.5">
               <Label htmlFor={s.id} className="text-xs text-muted-foreground">

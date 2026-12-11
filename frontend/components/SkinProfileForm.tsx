@@ -3,7 +3,14 @@
 // The skin profile fields, shared by the quiz and the account page.
 
 import {
+  AirVentIcon,
   BlendIcon,
+  BrushIcon,
+  CircleOffIcon,
+  PaletteIcon,
+  SparkleIcon,
+  SunIcon,
+  WindIcon,
   DropletsIcon,
   FlaskConicalIcon,
   RocketIcon,
@@ -23,7 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
-import { BUDGET_PRESETS, EXPERIENCE_HINTS, SENSITIVITY_HINTS, SKIN_HINTS } from "@/lib/profileHints";
+import { BUDGET_PRESETS, EXPERIENCE_HINTS, MAKEUP_HINTS, SENSITIVITY_HINTS, SKIN_HINTS, WEATHER_HINTS } from "@/lib/profileHints";
 import type { Concern, Profile } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
@@ -69,9 +76,16 @@ const OPTION_ICONS: Record<string, LucideIcon> = {
   beginner: SproutIcon,
   intermediate: FlaskConicalIcon,
   advanced: RocketIcon,
+  hot_humid: SunIcon,
+  ac_office: AirVentIcon,
+  cold_dry: WindIcon,
+  none: CircleOffIcon,
+  sometimes: SparkleIcon,
+  daily: BrushIcon,
+  heavy: PaletteIcon,
 };
 
-export type ProfileSectionId = "skin_type" | "sensitivity" | "concerns" | "experience" | "budget" | "allergies";
+export type ProfileSectionId = "skin_type" | "sensitivity" | "weather" | "makeup" | "concerns" | "experience" | "budget" | "allergies";
 
 export interface ProfileSection {
   id: ProfileSectionId;
@@ -137,6 +151,39 @@ export function useProfileSections(profile: Profile, onChange: (profile: Profile
           value={profile.sensitivity}
           onChange={(v) => update({ sensitivity: v as Profile["sensitivity"] })}
           options={withExtras(meta.sensitivities, SENSITIVITY_HINTS)}
+        />
+      ),
+    },
+    {
+      id: "weather",
+      title: t("Thời tiết nơi bạn sống", "Your climate"),
+      description: t("Môi trường bạn ở phần lớn thời gian trong ngày.", "Where you spend most of the day."),
+      single: true,
+      summary: labelOf(meta.weathers, profile.weather),
+      body: (
+        <ChoiceCards
+          name="weather"
+          size={size}
+          columns={3}
+          value={profile.weather}
+          onChange={(v) => update({ weather: v as Profile["weather"] })}
+          options={withExtras(meta.weathers, WEATHER_HINTS)}
+        />
+      ),
+    },
+    {
+      id: "makeup",
+      title: t("Bạn trang điểm thường xuyên không?", "How often do you wear makeup?"),
+      description: t("Để biết bạn có cần tẩy trang và làm sạch 2 bước không.", "So we know whether you need a makeup remover and a double cleanse."),
+      single: true,
+      summary: labelOf(meta.makeups, profile.makeup),
+      body: (
+        <ChoiceCards
+          name="makeup"
+          size={size}
+          value={profile.makeup}
+          onChange={(v) => update({ makeup: v as Profile["makeup"] })}
+          options={withExtras(meta.makeups, MAKEUP_HINTS)}
         />
       ),
     },

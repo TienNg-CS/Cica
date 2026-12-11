@@ -21,4 +21,17 @@ export const EXPERIENCE_HINTS: Record<string, Text> = {
   advanced: { vi: "Quen dùng retinoid, acid đều đặn", en: "Use retinoids and acids regularly" },
 };
 
+export const WEATHER_HINTS: Record<string, Text> = {
+  hot_humid: { vi: "Đổ mồ hôi, da dễ bóng dầu, nắng gắt", en: "Sweaty, shiny skin, strong sun" },
+  ac_office: { vi: "Văn phòng, phòng kín, da dễ thiếu nước", en: "Office or indoors, skin gets dehydrated" },
+  cold_dry: { vi: "Mùa đông miền Bắc, da căng, nứt nẻ", en: "Northern winter, tight and chapped skin" },
+};
+
+export const MAKEUP_HINTS: Record<string, Text> = {
+  none: { vi: "Chỉ dưỡng da và kem chống nắng", en: "Just skincare and sunscreen" },
+  sometimes: { vi: "Vài lần mỗi tuần, đi chơi, đi tiệc", en: "A few times a week, going out" },
+  daily: { vi: "Kem nền, cushion mỏng mỗi ngày", en: "Light foundation or cushion every day" },
+  heavy: { vi: "Lớp nền dày, chống trôi, kem chống nắng chống nước", en: "Full coverage, long-wear or waterproof sunscreen" },
+};
+
 export const BUDGET_PRESETS = [500_000, 1_000_000, 2_000_000, 3_000_000];

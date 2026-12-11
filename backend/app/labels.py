@@ -4,7 +4,7 @@ Indexing a `Labels` dict returns the text in the current request's language (see
 """
 
 from .i18n import T, Labels
-from .models import ActiveClass, AllergenGroup, Category, Concern, Experience, Sensitivity, SkinType, Texture
+from .models import ActiveClass, AllergenGroup, Category, Concern, Experience, Makeup, Sensitivity, SkinType, Texture, Weather
 
 SKIN_TYPE = Labels({
     SkinType.oily: ("Da dầu", "Oily skin"),
@@ -23,6 +23,19 @@ EXPERIENCE = Labels({
     Experience.beginner: ("Mới bắt đầu", "Just starting out"),
     Experience.intermediate: ("Đã dùng vài hoạt chất", "Tried a few actives"),
     Experience.advanced: ("Dùng hoạt chất thường xuyên", "Use actives regularly"),
+})
+
+WEATHER = Labels({
+    Weather.hot_humid: ("Nóng ẩm, hay ra ngoài", "Hot and humid, often outdoors"),
+    Weather.ac_office: ("Ngồi máy lạnh nhiều", "Mostly in air conditioning"),
+    Weather.cold_dry: ("Hanh khô, se lạnh", "Cold and dry"),
+})
+
+MAKEUP = Labels({
+    Makeup.none: ("Không trang điểm", "No makeup"),
+    Makeup.sometimes: ("Thỉnh thoảng", "Sometimes"),
+    Makeup.daily: ("Hằng ngày, lớp mỏng", "Daily, light"),
+    Makeup.heavy: ("Hằng ngày, lớp dày / chống trôi", "Daily, full or long-wear"),
 })
 
 CONCERN = Labels({
@@ -122,6 +135,8 @@ def meta() -> dict:
         "skin_types": SKIN_TYPE.options(),
         "sensitivities": SENSITIVITY.options(),
         "experiences": EXPERIENCE.options(),
+        "weathers": WEATHER.options(),
+        "makeups": MAKEUP.options(),
         "concerns": CONCERN.options(),
         "categories": CATEGORY.options(),
         "textures": TEXTURE.options(),

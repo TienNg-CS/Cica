@@ -16,7 +16,7 @@ from typing import Any
 
 from ortools.sat.python import cp_model
 
-from ..models import ActiveClass, Category, Concern, Experience, FrameStep, Profile, RoutineFrame, Sensitivity, SkinType
+from ..models import ActiveClass, Category, Concern, Experience, FrameStep, Makeup, Profile, RoutineFrame, Sensitivity, SkinType, Weather
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
 P_55X55 = DATA_DIR / "ma_tran_tuong_khac_55x55_fixed.csv"
@@ -1026,6 +1026,12 @@ def to_routine_frame(profile: SolverProfile, solved: dict[str, Any], kb: Knowled
         allergens=list(base_profile.allergens) if base_profile else [],
         avoid_actives=list(base_profile.avoid_actives) if base_profile else [],
         avoid_ingredients=list(base_profile.avoid_ingredients) if base_profile else [],
+        weather=Weather(profile.weather) if profile.weather in {w.value for w in Weather} else Weather.hot_humid,
+        makeup=(
+            base_profile.makeup
+            if base_profile
+            else (Makeup.daily if profile.uses_makeup_or_waterproof_uv else Makeup.none)
+        ),
     )
 
     def _active_to_class(aid: int | None) -> ActiveClass | None:

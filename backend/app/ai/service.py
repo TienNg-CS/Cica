@@ -26,7 +26,7 @@ from .. import repository
 from ..db import ProductRow
 from ..config import settings
 from ..i18n import Lang, T
-from ..models import ActiveClass, AllergenGroup, Concern, Experience, Profile, Sensitivity, SkinType
+from ..models import ActiveClass, AllergenGroup, Concern, Experience, Makeup, Profile, Sensitivity, SkinType
 from ..scoring.kb import fold_vietnamese
 from .knowledge import (
     COMPARE_CUES,
@@ -276,6 +276,9 @@ def _repo_profile_to_solver_defaults(p: Profile | None) -> dict[str, Any]:
         "budget_vnd": p.budget_vnd,
         "goals": goals,
         "allergies": allergies,
+        # The skin profile's weather and makeup are the same facts the solver asks about.
+        "weather": p.weather.value,
+        "uses_makeup": p.makeup in (Makeup.daily, Makeup.heavy),
     }
 
 
@@ -903,7 +906,7 @@ def handle_solve(request: AiSolveRequest, session: Session, kb: KnowledgeBase | 
 
     frame_out: FrameLinkOut | None = None
     if request.save_frame:
-        frame = to_routine_frame(prof, solved, kb)
+        frame = to_routine_frame(prof, solved, kb, base_profile=request.profile)
         # Keep the avoid list on the frame, so the builder warns about products that contain them.
         frame.profile = Profile.model_validate(
             {
@@ -1277,7 +1280,8 @@ def handle_chat(
         )
 
     eff_skin = skin_type or "combo_oily"
-    eff_weather = signals_all.get("weather") or request.weather
+    # Said in the chat > saved skin profile > the page's setting.
+    eff_weather = signals_all.get("weather") or base.get("weather") or request.weather
     eff_sens = signals_all.get("sensitivity") or base.get("sensitivity") or "med"
     eff_exp = signals_all.get("experience") or base.get("experience") or "new"
     eff_level = signals_all.get("level") or request.level
@@ -1308,6 +1312,7 @@ def handle_chat(
         has_fungal_acne=request.has_fungal_acne or bool(signals_all.get("has_fungal_acne")),
         has_eye_concern=bool(signals_all.get("has_eye_concern")),
         has_dry_lips=bool(signals_all.get("has_dry_lips")),
+        uses_makeup_or_waterproof_uv=bool(base.get("uses_makeup")),
     )
     solved = solve_routine(prof, kb)
     if solved["gate_action"] != "PROCEED":

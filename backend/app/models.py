@@ -28,6 +28,21 @@ class Experience(str, Enum):
     advanced = "advanced"
 
 
+class Weather(str, Enum):
+    """Where the person spends most of the day. Same values as the AI advisor's solver."""
+
+    hot_humid = "hot_humid"
+    ac_office = "ac_office"
+    cold_dry = "cold_dry"
+
+
+class Makeup(str, Enum):
+    none = "none"
+    sometimes = "sometimes"
+    daily = "daily"
+    heavy = "heavy"
+
+
 class Concern(str, Enum):
     acne = "acne"
     pores = "pores"
@@ -234,6 +249,8 @@ class Profile(BaseModel):
     sensitivity: Sensitivity = Sensitivity.low
     concerns: list[Concern] = Field(default_factory=list)
     experience: Experience = Experience.beginner
+    weather: Weather = Field(default=Weather.hot_humid, description="Thời tiết, môi trường sống phần lớn thời gian")
+    makeup: Makeup = Field(default=Makeup.none, description="Tần suất trang điểm")
     budget_vnd: int | None = Field(default=None, ge=0, description="Tổng ngân sách cho cả routine")
     avoid_fragrance: bool = False
     allergens: list[AllergenGroup] = Field(default_factory=list, description="Nhóm chất bị dị ứng hoặc muốn tránh")

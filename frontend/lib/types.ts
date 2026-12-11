@@ -29,6 +29,9 @@ export interface Profile {
   sensitivity: Sensitivity;
   concerns: Concern[];
   experience: Experience;
+  /** Where the person spends most of the day; same values as the AI advisor (AiWeather). */
+  weather: AiWeather;
+  makeup: Makeup;
   budget_vnd: number | null;
   avoid_fragrance: boolean;
   /** Allergen groups to avoid (paraben, isothiazolinone, ...); see GET /meta "allergens". */
@@ -38,6 +41,8 @@ export interface Profile {
   /** Ingredient names typed by the person (INCI), matched anywhere in the ingredient list. */
   avoid_ingredients: string[];
 }
+
+export type Makeup = "none" | "sometimes" | "daily" | "heavy";
 
 export interface Routine {
   am: string[];
@@ -210,6 +215,8 @@ export interface Meta {
   skin_types: Option[];
   sensitivities: Option[];
   experiences: Option[];
+  weathers: Option[];
+  makeups: Option[];
   concerns: Option[];
   categories: Option[];
   textures: Option[];
@@ -274,6 +281,8 @@ export const DEFAULT_PROFILE: Profile = {
   sensitivity: "low",
   concerns: [],
   experience: "beginner",
+  weather: "hot_humid",
+  makeup: "none",
   budget_vnd: null,
   avoid_fragrance: false,
   allergens: [],
