@@ -19,7 +19,7 @@ from typing import Any, Literal
 
 import httpx
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import repository
@@ -45,7 +45,7 @@ from .knowledge import (
     lookup_top_active_relations,
 )
 from .rag_store import HybridRagStore, get_rag_store
-from .products_tool import attach_products_to_routine_card, handle_product_query
+from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
 from .solver import (
     KnowledgeBase,
     SolverProfile,
@@ -226,6 +226,7 @@ class AiMetaResponse(BaseModel):
     ai_embedding_enabled: bool
     ai_routine_builder_enabled: bool = False
     kb_chunks_count: int
+    catalog_count: int | None = None
     goals: list[dict[str, Any]]
     popular_existing_actives: list[dict[str, Any]]
 
@@ -861,7 +862,19 @@ def _knowledge_answer(
 # ---------------------------------------------------------------------------
 
 
-def ai_meta(kb: KnowledgeBase | None = None, rag: HybridRagStore | None = None) -> AiMetaResponse:
+def _catalog_count(session: Session | None) -> int:
+    if session is not None:
+        count = int(session.scalar(select(func.count(ProductRow.id))) or 0)
+        if count:
+            return count
+    return len(repository.load_seed())
+
+
+def ai_meta(
+    kb: KnowledgeBase | None = None,
+    rag: HybridRagStore | None = None,
+    session: Session | None = None,
+) -> AiMetaResponse:
     kb = kb or load_kb()
     rag = rag or get_rag_store()
     popular_ids = [1, 2, 7, 8, 9, 10, 14, 15, 16, 25, 27, 28, 34, 39, 40]
@@ -870,6 +883,7 @@ def ai_meta(kb: KnowledgeBase | None = None, rag: HybridRagStore | None = None) 
         ai_embedding_enabled=bool(settings.openrouter_api_key and settings.ai_embedding_model),
         ai_routine_builder_enabled=bool(settings.ai_routine_builder_enabled),
         kb_chunks_count=len(rag.chunks),
+        catalog_count=_catalog_count(session),
         goals=[{"idx": i, "label": kb.prob_names[i]} for i in range(15)],
         popular_existing_actives=[{"id": aid, "label": kb.names[aid]} for aid in popular_ids],
     )
@@ -984,6 +998,7 @@ def handle_chat(
 ) -> AiChatResponse:
     kb = kb or load_kb()
     rag = rag or get_rag_store()
+    catalog_count = _catalog_count(session)
 
     user_history_text = " ".join(t.text for t in request.history if t.role == "user")
     combined_text = f"{user_history_text} {request.message}".strip()
@@ -1210,9 +1225,10 @@ def handle_chat(
                 refusal=True,
                 reply=T(
                     "Xin lỗi bạn, câu hỏi này nằm ngoài phạm vi **kho kiến thức chăm sóc da chuẩn khoa học** của hệ thống (hoặc chưa có tài liệu đối chiếu đủ tin cậy).\n\n"
-                    "Bạn có thể hỏi mình về: *cơ chế & tương khắc 55 hoạt chất, phân biệt đẩy mụn/kích ứng, các loại mụn/thâm PIE-PIH, giải mã thành phần INCI, hoặc tìm kiếm & review 978 sản phẩm* nhé!",
+                    "Bạn có thể hỏi mình về: *cơ chế & tương khắc 55 hoạt chất, phân biệt đẩy mụn/kích ứng, các loại mụn/thâm PIE-PIH, giải mã thành phần INCI, hoặc tìm kiếm & review "
+                    f"{catalog_count} sản phẩm* nhé!",
                     "I don't have enough verified information in my skincare knowledge base to answer that reliably. "
-                    "Feel free to ask about skincare actives, ingredient interactions, purging vs. irritation, INCI flags, or searching/auditing our 978-SKU product catalog!",
+                    f"Feel free to ask about skincare actives, ingredient interactions, purging vs. irritation, INCI flags, or searching/auditing our {catalog_count}-SKU product catalog!",
                 ),
             )
 
@@ -1226,9 +1242,10 @@ def handle_chat(
                 "Tính năng **AI tự động lên khung routine** hiện đang tạm đóng để nâng cấp thuật toán.\n\n"
                 "Trong lúc này, bạn có thể:\n"
                 "- Mở **Routine builder** bên dưới để tự ghép sản phẩm và chấm điểm kích ứng Full INCI.\n"
-                "- Hoặc nhắn ngay tại đây để mình **tìm/gợi ý từng sản phẩm từ kho 978 SKU** *(VD: \"Gợi ý sữa rửa mặt cho da dầu dưới 300k\")*, **so sánh 2 chai**, **check tương khắc hoạt chất**, hay hỏi **thứ tự thoa chuẩn** nhé!",
+                "- Hoặc nhắn ngay tại đây để mình **tìm/gợi ý từng sản phẩm từ kho "
+                f"{catalog_count} SKU** *(VD: \"Gợi ý sữa rửa mặt cho da dầu dưới 300k\")*, **so sánh 2 chai**, **check tương khắc hoạt chất**, hay hỏi **thứ tự thoa chuẩn** nhé!",
                 "The **AI automatic routine builder** is temporarily paused while we upgrade its algorithm.\n\n"
-                "In the meantime, you can open the **Routine builder** below to assemble and score your products, or ask me right here to **search/compare our 978-SKU catalog**, **check active conflicts**, or answer **skincare & layering questions**!",
+                f"In the meantime, you can open the **Routine builder** below to assemble and score your products, or ask me right here to **search/compare our {catalog_count}-SKU catalog**, **check active conflicts**, or answer **skincare & layering questions**!",
             ),
         )
 
@@ -1319,6 +1336,24 @@ def handle_chat(
         return AiChatResponse(intent="medical_stop", reply=solved["reason"], hard_stop=True)
 
     frame = to_routine_frame(prof, solved, kb, base_profile=request.profile)
+    # Keep chat-detected avoid actives and allergies on the frame so Routine Builder enforces them too.
+    extra_avoid = [
+        SOLVER_ID_TO_ACTIVE_CLASS[aid]
+        for aid in prof.avoid_active_ids
+        if aid in SOLVER_ID_TO_ACTIVE_CLASS
+    ]
+    merged_avoid = list(dict.fromkeys([*frame.profile.avoid_actives, *extra_avoid]))
+    merged_allergens = list(frame.profile.allergens)
+    if "essential_oil" in allergies and AllergenGroup.essential_oil not in merged_allergens:
+        merged_allergens.append(AllergenGroup.essential_oil)
+    frame.profile = Profile.model_validate(
+        {
+            **frame.profile.model_dump(),
+            "avoid_fragrance": frame.profile.avoid_fragrance or ("fragrance" in allergies),
+            "allergens": merged_allergens,
+            "avoid_actives": merged_avoid,
+        }
+    )
     frame_id = repository.create_frame(session, frame)
     frame_link = FrameLinkOut(id=frame_id, builder_path=f"/builder?frame={frame_id}")
 

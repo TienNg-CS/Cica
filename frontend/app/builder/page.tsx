@@ -7,11 +7,17 @@ import { getServerFrame, getServerState, requireServerUser } from "@/lib/serverA
 export default async function BuilderPage({
   searchParams,
 }: {
-  searchParams: Promise<{ frame?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
   const frameId = typeof params.frame === "string" && params.frame ? params.frame : null;
-  await requireServerUser("/builder", frameId ? `?frame=${encodeURIComponent(frameId)}` : "");
+  const query = new URLSearchParams();
+  for (const [key, val] of Object.entries(params)) {
+    if (typeof val === "string" && val) query.set(key, val);
+    else if (Array.isArray(val)) val.forEach((v) => v && query.append(key, v));
+  }
+  const qs = query.toString();
+  await requireServerUser("/builder", qs ? `?${qs}` : "");
 
   const [initialFrame, initialState] = await Promise.all([
     frameId ? getServerFrame(frameId) : Promise.resolve(null),

@@ -63,6 +63,11 @@ def test_modern_catalog_ingredients_are_explained():
         ("Terephthalylidene Dicamphor Sulfonic Acid", "uv_filter"),
         ("Dipotassium Glycyrrhizinate", "soothing"),
         ("Iron Oxides (CI 77492)", "other"),
+        ("Hydroxypropyl Tetrahydropyrantriol", "active"),
+        ("Cetyl-PG Hydroxyethyl Palmitamide", "barrier"),
+        ("Colloidal Oatmeal 0.5%", "soothing"),
+        ("Magnesium PCA", "humectant"),
+        ("Distilled Water", "solvent"),
     ]
     for name, expected_role in cases:
         info = explain_one(name, 3, {})
