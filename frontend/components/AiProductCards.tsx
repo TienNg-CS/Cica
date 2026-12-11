@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatVnd } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
+import { useMeta } from "@/lib/meta";
 import type { AiProductCardData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ function fitBadgeStyle(score: number): string {
 
 export function AiProductCards({ products }: { products: AiProductCardData[] }) {
   const { t } = useI18n();
+  const { label } = useMeta();
   if (!products.length) return null;
 
   return (
@@ -60,8 +62,13 @@ export function AiProductCards({ products }: { products: AiProductCardData[] }) 
           </div>
 
           <div className="grid gap-1.5">
-            {(p.active_classes.length > 0 || p.inci_count > 0) && (
+            {(p.texture || p.active_classes.length > 0 || p.inci_count > 0) && (
               <div className="flex flex-wrap gap-1">
+                {p.texture && (
+                  <Badge variant="outline" className="border-primary/30 bg-primary/5 px-1.5 py-0 text-[11px] font-medium text-primary">
+                    {label("textures", p.texture)}
+                  </Badge>
+                )}
                 {p.active_classes.slice(0, 3).map((act) => (
                   <Badge key={act} variant="secondary" className="px-1.5 py-0 text-[11px]">
                     {act}
