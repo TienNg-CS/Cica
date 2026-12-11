@@ -17,6 +17,11 @@ def _database_url() -> str:
     prefix = "sqlite:///./"
     if url.startswith(prefix):
         url = "sqlite:///" + str(BACKEND_DIR / url[len(prefix):])
+    # Hosted Postgres (Supabase, Neon, Render) hands out "postgres://" or "postgresql://" strings;
+    # point them at the psycopg 3 driver we install instead of the missing psycopg2.
+    for scheme in ("postgres://", "postgresql://"):
+        if url.startswith(scheme):
+            url = "postgresql+psycopg://" + url[len(scheme):]
     return url
 
 
