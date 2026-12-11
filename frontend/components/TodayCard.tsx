@@ -13,6 +13,8 @@ import { api } from "@/lib/api";
 import { nightOf, nightType } from "@/lib/cycling";
 import { useI18n } from "@/lib/i18n";
 import { useMyProducts } from "@/lib/myProducts";
+import { useNow } from "@/lib/useNow";
+import { Skeleton } from "@/components/ui/skeleton";
 import { isUserProductId } from "@/lib/routineIds";
 import type { Product, Routine } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -43,10 +45,13 @@ export function TodayCard({ routine }: { routine: Routine }) {
   }, [key]);
 
   const products = { ...catalog, ...mine };
-  const day = todayIndex();
+  // "Today" is the browser's day, known only after hydration (the server is in another time zone).
+  const now = useNow();
+  if (!now) return <Skeleton className="h-48 rounded-xl" data-testid="today-card-loading" />;
+  const day = todayIndex(now);
   const night = nightOf(routine, day);
   const type = nightType(night, products);
-  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "numeric" }).format(new Date());
+  const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "numeric" }).format(now);
   const name = (id: string) => products[id]?.name ?? "…";
 
   const List = ({ list, empty }: { list: string[]; empty: string }) =>

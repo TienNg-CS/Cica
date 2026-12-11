@@ -18,6 +18,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, formatVnd } from "@/lib/api";
+import { useNow } from "@/lib/useNow";
 import { useAuth } from "@/lib/auth";
 import { useI18n, type Lang } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
@@ -109,14 +110,22 @@ export function HomeClient({
     return () => controller.abort();
   }, [lang, profile, routine]);
 
+  const now = useNow();
   const name = user.email.split("@")[0];
   const steps = routine ? routine.am.length + routine.pm.length : 0;
   const cycling = routine?.pm_days && Object.keys(routine.pm_days).length > 0;
   const attention = (result?.issues ?? []).filter((i) => i.severity !== "info").slice(0, 3);
-  const hour = new Date().getHours();
+  // Hour and date come from the browser after hydration (the server is in another time zone).
+  const hour = now?.getHours();
   const greeting =
-    hour < 11 ? t("Chào buổi sáng", "Good morning") : hour < 18 ? t("Chào buổi chiều", "Good afternoon") : t("Chào buổi tối", "Good evening");
-  const today = new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(new Date());
+    hour === undefined
+      ? t("Xin chào", "Hello")
+      : hour < 11
+        ? t("Chào buổi sáng", "Good morning")
+        : hour < 18
+          ? t("Chào buổi chiều", "Good afternoon")
+          : t("Chào buổi tối", "Good evening");
+  const today = now ? new Intl.DateTimeFormat(locale, { weekday: "long", day: "numeric", month: "long" }).format(now) : "\u00a0";
 
   return (
     <div className="grid gap-8">
