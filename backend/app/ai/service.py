@@ -19,9 +19,11 @@ from typing import Any, Literal
 
 import httpx
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .. import repository
+from ..db import ProductRow
 from ..config import settings
 from ..i18n import Lang, T
 from ..models import Concern, Experience, Profile, Sensitivity, SkinType
@@ -507,6 +509,48 @@ def _polish_product_answer_with_openrouter(
     )
 
 
+_AMOUNT_IN_TEXT = re.compile(
+    r"(?<![\w.,])(\d{1,3}(?:[.,]\d{3})+|\d+(?:[.,]\d+)?)\s*(k|đ|d|vnd|vnđ|₫|nghìn|ngàn|nghin|ngan|triệu|trieu|tr)(?![\w])",
+    re.IGNORECASE,
+)
+# Brand names that are also everyday words; the model may use them as words.
+_BRAND_WORDS = {"simple", "fresh", "quality", "secret", "kate", "some", "acnes", "vt"}
+
+
+def _amounts_vnd(text: str) -> set[int]:
+    """Money amounts written in text ('315.000đ', '300k', '1,2 triệu') in đồng."""
+    found: set[int] = set()
+    for num, unit in _AMOUNT_IN_TEXT.findall(text):
+        unit = unit.lower()
+        if re.fullmatch(r"\d{1,3}(?:[.,]\d{3})+", num):
+            value = float(re.sub(r"[.,]", "", num))
+        else:
+            value = float(num.replace(",", "."))
+        if unit == "k" or unit in ("nghìn", "ngàn", "nghin", "ngan"):
+            value *= 1_000
+        elif unit in ("triệu", "trieu", "tr"):
+            value *= 1_000_000
+        found.add(int(round(value)))
+    return found
+
+
+def _product_answer_is_grounded(answer: str, facts: str, user_message: str, catalog_brands: list[str]) -> bool:
+    """The model's product wording may only name prices and brands that the catalog facts contain."""
+    allowed_amounts = _amounts_vnd(facts) | _amounts_vnd(user_message)
+    if not _amounts_vnd(answer) <= allowed_amounts:
+        return False
+    folded_answer = fold_vietnamese(answer)
+    folded_known = fold_vietnamese(f"{facts} {user_message}")
+    for brand in catalog_brands:
+        b = fold_vietnamese(brand).strip()
+        if len(b) < 3 or b in _BRAND_WORDS:
+            continue
+        pattern = r"(?<![a-z0-9])" + re.escape(b) + r"(?![a-z0-9])"
+        if re.search(pattern, folded_answer) and not re.search(pattern, folded_known):
+            return False
+    return True
+
+
 def _to_routine_card(
     solved: dict[str, Any],
     *,
@@ -558,7 +602,7 @@ def _says_more_than_actives(message: str) -> bool:
     folded = fold_vietnamese(message)
     for alias, _ in sorted(ACTIVE_ALIASES, key=lambda x: -len(x[0])):
         folded = re.sub(r"(?<![a-z0-9])" + re.escape(alias) + r"(?![a-z0-9])", " ", folded)
-    generic = {"gi", "acid", "la", "nao", "nhu", "tac", "dung", "cong", "what", "about", "does"}
+    generic = {"gi", "acid", "la", "nao", "nhu", "tac", "dung", "cong", "what", "about", "does", "is", "ve"}
     return any(t not in generic for t in _tokenize(folded))
 
 
@@ -638,7 +682,7 @@ def _active_answer(
             f"  - Mức độ / Nồng độ: {inf['ring']}\n"
             f"  - Hợp nhất loại da: {', '.join(inf['best_skins']) if inf['best_skins'] else 'Tùy cơ địa'}\n"
             f"  - Phù hợp nhất cho: {', '.join(inf['top_goals']) if inf['top_goals'] else 'Hỗ trợ chăm sóc da'}\n"
-            f"  - Chỉ buổi tối: {'Có' if inf['pm_only'] else 'Không'} • FA-Safe: {inf['fa_safe']}\n"
+            f"  - Chỉ buổi tối: {'Có' if inf['pm_only'] else 'Không'} • Mụn nấm: {inf['fa_safe']}\n"
             f"  - Lưu ý: {inf['note']}{rel_txt}"
         )
     kb_hits = [h for h in (extra_hits or []) if not h["base_doc_id"].startswith("ACT-")][:2]
@@ -684,10 +728,10 @@ def _compare_answer(
     facts = lookup_interactions(active_ids[:3], kb)
     cmp_lines = [
         f"[ACT-{inf['id']:02d}] **{inf['name']}** ({inf['group']})\n"
-        f"  - Độ khỏe & Nồng độ: {inf['ring']}\n"
+        f"  - Mức độ & Nồng độ: {inf['ring']}\n"
         f"  - Hợp nhất loại da: {', '.join(inf['best_skins']) if inf['best_skins'] else 'Tùy cơ địa'}\n"
         f"  - Mạnh nhất cho: {', '.join(inf['top_goals']) if inf['top_goals'] else 'Hỗ trợ chăm sóc da'}\n"
-        f"  - Chỉ buổi tối: {'Có' if inf['pm_only'] else 'Không'} • FA-Safe: {inf['fa_safe']}\n"
+        f"  - Chỉ buổi tối: {'Có' if inf['pm_only'] else 'Không'} • Mụn nấm: {inf['fa_safe']}\n"
         f"  - Ghi chú lâm sàng: {inf['note']}"
         for inf in infos
     ]
@@ -854,6 +898,44 @@ def handle_solve(request: AiSolveRequest, session: Session, kb: KnowledgeBase | 
     )
 
 
+_SKIN_TYPE_WORDS: dict[str, tuple[str, str]] = {
+    "oily": ("da dầu", "oily skin"),
+    "combo_oily": ("da hỗn hợp thiên dầu", "combination-oily skin"),
+    "combo_dry": ("da hỗn hợp thiên khô", "combination-dry skin"),
+    "dry": ("da khô", "dry skin"),
+}
+
+
+def _paused_routine_next_steps(request: AiChatRequest, combined_text: str) -> InlinePrompt:
+    """While the routine builder is paused, offer the core product searches for the user's skin type."""
+    skin = extract_profile_signals(combined_text).get("skin_type") or _repo_profile_to_solver_defaults(
+        request.profile
+    ).get("skin_type")
+    vi_skin, en_skin = _SKIN_TYPE_WORDS.get(skin or "", ("", ""))
+    vi_for = f" cho {vi_skin}" if vi_skin else ""
+    en_for = f" for {en_skin}" if en_skin else ""
+    steps = [
+        ("Sữa rửa mặt", "Cleanser", "Gợi ý sữa rửa mặt", "Recommend a cleanser"),
+        ("Kem dưỡng", "Moisturizer", "Gợi ý kem dưỡng", "Recommend a moisturizer"),
+        ("Kem chống nắng", "Sunscreen", "Gợi ý kem chống nắng", "Recommend a sunscreen"),
+    ]
+    options = [
+        InlineChoice(label=T(vi_label, en_label), value=T(f"{vi_ask}{vi_for}", f"{en_ask}{en_for}"))
+        for vi_label, en_label, vi_ask, en_ask in steps
+    ]
+    options.append(
+        InlineChoice(
+            label=T("Thứ tự thoa các bước", "Order of steps"),
+            value=T("Thứ tự thoa các bước skincare thế nào?", "What order should skincare steps go in?"),
+        )
+    )
+    return InlinePrompt(
+        question=T("Bắt đầu từ 3 bước cơ bản:", "Start from the three basic steps:"),
+        field="routine_next_step",
+        options=options,
+    )
+
+
 def handle_chat(
     request: AiChatRequest,
     session: Session,
@@ -886,8 +968,10 @@ def handle_chat(
     signals_now = extract_profile_signals(request.message)
     intent = classify_intent(request.message, mentioned_now, signals_now)
 
+    routine_on = settings.ai_routine_builder_enabled
     # Multi-turn continuity: if user just replied to an inline_prompt with only skin_type/goal, keep in routine_advisory
-    if request.history and any(k in signals_now for k in ("skin_type", "goals")) and intent not in ("interaction_qa", "compare_qa", "product_handoff"):
+    # (only while the routine builder can answer; otherwise the reply would be a dead end).
+    if routine_on and request.history and any(k in signals_now for k in ("skin_type", "goals")) and intent not in ("interaction_qa", "compare_qa", "product_handoff"):
         last_asst = next((t.text for t in reversed(request.history) if t.role == "assistant"), "")
         if "loại da" in last_asst.lower() or "mục tiêu" in last_asst.lower() or "skin type" in last_asst.lower():
             intent = "routine_advisory"
@@ -962,6 +1046,14 @@ def handle_chat(
                     lang,
                     client=http_client,
                 )
+                if polished_prod and not _product_answer_is_grounded(
+                    polished_prod,
+                    prod_res["grounded_facts"],
+                    request.message,
+                    list(session.scalars(select(ProductRow.brand).distinct())),
+                ):
+                    log.warning("Product answer named a price or brand outside the catalog facts; using the template.")
+                    polished_prod = None
         return AiChatResponse(
             intent="product_handoff",
             builder_handoff_url="/builder",
@@ -1042,7 +1134,13 @@ def handle_chat(
 
         # An active named on its own ('Niacinamide là gì?') gets its profile card, unless a
         # document answers the question better ('kem chống nắng bị vón cục' -> pilling playbook).
-        if mentioned_now and (intent == "active_qa" or not hits) and not docs_lead and not oral:
+        names_only = bool(mentioned_now) and not _says_more_than_actives(request.message)
+        if (
+            mentioned_now
+            and (intent == "active_qa" or not hits or names_only)
+            and not docs_lead
+            and not oral
+        ):
             return _active_answer(mentioned_now, kb, polish, extra_hits=hits)
 
         if hits:
@@ -1075,10 +1173,11 @@ def handle_chat(
             )
 
     # 6. Routine Advisory (paused when AI_ROUTINE_BUILDER_ENABLED=false)
-    if not settings.ai_routine_builder_enabled:
+    if not routine_on:
         return AiChatResponse(
             intent="routine_advisory",
             builder_handoff_url="/builder",
+            inline_prompt=_paused_routine_next_steps(request, combined_text),
             reply=T(
                 "Tính năng **AI tự động lên khung routine** hiện đang tạm đóng để nâng cấp thuật toán.\n\n"
                 "Trong lúc này, bạn có thể:\n"

@@ -134,6 +134,10 @@ export function AiClient({
   const { status } = useAuth();
   const signedIn = status === "signed-in";
   const endRef = useRef<HTMLDivElement>(null);
+  // The request in flight; "New conversation" aborts it so its reply never lands in the new chat.
+  const chatRequestRef = useRef<AbortController | null>(null);
+
+  useEffect(() => () => chatRequestRef.current?.abort(), []);
 
   useEffect(() => {
     if (!initialAiMeta) {
@@ -168,16 +172,23 @@ export function AiClient({
     setInput("");
     setThinking(true);
 
+    const controller = new AbortController();
+    chatRequestRef.current = controller;
+
     try {
-      const res = await api.aiChat({
-        message: content,
-        history,
-        profile,
-        weather,
-        existing_actives: existingActives,
-        has_barrier_damage: hasBarrierDamage,
-        has_fungal_acne: hasFungalAcne,
-      });
+      const res = await api.aiChat(
+        {
+          message: content,
+          history,
+          profile,
+          weather,
+          existing_actives: existingActives,
+          has_barrier_damage: hasBarrierDamage,
+          has_fungal_acne: hasFungalAcne,
+        },
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
       setMessages((m) => [
         ...m,
         {
@@ -198,6 +209,7 @@ export function AiClient({
         setQuizOpen(true);
       }
     } catch (err) {
+      if (controller.signal.aborted) return;
       setMessages((m) => [
         ...m,
         {
@@ -207,7 +219,10 @@ export function AiClient({
         },
       ]);
     } finally {
-      setThinking(false);
+      if (chatRequestRef.current === controller) {
+        chatRequestRef.current = null;
+        setThinking(false);
+      }
     }
   };
 
@@ -235,8 +250,8 @@ export function AiClient({
         id: Date.now() + 1,
         role: "assistant",
         text: t(
-          `Mình đã lưu và đồng bộ hồ sơ làn da của bạn (**${res.summaryText}**). Từ giờ mọi câu hỏi về hoạt chất, thứ tự thoa, xử lý kích ứng và tìm kiếm/review từ kho **989 sản phẩm** đều sẽ tự lọc theo đúng nền da & dị ứng này! Bạn muốn hỏi gì trước?`,
-          `Saved and synced your skin profile (**${res.summaryText}**). All Q&A and searches across our **989-SKU catalog** will now respect your skin type & allergies! What would you like to ask first?`,
+          `Mình đã lưu hồ sơ làn da của bạn (**${res.summaryText}**). Khi bạn tìm hoặc nhờ gợi ý sản phẩm từ kho **989 sản phẩm**, mình sẽ lọc theo loại da và dị ứng này. Câu hỏi kiến thức (hoạt chất, thứ tự thoa, xử lý kích ứng) vẫn trả lời theo tài liệu chung, nên bạn cứ kể thêm tình trạng da khi hỏi nhé. Bạn muốn hỏi gì trước?`,
+          `Saved your skin profile (**${res.summaryText}**). When you search for or ask me to suggest products from our **989-product catalog**, I'll filter by this skin type and your allergies. Knowledge questions (actives, layering order, irritation) are answered from the general guides, so mention your skin when you ask. What would you like to ask first?`,
         ),
         inlinePrompt: {
           question: "",
@@ -248,11 +263,11 @@ export function AiClient({
             },
             {
               label: t("Thứ tự thoa chuẩn cho các loại sản phẩm", "Proper layering order for products"),
-              value: t("Thứ tự bôi skincare chuẩn 7 tầng cho nền da mình là gì?", "What is the proper skincare layering order for my skin?"),
+              value: t("Thứ tự bôi skincare chuẩn 7 tầng là gì?", "What is the proper skincare layering order?"),
             },
             {
               label: t("Lộ trình làm quen hoạt chất & Patch Test", "Safe onboarding & Patch Test"),
-              value: t("Cách làm quen hoạt chất mới và Patch Test an toàn cho da mình?", "How should I safely patch test and onboard new actives for my skin?"),
+              value: t("Cách làm quen hoạt chất mới và Patch Test an toàn?", "How should I safely patch test and onboard new actives?"),
             },
           ],
         },
@@ -266,6 +281,9 @@ export function AiClient({
   };
 
   const resetChat = () => {
+    chatRequestRef.current?.abort();
+    chatRequestRef.current = null;
+    setThinking(false);
     setMessages([WELCOME]);
     setDrawerOpen(false);
   };
@@ -375,9 +393,15 @@ export function AiClient({
               </Button>
               <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
                 <SheetTrigger asChild>
-                  <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 bg-background/80 text-xs">
-                    <SlidersHorizontalIcon className="size-3.5" />
-                    <span className="hidden xs:inline">{t("Cấu hình", "Controls")}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-8 gap-1.5 bg-background/80 text-xs"
+                    aria-label={t("Cấu hình", "Controls")}
+                  >
+                    <SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />
+                    <span className="hidden sm:inline">{t("Cấu hình", "Controls")}</span>
                   </Button>
                 </SheetTrigger>
                 <SheetContent side="left" className="w-80 overflow-y-auto">
@@ -633,7 +657,8 @@ export function AiClient({
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
+                  // Enter that confirms an IME composition (Vietnamese Telex, Japanese, ...) must not send.
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229) {
                     e.preventDefault();
                     void send(input);
                   }

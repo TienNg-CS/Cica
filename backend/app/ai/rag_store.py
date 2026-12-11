@@ -393,19 +393,21 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
                 )
 
     # 2. Ingest 55 actives table as structured knowledge chunks
+    from .knowledge import public_fa_safe, public_note, public_ring
+
     for aid in range(1, 56):
         m = kb.meta[aid]
         top3 = [kb.prob_names[p] for p in range(15) if kb.mat15[(aid, p)] == 3]
         banned = [kb.prob_names[p] for p in range(15) if kb.mat15[(aid, p)] == -1]
         body_lines = [
             f"Hoạt chất: {m['name']} (Nhóm: {m['group']}, Phạm vi: {m['scope']}).",
-            f"Vòng độ khỏe & nồng độ: {m['ring_str']}. Chỉ dùng tối: {'Có' if m['pm_only'] else 'Không'}. FA-Safe (mụn nấm): {m['fa_safe']}.",
+            f"Mức độ & nồng độ: {public_ring(m['ring_str'])}. Chỉ dùng tối: {'Có' if m['pm_only'] else 'Không'}. Mụn nấm: {public_fa_safe(m['fa_safe'])}.",
             f"Phù hợp nhất cho: {', '.join(top3) if top3 else 'Hỗ trợ chăm sóc da'}.",
         ]
         if banned and m["scope"] == "OTC":
             body_lines.append(f"Cấm / nên tránh khi đang gặp: {', '.join(banned)}.")
         if m["note"]:
-            body_lines.append(f"Lưu ý lâm sàng: {m['note']}")
+            body_lines.append(f"Lưu ý lâm sàng: {public_note(aid, m['note'])}")
         text_body = "\n".join(body_lines)
         doc_id = f"ACT-{aid:02d}"
         prefix = f"[Nhóm: actives_and_layering | Hoạt chất: {m['name']}]"
@@ -630,6 +632,10 @@ class HybridRagStore:
                     qv = q_vecs[0]
                     dense_sims = [_cosine_dense(qv, dv) for dv in corpus_vecs]
 
+        # Sections that list sources ('Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)') answer a question
+        # only when the user asks for sources; otherwise they rank below the sections that explain.
+        wants_sources = _REFERENCE_QUERY.search(fold_vietnamese(query)) is not None
+
         # Build ranks for RRF fusion (with Metadata Filter + safe automatic fallback to full corpus)
         def _rank_candidates(cand_idx: list[int]) -> tuple[list[int], dict[int, float], float, float, float]:
             b_ranked = sorted(cand_idx, key=lambda i: bm25[i], reverse=True)
@@ -654,6 +660,8 @@ class HybridRagStore:
                 overlap = len(raw_q_tokens & tag_tokens)
                 if overlap > 0 and bm25[idx] > 0:
                     scores_map[idx] += min(0.004, 0.0012 * overlap)
+                if not wants_sources and _is_reference_section(c.section):
+                    scores_map[idx] *= 0.5
             ranked = sorted(cand_idx, key=lambda i: scores_map[i], reverse=True)
             b_best = max((bm25[i] for i in cand_idx), default=0.0)
             n_best = max((ngram_sims[i] for i in cand_idx), default=0.0)
@@ -723,6 +731,17 @@ class HybridRagStore:
             "best_ngram": round(best_ng, 3),
             "hits": hits,
         }
+
+
+_REFERENCE_SECTION = re.compile(r"\b(?:nguon|bang chung|pubmed|tham khao|references?|sources?)\b")
+_REFERENCE_QUERY = re.compile(
+    r"\b(?:nguon|bang chung|nghien cuu|pubmed|pmid|tham khao|trich dan|references?|sources?|studies|study|evidence|citations?)\b"
+)
+
+
+@functools.lru_cache(maxsize=1024)
+def _is_reference_section(section: str) -> bool:
+    return _REFERENCE_SECTION.search(fold_vietnamese(section)) is not None
 
 
 @functools.lru_cache(maxsize=1)

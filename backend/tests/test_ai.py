@@ -1,6 +1,17 @@
 """Tests for the AI Skincare Advisor (7-Layer Hybrid RAG + OR-Tools CP-SAT + 407-pair KB + /frames handoff)."""
 
 
+def _enable_routine_builder(monkeypatch):
+    """Turn the paused AI routine builder back on for both the chat flow and the /ai/solve route."""
+    from dataclasses import replace
+
+    from app import main as app_main
+    from app.ai import service as ai_service
+
+    monkeypatch.setattr(ai_service, "settings", replace(ai_service.settings, ai_routine_builder_enabled=True))
+    monkeypatch.setattr(app_main, "settings", replace(app_main.settings, ai_routine_builder_enabled=True))
+
+
 def test_ai_meta(client):
     r = client.get("/ai/meta")
     assert r.status_code == 200
@@ -89,7 +100,7 @@ def test_ai_chat_product_handoff_and_tham_mun_bugfix(client, monkeypatch):
     )
     assert r_paused.status_code == 200
     b_paused = r_paused.json()
-    assert b_paused["intent"] == "routine_advisory"
+    assert b_paused["intent"] in ("routine_advisory", "knowledge_qa")
     assert b_paused["routine_card"] is None
     assert b_paused["builder_handoff_url"] == "/builder"
 
@@ -125,7 +136,8 @@ def test_ai_chat_negated_active_not_treated_as_existing(client, monkeypatch):
         assert all(s["active_id"] != 7 for s in steps), "Negated BHA (#7) leaked into routine!"
 
 
-def test_ai_solve_fungal_acne_and_barrier(client):
+def test_ai_solve_fungal_acne_and_barrier(client, monkeypatch):
+    _enable_routine_builder(monkeypatch)
     r1 = client.post(
         "/ai/solve",
         json={
@@ -272,7 +284,7 @@ def test_ai_skin_quiz_intent_and_llm_sanitizer(client):
     assert _sanitize_llm_output("Thinking Process:\n1. Analyze user") is None
 
 
-def test_ai_live_catalog_search_routine_picks_and_inci_audit(client):
+def test_ai_live_catalog_search_routine_picks_and_inci_audit(client, monkeypatch):
     """Verify Cách 3 (Full): Live DB search, Routine step product picks, and Full-INCI review."""
     # Cách 1: Live DB search with category + price + fragrance-free filter
     r1 = client.post(
@@ -299,6 +311,7 @@ def test_ai_live_catalog_search_routine_picks_and_inci_audit(client):
     assert all("fragrance" not in p["flags"] for p in b1["products"])
 
     # Cách 2: Routine solve attaches real verified products onto steps + estimated_total_vnd
+    _enable_routine_builder(monkeypatch)
     r2 = client.post(
         "/ai/solve",
         json={
@@ -339,3 +352,11 @@ def test_ai_live_catalog_search_routine_picks_and_inci_audit(client):
     b3 = r3.json()
     assert b3["intent"] == "product_handoff"
     assert isinstance(b3["products"], list)
+
+
+def test_ai_solve_is_closed_while_routine_builder_paused(client):
+    r = client.post(
+        "/ai/solve",
+        json={"active_goal": 3, "skin_type": "oily", "weather": "hot_humid", "sensitivity": "med", "experience": "new", "level": 1},
+    )
+    assert r.status_code == 503
