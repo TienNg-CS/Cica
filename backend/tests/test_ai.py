@@ -72,14 +72,29 @@ def test_ai_chat_hybrid_rag_knowledge_and_refusal(client):
     assert b_off["citations"] == []
 
 
-def test_ai_chat_product_handoff_and_tham_mun_bugfix(client):
+def test_ai_chat_product_handoff_and_tham_mun_bugfix(client, monkeypatch):
+    from dataclasses import replace
+    from app.ai import service as ai_service
+
     # Branded product audit -> product_handoff to Routine Builder
     r_prod = client.post("/ai/chat", json={"message": "Sữa rửa mặt CeraVe với BHA Paula's Choice dùng chung được không?"})
     assert r_prod.status_code == 200
     assert r_prod.json()["intent"] == "product_handoff"
     assert r_prod.json()["builder_handoff_url"] == "/builder"
 
-    # Regression test: "mờ thâm mụn" MUST solve for PIH (#9 / idx=8), NOT acne (#4 / idx=3)!
+    # Default paused state: routine_advisory hands off cleanly to /builder without spawning a routine_card
+    r_paused = client.post(
+        "/ai/chat",
+        json={"message": "Da mình hỗn hợp thiên khô, chữ T dầu 2 má khô, mình muốn mờ thâm mụn với ngân sách 1 triệu"},
+    )
+    assert r_paused.status_code == 200
+    b_paused = r_paused.json()
+    assert b_paused["intent"] == "routine_advisory"
+    assert b_paused["routine_card"] is None
+    assert b_paused["builder_handoff_url"] == "/builder"
+
+    # When re-enabled via config flag, "mờ thâm mụn" still solves for PIH (#9 / idx=8), NOT acne (#4 / idx=3)!
+    monkeypatch.setattr(ai_service, "settings", replace(ai_service.settings, ai_routine_builder_enabled=True))
     r_pih = client.post(
         "/ai/chat",
         json={"message": "Da mình hỗn hợp thiên khô, chữ T dầu 2 má khô, mình muốn mờ thâm mụn với ngân sách 1 triệu"},
@@ -95,7 +110,11 @@ def test_ai_chat_product_handoff_and_tham_mun_bugfix(client):
     assert fr.json()["source"] == "rag-cpsat"
 
 
-def test_ai_chat_negated_active_not_treated_as_existing(client):
+def test_ai_chat_negated_active_not_treated_as_existing(client, monkeypatch):
+    from dataclasses import replace
+    from app.ai import service as ai_service
+
+    monkeypatch.setattr(ai_service, "settings", replace(ai_service.settings, ai_routine_builder_enabled=True))
     r = client.post(
         "/ai/chat",
         json={"message": "Da mình dầu, muốn trị mụn ẩn, mình đang dùng B5 nhưng dị ứng BHA không dùng được BHA"},

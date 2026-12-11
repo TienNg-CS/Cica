@@ -219,6 +219,7 @@ class AiSolveResponse(BaseModel):
 class AiMetaResponse(BaseModel):
     ai_llm_enabled: bool
     ai_embedding_enabled: bool
+    ai_routine_builder_enabled: bool = False
     kb_chunks_count: int
     goals: list[dict[str, Any]]
     popular_existing_actives: list[dict[str, Any]]
@@ -412,11 +413,13 @@ def _chitchat_with_openrouter(
     sys_prompt = (
         "Bạn là trợ lý skincare thân thiện, ấm áp, trả lời ngắn gọn (2–3 câu) bằng tiếng Việt. "
         "Chỉ chào hỏi, đáp lời cảm ơn hoặc giới thiệu ngắn 3 khả năng của bạn: "
-        "(1) Hỏi đáp kiến thức & so sánh/tương khắc 55 hoạt chất, (2) Phân biệt vấn đề da & xử lý sự cố skincare, "
-        "(3) Lên khung routine cá nhân hóa. Không tự kê sản phẩm theo tên hãng hay thuốc kê đơn."
+        "(1) Hỏi đáp kiến thức & so sánh/tương khắc 55 hoạt chất, "
+        "(2) Tìm kiếm, gợi ý & review/so sánh Full INCI từ kho 989 sản phẩm, "
+        "(3) Làm Skin Quiz 6 bước & xử lý sự cố skincare (đẩy mụn, kích ứng, thứ tự thoa). "
+        "Không hứa tự lên full routine nếu chưa bật tính năng và không kê thuốc kê đơn."
         if lang == "vi"
         else "You are a warm, concise skincare assistant (2–3 sentences). Respond naturally to greetings/thanks "
-        "and briefly mention you can help with skincare Q&A, active comparisons/conflicts, and personalized routine frames."
+        "and briefly mention you can help with skincare Q&A (55 actives & conflicts), searching/reviewing our 989-SKU product catalog by Full INCI, and a 6-step Skin Quiz."
     )
     return _openrouter_chat(sys_prompt, user_message, max_tokens=300, timeout=12.0, client=client)
 
@@ -794,6 +797,7 @@ def ai_meta(kb: KnowledgeBase | None = None, rag: HybridRagStore | None = None) 
     return AiMetaResponse(
         ai_llm_enabled=bool(settings.openrouter_api_key),
         ai_embedding_enabled=bool(settings.openrouter_api_key and settings.ai_embedding_model),
+        ai_routine_builder_enabled=bool(settings.ai_routine_builder_enabled),
         kb_chunks_count=len(rag.chunks),
         goals=[{"idx": i, "label": kb.prob_names[i]} for i in range(15)],
         popular_existing_actives=[{"id": aid, "label": kb.names[aid]} for aid in popular_ids],
@@ -925,11 +929,11 @@ def handle_chat(
             )
         else:
             fallback_chat = T(
-                "Chào bạn! Mình là trợ lý kiến thức skincare. Bạn có thể hỏi mình bất cứ điều gì về:\n"
+                "Chào bạn! Mình là trợ lý skincare AI. Bạn có thể hỏi mình bất cứ điều gì về:\n"
                 "- **Kiến thức & So sánh 55 hoạt chất** *(Retinol vs Retinal, AHA/BHA, tương khắc dùng chung)*\n"
-                "- **Xử lý sự cố & Lối sống VN** *(đẩy mụn vs kích ứng, vón cục, nhũ hóa dầu tẩy trang, chống nắng)*\n"
-                "- **Lên khung routine cá nhân hóa** theo loại da và mức độ nhạy cảm nhé!",
-                "Hi! I'm your skincare knowledge assistant. Ask me about **55 actives & interactions**, **troubleshooting (purging, pilling, barrier repair)**, **sunscreen/cleansing science**, or building a personalized routine frame!",
+                "- **Tìm kiếm & Review Full INCI 989 sản phẩm** *(lọc theo loại da, giá, dị ứng & so sánh 2 chai)*\n"
+                "- **Skin Quiz 6 bước & Xử lý sự cố** *(đẩy mụn vs kích ứng, dị ứng mỹ phẩm, thứ tự thoa, chống nắng)* nhé!",
+                "Hi! I'm your skincare AI assistant. Ask me about **55 actives & conflicts**, **searching or auditing our 989-product catalog by Full INCI**, **troubleshooting (purging, pilling, barrier repair)**, or take the **6-step Skin Quiz**!",
             )
         return AiChatResponse(
             intent="chitchat",
@@ -1064,13 +1068,28 @@ def handle_chat(
                 refusal=True,
                 reply=T(
                     "Xin lỗi bạn, câu hỏi này nằm ngoài phạm vi **kho kiến thức chăm sóc da chuẩn khoa học** của hệ thống (hoặc chưa có tài liệu đối chiếu đủ tin cậy).\n\n"
-                    "Bạn có thể hỏi mình về: *cơ chế & tương khắc 55 hoạt chất, phân biệt đẩy mụn/kích ứng, các loại mụn/thâm PIE-PIH, giải mã thành phần INCI, hoặc lên khung routine + Skin Cycling* nhé!",
+                    "Bạn có thể hỏi mình về: *cơ chế & tương khắc 55 hoạt chất, phân biệt đẩy mụn/kích ứng, các loại mụn/thâm PIE-PIH, giải mã thành phần INCI, hoặc tìm kiếm & review 989 sản phẩm* nhé!",
                     "I don't have enough verified information in my skincare knowledge base to answer that reliably. "
-                    "Feel free to ask about skincare actives, ingredient interactions, purging vs. irritation, INCI flags, or building a routine frame!",
+                    "Feel free to ask about skincare actives, ingredient interactions, purging vs. irritation, INCI flags, or searching/auditing our 989-SKU product catalog!",
                 ),
             )
 
-    # 6. Routine Advisory (CP-SAT + 22-Invariant Auditor + /frames)
+    # 6. Routine Advisory (paused when AI_ROUTINE_BUILDER_ENABLED=false)
+    if not settings.ai_routine_builder_enabled:
+        return AiChatResponse(
+            intent="routine_advisory",
+            builder_handoff_url="/builder",
+            reply=T(
+                "Tính năng **AI tự động lên khung routine** hiện đang tạm đóng để nâng cấp thuật toán.\n\n"
+                "Trong lúc này, bạn có thể:\n"
+                "- Mở **Routine builder** bên dưới để tự ghép sản phẩm và chấm điểm kích ứng Full INCI.\n"
+                "- Hoặc nhắn ngay tại đây để mình **tìm/gợi ý từng sản phẩm từ kho 989 SKU** *(VD: \"Gợi ý sữa rửa mặt cho da dầu dưới 300k\")*, **so sánh 2 chai**, **check tương khắc hoạt chất**, hay hỏi **thứ tự thoa chuẩn** nhé!",
+                "The **AI automatic routine builder** is temporarily paused while we upgrade its algorithm.\n\n"
+                "In the meantime, you can open the **Routine builder** below to assemble and score your products, or ask me right here to **search/compare our 989-SKU catalog**, **check active conflicts**, or answer **skincare & layering questions**!",
+            ),
+        )
+
+    # 6B. Full Routine Advisory (CP-SAT + 22-Invariant Auditor + /frames)
     base = _repo_profile_to_solver_defaults(request.profile)
     signals_all = extract_profile_signals(combined_text)
 
