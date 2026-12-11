@@ -49,3 +49,23 @@ def test_single_ingredients():
 
 def test_entries_use_known_roles():
     assert all(e.role in ROLE_LABELS for e in ENTRIES)
+
+
+def test_modern_catalog_ingredients_are_explained():
+    cases = [
+        ("Ectoin", "barrier"),
+        ("Hydrogenated Lecithin", "barrier"),
+        ("Beta-Glucan", "soothing"),
+        ("Phenylethyl Resorcinol", "active"),
+        ("2-Mercaptonicotinoyl Glycine", "active"),
+        ("Sodium DNA", "soothing"),
+        ("Hydroxyacetophenone", "preservative"),
+        ("Terephthalylidene Dicamphor Sulfonic Acid", "uv_filter"),
+        ("Dipotassium Glycyrrhizinate", "soothing"),
+        ("Iron Oxides (CI 77492)", "other"),
+    ]
+    for name, expected_role in cases:
+        info = explain_one(name, 3, {})
+        assert info.role == expected_role, (name, info)
+        assert info.description != "Chưa có mô tả cho thành phần này.", name
+
