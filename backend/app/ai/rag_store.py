@@ -35,6 +35,8 @@ from .solver import KnowledgeBase, load_kb
 log = logging.getLogger(__name__)
 
 KB_DOCS_DIR = Path(__file__).resolve().parent / "data" / "kb_docs"
+# Everyday questions each section answers: {doc_id: {part of the section heading: [question, ...]}}.
+SECTION_QUESTIONS_PATH = Path(__file__).resolve().parent / "data" / "section_questions.json"
 EMBED_CACHE_PATH = Path(__file__).resolve().parent / "data" / ".embeddings_cache.json"
 OPENROUTER_EMBED_URL = "https://openrouter.ai/api/v1/embeddings"
 # Reciprocal Rank Fusion constant. The usual 60 suits lists of thousands; over this ~85-chunk
@@ -69,7 +71,18 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("con kho", "alcohol denat ethanol isopropyl"),
     ("dong thoi", "cung luc chung buoi"),
     ("ket hop", "dung chung phoi hop"),
-    ("bao lau", "thoi gian hieu qua 28 ngay tuan"),
+    # Not plain "bao lâu": it also asks how often to reapply or how long a jar keeps.
+    ("thay hieu qua", "thoi gian hieu qua 28 ngay tuan moc ky vong"),
+    ("moi thay", "thoi gian hieu qua 28 ngay tuan moc ky vong"),
+    ("boi lai", "dam lai thoa lai kem chong nang"),
+    ("thoa lai", "dam lai kem chong nang"),
+    ("de duoc bao lau", "han su dung pao bao quan"),
+    ("test di ung", "patch test cach thu truoc khi boi toan mat"),
+    ("uong sua", "sua bo che do an do ngot loi song"),
+    ("tay trang xong", "double cleansing lam sach kep"),
+    ("thu san pham moi", "patch test cach thu truoc khi boi toan mat"),
+    ("do dau", "da dau tiet dau kiem dau"),
+    ("do rat", "hang rao barrier cap cuu phuc hoi"),
     ("kcn", "kem chong nang uv"),
     ("srm", "sua rua mat"),
     ("lcl", "lo chan long"),
@@ -91,7 +104,7 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("thu tu", "thu tu layering tang"),
     ("cac buoc", "thu tu layering tang"),
     ("truoc hay sau", "thu tu layering tang"),
-    ("nan mun", "mun dau den soi ba nhon"),
+    ("nan mun", "mun mu vua vo xu ly seo vung tam giac nguy hiem"),
     ("dau mui", "mun dau den soi ba nhon"),
     ("nhu hoa", "dau tay trang sua trang mun an double cleansing"),
     ("dam lai", "kem chong nang kcn thoa lai sunstick makeup"),
@@ -104,7 +117,7 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("kem danh rang", "lam tuong fluoride bong hoa chat"),
     ("kem tron", "corticoid ruou thuoc teo da"),
     ("quang tham", "bong mat caffeine vitamin k haloxyl lt18"),
-    ("patch test", "quai ham 24 48 gio kich ung"),
+    ("patch test", "cach patch test thu truoc khi boi toan mat"),
     ("retinization", "bong troc lam quen retinol sandwich"),
     ("oxy hoa", "doi mau nau vang vitamin c l-aa"),
     ("sau laser", "sau thu thuat clinic phuc hoi peel lan kim"),
@@ -144,7 +157,9 @@ EN_BRIDGE: list[tuple[str, str]] = [
     ("apply", "thu tu boi"),
     ("layering", "thu tu layering tang"),
     ("before or after", "thu tu layering tang"),
-    ("how long", "bao lau thoi gian hieu qua tuan"),
+    ("how long", "bao lau thoi gian"),
+    ("reapply", "dam lai thoa lai boi lai"),
+    ("how often", "bao lau tan suat"),
     ("works", "hieu qua"),
     ("results", "hieu qua"),
     ("fungal acne", "mun nam malassezia fa-safe"),
@@ -184,7 +199,7 @@ EN_BRIDGE: list[tuple[str, str]] = [
     ("microbiome", "he vi sinh microbiome acid mantle"),
     ("double cleanse", "double cleansing nhu hoa dau tay trang"),
     ("emulsify", "nhu hoa dau tay trang"),
-    ("patch test", "patch test quai ham 24 48 gio"),
+    ("patch test", "cach patch test thu truoc khi boi toan mat"),
     ("dark circles", "quang tham bong mat caffeine vitamin k"),
     ("acne scars", "seo ro seo loi thu thuat da lieu"),
 ]
@@ -214,6 +229,7 @@ DOMAIN_PHRASES: list[str] = [
             "rua mat", "thieu nuoc", "tiet dau",
     "skin", "skincare", "duong da", "cham soc da", "chong nang", "trang diem", "lot da", "dep da",
     "mun",
+    "do dau nhieu", "bong dau", "da mat",
 ]
 # Tags, aliases and bridge cues that are ordinary words outside skincare ('nam' is also 'năm',
 # 'kem' is also ice cream), so they must not count as evidence on their own.
@@ -223,7 +239,7 @@ GENERIC_TERMS: set[str] = {
     "ket hop", "dong thoi", "treat", "cac buoc", "thoa", "vun", "danh nen", "phong lanh",
     "may lanh", "dau mui", "thu tu", "moi dung", "onboarding", "lanh kho", "thoi tiet", "hot water",
     "makeup", "foundation", "gym", "workout", "sweat", "indoor", "indoors", "alcohol", "dairy",
-    "sua bo", "do ngot", "texture", "ket cau", "che do an", "enzyme", "caffeine", "clay",
+    "sua bo", "do ngot", "thuc khuya", "how often", "do dau", "mo nap", "de duoc bao lau", "uong sua", "texture", "ket cau", "che do an", "enzyme", "caffeine", "clay",
     "glycerin", "collagen", "dieu hoa", "khau trang", "tap gym", "rat do", "lip",
 }
 
@@ -242,6 +258,7 @@ class KnowledgeChunk:
     tokens: list[str] = field(default_factory=list)
     ngram_tf: dict[str, float] = field(default_factory=dict)
     ngram_norm: float = 0.0
+    questions: list[str] = field(default_factory=list)  # search only, never shown
 
 
 def _tokenize(text: str) -> list[str]:
@@ -260,6 +277,61 @@ def _tokenize(text: str) -> list[str]:
         if word != folded:
             out.append(word)
     return out
+
+
+# Word pairs that appear in any kind of question, so they say nothing about the topic.
+QUESTION_FILLER = {
+    "lam_sao", "lam_gi", "phai_lam", "the_nao", "duoc_khong", "co_khong", "bao_lau", "bao_nhieu",
+    "khi_nao", "co_sao", "sao_khong", "co_tot", "tot_khong", "co_hai", "hai_khong", "co_can",
+    "can_khong", "co_nen", "co_phai", "phai_khong", "la_gi", "la_sao", "thi_sao", "thi_lam",
+    "nhu_the", "duoc_bao", "de_duoc", "lau_thi", "xong_co",
+}
+
+
+def _phrases(text: str) -> list[str]:
+    """Adjacent syllable pairs ('nan_mun', 'boi_lai'). Most Vietnamese words have two syllables,
+    and one syllable alone ('lại', 'mở', 'bao') matches almost anything."""
+    words = re.findall(r"[a-z0-9]+", fold_vietnamese(text))
+    return [f"{a}_{b}" for a, b in zip(words, words[1:]) if not (a in STOPWORDS and b in STOPWORDS)]
+
+
+class _Bm25:
+    """BM25 over one field of the chunks."""
+
+    def __init__(self, docs: list[list[str]]):
+        self.tf = [Counter(d) for d in docs]
+        self.lengths = [len(d) or 1 for d in docs]
+        self.avgdl = sum(self.lengths) / max(1, len(docs))
+        df: Counter[str] = Counter(term for tf in self.tf for term in tf)
+        self.idf = {t: math.log(1.0 + (len(docs) - f + 0.5) / (f + 0.5)) for t, f in df.items()}
+
+    def scores(self, query_tokens: list[str], k1: float = 1.5, b: float = 0.75) -> list[float]:
+        out = [0.0] * len(self.tf)
+        for i, tf_doc in enumerate(self.tf):
+            norm = k1 * (1.0 - b + b * self.lengths[i] / self.avgdl)
+            for qt in query_tokens:
+                tf = tf_doc.get(qt, 0)
+                if tf:
+                    out[i] += self.idf[qt] * (tf * (k1 + 1.0)) / (tf + norm)
+        return out
+
+
+# The document-type filter is a guess from a few keywords. It is only used when its best section
+# scores at least this share of the best section overall.
+FILTER_MIN_SHARE = 0.75
+# How much matching one of a section's everyday questions adds.
+QUESTION_WEIGHT = 0.5
+
+
+# The catch-all "notes and red flags" section of a document mentions a bit of everything, so it
+# only leads when the question is about safety. (Its text is still attached to its siblings.)
+SAFETY_HEADINGS = ("lưu ý an toàn",)
+SAFETY_CUES = ("an toan", "luu y", "nguy hiem", "bac si", "co do", "co hai", "tac dung phu", "canh bao", "di kham")
+SAFETY_WEIGHT = 0.5
+# How much a match in the section heading, and a two-syllable match, add to the plain BM25 score.
+# Chosen by measuring: larger values let a heading outrank the section that really answers.
+HEADING_WEIGHT = 0.15
+PHRASE_WEIGHT = 0.5
 
 
 def _cue_in(cue: str, folded: str) -> bool:
@@ -329,8 +401,16 @@ def _parse_frontmatter(raw: str) -> tuple[dict[str, Any], str]:
     return meta, parts[2].strip()
 
 
+def load_section_questions() -> dict[str, dict[str, list[str]]]:
+    if not SECTION_QUESTIONS_PATH.exists():
+        return {}
+    data = json.loads(SECTION_QUESTIONS_PATH.read_text(encoding="utf-8"))
+    return {doc_id: sections for doc_id, sections in data.items() if not doc_id.startswith("_")}
+
+
 def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
     chunks: list[KnowledgeChunk] = []
+    section_questions = load_section_questions()
 
     # 1. Parse all curated Markdown KB docs by ## sections (Parent-Child)
     if KB_DOCS_DIR.exists():
@@ -389,6 +469,12 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
                         tokens=_tokenize(contextual_text),
                         ngram_tf=ng,
                         ngram_norm=norm,
+                        questions=[
+                            q
+                            for heading_part, qs in section_questions.get(base_id, {}).items()
+                            if heading_part.lower() in sec_title.lower()
+                            for q in qs
+                        ],
                     )
                 )
 
@@ -472,12 +558,22 @@ class HybridRagStore:
             term: math.log(1.0 + (self.N - freq + 0.5) / (freq + 0.5))
             for term, freq in df.items()
         }
+        # An active's card is headed by its name; a document section by its own heading.
+        headings = [c.title if c.base_doc_id.startswith("ACT-") else c.section for c in self.chunks]
+        self.heading_index = _Bm25([_tokenize(h) for h in headings])
+        self.phrase_index = _Bm25([_phrases(c.text) for c in self.chunks])
+        self.question_index = _Bm25(
+            [[t for q in c.questions for t in [*_tokenize(q), *_phrases(q)]] for c in self.chunks]
+        )
         self._dense_vectors: list[list[float]] | None = None
         self._dense_hash: str | None = None
         self._dense_lock = threading.Lock()
         self._dense_building = False
         self._dense_failed_at: float | None = None
         self.domain_terms = _domain_terms(self.chunks, kb)
+        self.question_pairs = [
+            {p for q in c.questions for p in _phrases(q)} - QUESTION_FILLER for c in self.chunks
+        ]
 
     def _corpus_fingerprint(self) -> str:
         h = hashlib.sha256()
@@ -615,6 +711,21 @@ class HybridRagStore:
         raw_q_tokens = set(_tokenize(query))
 
         bm25 = self._bm25_scores(q_tokens)
+        # Pairs from the question and from each added synonym text, never across the two.
+        folded_query = fold_vietnamese(query)
+        q_phrases = _phrases(query)
+        for cue, exp in [*SYNONYM_EXPANSIONS, *EN_BRIDGE]:
+            if _cue_in(cue, folded_query):
+                q_phrases += _phrases(exp)
+        heading = self.heading_index.scores(q_tokens)
+        phrase = self.phrase_index.scores(q_phrases)
+        asked = self.question_index.scores([*q_tokens, *q_phrases], b=0.4)
+        # Ordering uses all four; the off-topic gate below keeps using plain BM25.
+        lexical = [
+            bm25[i] + HEADING_WEIGHT * heading[i] + PHRASE_WEIGHT * phrase[i] + QUESTION_WEIGHT * asked[i]
+            for i in range(self.N)
+        ]
+        asks_about_safety = any(_cue_in(cue, folded_query) for cue in SAFETY_CUES)
         q_ng = _char_ngrams(expanded)
         q_ng_norm = math.sqrt(sum(v * v for v in q_ng.values()))
         ngram_sims = [_cosine_sparse(q_ng, q_ng_norm, c.ngram_tf, c.ngram_norm) for c in self.chunks]
@@ -630,11 +741,11 @@ class HybridRagStore:
 
         # Build ranks for RRF fusion (with Metadata Filter + safe automatic fallback to full corpus)
         def _rank_candidates(cand_idx: list[int]) -> tuple[list[int], dict[int, float], float, float, float]:
-            b_ranked = sorted(cand_idx, key=lambda i: bm25[i], reverse=True)
+            b_ranked = sorted(cand_idx, key=lambda i: lexical[i], reverse=True)
             n_ranked = sorted(cand_idx, key=lambda i: ngram_sims[i], reverse=True)
             scores_map: dict[int, float] = {i: 0.0 for i in cand_idx}
             for rank, idx in enumerate(b_ranked[:25]):
-                if bm25[idx] > 0:
+                if lexical[idx] > 0:
                     scores_map[idx] += 1.6 / (rank + RRF_K)
             for rank, idx in enumerate(n_ranked[:25]):
                 if ngram_sims[idx] > 0.05:
@@ -652,6 +763,8 @@ class HybridRagStore:
                 overlap = len(raw_q_tokens & tag_tokens)
                 if overlap > 0 and bm25[idx] > 0:
                     scores_map[idx] += min(0.004, 0.0012 * overlap)
+                if not asks_about_safety and c.section.lower().startswith(SAFETY_HEADINGS):
+                    scores_map[idx] *= SAFETY_WEIGHT
             ranked = sorted(cand_idx, key=lambda i: scores_map[i], reverse=True)
             b_best = max((bm25[i] for i in cand_idx), default=0.0)
             n_best = max((ngram_sims[i] for i in cand_idx), default=0.0)
@@ -663,18 +776,23 @@ class HybridRagStore:
         if doc_types:
             filtered_indices = [i for i, c in enumerate(self.chunks) if c.doc_type in doc_types]
             final_ranked, rrf_scores, best_bm25, best_ng, best_dense = _rank_candidates(filtered_indices)
-            if filtered_indices and (best_bm25 >= 4.5 or best_dense >= 0.55):
+            keeps_the_best = max((lexical[i] for i in filtered_indices), default=0.0) >= FILTER_MIN_SHARE * max(lexical, default=0.0)
+            if filtered_indices and keeps_the_best and (best_bm25 >= 4.5 or best_dense >= 0.55):
                 filter_applied = True
             else:
                 final_ranked, rrf_scores, best_bm25, best_ng, best_dense = _rank_candidates(all_indices)
         else:
             final_ranked, rrf_scores, best_bm25, best_ng, best_dense = _rank_candidates(all_indices)
 
-        # Out-of-corpus gate: the question must use skincare vocabulary AND match the documents.
+        # Out-of-corpus gate: the question must use skincare vocabulary AND match the documents,
+        # or read like one of the everyday questions a section answers.
         folded_q = fold_vietnamese(query)
         has_domain_evidence = any(_cue_in(term, folded_q) for term in self.domain_terms)
+        query_pairs = set(_phrases(query))
+        like_a_known_question = any(len(query_pairs & pairs) >= 2 for pairs in self.question_pairs)
         sufficient = (
-            (best_dense >= 0.55)
+            like_a_known_question
+            or (best_dense >= 0.55)
             or (has_domain_evidence and (best_bm25 >= 3.0 or best_ng >= 0.20))
             or (best_bm25 >= 18.0 and best_ng >= 0.24)
         )
