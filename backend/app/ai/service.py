@@ -1015,8 +1015,8 @@ def handle_chat(
         return AiChatResponse(
             intent="skin_quiz",
             reply=T(
-                "Okee, mình mở **Skin Quiz 6 bước (~1 phút)** ngay cho bạn nhé! Quiz sẽ kiểm tra an toàn y khoa, xác định loại da, môi trường sống VN, độ nhạy cảm, mục tiêu & dị ứng để đồng bộ thẳng vào Trợ lý AI.",
-                "Sure! Opening the **6-step Skin Quiz (~1 min)** for you now to check safety, skin type, climate, sensitivity, goals & allergies and sync everything straight to the AI.",
+                "Okee, mình mở **Skin Quiz 6 bước (~1 phút)** ngay cho bạn nhé! Quiz dùng chung hồ sơ da của bạn: loại da, độ nhạy cảm, mối lo, kinh nghiệm, ngân sách & dị ứng.",
+                "Sure! Opening the **6-step Skin Quiz (~1 min)** for you now. It updates your skin profile: skin type, sensitivity, concerns, experience, budget & allergies.",
             ),
             inline_prompt=InlinePrompt(
                 question=T("Bấm nút bên dưới nếu bảng Quiz chưa tự mở:", "Click below if the quiz modal didn't open:"),
