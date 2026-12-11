@@ -8,7 +8,7 @@ import { ProductInciDialog } from "@/components/catalog/ProductInci";
 import { AnimatePresence, Collapse, SPRING, m } from "@/components/motion";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { formatVnd } from "@/lib/api";
 import { ALL_DAYS, conflictsFor, dayName, daysFor, daysText, shortConflict } from "@/lib/cycling";
@@ -36,7 +36,15 @@ interface Props {
   dropIndex?: number | null;
   /** Id of the step being dragged, if it comes from this column. */
   draggingId?: string | null;
+  /** Show this product type in the product list (from the suggested steps of an empty session). */
+  onPickCategory?: (category: string) => void;
 }
+
+// The basic steps suggested while a session is empty.
+const STARTER_STEPS: Record<Session, string[]> = {
+  am: ["cleanser", "moisturizer", "sunscreen"],
+  pm: ["makeup_remover", "cleanser", "serum", "moisturizer"],
+};
 
 /** The top row of a step doubles as its drag handle (a short press-and-move starts a drag). */
 function StepDragRow({ item, className, children }: { item: Extract<DragItem, { kind: "step" }>; className: string; children: ReactNode }) {
@@ -84,6 +92,7 @@ export function RoutineColumn({
   onApplyFix,
   dropIndex = null,
   draggingId = null,
+  onPickCategory,
 }: Props) {
   const { label } = useMeta();
   const { t, pick } = useI18n();
@@ -106,35 +115,70 @@ export function RoutineColumn({
       data-drop-column={session}
       data-drop-over={isOver || undefined}
       className={cn(
-        "min-w-0 gap-3 transition-[box-shadow,background-color]",
+        "min-w-0 gap-3 overflow-hidden pt-0 pb-0 transition-[box-shadow,background-color]",
         active && "outline-2 outline-offset-2 outline-primary/30 outline-dashed",
         isOver && "bg-accent/30 ring-2 ring-primary/60",
       )}
     >
-      <CardHeader>
-        <CardTitle id={`${session}-heading`} className="flex items-center gap-2">
-          <Icon className={cn("size-4", session === "am" ? "text-warning" : "text-info")} aria-hidden="true" />
-          {pick(TITLES[session])}
-          <span className="num text-sm font-normal text-muted-foreground">{t(`${ids.length} bước`, `${ids.length} ${ids.length === 1 ? "step" : "steps"}`)}</span>
-        </CardTitle>
-        <CardAction className="flex items-center gap-1">
+      <div
+        className={cn(
+          "flex items-center gap-3 border-b px-4 py-3",
+          session === "am" ? "bg-gradient-to-r from-warning-soft/80 to-transparent" : "bg-gradient-to-r from-info-soft/80 to-transparent",
+        )}
+      >
+        <span
+          className={cn(
+            "grid size-9 shrink-0 place-items-center rounded-xl",
+            session === "am" ? "bg-warning/15 text-warning" : "bg-info/15 text-info",
+          )}
+          aria-hidden="true"
+        >
+          <Icon className="size-4.5" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id={`${session}-heading`} className="font-semibold">{pick(TITLES[session])}</h2>
+          <p className="num text-xs text-muted-foreground">
+            {t(`${ids.length} bước`, `${ids.length} ${ids.length === 1 ? "step" : "steps"}`)}
+            {ids.length > 0 && ` · ${formatVnd(ids.reduce((sum, id) => sum + (products[id]?.price_vnd ?? 0), 0))}`}
+          </p>
+        </div>
+        <div className="flex items-center gap-1">
           {headerExtra}
           <IconAction label={t("Sắp xếp tự động", "Sort automatically")} onClick={onAutoSort} disabled={ids.length < 2}>
             <ArrowUpDownIcon />
           </IconAction>
-        </CardAction>
-      </CardHeader>
-      <CardContent>
+        </div>
+      </div>
+      <div className="px-3 pb-3 sm:px-4 sm:pb-4">
         {ids.length === 0 && (
           <div
             className={cn(
-              "rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground transition-colors",
-              isOver && "border-primary bg-card text-primary",
+              "grid justify-items-center gap-3 rounded-xl border-2 border-dashed px-4 py-7 text-center text-sm text-muted-foreground transition-colors",
+              isOver && "border-primary bg-accent/40 text-primary",
             )}
           >
-            {isOver
-              ? t("Thả vào đây", "Drop it here")
-              : t("Chưa có sản phẩm. Kéo từ danh sách bên cạnh hoặc bấm nút thêm.", "No products yet. Drag one from the list or use the add buttons.")}
+            <Icon className={cn("size-6", isOver ? "text-primary" : "text-muted-foreground/50")} aria-hidden="true" />
+            <p>
+              {isOver
+                ? t("Thả vào đây", "Drop it here")
+                : t("Chưa có sản phẩm. Kéo từ danh sách bên cạnh hoặc bấm nút thêm.", "No products yet. Drag one from the list or use the add buttons.")}
+            </p>
+            {!isOver && onPickCategory && (
+              <div className="flex flex-wrap justify-center gap-1.5" data-testid={`starter-${session}`}>
+                <span className="w-full text-xs">{t("Gợi ý các bước cơ bản:", "Suggested basic steps:")}</span>
+                {STARTER_STEPS[session].map((c, i) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => onPickCategory(c)}
+                    className="inline-flex items-center gap-1 rounded-full border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:border-primary hover:text-primary"
+                  >
+                    <span className="num text-muted-foreground">{i + 1}.</span>
+                    {label("categories", c)}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         {/* Always mounted, so even the first product added animates in. */}
@@ -175,11 +219,11 @@ export function RoutineColumn({
                 >
                   <StepDragRow item={{ kind: "step", session, id, product: p }} className="group/row flex items-center gap-2 py-2 pr-1.5 pl-1.5">
                     <GripVerticalIcon className="size-3.5 shrink-0 text-muted-foreground/50 group-hover/row:text-muted-foreground" aria-hidden="true" />
-                    <span className="num grid size-5 shrink-0 place-items-center rounded-full bg-muted text-xs text-muted-foreground">
+                    <span className={cn("num grid size-6 shrink-0 place-items-center rounded-full text-xs font-semibold", session === "am" ? "bg-warning/15 text-warning" : "bg-info/15 text-info")}>
                       {index + 1}
                     </span>
                     {p?.image_url && (
-                      <div className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border/60 bg-white p-0.5">
+                      <div className="flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-border/60 bg-white p-0.5">
                         <img
                           src={p.image_url}
                           alt={p.name}
@@ -334,7 +378,7 @@ export function RoutineColumn({
             })}
             </AnimatePresence>
           </ol>
-      </CardContent>
+      </div>
       <ProductInciDialog product={inci} onClose={() => setInci(null)} />
     </Card>
   );
