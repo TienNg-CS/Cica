@@ -4,8 +4,8 @@ doc_type: actives_and_layering
 title: Hồ sơ chuyên sâu Họ Retinoids & Trẻ hóa: Retinol, Retinal, Bakuchiol và Ranh giới Rx
 tags: [retinoid, retinol, retinal, retinaldehyde, bakuchiol, adapalene, tretinoin, tazarotene, chong lao hoa, mun an, sandwich]
 source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
-source: Milosheska D, Roškar R (Adv Ther, 2022)
-source_id: PMID:36220974 | DOI:10.1007/s12325-022-02319-7
+source: Milosheska D, Roškar R (Adv Ther, 2022); Dhaliwal S et al. (BJD, 2019); Fanning JE et al. (JDD, 2024)
+source_id: PMID:36220974 | PMID:29947134 | PMID:38564402
 source_url: https://pubmed.ncbi.nlm.nih.gov/36220974/
 ---
 
@@ -33,3 +33,5 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/36220974/
 
 ## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
 - **Tổng quan Retinoids chống lão hóa & Nanoformulation (Milosheska D & Roškar R, *Adv Ther*, 2022 — `PMID:36220974`)**: Phân định rõ `Tretinoin`, `Tazarotene`, `Adapalene` thuộc nhóm **thuốc kê đơn**, còn `Retinol`, `Retinaldehyde (Retinal)` thuộc nhóm **dược mỹ phẩm OTC**; đồng thời chỉ ra 3 thách thức bào chế của Retinoids *(kém ổn định, độ thấm hạn chế, dễ gây kích ứng)* và lý do **công nghệ bọc nano / Liposome** giúp tăng độ ổn định và tăng tuân thủ điều trị cho người dùng. Nguồn: https://pubmed.ncbi.nlm.nih.gov/36220974/
+- **Thử nghiệm mù đôi Bakuchiol 0.5% vs Retinol 0.5% (Dhaliwal S et al., *Br J Dermatol*, 2019 — `PMID:29947134`)**: Thử nghiệm ngẫu nhiên mù đôi 12 tuần (44 người) cho thấy **Bakuchiol 0.5% (2 lần/ngày)** và **Retinol 0.5% (1 lần/ngày)** đều giảm rõ rệt diện tích nếp nhăn và tăng sắc tố tương đương nhau, nhưng nhóm Retinol bị **bong vảy và châm chích nhiều hơn đáng kể** — củng cố vai trò thay thế êm dịu của Bakuchiol cho da nhạy cảm. Nguồn: https://pubmed.ncbi.nlm.nih.gov/29947134/
+- **Tổng quan hệ thống 15 thử nghiệm lâm sàng Bakuchiol (Fanning JE & McGee SA, *J Drugs Dermatol*, 2024 — `PMID:38564402`)**: Phân tích 15 nghiên cứu trên người (lão hóa, mụn, PIH) cho thấy Bakuchiol có tiềm năng rõ rệt, nhưng lưu ý khách quan rằng 12/15 nghiên cứu là nhãn mở không có nhóm chứng và 10/15 dùng công thức phối hợp nên vẫn cần thêm RCT cỡ mẫu lớn để khẳng định hoàn toàn ngang hàng Retinoids mạnh. Nguồn: https://pubmed.ncbi.nlm.nih.gov/38564402/
