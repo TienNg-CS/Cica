@@ -8,6 +8,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import {
   CICA_BLINK_CLIP,
   computeNextBlinkDelayMs,
+  isCicaHeadBoneName,
   isClickNotDrag,
   selectBodyClip,
   type CicaBodyClip,
@@ -129,26 +130,28 @@ export default function CicaCanvas3D({
   const callbacksRef = useRef({ onReady, onError, onUserWave });
   callbacksRef.current = { onReady, onError, onUserWave };
 
-  const playBodyClipRef = useRef<((clip: CicaBodyClip | null, loop: "once" | "repeat") => void) | null>(null);
+  const playBodyClipRef = useRef<
+    ((clip: CicaBodyClip | null, loop: "once" | "repeat", clampWhenFinished: boolean) => void) | null
+  >(null);
   const lastWaveNonceRef = useRef<number>(waveNonce);
 
   useEffect(() => {
     moodRef.current = mood;
-    const { clip, loop } = selectBodyClip(mood, reducedMotionRef.current);
-    playBodyClipRef.current?.(clip, loop);
+    const { clip, loop, clampWhenFinished } = selectBodyClip(mood, reducedMotionRef.current);
+    playBodyClipRef.current?.(clip, loop, clampWhenFinished);
   }, [mood]);
 
   useEffect(() => {
     reducedMotionRef.current = reducedMotion;
-    const { clip, loop } = selectBodyClip(moodRef.current, reducedMotion);
-    playBodyClipRef.current?.(clip, loop);
+    const { clip, loop, clampWhenFinished } = selectBodyClip(moodRef.current, reducedMotion);
+    playBodyClipRef.current?.(clip, loop, clampWhenFinished);
   }, [reducedMotion]);
 
   useEffect(() => {
     if (waveNonce === lastWaveNonceRef.current) return;
     lastWaveNonceRef.current = waveNonce;
     if (!reducedMotionRef.current) {
-      playBodyClipRef.current?.("Wave_One_Hand", "once");
+      playBodyClipRef.current?.("Wave_One_Hand", "once", true);
     }
   }, [waveNonce]);
 
@@ -176,7 +179,6 @@ export default function CicaCanvas3D({
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
-    renderer.domElement.style.touchAction = "pan-y";
     container.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
@@ -197,6 +199,8 @@ export default function CicaCanvas3D({
     controls.maxPolarAngle = Math.PI * 0.56;
     controls.target.set(0, 0.66, 0);
     controls.update();
+    // OrbitControls sets touchAction="none" in its constructor; re-allow vertical page scroll on touch devices.
+    renderer.domElement.style.touchAction = "pan-y";
 
     // 3-point studio lighting + soft hemisphere fill
     const hemiLight = new THREE.HemisphereLight(0xf5fffb, 0xc3dad2, 1.35);
@@ -261,7 +265,9 @@ export default function CicaCanvas3D({
     let bodyActions: Partial<Record<CicaBodyClip, THREE.AnimationAction>> = {};
     let blinkAction: THREE.AnimationAction | null = null;
     let activeBodyAction: THREE.AnimationAction | null = null;
+    let fadingBodyAction: THREE.AnimationAction | null = null;
     let headBone: THREE.Object3D | null = null;
+    let headRestQuat: THREE.Quaternion | null = null;
     let blinkTimer: number | null = null;
 
     // Gaze tracking state
@@ -273,12 +279,13 @@ export default function CicaCanvas3D({
     const headOffsetQuat = new THREE.Quaternion();
     const headEuler = new THREE.Euler(0, 0, 0, "YXZ");
 
-    const playBodyClip = (clip: CicaBodyClip | null, loop: "once" | "repeat") => {
+    const playBodyClip = (clip: CicaBodyClip | null, loop: "once" | "repeat", clampWhenFinished: boolean) => {
       if (!mixer) return;
       const next = clip ? bodyActions[clip] ?? null : null;
 
       if (!next) {
         if (activeBodyAction) {
+          fadingBodyAction = activeBodyAction;
           activeBodyAction.fadeOut(FADE_DURATION);
           activeBodyAction = null;
         }
@@ -290,18 +297,23 @@ export default function CicaCanvas3D({
       }
 
       const prev = activeBodyAction;
+      if (fadingBodyAction === next) {
+        fadingBodyAction = null;
+      }
       next.reset();
       next.enabled = true;
       next.setEffectiveTimeScale(1);
       next.setEffectiveWeight(1);
       if (loop === "once") {
         next.setLoop(THREE.LoopOnce, 1);
-        next.clampWhenFinished = false;
+        next.clampWhenFinished = clampWhenFinished;
       } else {
         next.setLoop(THREE.LoopRepeat, Infinity);
+        next.clampWhenFinished = false;
       }
 
       if (prev && prev !== next) {
+        fadingBodyAction = prev;
         prev.fadeOut(FADE_DURATION);
         next.fadeIn(FADE_DURATION).play();
       } else {
@@ -340,7 +352,7 @@ export default function CicaCanvas3D({
       isDragging = false;
       if (start && isClickNotDrag(start, { x: e.clientX, y: e.clientY })) {
         if (!reducedMotionRef.current) {
-          playBodyClip("Wave_One_Hand", "once");
+          playBodyClip("Wave_One_Hand", "once", true);
         }
         callbacksRef.current.onUserWave?.();
       }
@@ -385,8 +397,9 @@ export default function CicaCanvas3D({
           if ((obj as THREE.Mesh).isMesh) {
             obj.frustumCulled = false;
           }
-          if (obj.name === "mixamorig:Head") {
+          if (isCicaHeadBoneName(obj.name)) {
             headBone = obj;
+            headRestQuat = obj.quaternion.clone();
           }
         });
 
@@ -417,6 +430,7 @@ export default function CicaCanvas3D({
         mixer.addEventListener("finished", (event) => {
           const finishedAction = (event as unknown as { action?: THREE.AnimationAction }).action;
           if (finishedAction && finishedAction === activeBodyAction) {
+            fadingBodyAction = finishedAction;
             finishedAction.fadeOut(0.35);
             activeBodyAction = null;
           }
@@ -424,7 +438,7 @@ export default function CicaCanvas3D({
 
         // Play initial mood action and start independent blink schedule
         const initial = selectBodyClip(moodRef.current, reducedMotionRef.current);
-        playBodyClip(initial.clip, initial.loop);
+        playBodyClip(initial.clip, initial.loop, initial.clampWhenFinished);
         scheduleNextBlink();
         callbacksRef.current.onReady?.();
       },
@@ -458,26 +472,41 @@ export default function CicaCanvas3D({
 
       if (mixer) {
         mixer.update(delta);
+        if (fadingBodyAction && fadingBodyAction.getEffectiveWeight() <= 0.001) {
+          fadingBodyAction.stop();
+          fadingBodyAction = null;
+        }
       }
 
+      const hasWeightedBodyMotion =
+        activeBodyAction !== null || (fadingBodyAction !== null && fadingBodyAction.getEffectiveWeight() > 0.001);
+
       // Subtle idle breathing float when standing still
-      if (!reducedMotionRef.current && !activeBodyAction) {
+      if (!reducedMotionRef.current && !hasWeightedBodyMotion) {
         modelGroup.position.y = Math.sin(elapsed * 2.1) * 0.007;
       } else {
         modelGroup.position.y = THREE.MathUtils.lerp(modelGroup.position.y, 0, Math.min(1, delta * 8));
       }
 
-      // Subtle head gaze tracking layered cleanly over current pose
-      if (headBone && !reducedMotionRef.current) {
-        const targetYaw = pointerActive && !isDragging ? gazeTarget.yaw : 0;
-        const targetPitch = pointerActive && !isDragging ? gazeTarget.pitch : 0;
-        const smooth = Math.min(1, delta * 6);
-        gazeCurrent.yaw = THREE.MathUtils.lerp(gazeCurrent.yaw, targetYaw, smooth);
-        gazeCurrent.pitch = THREE.MathUtils.lerp(gazeCurrent.pitch, targetPitch, smooth);
-        if (Math.abs(gazeCurrent.yaw) > 0.0005 || Math.abs(gazeCurrent.pitch) > 0.0005) {
-          headEuler.set(gazeCurrent.pitch, gazeCurrent.yaw, 0);
-          headOffsetQuat.setFromEuler(headEuler);
-          headBone.quaternion.multiply(headOffsetQuat);
+      // Subtle head gaze tracking layered cleanly over current pose without compounding across frames
+      if (headBone && headRestQuat) {
+        if (!hasWeightedBodyMotion) {
+          headBone.quaternion.copy(headRestQuat);
+        }
+        if (!reducedMotionRef.current) {
+          const targetYaw = pointerActive && !isDragging ? gazeTarget.yaw : 0;
+          const targetPitch = pointerActive && !isDragging ? gazeTarget.pitch : 0;
+          const smooth = Math.min(1, delta * 6);
+          gazeCurrent.yaw = THREE.MathUtils.lerp(gazeCurrent.yaw, targetYaw, smooth);
+          gazeCurrent.pitch = THREE.MathUtils.lerp(gazeCurrent.pitch, targetPitch, smooth);
+          if (Math.abs(gazeCurrent.yaw) > 0.0005 || Math.abs(gazeCurrent.pitch) > 0.0005) {
+            headEuler.set(gazeCurrent.pitch, gazeCurrent.yaw, 0);
+            headOffsetQuat.setFromEuler(headEuler);
+            headBone.quaternion.multiply(headOffsetQuat);
+          }
+        } else {
+          gazeCurrent.yaw = 0;
+          gazeCurrent.pitch = 0;
         }
       }
 

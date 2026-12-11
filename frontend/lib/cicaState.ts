@@ -14,7 +14,10 @@ export interface CicaMoodInput {
 export interface CicaBodyAction {
   clip: CicaBodyClip | null;
   loop: "once" | "repeat";
+  clampWhenFinished: boolean;
 }
+
+export type CicaMascotSlot = "sidebar" | "compact" | null;
 
 export interface PointerPoint {
   x: number;
@@ -54,17 +57,17 @@ export function deriveCicaMood(input: CicaMoodInput): CicaMood {
 
 export function selectBodyClip(mood: CicaMood, reducedMotion: boolean): CicaBodyAction {
   if (reducedMotion) {
-    return { clip: null, loop: "once" };
+    return { clip: null, loop: "once", clampWhenFinished: false };
   }
   switch (mood) {
     case "greeting":
     case "replied":
-      return { clip: "Wave_One_Hand", loop: "once" };
+      return { clip: "Wave_One_Hand", loop: "once", clampWhenFinished: true };
     case "thinking":
-      return { clip: "Running", loop: "repeat" };
+      return { clip: "Running", loop: "repeat", clampWhenFinished: false };
     case "idle":
     case "alert":
-      return { clip: null, loop: "once" };
+      return { clip: null, loop: "once", clampWhenFinished: false };
   }
 }
 
@@ -79,4 +82,17 @@ export function isClickNotDrag(start: PointerPoint, end: PointerPoint, threshold
 export function computeNextBlinkDelayMs(random01: number): number {
   const clamped = Math.min(1, Math.max(0, random01));
   return Math.round(3500 + clamped * 2000);
+}
+
+export function selectActiveMascotSlot(isDesktopLg: boolean | null): CicaMascotSlot {
+  if (isDesktopLg === null) return null;
+  return isDesktopLg ? "sidebar" : "compact";
+}
+
+export function isCicaHeadBoneName(name: string): boolean {
+  return name === "mixamorigHead" || name === "mixamorig:Head";
+}
+
+export function shouldReduceCicaMotion(osReduced: boolean, prefMotion: string | undefined): boolean {
+  return osReduced || prefMotion === "reduce";
 }

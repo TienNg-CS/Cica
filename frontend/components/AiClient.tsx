@@ -29,7 +29,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { deriveCicaMood } from "@/lib/cicaState";
+import { deriveCicaMood, selectActiveMascotSlot } from "@/lib/cicaState";
 import { useI18n } from "@/lib/i18n";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { loadProfile, saveProfile } from "@/lib/storage";
@@ -134,6 +134,7 @@ export function AiClient({
   const [quizSummary, setQuizSummary] = useState<string | null>(null);
   const [justReplied, setJustReplied] = useState(false);
   const [waveNonce, setWaveNonce] = useState(0);
+  const [isDesktopLg, setIsDesktopLg] = useState<boolean | null>(null);
   const { t, pick } = useI18n();
   const { status } = useAuth();
   const signedIn = status === "signed-in";
@@ -163,6 +164,18 @@ export function AiClient({
   };
 
   useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia) {
+      const mq = window.matchMedia("(min-width: 1024px)");
+      setIsDesktopLg(mq.matches);
+      const onChange = (e: MediaQueryListEvent) => setIsDesktopLg(e.matches);
+      mq.addEventListener("change", onChange);
+      return () => {
+        mq.removeEventListener("change", onChange);
+        if (replyTimerRef.current !== null) {
+          window.clearTimeout(replyTimerRef.current);
+        }
+      };
+    }
     return () => {
       if (replyTimerRef.current !== null) {
         window.clearTimeout(replyTimerRef.current);
@@ -333,6 +346,7 @@ export function AiClient({
     lastAssistantHardStop,
     justReplied,
   });
+  const activeMascotSlot = selectActiveMascotSlot(isDesktopLg);
 
   const controlsPanel = (
     <div className="flex h-full flex-col gap-3">
@@ -405,7 +419,7 @@ export function AiClient({
   return (
     <div className="grid h-[calc(100dvh-9.5rem)] min-h-[36rem] gap-4 lg:grid-cols-[18.5rem_1fr]">
       <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto pr-0.5 lg:flex" aria-label={t("Điều khiển trợ lý AI", "AI controls")}>
-        <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} variant="sidebar" />
+        {activeMascotSlot === "sidebar" && <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} variant="sidebar" />}
         <div className="flex flex-1 flex-col">{controlsPanel}</div>
       </aside>
 
@@ -463,9 +477,11 @@ export function AiClient({
           </div>
         </header>
 
-        <div className="border-b px-4 py-2 lg:hidden">
-          <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} variant="compact" />
-        </div>
+        {activeMascotSlot === "compact" && (
+          <div className="border-b px-4 py-2 lg:hidden">
+            <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} variant="compact" />
+          </div>
+        )}
 
         <div className="min-h-0 flex-1 overflow-y-auto bg-background/40 px-4 py-6 sm:px-6" aria-live="polite">
           <div className="mx-auto grid max-w-3xl gap-5">
