@@ -370,3 +370,29 @@ def test_product_query_detects_the_extra_catalog_actives():
     assert ActiveClass.thiamidol in parse_product_query("kem có isobutylamido thiazolyl resorcinol", []).actives
     assert ActiveClass.sulfur in parse_product_query("chấm mụn lưu huỳnh", []).actives
     assert parse_product_query("serum cấp ẩm", []).actives == []
+
+
+def test_ai_keeps_lip_and_lash_out_of_face_suggestions():
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+    from sqlalchemy.pool import StaticPool
+
+    from app.ai.products_tool import handle_product_query, is_lip_care, parse_product_query
+    from app.db import Base
+    from app.models import Profile, Sensitivity, SkinType, Weather
+    from app.repository import load_seed, upsert_products
+
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    with Session(engine) as session:
+        upsert_products(session, load_seed())
+        dry_profile = Profile(skin_type=SkinType.dry, sensitivity=Sensitivity.medium, weather=Weather.cold_dry)
+        face = handle_product_query("Gợi ý kem dưỡng ẩm cho da khô dưới 300k", session, profile=dry_profile)
+        assert face["products"]
+        assert all("lip" not in p["id"] and "levres" not in p["id"] and "moi" not in p["id"] for p in face["products"])
+
+        lips = handle_product_query("Gợi ý son dưỡng môi cho môi khô", session, profile=dry_profile)
+        assert lips["products"]
+        assert parse_product_query("Gợi ý son dưỡng môi", []).wants_lip is True
+        assert all(is_lip_care(next(x for x in load_seed() if x.id == p["id"])) for p in lips["products"])
+

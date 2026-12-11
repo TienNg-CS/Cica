@@ -269,7 +269,9 @@ PRODUCT_AUDIT_EXPLICIT_CUES = [
     "goi y kem duong", "goi y toner", "goi y tay trang", "goi y san pham", "de xuat san pham",
     "tim sua rua mat", "tim srm", "tim kem chong nang", "tim kcn", "tim serum",
     "tim kem duong", "tim toner", "tim tay trang", "tim san pham", "tim chai",
+    "goi y son duong", "goi y duong moi", "tim son duong", "tim duong moi", "goi y duong mi",
     "recommend cleanser", "recommend sunscreen", "recommend serum", "recommend moisturizer",
+    "recommend lip balm", "find lip balm",
     "find cleanser", "find sunscreen", "find serum", "find moisturizer",
 ]
 
