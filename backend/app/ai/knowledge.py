@@ -172,7 +172,10 @@ ROUTINE_EXPLICIT_CUES = [
 QUESTION_CUES = [
     "la sao", "the nao", "lam sao", "tai sao", "vi sao", "co nen", "co can", "co phai", "khac gi",
     "how ", "what ", "why ", "is my ", "should i ", "do i ", "can i ", " vs ", "difference",
+    " bao nhieu ", " khi nao ", " kieu gi ", " cho nao ", " duoc khong ", " la gi ",
 ]
+# Vietnamese questions are often typed without '?'; they end in one of these words.
+QUESTION_ENDINGS = ("khong", "ko", "sao", "gi", "nao", "chua", "nhi")
 
 EDUCATIONAL_QA_CUES = [
     "tai sao", "vi sao", "phan biet", "khac gi", "khac nhau", "la gi",
@@ -211,7 +214,7 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
         "purging", "breakout", "day mun", "bung mun", "von cuc", "pilling", "ghet trang",
         "vun", "vo hang rao", "cap cuu", "do rat", "mun vo", "vua vo", "bi vo", "seo ro",
         "seo loi", "tam giac nguy hiem", "di ung my pham", "72h", "han su dung", "pao",
-        "bao quan", "bien chat", "moc nen", "cakey", "xuong tong", "pill", "damaged", "repair",
+        "bao quan", "bien chat", "mo nap", "moc nen", "cakey", "xuong tong", "pill", "damaged", "repair",
     ),
     "diagnosis_rubrics": (
         "loai da", "nhan dien loai da", "test giay tham dau", "test 2 tieng",
@@ -244,7 +247,7 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
     "science_mechanisms": (
         "cau truc da", "thuong bi", "trung bi", "stratum corneum", "tewl", "acid mantle",
         "microbiome", "he vi sinh", "lao hoa", "photoaging", "glycation", "duong hoa",
-        "kem chong nang", "kcn", "spf", "ppd", "uva", "uvb", "2 ngon tay", "dam lai",
+        "kem chong nang", "kcn", "spf", "ppd", "uva", "uvb", "2 ngon tay", "dam lai", "boi lai", "reapply",
         "cay mat", "vet trang", "vat ly", "hoa hoc", "mang loc", "double cleansing",
         "nhu hoa", "dau tay trang", "micellar", "sua rua mat", "srm", "sls", "surfactant",
         "soi ba nhon", "sebaceous", "malassezia", "mun nam", "fungal", "pie", "pih",
@@ -562,7 +565,12 @@ def infer_doc_types(text: str, intent: str, mentioned_actives: list[int]) -> set
 
 def is_question(text: str) -> bool:
     folded = f" {fold_vietnamese(text)} "
-    return text.strip().endswith("?") or any(c in folded for c in QUESTION_CUES)
+    words = re.findall(r"[a-z0-9]+", folded)
+    return (
+        text.strip().endswith("?")
+        or bool(words and words[-1] in QUESTION_ENDINGS)
+        or any(c in folded for c in QUESTION_CUES)
+    )
 
 
 def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> str:
@@ -595,6 +603,11 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     # 3. Two+ actives + comparison cue (and NOT asking for full routine) -> Active comparison Q&A
     if len(mentioned_actives) >= 2 and has_compare_cue and not has_explicit_routine:
         return "compare_qa"
+
+    # 'Skin cycling là gì' asks what something is, even though it names a routine technique.
+    asks_meaning = re.search(r"\bla (gi|sao)\W*$", folded) is not None
+    if asks_meaning and "routine" not in folded and "chu trinh" not in folded:
+        has_explicit_routine = False
 
     # 4. Educational / troubleshooting questions ('tại sao', 'phân biệt', 'purging', 'pilling', INCI)
     #    MUST NOT be hijacked into spawning a routine card unless user explicitly asked for a routine!

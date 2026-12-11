@@ -878,9 +878,11 @@ def handle_chat(
             and (not mentioned_now or _says_more_than_actives(request.message))
         )
 
-        # An active named on its own ('Niacinamide là gì?') gets its profile card, unless a
-        # document answers the question better ('kem chống nắng bị vón cục' -> pilling playbook).
-        if mentioned_now and (intent == "active_qa" or not hits) and not docs_lead:
+        # An active named on its own ('Niacinamide là gì?', typed with or without accents) gets its
+        # profile card, unless a document answers the question better ('kem chống nắng bị vón cục'
+        # -> pilling playbook).
+        name_only = bool(mentioned_raw) and not _says_more_than_actives(request.message)
+        if mentioned_now and (intent == "active_qa" or name_only or not hits) and not docs_lead:
             return _active_answer(mentioned_now, kb, polish, extra_hits=hits)
 
         if hits:
