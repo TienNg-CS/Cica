@@ -228,9 +228,14 @@ function ProductRow({
           </button>
         </div>
       </div>
-      {(own || badges.length > 0) && (
+      {(own || p.texture || badges.length > 0) && (
         <div className="flex flex-wrap gap-1">
           {own && <Badge className="font-normal">{t("Của bạn", "Yours")}</Badge>}
+          {p.texture && (
+            <Badge variant="outline" className="border-primary/30 bg-primary/5 font-normal text-primary">
+              {label("textures", p.texture)}
+            </Badge>
+          )}
           {badges.slice(0, 3).map((b) => (
             <Badge key={b.key} variant="secondary" className={cn("font-normal", b.warn ? "bg-warning-soft text-warning" : "bg-accent text-accent-foreground")}>
               {b.text}
