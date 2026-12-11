@@ -39,8 +39,13 @@ export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: 
       className="group flex h-full w-full flex-col rounded-xl border bg-card p-4 text-left transition-colors outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <div className="flex items-start justify-between gap-3 text-xs text-muted-foreground">
-        <span className="flex items-center gap-1.5">
-          {label("categories", p.category)}
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span>{label("categories", p.category)}</span>
+          {p.texture && (
+            <span className="rounded-sm bg-muted px-1.5 py-px font-medium text-foreground/80">
+              {label("textures", p.texture)}
+            </span>
+          )}
           {p.custom && (
             <span className="rounded-sm bg-primary/10 px-1 py-px text-xs font-semibold text-primary" data-testid="product-card-own">
               {t("Của bạn", "Yours")}

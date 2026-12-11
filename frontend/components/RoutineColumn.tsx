@@ -252,7 +252,9 @@ export function RoutineColumn({
                         <ChevronDownIcon className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")} />
                       </span>
                       <span className="block truncate text-xs text-muted-foreground" data-testid="routine-item-sub">
-                        {p ? `${p.brand}, ${label("categories", p.category).toLowerCase()}` : t("Đang tải...", "Loading...")}
+                        {p
+                          ? `${p.brand}, ${label("categories", p.category).toLowerCase()}${p.texture ? ` · ${label("textures", p.texture).toLowerCase()}` : ""}`
+                          : t("Đang tải...", "Loading...")}
                         {showDays && <span data-testid="routine-item-days">{`; ${daysText(days)}`}</span>}
                       </span>
                     </button>

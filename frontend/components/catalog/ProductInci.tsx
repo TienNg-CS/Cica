@@ -104,18 +104,30 @@ function Facts({ product }: { product: Product }) {
           <ProductBadges product={product} />
         </div>
       )}
-      <dl className="grid grid-cols-2 gap-3 rounded-lg bg-muted/60 p-3 text-sm sm:grid-cols-3">
-        <div>
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        <div className="rounded-lg border bg-muted/40 px-3 py-2.5">
           <dt className="text-xs text-muted-foreground">{t("Giá tham khảo", "Reference price")}</dt>
-          <dd className="num mt-0.5 font-semibold">{formatVnd(product.price_vnd)}</dd>
+          <dd className="num mt-1 text-sm font-semibold">{formatVnd(product.price_vnd)}</dd>
         </div>
-        <div>
+        <div className="rounded-lg border bg-muted/40 px-3 py-2.5">
           <dt className="text-xs text-muted-foreground">{t("Dung tích", "Size")}</dt>
-          <dd className="num mt-0.5 font-semibold">{product.size ?? t("Chưa rõ", "Unknown")}</dd>
+          <dd className="num mt-1 text-sm font-semibold">{product.size ?? t("Chưa rõ", "Unknown")}</dd>
         </div>
-        <div className="col-span-2 sm:col-span-1">
+        <div className="rounded-lg border border-primary/30 bg-primary/5 px-3 py-2.5">
+          <dt className="text-xs font-medium text-primary/80">{t("Kết cấu", "Texture")}</dt>
+          <dd className="mt-1" data-testid="inci-texture">
+            {product.texture ? (
+              <span className="inline-flex items-center rounded-md bg-primary/15 px-2 py-0.5 text-sm font-semibold text-primary">
+                {label("textures", product.texture)}
+              </span>
+            ) : (
+              <span className="text-sm font-medium text-muted-foreground">{t("Đặc thù / Chưa rõ", "Specialized / N/A")}</span>
+            )}
+          </dd>
+        </div>
+        <div className="rounded-lg border bg-muted/40 px-3 py-2.5">
           <dt className="text-xs text-muted-foreground">{t("Loại da khuyên dùng", "Recommended for")}</dt>
-          <dd className="mt-0.5 font-semibold">
+          <dd className="mt-1 text-sm font-semibold">
             {product.skin_types.length ? product.skin_types.map((s) => label("skin_types", s)).join(", ") : t("Mọi loại da", "All skin types")}
           </dd>
         </div>
@@ -333,9 +345,17 @@ export function ProductInciDialog({ product, onClose }: { product: Product | nul
                 <div className="min-w-0 flex-1">
                   <p className="text-sm text-muted-foreground">{product.brand}</p>
                   <DialogTitle className="mt-0.5 text-xl leading-snug">{product.name}</DialogTitle>
-                  <DialogDescription className="mt-1">
-                    {label("categories", product.category)}
-                    {product.texture ? `, ${label("textures", product.texture).toLowerCase()}` : ""}
+                  <DialogDescription asChild>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs">
+                      <span className="rounded-md bg-muted px-2 py-0.5 font-medium text-foreground">
+                        {label("categories", product.category)}
+                      </span>
+                      {product.texture && (
+                        <span className="rounded-md border border-primary/25 bg-primary/10 px-2 py-0.5 font-medium text-primary">
+                          {t("Kết cấu", "Texture")}: {label("textures", product.texture)}
+                        </span>
+                      )}
+                    </div>
                   </DialogDescription>
                 </div>
               </div>
