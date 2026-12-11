@@ -237,6 +237,7 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
         "methylisothiazolinone", "avobenzone", "octinoxate", "copper peptide", "ghk-cu",
         "fragrance", "huong lieu", "so sanh", "khac nhau", "nong do", "oxy hoa", "doi mau",
         "liposome", "spicule", "vi kim", "pdrn", "exosome", "nad+", "nmn", "biotech",
+        "kojic", "kojic acid", "bakuchiol", "thiamidol", "glutathione", "sulfur", "luu huynh",
     ),
     "science_mechanisms": (
         "cau truc da", "thuong bi", "trung bi", "stratum corneum", "tewl", "acid mantle",

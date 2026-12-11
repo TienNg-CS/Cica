@@ -2,7 +2,11 @@
 doc_id: DOC-ACT-23
 doc_type: actives_and_layering
 title: Hồ sơ chuyên sâu Họ Làm dịu, Kiềm dầu & Trị mụn OTC: Cica, Zinc, Đất sét, Sulfur, BPO, HOCl, IPPN & Hydrocolloid
-tags: [tri mun, rau ma, cica, madecassoside, tra xanh, keo ong, tram tra, diep ca, zinc, kem, dat set, kaolin, sulfur, luu huynh, bpo, benzoyl peroxide, hocl, ippn, hydrocolloid]
+tags: [tri mun, rau ma, cica, madecassoside, tra xanh, keo ong, tram tra, diep ca, zinc, kem, dat set, kaolin, sulfur, luu huynh, colloidal sulfur, bpo, benzoyl peroxide, hocl, ippn, hydrocolloid]
+source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
+source: Chen YJ et al. (J Cosmet Dermatol, 2025); Gupta AK, Nicol K (J Drugs Dermatol, 2004)
+source_id: PMID:40814742 | PMID:15303787
+source_url: https://pubmed.ncbi.nlm.nih.gov/40814742/
 ---
 
 ## Phân tầng 3 nhóm hoạt chất Làm dịu – Kiềm dầu – Trị mụn OTC
@@ -25,3 +29,7 @@ tags: [tri mun, rau ma, cica, madecassoside, tra xanh, keo ong, tram tra, diep c
 
 ## Lưu ý an toàn & Cờ đỏ
 - Mụn bọc/nang sưng cứng đau sâu mức 3 hoặc mụn nấm sau 2–3 tuần không đỡ → **khám bác sĩ da liễu** thay vì tăng liều BPO/Sulfur tại nhà.
+- **Lưu ý khô da với Lưu huỳnh (`Sulfur`)**: Do có tính hút dầu và tiêu sừng nhẹ, không nên chồng Lưu huỳnh cùng buổi với `Retinoids`, `AHA/BHA nồng độ cao` hoặc `BPO` trên da khô/nhạy cảm; ưu tiên chấm điểm hoặc rửa tiếp xúc ngắn (`Short-Contact`) và khóa ẩm kỹ bằng `B5 / Ceramide`.
+
+## Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)
+- **Tổng quan Lưu huỳnh trong Da liễu 2025 (Chen YJ et al., *J Cosmet Dermatol*, 2025 — `PMID:40814742`) & Tổng quan lâm sàng (Gupta AK & Nicol K, *J Drugs Dermatol*, 2004 — `PMID:15303787`)**: Khẳng định Lưu huỳnh (`Sulfur / Colloidal Sulfur`) hội tụ 3 cơ chế **kháng nấm, kháng khuẩn phổ rộng và tiêu sừng**, có hiệu quả thực chứng trong mụn trứng cá, viêm da tiết bã/mụn nấm *Malassezia* và Rosacea (đơn lẻ hoặc phối hợp `Salicylic Acid`), với tác dụng phụ hiếm và chủ yếu là khô/kích ứng nhẹ tại vị trí thoa khi tuân thủ nồng độ an toàn. Nguồn: https://pubmed.ncbi.nlm.nih.gov/40814742/ ; https://pubmed.ncbi.nlm.nih.gov/15303787/

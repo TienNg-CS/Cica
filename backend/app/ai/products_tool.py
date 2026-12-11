@@ -48,7 +48,7 @@ CATEGORY_CUES: list[tuple[Category, tuple[str, ...]]] = [
 SOLVER_ID_TO_ACTIVE_CLASS: dict[int, ActiveClass] = {
     1: ActiveClass.retinoid,
     2: ActiveClass.retinoid,
-    3: ActiveClass.retinoid,
+    3: ActiveClass.bakuchiol,
     4: ActiveClass.retinoid,
     5: ActiveClass.retinoid,
     6: ActiveClass.retinoid,
@@ -63,14 +63,26 @@ SOLVER_ID_TO_ACTIVE_CLASS: dict[int, ActiveClass] = {
     15: ActiveClass.vitamin_c,
     16: ActiveClass.tranexamic_acid,
     17: ActiveClass.arbutin,
+    21: ActiveClass.glutathione,
+    23: ActiveClass.thiamidol,
     25: ActiveClass.hyaluronic_acid,
     26: ActiveClass.peptide,
     27: ActiveClass.panthenol,
     28: ActiveClass.ceramide,
     34: ActiveClass.centella,
     37: ActiveClass.zinc,
+    39: ActiveClass.sulfur,
     40: ActiveClass.benzoyl_peroxide,
 }
+
+# Extra ActiveClass cues not represented in the 55-active solver CSV (e.g. Kojic Acid)
+EXTRA_ACTIVE_CLASS_CUES: list[tuple[ActiveClass, tuple[str, ...]]] = [
+    (ActiveClass.kojic_acid, ("kojic acid", "kojic dipalmitate", "kojic")),
+    (ActiveClass.thiamidol, ("thiamidol", "isobutylamido thiazolyl resorcinol")),
+    (ActiveClass.bakuchiol, ("bakuchiol",)),
+    (ActiveClass.glutathione, ("glutathione",)),
+    (ActiveClass.sulfur, ("sulfur", "sulphur", "luu huynh")),
+]
 
 # Map CP-SAT LT step code -> DB Category
 LT_TO_CATEGORY: dict[str, Category] = {
@@ -334,10 +346,13 @@ def parse_product_query(
     # Brands from live catalog
     pq.brands = _extract_brands(folded, catalog_brands)
 
-    # Actives (reuse 55-active detector + map to ActiveClass)
+    # Actives (reuse 55-active detector + extra catalog ActiveClass cues like Kojic Acid)
     for aid in detect_actives(message):
         cls = SOLVER_ID_TO_ACTIVE_CLASS.get(aid)
         if cls and cls not in pq.actives:
+            pq.actives.append(cls)
+    for cls, cues in EXTRA_ACTIVE_CLASS_CUES:
+        if any(has_cue(folded, c) for c in cues) and cls not in pq.actives:
             pq.actives.append(cls)
 
     # Skin type (message overrides profile)
