@@ -112,7 +112,7 @@ export function CicaMascotCard({ mood, waveNonce, variant }: CicaMascotCardProps
   }
 
   return (
-    <Card className="gap-2 overflow-hidden p-3 text-xs">
+    <Card className="shrink-0 gap-2 overflow-hidden p-3 text-xs">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 font-semibold">
           <span className={cn("size-2 rounded-full", moodDotClass(mood))} aria-hidden="true" />
