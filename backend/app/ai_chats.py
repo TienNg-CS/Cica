@@ -106,7 +106,21 @@ def _to_detail(row: AiChatRow) -> AiChatDetail:
     )
 
 
+_ensured_binds: set[int] = set()
+
+
+def _ensure_table(session: Session) -> None:
+    """Create the ai_chats table if Alembic migration 0010 has not been run yet."""
+    bind = session.get_bind()
+    key = id(bind)
+    if key in _ensured_binds:
+        return
+    AiChatRow.__table__.create(bind=bind, checkfirst=True)
+    _ensured_binds.add(key)
+
+
 def _get_owned(session: Session, user_id: int, chat_id: str) -> AiChatRow:
+    _ensure_table(session)
     row = session.get(AiChatRow, chat_id)
     if row is None or row.user_id != user_id:
         raise HTTPException(
@@ -117,6 +131,7 @@ def _get_owned(session: Session, user_id: int, chat_id: str) -> AiChatRow:
 
 
 def list_for(session: Session, user_id: int) -> list[AiChatSummary]:
+    _ensure_table(session)
     rows = session.scalars(
         select(AiChatRow)
         .where(AiChatRow.user_id == user_id)
@@ -131,6 +146,7 @@ def get_for(session: Session, user_id: int, chat_id: str) -> AiChatDetail:
 
 
 def create_for(session: Session, user_id: int, data: AiChatSaveIn) -> AiChatDetail:
+    _ensure_table(session)
     now = _now()
     row = AiChatRow(
         id=secrets.token_hex(8),
