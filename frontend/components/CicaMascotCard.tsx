@@ -6,8 +6,9 @@ import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { cicaStatusCopy, type CicaMood } from "@/lib/cicaState";
+import { cicaStatusCopy, shouldReduceCicaMotion, type CicaMood } from "@/lib/cicaState";
 import { useI18n } from "@/lib/i18n";
+import { usePrefs } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
 const CicaCanvas3D = dynamic(() => import("@/components/CicaCanvas3D"), {
@@ -28,20 +29,23 @@ function moodDotClass(mood: CicaMood): string {
 
 export function CicaMascotCard({ mood, waveNonce, variant }: CicaMascotCardProps) {
   const { t, pick } = useI18n();
+  const { prefs } = usePrefs();
   const [expanded, setExpanded] = useState(variant === "sidebar");
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [osReducedMotion, setOsReducedMotion] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    setOsReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setOsReducedMotion(e.matches);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
   }, []);
+
+  const reducedMotion = shouldReduceCicaMotion(osReducedMotion, prefs.motion);
 
   const statusText = pick(cicaStatusCopy(mood));
 

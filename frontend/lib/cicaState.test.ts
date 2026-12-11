@@ -6,8 +6,11 @@ import {
   cicaStatusCopy,
   computeNextBlinkDelayMs,
   deriveCicaMood,
+  isCicaHeadBoneName,
   isClickNotDrag,
+  selectActiveMascotSlot,
   selectBodyClip,
+  shouldReduceCicaMotion,
 } from "./cicaState.ts";
 
 test("deriveCicaMood maps conversation states with thinking and alert precedence", () => {
@@ -18,15 +21,15 @@ test("deriveCicaMood maps conversation states with thinking and alert precedence
   assert.equal(deriveCicaMood({ thinking: false, messageCount: 3, lastAssistantHardStop: false, justReplied: false }), "idle");
 });
 
-test("selectBodyClip chooses expected clips and respects reducedMotion and alert", () => {
-  assert.deepEqual(selectBodyClip("greeting", false), { clip: "Wave_One_Hand", loop: "once" });
-  assert.deepEqual(selectBodyClip("thinking", false), { clip: "Running", loop: "repeat" });
-  assert.deepEqual(selectBodyClip("replied", false), { clip: "Wave_One_Hand", loop: "once" });
-  assert.deepEqual(selectBodyClip("idle", false), { clip: null, loop: "once" });
-  assert.deepEqual(selectBodyClip("alert", false), { clip: null, loop: "once" });
+test("selectBodyClip chooses expected clips, clamps once-clips for smooth fadeOut, and respects reducedMotion and alert", () => {
+  assert.deepEqual(selectBodyClip("greeting", false), { clip: "Wave_One_Hand", loop: "once", clampWhenFinished: true });
+  assert.deepEqual(selectBodyClip("thinking", false), { clip: "Running", loop: "repeat", clampWhenFinished: false });
+  assert.deepEqual(selectBodyClip("replied", false), { clip: "Wave_One_Hand", loop: "once", clampWhenFinished: true });
+  assert.deepEqual(selectBodyClip("idle", false), { clip: null, loop: "once", clampWhenFinished: false });
+  assert.deepEqual(selectBodyClip("alert", false), { clip: null, loop: "once", clampWhenFinished: false });
 
   for (const mood of ["greeting", "idle", "thinking", "replied", "alert"] as const) {
-    assert.deepEqual(selectBodyClip(mood, true), { clip: null, loop: "once" });
+    assert.deepEqual(selectBodyClip(mood, true), { clip: null, loop: "once", clampWhenFinished: false });
   }
 });
 
@@ -51,4 +54,25 @@ test("cicaStatusCopy provides non-empty Vietnamese and English copy for all mood
     assert.ok(copy.vi.length > 0);
     assert.ok(copy.en.length > 0);
   }
+});
+
+test("selectActiveMascotSlot mounts at most one viewport slot and skips SSR/pre-hydration", () => {
+  assert.equal(selectActiveMascotSlot(null), null);
+  assert.equal(selectActiveMascotSlot(true), "sidebar");
+  assert.equal(selectActiveMascotSlot(false), "compact");
+});
+
+test("isCicaHeadBoneName matches both raw and GLTFLoader-sanitized Mixamo head bone names", () => {
+  assert.equal(isCicaHeadBoneName("mixamorigHead"), true);
+  assert.equal(isCicaHeadBoneName("mixamorig:Head"), true);
+  assert.equal(isCicaHeadBoneName("mixamorigHeadTop_End"), false);
+  assert.equal(isCicaHeadBoneName("mixamorig:Neck"), false);
+});
+
+test("shouldReduceCicaMotion honors both OS prefers-reduced-motion and in-app prefs.motion", () => {
+  assert.equal(shouldReduceCicaMotion(false, "system"), false);
+  assert.equal(shouldReduceCicaMotion(true, "system"), true);
+  assert.equal(shouldReduceCicaMotion(false, "reduce"), true);
+  assert.equal(shouldReduceCicaMotion(true, "reduce"), true);
+  assert.equal(shouldReduceCicaMotion(false, undefined), false);
 });
