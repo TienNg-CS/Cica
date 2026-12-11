@@ -17,6 +17,8 @@ from ..models import (
     CriterionScore,
     Experience,
     Fix,
+    Makeup,
+    Weather,
     Issue,
     Product,
     ProductScore,
@@ -82,6 +84,20 @@ TEXTURE_FIT_RINSE_OFF: dict[SkinType, dict[Texture, int]] = {
     SkinType.dry: {Texture.foam: -10, Texture.lotion: 5, Texture.cream: 5, Texture.oil: 5},
     SkinType.combination: {Texture.gel: 5},
     SkinType.normal: {},
+}
+
+
+# Leave-on textures for the climate, on top of the skin type: heavy creams sit badly in humid heat,
+# and gels alone are thin for dry, cold air. Air conditioning dries the air but not much.
+TEXTURE_FIT_WEATHER: dict[Weather, dict[Texture, int]] = {
+    Weather.hot_humid: {Texture.gel: 5, Texture.cream: -5, Texture.balm: -10, Texture.oil: -5},
+    Weather.cold_dry: {Texture.cream: 5, Texture.balm: 5},
+    Weather.ac_office: {},
+}
+WEATHER_PHRASE = {
+    Weather.hot_humid: ("trời nóng ẩm", "hot, humid weather"),
+    Weather.cold_dry: ("trời hanh khô", "cold, dry weather"),
+    Weather.ac_office: ("phòng máy lạnh", "air conditioning"),
 }
 
 
@@ -235,6 +251,13 @@ def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[i
         table = TEXTURE_FIT_RINSE_OFF if a.rinse_off else TEXTURE_FIT_LEAVE_ON
         delta = table[st].get(p.texture, 0)
         texture_label = L.TEXTURE[p.texture].lower()
+        if not a.rinse_off:
+            w = TEXTURE_FIT_WEATHER[profile.weather].get(p.texture, 0)
+            vi_w, en_w = WEATHER_PHRASE[profile.weather]
+            if w > 0:
+                add(w, T(f"Kết cấu {texture_label} hợp {vi_w}", f"{_cap(texture_label)} texture suits {en_w}"))
+            elif w < 0:
+                add(w, T(f"Kết cấu {texture_label} dễ bí, nặng mặt khi {vi_w}", f"{_cap(texture_label)} texture can feel heavy in {en_w}"))
         if delta > 0:
             add(delta, T(f"Kết cấu {texture_label} hợp {skin_label}", f"{_cap(texture_label)} texture suits {skin_label}"))
         elif delta < 0:
@@ -262,10 +285,11 @@ def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[i
     if a.essential_oils and sens != Sensitivity.low:
         add(-15 if sens == Sensitivity.high else -8, T("Có tinh dầu, dễ kích ứng da nhạy cảm", "Contains essential oils, which can irritate sensitive skin"))
 
-    if a.drying_alcohol and (st == SkinType.dry or sens == Sensitivity.high):
+    dry_air = profile.weather == Weather.cold_dry
+    if a.drying_alcohol and (st == SkinType.dry or sens == Sensitivity.high or dry_air):
         add(-15, T("Có cồn khô ở vị trí cao trong bảng thành phần, dễ làm da khô hoặc kích ứng", "Drying alcohol high in the ingredient list may dry out or irritate the skin"))
 
-    if a.harsh_surfactants and (st == SkinType.dry or sens != Sensitivity.low):
+    if a.harsh_surfactants and (st == SkinType.dry or sens != Sensitivity.low or dry_air):
         add(-15, T("Có chất tẩy rửa mạnh (SLS), dễ làm khô da", "Contains a harsh surfactant (SLS) that can dry the skin"))
 
     strength = 0 if a.rinse_off else max(a.actives.values(), default=0)
@@ -507,7 +531,7 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
                "No morning sunscreen, the most important step to protect skin and prevent dark spots."), "am")
 
     if Category.moisturizer not in am_cats:
-        if profile.skin_type == SkinType.oily:
+        if profile.skin_type == SkinType.oily and profile.weather == Weather.hot_humid:
             miss(5, "info", "missing_moisturizer",
                  T("Buổi sáng chưa có kem dưỡng. Da dầu có thể bỏ bước này nếu kem chống nắng đủ ẩm.",
                    "No morning moisturizer. Oily skin can skip it if the sunscreen is hydrating enough."), "am")
@@ -540,7 +564,15 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
                 miss(20, "warning", "missing_moisturizer", T(f"{when} chưa có kem dưỡng ẩm, rất cần khi dùng hoạt chất mạnh.", f"{when}: no moisturizer, which is essential with strong actives."), "pm", days)
             else:
                 miss(15, "warning", "missing_moisturizer", T(f"{when} chưa có kem dưỡng ẩm.", f"{when}: no moisturizer."), "pm", days)
-        if Category.sunscreen in am_cats and Category.cleanser in pm_cats_any and Category.makeup_remover not in pm_cats_any:
+        wears_makeup = profile.makeup in (Makeup.daily, Makeup.heavy)
+        if wears_makeup and Category.makeup_remover not in pm_cats_any:
+            heavy = profile.makeup == Makeup.heavy
+            miss(15 if heavy else 10, "warning", "missing_makeup_remover",
+                 T("Bạn trang điểm " + ("lớp dày, chống trôi" if heavy else "hằng ngày") + " nhưng buổi tối chưa có tẩy trang. "
+                   "Sữa rửa mặt một mình khó làm sạch hết lớp nền và kem chống nắng, dễ gây bít tắc.",
+                   ("You wear full or long-wear makeup" if heavy else "You wear makeup daily") + " but the evening has no makeup remover. "
+                   "A cleanser alone rarely removes foundation and sunscreen, which can clog pores."), "pm")
+        elif (Category.sunscreen in am_cats or profile.makeup == Makeup.sometimes) and Category.cleanser in pm_cats_any and Category.makeup_remover not in pm_cats_any:
             message = T("Nếu dùng kem chống nắng hoặc trang điểm, nên tẩy trang trước khi rửa mặt (làm sạch 2 bước).",
                         "If you wear sunscreen or makeup, remove it before cleansing (double cleanse).")
             reasons.append(message)

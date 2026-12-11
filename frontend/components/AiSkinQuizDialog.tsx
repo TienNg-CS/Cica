@@ -317,6 +317,8 @@ export function AiSkinQuizDialog({
       experience: mapQuizExpToProfile(experience),
       concerns: goalsToProfileConcerns(selectedGoals),
       budget_vnd: budgetVnd,
+      // The climate picked here is the skin profile's climate too, so the builder scores with it.
+      weather,
       avoid_fragrance: avoidFragrance,
       allergens,
       avoid_actives: avoidSalicylate

@@ -246,3 +246,43 @@ def test_sulfur_spot_treatment_with_retinoid_warns(oily_profile, catalog):
     routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "retinol", "sulfur", "moisturizer"])
     result = score(oily_profile, routine, items)
     assert "sulfur_drying" in codes(result)
+
+
+# ---- weather and makeup in the skin profile
+
+
+def test_heavy_cream_fits_less_in_humid_heat_than_in_dry_cold():
+    from app.scoring import analyze
+    from app.scoring.scorer import fit_details
+
+    from .conftest import make_product
+
+    cream = analyze(make_product("c", "moisturizer", ["Aqua", "Butyrospermum Parkii Butter"], texture="balm"))
+    humid = Profile(skin_type="normal", weather="hot_humid")
+    dry = Profile(skin_type="normal", weather="cold_dry")
+    assert fit_details(cream, humid)[0] < fit_details(cream, dry)[0]
+
+
+def test_cold_dry_air_flags_drying_alcohol_even_for_oily_skin():
+    from app.scoring import analyze
+    from app.scoring.scorer import fit_details
+
+    from .conftest import make_product
+
+    toner = analyze(make_product("t", "toner", ["Alcohol Denat.", "Aqua"]))
+    assert fit_details(toner, Profile(skin_type="oily", weather="cold_dry"))[0] < fit_details(toner, Profile(skin_type="oily", weather="hot_humid"))[0]
+
+
+def test_daily_makeup_needs_a_makeup_remover(catalog, basic_routine):
+    no_remover = Routine(am=basic_routine.am, pm=["cleanser", "moisturizer"])
+    daily = Profile(skin_type="oily", makeup="daily")
+    none = Profile(skin_type="oily", makeup="none")
+    assert "missing_makeup_remover" in codes(score(daily, no_remover, catalog))
+    assert "missing_makeup_remover" not in codes(score(none, no_remover, catalog))
+    assert "missing_makeup_remover" not in codes(score(daily, basic_routine, catalog))  # has the remover
+    assert score(daily, basic_routine, catalog).total > score(daily, no_remover, catalog).total
+
+
+def test_profile_defaults_keep_old_saved_profiles_valid():
+    p = Profile.model_validate({"skin_type": "dry"})
+    assert p.weather.value == "hot_humid" and p.makeup.value == "none"

@@ -139,6 +139,8 @@ export function SkinProfilePanel({ profile, onSaved }: Props) {
             <Fact label={t("Loại da", "Skin type")}>{label("skin_types", profile.skin_type)}</Fact>
             <Fact label={t("Độ nhạy cảm", "Sensitivity")}>{label("sensitivities", profile.sensitivity)}</Fact>
             <Fact label={t("Kinh nghiệm", "Experience")}>{label("experiences", profile.experience)}</Fact>
+            <Fact label={t("Thời tiết", "Climate")}>{label("weathers", profile.weather)}</Fact>
+            <Fact label={t("Trang điểm", "Makeup")}>{label("makeups", profile.makeup)}</Fact>
             <Fact label={t("Ngân sách", "Budget")}>
               <span className="num">{profile.budget_vnd ? formatVnd(profile.budget_vnd) : t("Không giới hạn", "No limit")}</span>
             </Fact>

@@ -263,6 +263,9 @@ export function HomeClient({
                   <span className="font-medium">{label("skin_types", profile.skin_type)}</span>
                   <span className="text-muted-foreground">, {label("sensitivities", profile.sensitivity).toLowerCase()}</span>
                 </p>
+                <p className="text-muted-foreground">
+                  {label("weathers", profile.weather)} · {label("makeups", profile.makeup)}
+                </p>
                 {profile.concerns.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {profile.concerns.map((c) => (

@@ -34,6 +34,7 @@ import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { loadProfile, saveProfile } from "@/lib/storage";
+import { normalizeProfile } from "@/lib/types";
 import type {
   AiCitation,
   AiFrameLink,
@@ -126,7 +127,8 @@ export function AiClient({
   const [thinking, setThinking] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [aiMeta, setAiMeta] = useState<AiMeta | null>(initialAiMeta);
-  const [weather, setWeather] = useState<AiWeather>("hot_humid");
+  // Starts from the skin profile's climate; the AI quiz can change it (and saves it to the profile).
+  const [weather, setWeather] = useState<AiWeather>(initialProfile?.weather ?? "hot_humid");
   const [quizOpen, setQuizOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [existingActives, setExistingActives] = useState<number[]>([]);
@@ -191,12 +193,19 @@ export function AiClient({
     }
     if (initialProfile) return;
     const local = loadProfile();
-    if (local) setProfile(local);
+    if (local) {
+      setProfile(local);
+      setWeather(local.weather);
+    }
     if (!signedIn) return;
     api
       .getState()
       .then((st) => {
-        if (st.profile) setProfile(st.profile);
+        const saved = normalizeProfile(st.profile);
+        if (saved) {
+          setProfile(saved);
+          setWeather(saved.weather);
+        }
       })
       .catch(() => undefined);
   }, [initialAiMeta, initialProfile, signedIn]);
