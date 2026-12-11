@@ -292,3 +292,106 @@ def test_dense_similarity_alone_does_not_admit_an_off_topic_question(monkeypatch
     http = httpx.Client(transport=httpx.MockTransport(same_vector))
     res = store.search("Giá vàng hôm nay bao nhiêu?", client=http)
     assert res["dense_used"] is True and res["sufficient_evidence"] is False
+
+
+# ---------------------------------------------------------------- product search, paused routine, wording
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Có kem dưỡng ẩm nào dưới 200k không?",
+        "Toner cho da nhạy cảm",
+        "Sữa rửa mặt nào tốt cho da dầu?",
+        "Mua kem chống nắng nào cho da dầu mụn?",
+        "Kem chống nắng cho da nhạy cảm dưới 200k",
+        "Serum vitamin C dưới 150k",
+        "Tẩy trang dịu nhẹ cho da khô",
+        "Nên dùng sữa rửa mặt gì cho da dầu?",
+        "Recommend a sunscreen for oily skin under 300k",
+        "Recommend a gentle cleanser for my skin profile",
+        "Mặt nạ cho da dầu",
+    ],
+)
+def test_natural_product_requests_search_the_catalog(text):
+    assert _intent(text) == "product_handoff"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Kem chống nắng vật lý và hóa học khác nhau thế nào?",
+        "Da dầu có cần dùng kem dưỡng không?",
+        "Dùng kem chống nắng thế nào cho đúng?",
+        "Bôi kem chống nắng mấy lần một ngày?",
+        "Kem chống nắng SPF bao nhiêu là đủ?",
+        "Serum niacinamide có tác dụng gì?",
+        "Tẩy trang xong có cần rửa mặt lại không?",
+    ],
+)
+def test_questions_about_a_product_type_are_not_product_searches(text):
+    assert _intent(text) != "product_handoff"
+
+
+def test_paused_routine_offers_next_steps_for_the_skin_type(client):
+    body = client.post("/ai/chat", json={"message": "Da mình là da dầu, muốn tư vấn routine"}).json()
+    assert body["intent"] == "routine_advisory" and body["routine_card"] is None
+    values = [o["value"] for o in body["inline_prompt"]["options"]]
+    assert "Gợi ý sữa rửa mặt cho da dầu" in values
+    # Each suggested step is itself answered by a product search.
+    assert _intent(values[0]) == "product_handoff"
+
+
+def test_answering_the_skin_type_question_is_not_a_dead_end_while_paused(client):
+    history = [
+        {"role": "user", "text": "Gợi ý routine cho mình"},
+        {"role": "assistant", "text": "Loại da của bạn là gì?"},
+    ]
+    body = client.post("/ai/chat", json={"message": "Vậy da dầu thì nên làm sao?", "history": history}).json()
+    assert body["intent"] == "knowledge_qa" and body["citations"]
+
+
+def test_what_is_an_active_gets_its_profile_card(client):
+    body = client.post("/ai/chat", json={"message": "Niacinamide là gì?"}).json()
+    assert body["intent"] == "active_qa"
+    assert body["citations"][0]["doc_id"] == "ACT-14"
+
+
+def test_active_card_uses_words_not_internal_codes(client):
+    reply = client.post("/ai/chat", json={"message": "Tretinoin là gì?"}).json()["reply"]
+    for code in ("1_Diu", "2_Chuan", "3_Manh", "CHECK_BASE", "Routine Advisory", "Q&A tương tác", "#5 "):
+        assert code not in reply
+    assert "bác sĩ" in reply
+
+
+def test_source_lists_lead_only_when_sources_are_asked_for():
+    store = rag_store.get_rag_store()
+    plain = store.search("Niacinamide nồng độ bao nhiêu thì hiệu quả", top_k=3, use_dense=False)
+    assert not rag_store._is_reference_section(plain["hits"][0]["section"])
+    asked = store.search("Nguồn nghiên cứu PubMed về niacinamide", top_k=8, use_dense=False)
+    assert any(rag_store._is_reference_section(h["section"]) for h in asked["hits"])
+
+
+def test_product_search_scores_every_match_and_skips_masks(client):
+    body = client.post("/ai/chat", json={"message": "Gợi ý kem dưỡng cho da dầu"}).json()
+    names = [p["name"].lower() for p in body["products"]]
+    assert names and not any("mask" in n or "mặt nạ" in n for n in names)
+    assert len({p["fit_score"] for p in body["products"]}) > 1 or max(p["fit_score"] for p in body["products"]) < 100
+
+    masks = client.post("/ai/chat", json={"message": "Mặt nạ cho da dầu"}).json()["products"]
+    assert masks and all("mask" in p["name"].lower() or "mặt nạ" in p["name"].lower() for p in masks)
+
+
+def test_exfoliation_requests_return_exfoliants_not_cleansers_or_spot_gels(client):
+    products = client.post("/ai/chat", json={"message": "Gợi ý tẩy tế bào chết cho da dầu"}).json()["products"]
+    assert products and all(p["category"] == "treatment" for p in products)
+    assert not any("spot" in p["name"].lower() or "chấm" in p["name"].lower() for p in products)
+
+
+def test_product_wording_that_invents_a_price_or_brand_is_replaced():
+    facts = "- **CeraVe — Foaming Cleanser** (315.000đ, điểm hợp: 80/100)"
+    brands = ["CeraVe", "La Roche-Posay", "Simple"]
+    assert service._product_answer_is_grounded("CeraVe Foaming 315.000đ, hợp ngân sách 300k.", facts, "dưới 300k", brands)
+    assert not service._product_answer_is_grounded("CeraVe chỉ 299.000đ thôi.", facts, "", brands)
+    assert not service._product_answer_is_grounded("Hoặc thử La Roche-Posay nhé.", facts, "", brands)
+    assert service._product_answer_is_grounded("A simple pick: CeraVe.", facts, "", brands)

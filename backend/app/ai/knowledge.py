@@ -271,6 +271,43 @@ PRODUCT_HANDOFF_CUES = [
 ]
 
 
+# Product-search questions phrased naturally ('Toner cho da nhạy cảm', 'Có kem dưỡng ẩm nào dưới 200k
+# không?', 'Recommend a sunscreen for oily skin'): a product category plus something that narrows the
+# search (a price, a skin type, 'nào', 'gợi ý', 'mua', 'for ... skin').
+PRODUCT_SEEKING_CUES = [
+    "nao", "loai nao", "chai nao", "goi y", "de xuat", "tim", "mua", "nen mua", "nen chon", "chon",
+    "cho da", "duoi", "tam gia", "gia re", "re", "tot nhat", "best", "recommend", "suggest",
+    "find", "buy", "under", "cheap", "affordable", "for oily", "for dry", "for sensitive",
+    "for combination", "for acne", "for my skin",
+]
+# Words that turn the message back into a knowledge question about the category.
+PRODUCT_SEARCH_BLOCKERS = [
+    "tai sao", "vi sao", "phan biet", "khac gi", "khac nhau", "la gi", "tac dung", "cach dung",
+    "cach", "thu tu", "bao lau", "co can", "co nen", "truoc hay sau", "nen lam gi", "the nao",
+    "lam sao", "co hai khong", "tot hay xau", "chi so", "bao nhieu lop", "khi nao", "luc nao",
+    "bao nhieu la du", "may lan", "bao nhieu lan", "thoa lai", "boi lai", "2 ngon tay", "vi sao",
+    "routine", "chu trinh", "skin cycling", "len lich",
+    "why", "what is", "how to", "how long", "how much", "difference", "before or after",
+]
+_NAO_NOT_WHICH = re.compile(r"\b(?:khi|luc|the|nao cung|bao gio)\s+nao\b")
+
+
+def _category_cues() -> list[str]:
+    from .products_tool import CATEGORY_CUES  # products_tool imports this module
+
+    return [c for _, cues in CATEGORY_CUES for c in cues] + ["mat na", "mask"]
+
+
+def is_product_search(text: str, signals: dict[str, Any]) -> bool:
+    """A request for products of a category ('Kem chống nắng cho da dầu dưới 200k'), not a question about it."""
+    folded = fold_vietnamese(text)
+    if not has_cue(_category_cues(), folded) or has_cue(PRODUCT_SEARCH_BLOCKERS, folded):
+        return False
+    if "budget_vnd" in signals or "skin_type" in signals or "sensitivity" in signals:
+        return True
+    return has_cue(PRODUCT_SEEKING_CUES, _NAO_NOT_WHICH.sub(" ", folded))
+
+
 # Aliases made only of digits ('377' for SymWhite 377) are skipped when they are part of an amount
 # ('ngân sách 377.000đ', '377k').
 _NUMBER_IN_AMOUNT = r"(?!\s*(?:[.,]\d|k\b|d\b|vnd\b|dong\b|nghin\b|ngan\b|trieu\b|tr\b))"
@@ -406,30 +443,85 @@ def lookup_interactions(active_ids: list[int], kb: KnowledgeBase | None = None) 
     return results
 
 
+_RING_WORDS = {"1_Diu": "Dịu", "2_Chuan": "Tiêu chuẩn", "3_Manh": "Mạnh"}
+_FA_SAFE_WORDS = {
+    "YES": "An toàn với da mụn nấm",
+    "CHECK_BASE": "Nếu bị mụn nấm, cần xem nền sản phẩm (dầu, este)",
+    "NO": "Không hợp với da mụn nấm",
+}
+_RX_NOTE = (
+    "THUỐC KÊ ĐƠN: chỉ dùng khi có bác sĩ da liễu chỉ định và theo dõi. "
+    "Trợ lý chỉ giải thích và kiểm tra tương tác, không tự đưa vào routine."
+)
+# Clinical notes written for the solver team mention internal ids (#46, LT18, 'Bảng 3B'); these are
+# the same notes in words a user understands.
+_PUBLIC_NOTES: dict[int, str] = {
+    1: "Ưu tiên dạng bọc Liposome; da khô nên kẹp ẩm với Ceramide; chỉ dùng buổi tối.",
+    4: _RX_NOTE,
+    5: _RX_NOTE,
+    6: _RX_NOTE,
+    17: "Ức chế Tyrosinase êm dịu; chỉ chọn 1 trong Alpha-Arbutin, SymWhite 377, Thiamidol để tránh trùng cơ chế.",
+    19: "Ức chế Tyrosinase rất mạnh; tách buổi với acid mạnh và BPO; chỉ chọn 1 trong Alpha-Arbutin, SymWhite 377, Thiamidol.",
+    37: "Zinc PCA kiềm dầu, kháng viêm êm cho da dầu mụn (bổ trợ); Zinc Oxide dịu, dùng được khi đang phục hồi hàng rào da.",
+    46: "Không phải hoạt chất độc lập: là công nghệ bọc giúp giảm rát và tăng thấm cho Retinol, Retinal, Azelaic Acid, Vitamin C, NAD+/NMN, PDRN.",
+    52: "Bước sống còn (khoảng 70% hiệu quả) khi trị thâm, nám và chống lão hóa; chọn kết cấu theo loại da.",
+    53: "Dùng riêng cho vùng mắt để giảm bọng mắt; không thay các bước chăm da mặt.",
+    54: "Dùng riêng cho vùng mắt để giảm quầng thâm xanh tím; không thay các bước chăm da mặt.",
+    55: "Tránh khi bị mụn nấm hoặc da dầu thừa; chỉ hợp làm dầu dưỡng khóa ẩm buổi tối cho da hỗn hợp thiên khô và da khô (dầu tẩy trang là bước riêng).",
+}
+
+
+def public_active_name(name: str) -> str:
+    """'#14 Niacinamide B3' -> 'Niacinamide B3'."""
+    return re.sub(r"^#\d+\s+", "", name)
+
+
+def public_ring(ring: str) -> str:
+    """Strength/concentration text without the solver's ring codes ('1_Diu (2-5%)' -> 'Dịu (2-5%)')."""
+    if ring.upper().startswith("RX"):
+        return "Thuốc kê đơn (chỉ dùng theo chỉ định của bác sĩ)"
+    if ring.lower().startswith("modifier"):
+        return "Công nghệ dẫn truyền, không phải hoạt chất độc lập"
+    out = re.sub(r"\b(1_Diu|2_Chuan|3_Manh)\b", lambda m: _RING_WORDS[m.group(1)], ring)
+    out = out.replace("bọc #46", "bọc Liposome")
+    out = re.sub(r"\s*LT\d+", "", out)
+    return out.replace(" | ", " • ")
+
+
+def public_fa_safe(code: str) -> str:
+    return _FA_SAFE_WORDS.get(code, code)
+
+
+def public_note(aid: int, note: str) -> str:
+    if aid in _PUBLIC_NOTES:
+        return _PUBLIC_NOTES[aid]
+    return re.sub(r"#\d+\s+(?=[^\W\d_])", "", note)
+
+
 def lookup_active_info(active_ids: list[int], kb: KnowledgeBase | None = None) -> list[dict[str, Any]]:
     kb = kb or load_kb()
     skin_labels = ["Da dầu", "Hỗn hợp dầu", "Hỗn hợp khô", "Da khô"]
     out = []
     for aid in active_ids[:4]:
         m = kb.meta[aid]
-        top_goals = [kb.prob_names[p] for p in range(15) if kb.mat15[(aid, p)] == 3][:4]
-        banned_goals = [kb.prob_names[p] for p in range(15) if kb.mat15[(aid, p)] == -1][:4]
+        top_goals = [public_active_name(kb.prob_names[p]) for p in range(15) if kb.mat15[(aid, p)] == 3][:4]
+        banned_goals = [public_active_name(kb.prob_names[p]) for p in range(15) if kb.mat15[(aid, p)] == -1][:4]
         best_skins = [skin_labels[i] for i in range(4) if m["skin4"][i] >= 3]
         if not best_skins:
             best_skins = [skin_labels[i] for i in range(4) if m["skin4"][i] >= 2]
         out.append(
             {
                 "id": aid,
-                "name": m["name"],
+                "name": public_active_name(m["name"]),
                 "group": m["group"],
                 "scope": m["scope"],
-                "ring": m["ring_str"],
+                "ring": public_ring(m["ring_str"]),
                 "pm_only": m["pm_only"],
-                "fa_safe": m["fa_safe"],
+                "fa_safe": public_fa_safe(m["fa_safe"]),
                 "best_skins": best_skins,
                 "top_goals": top_goals,
                 "banned_goals": banned_goals,
-                "note": m["note"],
+                "note": public_note(aid, m["note"]),
             }
         )
     return out
@@ -446,11 +538,11 @@ def lookup_top_active_relations(aid: int, kb: KnowledgeBase | None = None) -> di
             continue
         rel = kb.mat55[(aid, other)]
         if rel == "++ HỢP" and len(synergies) < 4:
-            synergies.append(kb.names[other])
+            synergies.append(public_active_name(kb.names[other]))
         elif rel == "X TRÁNH" and len(avoids) < 4:
-            avoids.append(kb.names[other])
+            avoids.append(public_active_name(kb.names[other]))
         elif rel == "! TÁCH" and len(splits) < 3:
-            splits.append(kb.names[other])
+            splits.append(public_active_name(kb.names[other]))
     return {"synergies": synergies, "avoids": avoids, "splits": splits}
 
 
@@ -651,7 +743,7 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
         return "interaction_qa"
 
     # 2. Branded products / explicit INCI/routine audit -> Hand off cleanly to Routine Builder
-    if has_audit_cue or (has_product_cue and not has_explicit_routine):
+    if has_audit_cue or (has_product_cue and not has_explicit_routine) or is_product_search(text, signals):
         return "product_handoff"
 
     # 3. Two+ actives + comparison cue (and NOT asking for full routine) -> Active comparison Q&A
