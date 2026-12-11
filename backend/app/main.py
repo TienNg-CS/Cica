@@ -88,7 +88,14 @@ def health() -> dict:
 @app.get("/meta")
 def meta() -> dict:
     """Enum values with Vietnamese labels, the fixed disclaimer, and which optional features are on."""
-    return {**labels.meta(), "label_reader_enabled": bool(settings.openrouter_api_key)}
+    from .scoring.scorer import TEXTURE_FIT_WEATHER
+
+    return {
+        **labels.meta(),
+        "label_reader_enabled": bool(settings.openrouter_api_key),
+        # The scorer's own table, so the product list marks textures exactly as they are scored.
+        "texture_fit_weather": {w.value: {t.value: d for t, d in table.items()} for w, table in TEXTURE_FIT_WEATHER.items()},
+    }
 
 
 @app.get("/products", response_model=ProductPage)

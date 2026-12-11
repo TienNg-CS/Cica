@@ -231,7 +231,16 @@ def is_exfoliant(product: Product, analysis: ProductAnalysis) -> bool:
 
 
 def is_mask(product: Product) -> bool:
+    """Masks and patches: kept out of everyday product suggestions."""
     return _MASK_NAME.search(kb.fold_vietnamese(product.name)) is not None
+
+
+_PATCH_NAME = re.compile(r"\b(?:mieng dan|patch|patches)\b")
+
+
+def is_patch(product: Product) -> bool:
+    """Pimple patches: not what someone asking for a face mask wants either."""
+    return _PATCH_NAME.search(kb.fold_vietnamese(product.name)) is not None
 
 
 # ---------------------------------------------------------------------------
@@ -447,91 +456,75 @@ def _score_product_fit(
     has_fungal_acne: bool = False,
     lang: Lang = "vi",
 ) -> tuple[int, list[str], list[str]]:
-    """Return (fit_score 0..100, fit_reasons, allergen_warnings)."""
-    score = 60
-    reasons: list[str] = []
-    warnings: list[str] = []
+    """Return (fit_score 0..100, fit_reasons, allergen_warnings).
 
-    eff_skin = skin_type or (profile.skin_type if profile else None)
-    eff_sens = sensitivity or (profile.sensitivity if profile else None)
+    The skin-fit part is the routine builder's own judgement (scoring.scorer.fit_details):
+    skin type and climate against the texture, fragrance, drying alcohol, SLS, pore-clogging
+    ingredients and strong actives for the person's sensitivity and experience, and the concerns
+    a product helps with. Keeping one source means a product the builder marks as heavy for humid
+    heat is not recommended by the assistant as a perfect match. Only what is specific to a
+    product search is added here: the avoid list typed in the chat, fungal acne, barrier care,
+    the active asked for and the price.
+    """
+    from ..i18n import use_lang
+    from ..scoring.scorer import fit_details
+
+    base = profile or Profile(skin_type=skin_type or SkinType.normal)
+    patch: dict[str, Any] = {
+        # The avoid list is checked below with the chat's own list (it can add to the profile's).
+        "allergens": [],
+        "avoid_actives": [],
+        "avoid_ingredients": [],
+    }
+    if skin_type:
+        patch["skin_type"] = skin_type
+    if sensitivity:
+        patch["sensitivity"] = sensitivity
+    if exclude_flags and "fragrance" in exclude_flags:
+        patch["avoid_fragrance"] = True
+    eff = base.model_copy(update=patch)
     eff_avoid = avoid if avoid is not None else (Avoid.of(profile) if profile else Avoid())
     flags = catalog.flags_of(analysis)
+
+    with use_lang(lang):
+        _, notes = fit_details(analysis, eff)
+    # Same pluses and minuses as the builder, on this search's own scale (from 60, unclamped until
+    # the end) so the best matches still rank apart instead of all reaching 100.
+    score = 60 + sum(d for d, _ in notes)
+    reasons = [r for d, r in sorted(notes, key=lambda n: -n[0]) if d > 0]
+    warnings = [r for d, r in sorted(notes, key=lambda n: n[0]) if d < 0]
 
     # 1. Allergen / Avoid check (highest weight!)
     hits = allergens.find(product, eff_avoid) if eff_avoid else []
     if hits:
         score -= 40
         warn_str = allergens.summary(hits)
-        warnings.append(
+        warnings.insert(0,
             f"Chứa chất trong danh sách tránh của bạn: {warn_str}"
             if lang == "vi"
             else f"Contains items on your avoid list: {warn_str}"
         )
 
-    if (profile and profile.avoid_fragrance) or (exclude_flags and "fragrance" in exclude_flags):
-        if analysis.fragrance:
-            score -= 30
-            warnings.append("Có hương liệu (bạn đang chọn tránh hương liệu)" if lang == "vi" else "Contains fragrance")
-
-    # 2. Skin type & texture match
-    if eff_skin:
-        if not product.skin_types or eff_skin in product.skin_types:
-            # A product made for this skin type beats one that lists no skin type at all.
-            score += 10 if product.skin_types else 3
-            if product.skin_types and eff_skin in product.skin_types:
-                reasons.append(
-                    f"Phù hợp {_lbl(L.SKIN_TYPE, eff_skin, eff_skin.value, lang).lower()}"
-                    if lang == "vi"
-                    else f"Suits {eff_skin.value} skin"
-                )
-        else:
-            score -= 18
-            warnings.append(
-                f"Hãng thiết kế chủ yếu cho {', '.join(_lbl(L.SKIN_TYPE, s, s.value, lang) for s in product.skin_types)}"
-                if lang == "vi"
-                else f"Targeted at {', '.join(s.value for s in product.skin_types)} skin"
-            )
-
-        if eff_skin == SkinType.oily:
-            if product.texture and product.texture.value in ("gel", "liquid", "foam", "lotion"):
-                score += 4
-            if analysis.comedogenic and not analysis.rinse_off:
-                score -= 10
-                warnings.append("Có thành phần dễ gây bí nhẹ trên da dầu" if lang == "vi" else "Has potentially comedogenic ingredients")
-        elif eff_skin == SkinType.dry:
-            if product.texture and product.texture.value in ("cream", "lotion", "balm", "oil"):
-                score += 4
-            if analysis.drying_alcohol and not analysis.rinse_off:
-                score -= 10
-
-    # 3. Sensitivity / Barrier / Fungal Acne safety
+    # 2. Fungal acne and a damaged barrier (not part of the skin profile)
     if has_fungal_acne and (product.texture and product.texture.value == "oil"):
         score -= 35
-        warnings.append("Dạng dầu dễ làm nặng thêm mụn nấm Malassezia" if lang == "vi" else "Oil texture can worsen Malassezia fungal acne")
-
-    if has_barrier_damage or eff_sens == Sensitivity.high or gentle_preferred:
+        warnings.insert(0, "Dạng dầu dễ làm nặng thêm mụn nấm Malassezia" if lang == "vi" else "Oil texture can worsen Malassezia fungal acne")
+    if has_barrier_damage or eff.sensitivity == Sensitivity.high or gentle_preferred:
         if not flags:
             score += 8
             reasons.append("Công thức dịu nhẹ, không hương liệu/cồn khô/SLS" if lang == "vi" else "Gentle formula without common irritant flags")
-        else:
-            if analysis.fragrance:
-                score -= 10
-            if analysis.drying_alcohol and not analysis.rinse_off:
-                score -= 12
-            if analysis.essential_oils:
-                score -= 8
-            if analysis.harsh_surfactants:
-                score -= 12
+        elif has_barrier_damage:
+            score -= 10
 
-    # 4. Preferred actives bonus
+    # 3. The active asked for
     if preferred_actives:
         matched = [cls for cls in preferred_actives if cls in analysis.active_classes]
         if matched:
             score += 12
             labels = ", ".join(_lbl(L.ACTIVE, c, c.value, lang) for c in matched[:3])
-            reasons.append(f"Chứa đúng hoạt chất cần tìm: {labels}" if lang == "vi" else f"Contains target active(s): {labels}")
+            reasons.insert(0, f"Chứa đúng hoạt chất cần tìm: {labels}" if lang == "vi" else f"Contains target active(s): {labels}")
 
-    # 5. Price fit
+    # 4. Price fit
     if max_price is not None and product.price_vnd is not None:
         if product.price_vnd <= max_price:
             score += 5
@@ -539,13 +532,6 @@ def _score_product_fit(
         else:
             score -= 15
 
-    # 6. Catalog data completeness quality bonus
-    if product.ingredients:
-        score += 2
-    if product.verified:
-        score += 2
-
-    # Add top detected active highlight if no reason yet
     if not reasons and analysis.active_classes:
         top_act = ", ".join(_lbl(L.ACTIVE, c, c.value, lang) for c in list(analysis.active_classes)[:3])
         reasons.append(f"Hoạt chất nổi bật: {top_act}" if lang == "vi" else f"Key actives: {top_act}")
@@ -765,7 +751,7 @@ def handle_product_query(
     def search_all(f: catalog.Filters) -> tuple[list[Product], int]:
         # Every match is scored, not only the first page (the catalog sorts by brand name).
         found, _ = catalog.search(session, f, limit=len(all_products), offset=0)
-        found = [p for p in found if is_mask(p) == pq.wants_mask]
+        found = [p for p in found if is_mask(p) == pq.wants_mask and not (pq.wants_mask and is_patch(p))]
         if pq.wants_exfoliant and not pq.actives:
             # 'Tẩy tế bào chết' should not return spot gels that share the treatment category.
             exfoliants = [p for p in found if is_exfoliant(p, analyze(p))]
