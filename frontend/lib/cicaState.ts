@@ -31,8 +31,8 @@ const STATUS_COPY: Record<CicaMood, { vi: string; en: string }> = {
     en: "Click Cica to say hi",
   },
   thinking: {
-    vi: "Cica đang tra cứu & giải routine...",
-    en: "Cica is searching & solving...",
+    vi: "Cica đang tra cứu & phân tích...",
+    en: "Cica is researching & analyzing...",
   },
   replied: {
     vi: "Cica gửi gợi ý cho bạn rồi nè!",

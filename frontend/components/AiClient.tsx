@@ -20,6 +20,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AiProductCards } from "@/components/AiProductCards";
 import { AiRoutineCard } from "@/components/AiRoutineCard";
 import { AiSkinQuizDialog, type AiQuizResult } from "@/components/AiSkinQuizDialog";
+import { CicaMascotCard } from "@/components/CicaMascotCard";
 import { Disclaimer } from "@/components/SiteChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,6 +29,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { deriveCicaMood } from "@/lib/cicaState";
 import { useI18n } from "@/lib/i18n";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { loadProfile, saveProfile } from "@/lib/storage";
@@ -130,14 +132,43 @@ export function AiClient({
   const [hasBarrierDamage, setHasBarrierDamage] = useState(false);
   const [hasFungalAcne, setHasFungalAcne] = useState(false);
   const [quizSummary, setQuizSummary] = useState<string | null>(null);
+  const [justReplied, setJustReplied] = useState(false);
+  const [waveNonce, setWaveNonce] = useState(0);
   const { t, pick } = useI18n();
   const { status } = useAuth();
   const signedIn = status === "signed-in";
   const endRef = useRef<HTMLDivElement>(null);
   // The request in flight; "New conversation" aborts it so its reply never lands in the new chat.
   const chatRequestRef = useRef<AbortController | null>(null);
+  const replyTimerRef = useRef<number | null>(null);
 
   useEffect(() => () => chatRequestRef.current?.abort(), []);
+
+  const resetReplyHighlight = () => {
+    if (replyTimerRef.current !== null) {
+      window.clearTimeout(replyTimerRef.current);
+      replyTimerRef.current = null;
+    }
+    setJustReplied(false);
+  };
+
+  const markReplied = (isHardStop = false) => {
+    resetReplyHighlight();
+    if (isHardStop) return;
+    setJustReplied(true);
+    replyTimerRef.current = window.setTimeout(() => {
+      replyTimerRef.current = null;
+      setJustReplied(false);
+    }, 4200);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (replyTimerRef.current !== null) {
+        window.clearTimeout(replyTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!initialAiMeta) {
@@ -170,6 +201,7 @@ export function AiClient({
 
     setMessages((m) => [...m, { id: Date.now(), role: "user", text: content }]);
     setInput("");
+    resetReplyHighlight();
     setThinking(true);
 
     const controller = new AbortController();
@@ -205,6 +237,7 @@ export function AiClient({
           inlinePrompt: res.inline_prompt,
         },
       ]);
+      markReplied(Boolean(res.hard_stop));
       if (res.intent === "skin_quiz") {
         setQuizOpen(true);
       }
@@ -273,6 +306,7 @@ export function AiClient({
         },
       },
     ]);
+    markReplied(false);
   };
 
   const submit = (e: FormEvent) => {
@@ -284,11 +318,21 @@ export function AiClient({
     chatRequestRef.current?.abort();
     chatRequestRef.current = null;
     setThinking(false);
+    resetReplyHighlight();
     setMessages([WELCOME]);
+    setWaveNonce((n) => n + 1);
     setDrawerOpen(false);
   };
 
   const fresh = messages.length === 1;
+  const lastMessage = messages[messages.length - 1];
+  const lastAssistantHardStop = lastMessage?.role === "assistant" && Boolean(lastMessage.hardStop);
+  const cicaMood = deriveCicaMood({
+    thinking,
+    messageCount: messages.length,
+    lastAssistantHardStop,
+    justReplied,
+  });
 
   const controlsPanel = (
     <div className="flex h-full flex-col gap-3">
@@ -360,8 +404,9 @@ export function AiClient({
 
   return (
     <div className="grid h-[calc(100dvh-9.5rem)] min-h-[36rem] gap-4 lg:grid-cols-[18.5rem_1fr]">
-      <aside className="hidden min-h-0 overflow-y-auto lg:block" aria-label={t("Điều khiển trợ lý AI", "AI controls")}>
-        {controlsPanel}
+      <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto pr-0.5 lg:flex" aria-label={t("Điều khiển trợ lý AI", "AI controls")}>
+        <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} variant="sidebar" />
+        <div className="flex flex-1 flex-col">{controlsPanel}</div>
       </aside>
 
       <Card className="min-h-0 gap-0 overflow-hidden border-border/80 py-0 shadow-sm" aria-label={t("Trợ lý AI", "AI assistant")}>
@@ -417,6 +462,10 @@ export function AiClient({
             </div>
           </div>
         </header>
+
+        <div className="border-b px-4 py-2 lg:hidden">
+          <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} variant="compact" />
+        </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto bg-background/40 px-4 py-6 sm:px-6" aria-live="polite">
           <div className="mx-auto grid max-w-3xl gap-5">
