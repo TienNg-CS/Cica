@@ -189,7 +189,7 @@ function ProductRow({
   own?: boolean;
   weather: AiWeather;
 }) {
-  const { label } = useMeta();
+  const { meta, label } = useMeta();
   const { t, pick } = useI18n();
   const item: DragItem = { kind: "new", product: p };
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: `new:${p.id}`, data: item });
@@ -237,7 +237,7 @@ function ProductRow({
         <div className="flex flex-wrap gap-1">
           {own && <Badge className="font-normal">{t("Của bạn", "Yours")}</Badge>}
           {p.texture && (() => {
-            const fit = textureFit(weather, p.texture, p.category);
+            const fit = textureFit(meta?.texture_fit_weather, weather, p.texture, p.category);
             const climate = label("weathers", weather).toLowerCase();
             return (
               <Badge

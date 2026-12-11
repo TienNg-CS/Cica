@@ -225,6 +225,8 @@ export interface Meta {
   disclaimer: string;
   /** Photo label reading is configured on the server (OPENROUTER_API_KEY). */
   label_reader_enabled: boolean;
+  /** Climate -> texture -> score delta for leave-on products, as the scorer uses it. */
+  texture_fit_weather?: Record<string, Record<string, number>>;
 }
 
 export interface Preferences {
