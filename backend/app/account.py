@@ -31,12 +31,14 @@ def get_preferences(user: UserRow) -> Preferences:
 
 
 def set_preferences(session: Session, user: UserRow, prefs: Preferences) -> Preferences:
-    user.preferences = prefs.model_dump(mode="json")
+    # The same column also holds the personal info (below), so keep what is already there.
+    user.preferences = {**(user.preferences or {}), **prefs.model_dump(mode="json")}
     session.commit()
     return prefs
 
 
 # ---------------------------------------------------------------- personal info
+# Stored under its own key in the preferences column, so it needs no database migration.
 
 
 class PersonalInfo(BaseModel):
@@ -47,11 +49,12 @@ class PersonalInfo(BaseModel):
 
 
 def get_info(user: UserRow) -> PersonalInfo:
-    return PersonalInfo.model_validate(user.personal_info or {})
+    return PersonalInfo.model_validate((user.preferences or {}).get("personal_info", {}))
 
 
 def set_info(session: Session, user: UserRow, info: PersonalInfo) -> PersonalInfo:
-    user.personal_info = info.model_dump(mode="json")
+    # Assign a new dict: SQLAlchemy does not notice changes made inside the old one.
+    user.preferences = {**(user.preferences or {}), "personal_info": info.model_dump(mode="json")}
     session.commit()
     return info
 
