@@ -62,6 +62,7 @@ class Settings:
     ai_chat_model: str = os.getenv("AI_CHAT_MODEL", "google/gemini-3.8-flash")
     ai_embedding_model: str = os.getenv("AI_EMBEDDING_MODEL", "google/gemini-embedding-2")
     ai_rerank_enabled: bool = os.getenv("AI_RERANK_ENABLED", "false").lower() in ("1", "true", "yes")
+    ai_routine_builder_enabled: bool = os.getenv("AI_ROUTINE_BUILDER_ENABLED", "false").lower() in ("1", "true", "yes")
     # AI chat answers that may use paid model calls, for everyone together, in any 24 hours.
     ai_chat_llm_per_day: int = int(os.getenv("AI_CHAT_LLM_PER_DAY", "500"))
     label_reads_per_day: int = int(os.getenv("LABEL_READS_PER_DAY", "20"))
