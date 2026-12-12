@@ -556,6 +556,12 @@ def format_profile_context(profile: Profile | None, lang: Lang = "vi") -> str:
     avoids.extend(a.value.replace("_", " ") for a in profile.allergens[:4])
     avoids.extend(a.value.replace("_", " ") for a in profile.avoid_actives[:4])
     avoids.extend(profile.avoid_ingredients[:4])
+    if profile.budget_vnd:
+        parts.append(
+            f"{'Ngân sách' if lang == 'vi' else 'Budget'}: ~{profile.budget_vnd:,}đ".replace(",", ".")
+            if lang == "vi"
+            else f"Budget: ~{profile.budget_vnd:,} VND"
+        )
     if avoids:
         parts.append(f"{'Cần tránh/dị ứng' if lang == 'vi' else 'Avoid/allergies'}: {', '.join(dict.fromkeys(avoids))}")
     return " | ".join(parts)
@@ -765,6 +771,9 @@ def _polish_product_answer_with_openrouter(
     user_message: str,
     product_facts: str,
     lang: Lang,
+    *,
+    profile_context: str | None = None,
+    history: list[ChatTurn] | None = None,
     client: httpx.Client | None = None,
 ) -> str | None:
     """Natural, strictly grounded wording for live 978-SKU product recommendations & Full-INCI audits."""
@@ -773,17 +782,33 @@ def _polish_product_answer_with_openrouter(
         "QUY TẮC CỨNG:\n"
         "- Chỉ phân tích, so sánh hoặc gợi ý ĐÚNG các sản phẩm, giá, hoạt chất và cảnh báo INCI trong phần DỮ LIỆU KHO SẢN PHẨM bên dưới.\n"
         "- Tuyệt đối KHÔNG tự bịa thêm tên sản phẩm, thương hiệu, giá bán hay thành phần không có trong dữ liệu.\n"
+        "- Nếu có mục HỒ SƠ DA ĐÃ LƯU TỪ SKIN QUIZ bên dưới: TUYỆT ĐỐI KHÔNG được nói 'bạn chưa nói rõ loại da' hay hỏi lại loại da/mối lo đã có trong hồ sơ — hãy nêu rõ bạn đang lọc theo hồ sơ Skin Quiz của họ (loại da, độ nhạy cảm, mối lo, chất cần tránh) và chọn giải thích sát nhất!\n"
+        "- Nếu người dùng yêu cầu chọn 1 sản phẩm hợp nhất, hãy chốt rõ 1 lựa chọn đứng đầu và nêu ngắn gọn vì sao hợp nhất với hồ sơ da của họ.\n"
         "- Nhấn mạnh rõ nếu có cảnh báo dị ứng/kích ứng (hương liệu, cồn khô, SLS, bít tắc) hoặc lưu ý tách buổi khi kết hợp.\n"
         "- Trả lời bằng tiếng Việt."
         if lang == "vi"
         else "You are a concise, friendly skincare product advisor (max 180 words). STRICT RULES:\n"
         "- Discuss ONLY the verified catalog products, prices, actives, and INCI flags listed below.\n"
         "- NEVER invent products, brands, prices, or ingredients not present in the facts.\n"
+        "- If a SAVED SKIN QUIZ PROFILE is provided below, NEVER claim the user didn't specify their skin type or ask again for facts already in their profile — explicitly connect your pick(s) to their saved Skin Quiz profile.\n"
+        "- If the user asks for 1 single best product, commit to the top #1 verified pick and briefly explain why it fits best.\n"
         "- Highlight allergen/irritant warnings or combining notes clearly. Answer in English."
     )
+    parts: list[str] = []
+    if profile_context:
+        parts.append(
+            f"HỒ SƠ DA ĐÃ LƯU TỪ SKIN QUIZ (luôn áp dụng):\n{profile_context}"
+            if lang == "vi"
+            else f"SAVED SKIN QUIZ PROFILE (always apply):\n{profile_context}"
+        )
+    if history:
+        recent = "\n".join(f"{t.role}: {t.text[:180]}" for t in history[-4:])
+        parts.append(f"Recent conversation:\n{recent}")
+    parts.append(f"User request:\n{user_message}")
+    parts.append(f"VERIFIED LIVE CATALOG PRODUCT FACTS:\n{product_facts}")
     return _openrouter_chat(
         sys_prompt,
-        f"User request:\n{user_message}\n\nVERIFIED LIVE CATALOG PRODUCT FACTS:\n{product_facts}",
+        "\n\n".join(parts),
         client=client,
     )
 
@@ -1429,6 +1454,9 @@ _PRODUCT_FOLLOWUP_ALT_CUES = (
     "cai nao", "khong huong lieu", "khong con", "khac khong", "con chai", "con loai",
     "nang tone", "khong nang tone", "kiem dau", "cap am", "dang gel", "dang sua", "dang kem",
     "nhay cam", "cheaper", "gentler", "alternative", "fragrance free", "alcohol free",
+    "hop nhat", "phu hop nhat", "tot nhat", "1 san pham", "mot san pham", "1 chai", "mot chai",
+    "chon 1", "chon giup", "nen chon", "san pham nao", "top 1", "best one", "pick one", "which one",
+    "1 product", "best match",
 )
 _PRODUCT_FOLLOWUP_SAME_CUES = (
     "no co", "chai nay", "chai do", "san pham nay", "san pham do", "cai nay", "cai do",
@@ -2298,6 +2326,7 @@ def _handle_chat_inner(
     kb = kb or load_kb()
     rag = rag or get_rag_store()
     catalog_count = _catalog_count(session)
+    eff_routine_global, eff_profile_global = _load_effective_routine_and_profile(request, session, user_id)
 
     user_history_text = " ".join(t.text for t in request.history if t.role == "user")
     combined_text = f"{user_history_text} {request.message}".strip()
@@ -2627,7 +2656,7 @@ def _handle_chat_inner(
         prod_res = handle_product_query(
             effective_prod_query,
             session,
-            profile=request.profile,
+            profile=eff_profile_global,
             user_id=user_id,
             has_barrier_damage=eff_barrier,
             has_fungal_acne=eff_fungal,
@@ -2635,6 +2664,7 @@ def _handle_chat_inner(
             http_client=http_client,
         )
         cards_out = [AiProductCardOut(**c) for c in prod_res.get("products", [])]
+        profile_ctx_prod = format_profile_context(eff_profile_global, lang)
         polished_prod: str | None = None
         if cards_out and prod_res.get("grounded_facts"):
             llm_ok_prod = bool(settings.openrouter_api_key) and _llm_budget.take(settings.ai_chat_llm_per_day)
@@ -2643,11 +2673,13 @@ def _handle_chat_inner(
                     request.message,
                     prod_res["grounded_facts"],
                     lang,
+                    profile_context=profile_ctx_prod or None,
+                    history=request.history,
                     client=http_client,
                 )
                 if polished_prod and not _product_answer_is_grounded(
                     polished_prod,
-                    prod_res["grounded_facts"],
+                    f"{prod_res['grounded_facts']}\n{profile_ctx_prod}",
                     request.message,
                     list(session.scalars(select(ProductRow.brand).distinct())),
                 ):
@@ -2684,7 +2716,7 @@ def _handle_chat_inner(
         return bool(settings.openrouter_api_key and settings.ai_embedding_model) and llm_ok()
 
     resolved_query_holder = [rag_query]
-    profile_ctx = format_profile_context(request.profile, lang)
+    profile_ctx = format_profile_context(eff_profile_global, lang)
 
     def polish(grounded: str, allowed: set[str] | None = None) -> str | None:
         if not llm_ok():
@@ -2701,8 +2733,8 @@ def _handle_chat_inner(
         )
 
     def _with_profile_note(resp: AiChatResponse) -> AiChatResponse:
-        if not resp.llm_used and request.profile is not None and not resp.refusal and not resp.hard_stop:
-            note = _profile_offline_tailor_note(request.profile, mentioned_now, lang)
+        if not resp.llm_used and eff_profile_global is not None and not resp.refusal and not resp.hard_stop:
+            note = _profile_offline_tailor_note(eff_profile_global, mentioned_now, lang)
             if note:
                 resp.reply = f"{resp.reply}{note}"
         return resp

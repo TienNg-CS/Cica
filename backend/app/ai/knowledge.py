@@ -211,11 +211,12 @@ EDUCATIONAL_QA_CUES = [
     "slugging", "vaseline", "may led", "den led", "may rua mat", "dien di", "xit khoang",
     "mat na ngu", "mat na giay", "mat na dat set", "dau duong", "facial oil", "sunstick", "microdart", "ket cau",
     "do hai ben ma", "do ma", "hay bi do", "ung do",
+    "di ung aspirin", "salicylate", "vo hang rao", "ton thuong hang rao", "do kich ung",
     "why ", "difference between", "how long", "what is ", "purging vs",
 ]
 
 CHITCHAT_PATTERNS = [
-    r"^\s*(?:xin\s+chao+|chao+(?:\s+buoi\s+(?:sang|chieu|toi))?|he+l+o+|hi+|he+y+|alo+|yo+|good\s+morning|good\s+afternoon|good\s+evening|cau\s+oi+|ban\s+oi+|bot\s+oi+|ad\s+oi+|shop\s+oi+|cica\s+oi+)(?:\s+(?:ban|cau|ad|bot|shop|cica|em|anh|chi|moi\s+nguoi|nha+|nhe+|oi+|ne+|a|ha|hen))*\b[!?.,~\s]*$",
+    r"^\s*(?:xin\s+chao+|chao+(?:\s+buoi\s+(?:sang|chieu|toi))?|h+e+l+o+|h+i+|h+e+y+|a+l+o+(?:\s+a+l+o+)?|yo+|e+h+e+m+|cau\s+oi+|ban\s+oi+|bot\s+oi+|ad\s+oi+|shop\s+oi+|cica\s+oi+|good\s+morning|good\s+afternoon|good\s+evening)(?:\s+(?:ban|cau|ad|bot|shop|cica|em|anh|chi|moi\s+nguoi|nha+|nhe+|oi+|ne+|a|ha|hen))*\b[!?.,~\s]*$",
     r"^\s*(?:(?:ok+e*(?:la)?|oki+|da+|vang+|um+|uhm+|haha+|hehe+|hihi+|kkk+)\s+)?(?:cam\s+on+|thank\s+you|thanks|tks|tk|ok+e*(?:la)?|oki+|da\s+hieu|hieu\s+roi|da+|vang+|um+|uhm+|haha+|hehe+|hihi+|kkk+|tuyet\s+voi|hay\s+qua|gioi\s+qua)\b[^?]{0,30}$",
     r"^\s*(?:tam\s+biet|bye+|goodbye|hen\s+gap\s+lai)\b[^?]{0,20}$",
     r"\b(ban la ai|cau la ai|ban ten(?: la)? gi|cau ten(?: la)? gi|ten (?:ban|cau|em|bot|ai)(?: la)? gi|goi (?:ban|cau) la gi|ban co phai (?:ai|bot)|cau co phai (?:ai|bot)|ban la (?:ai|bot|nguoi|may|cica)|cau la (?:ai|bot|nguoi|may|cica)|ban lam duoc(?: nhung)? gi|cau lam duoc(?: nhung)? gi|ban giup duoc(?: nhung)? gi|cau giup duoc(?: nhung)? gi|co chuc nang gi|huong dan su dung|who are you|what is your name|what's your name|your name|what can you do|are you (?:an )?ai)\b",
@@ -873,8 +874,21 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     has_interaction_cue = has_cue(INTERACTION_CUES, folded)
     has_compare_cue = has_cue(COMPARE_CUES, folded)
     # 'tác dụng gì' (what does it do) contains 'dụng gì' but is not asking what to use.
-    has_explicit_routine = has_cue(ROUTINE_EXPLICIT_CUES, re.sub(r"\btac dung\b", " ", folded))
+    folded_no_tac_dung = re.sub(r"\btac dung\b", " ", folded)
+    has_explicit_routine = has_cue(ROUTINE_EXPLICIT_CUES, folded_no_tac_dung)
+    has_strict_routine_word = has_cue(
+        ["routine", "chu trinh", "len lich", "skin cycling", "bat dau tu dau", "toi gian", "khung routine"],
+        folded,
+    )
     has_edu_cue = has_cue(EDUCATIONAL_QA_CUES, folded)
+    # Clinical allergy / barrier troubleshooting questions ("Nếu dị ứng Aspirin/Salicylate hoặc vỡ hàng rào thì dùng gì?")
+    # contain generic 'dùng gì' but are educational clinical Q&A, NOT a request to spawn a full AM/PM Routine Builder.
+    if has_explicit_routine and not has_strict_routine_word and (
+        has_edu_cue
+        or bool(signals.get("allergies"))
+        or bool(signals.get("has_barrier_damage"))
+    ):
+        has_explicit_routine = False
     has_audit_cue = has_cue(PRODUCT_AUDIT_EXPLICIT_CUES, folded)
     has_product_cue = has_cue(PRODUCT_HANDOFF_CUES, folded)
     # General INCI reading education ('Đọc bảng thành phần cần tránh chất kích ứng nào?') is knowledge_qa,
