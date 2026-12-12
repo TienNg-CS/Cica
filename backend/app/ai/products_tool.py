@@ -395,12 +395,17 @@ def _format_vnd(price: int | None) -> str:
     return f"{price:,}đ".replace(",", ".")
 
 
-def _load_all_products(session: Session | None) -> list[Product]:
+def _load_all_products(session: Session | None, user_id: int | None = None) -> list[Product]:
     if session is None:
         from .. import repository
 
         return repository.load_seed()
-    return [_to_model(r) for r in session.scalars(select(ProductRow)).all()]
+    items = [_to_model(r) for r in session.scalars(select(ProductRow)).all()]
+    if user_id is not None:
+        from .. import user_products
+
+        items.extend(user_products.list_for(session, user_id))
+    return items
 
 
 def _extract_brands(folded: str, catalog_brands: list[str]) -> list[str]:
@@ -823,13 +828,14 @@ def handle_product_query(
     session: Session | None,
     *,
     profile: Profile | None = None,
+    user_id: int | None = None,
     has_barrier_damage: bool = False,
     has_fungal_acne: bool = False,
     lang: Lang = "vi",
     http_client: Any = None,
 ) -> dict[str, Any]:
     """Main entry for Cách 1 (Search) + Cách 3 (Full-INCI Review / Compare) over live catalog DB."""
-    all_products = _load_all_products(session)
+    all_products = _load_all_products(session, user_id=user_id)
     if not all_products:
         return {"mode": "handoff", "products": [], "grounded_facts": "", "fallback_reply": ""}
 
@@ -1102,12 +1108,16 @@ def handle_product_query(
         matched_pairs.sort(key=lambda pair: (kb.fold_vietnamese(pair[0].brand), kb.fold_vietnamese(pair[0].name)))
         return matched_pairs, len(matched_pairs)
 
+    eff_exclude = list(pq.exclude_flags)
+    if has_barrier_damage and "fragrance" not in eff_exclude:
+        eff_exclude.append("fragrance")
+
     filters = catalog.Filters(
         categories=pq.categories,
         brands=pq.brands,
         skin_type=pq.skin_type,
         actives=pq.actives,
-        exclude=pq.exclude_flags,
+        exclude=eff_exclude,
         min_price=pq.min_price,
         max_price=pq.max_price,
         avoid=avoid,

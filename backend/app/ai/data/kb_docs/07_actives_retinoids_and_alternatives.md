@@ -22,7 +22,7 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/36220974/
 - Tổng quan bào chế **Milosheska & Roškar (*Adv Ther* 2022 — `PMID:36220974`)** chỉ rõ 3 nhược điểm cố hữu của Retinoids là *dễ oxy hóa, khó kiểm soát độ thấm và dễ gây bong đỏ (Retinization)*; do đó **công nghệ bọc nano / `Liposome`** giúp phóng thích hoạt chất từ từ, giảm châm chích và tăng khả năng duy trì lâu dài.
 - Với da khô hoặc nhạy cảm, luôn thoa trên nền da **đã khô ráo hoàn toàn** và áp dụng kỹ thuật **đệm ẩm Sandwich** *(Lớp dưỡng mỏng B5/Ceramide → 1 hạt đậu Retinol/Retinal → Lớp kem khóa ẩm)* trong 4 tuần đầu, tránh thoa sát khóe mũi, khóe miệng và mí mắt.
 
-## 3B. Cách sử dụng từng Retinoids (Retinol, Retinal, Bakuchiol & An toàn thuốc Rx)
+## 3B. Cách sử dụng từng Retinoids (Retinol, Retinal, Bakuchiol & Hướng dẫn thuốc Rx)
 - **`#1 Retinol (0.1% – 1.0%)` & `#2 Retinal (0.02% – 0.1%)`**:
   - *Thời điểm & Nền da*: **Chỉ dùng buổi tối** (`Tầng 5.2`) vì UV và oxy dễ phân hủy hoạt chất (`PMID:36220974`); rửa mặt dịu nhẹ rồi **đợi 10–15 phút cho da khô ráo hoàn toàn** (da ẩm đẩy thấm đột ngột dễ bỏng rát).
   - *Định lượng & Thao tác*: Đúng **1 hạt đậu xanh** cho toàn mặt, chấm 5 điểm (trán, 2 má, mũi, cằm) tán mỏng đều, tránh vùng quanh mắt, khóe mũi và khóe miệng. Người mới/da khô dùng **đệm Sandwich** (lớp dưỡng mỏng `B5/Ceramide` → Retinol/Retinal → khóa ẩm).

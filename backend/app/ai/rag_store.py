@@ -887,6 +887,7 @@ class HybridRagStore:
                         "section": c.section,
                         "body": c.text.split("\n", 1)[1] if c.text.startswith("[Nhóm:") and "\n" in c.text else c.text,
                         "content": c.full_context,
+                        "parent_safety": c.parent_safety,
                         "rrf_score": round(rrf_scores[idx], 5),
                         "bm25": round(bm25[idx], 3),
                         "source_id": c.source_id,
@@ -1111,7 +1112,7 @@ def cross_encoder_rerank(
             return filter_rerank_noise(rebuilt[:top_n]), provider
 
     documents = [
-        f"{h.get('title', '')} — {h.get('section', '')}\n{h.get('body', h.get('content', ''))[:1200]}"
+        f"{h.get('title', '')} — {h.get('section', '')}\n{h.get('body', h.get('content', ''))[:2200]}"
         for h in hits
     ]
     payload = {

@@ -152,7 +152,8 @@ DISEASE_PATTERNS = [
 ]
 
 INTERACTION_CUES = [
-    "dung chung", "ket hop", "xung dot", "mix", "chung voi", "cung luc", "cung buoi",
+    "dung chung", "xai chung", "boi chung", "thoa chung", "xai cung", "boi cung",
+    "ket hop", "xung dot", "mix", "chung voi", "cung luc", "cung buoi",
     "co hop khong", "duoc khong", "xong boi", "together", "combine", "conflict", "layer",
 ]
 
@@ -276,7 +277,8 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
 
 PRODUCT_AUDIT_EXPLICIT_CUES = [
     "cham diem routine", "check inci", "check kich ung", "kiem tra san pham",
-    "bang thanh phan", "review san pham", "san pham nao", "mua chai nao", "loai nao tot",
+    "bang thanh phan", "review san pham", "review thanh phan", "review chai",
+    "soi thanh phan", "check thanh phan", "san pham nao", "mua chai nao", "loai nao tot",
     "goi y sua rua mat", "goi y srm", "goi y kem chong nang", "goi y kcn", "goi y serum",
     "goi y kem duong", "goi y toner", "goi y tay trang", "goi y san pham", "de xuat san pham",
     "tim sua rua mat", "tim srm", "tim kem chong nang", "tim kcn", "tim serum",
@@ -448,10 +450,10 @@ _NEGATION_BEFORE = re.compile(
     r"\s+(?:(?:dang|bi|co|la|phai|con|minh|toi|em|da|bao gio|been|be|currently|mun\s+boc|mun\s+an|hay|hoac|va|ma\s+chi)\s+){0,5}$"
 )
 _PAST_RESOLVED_BEFORE = re.compile(
-    r"(?<![a-z0-9])(?:tung bi|truoc day|hoi xua|nam ngoai|truoc kia)\s+(?:co\s+|bi\s+)?(?:[a-z0-9]+\s+){0,3}$"
+    r"(?<![a-z0-9])(?:tung bi|truoc day|hoi xua|hoi nam ngoai|nam ngoai|truoc kia|da tung)\s+(?:co\s+|bi\s+)?(?:[a-z0-9]+\s+){0,3}$"
 )
 _RESOLVED_AFTER = re.compile(
-    r"^\s*(?:[a-z0-9]+\s+){0,4}(?:nhung\s+(?:gio\s+)?(?:da\s+)?(?:het|khoi)|da\s+(?:het|khoi)|het\s+roi|khoi\s+roi|khoi\s+han)\b"
+    r"^\s*(?:[a-z0-9]+\s+){0,4}(?:nhung\s+(?:gio\s+)?(?:da\s+)?(?:het|khoi)|da\s+(?:het|khoi)|het\s+roi|khoi\s+roi|khoi\s+han|(?:gio\s+)?(?:da\s+)?(?:sinh(?:\s+xong|\s+roi)?|cai\s+sua|ngung\s+cho\s+con\s+bu|het\s+cho\s+con\s+bu))\b"
 )
 _THIRD_PERSON_BEFORE = re.compile(
     r"(?<![a-z0-9])(?:(?:em|chi|anh|ban|vo|chong|me)(?:\s+(?:gai|trai|dau|re))?(?:\s+minh|\s+toi)?|co\s+ay|chi\s+ay|ban\s+ay)(?:\s+(?:dang|moi|cung|bi))*\s+$"
@@ -490,7 +492,12 @@ def detect_medical_stop(text: str) -> tuple[str | None, str | None]:
     without_negated = re.sub(NEGATED_PREGNANCY, " ", folded)
     has_self_denial = re.search(NEGATED_PREGNANCY, folded) is not None
     has_self_contrast = _SELF_CONTRAST_CLAUSE.search(folded) is not None
-    if _mentions(PREGNANCY_PATTERNS, without_negated, skip_third_person=has_self_denial or has_self_contrast):
+    if _mentions(
+        PREGNANCY_PATTERNS,
+        without_negated,
+        allow_past_resolved=True,
+        skip_third_person=has_self_denial or has_self_contrast,
+    ):
         return (
             "HARD_STOP_MEDICAL",
             "Bạn đang mang thai hoặc cho con bú — để đảm bảo an toàn tuyệt đối cho mẹ và bé, hệ thống không tự kê routine đặc trị. Bạn nên tham khảo trực tiếp bác sĩ sản khoa hoặc bác sĩ da liễu nhé.",
@@ -707,7 +714,10 @@ def extract_profile_signals(text: str) -> dict[str, Any]:
         signals["budget_vnd"] = int(m_k.group(1)) * 1_000
 
     # Barrier & Fungal flags
-    if re.search(r"\b(vo hang rao|ton thuong hang rao|rat do|cham chich|bong troc dau|barrier)\b", folded):
+    if re.search(
+        r"\b(vo hang rao|ton thuong hang rao|do rat|rat do|bong rat|da rat|da mong do|cham chich|bong troc dau|bong troc sau peel|bong troc sau laser|barrier)\b",
+        folded,
+    ):
         signals["has_barrier_damage"] = True
     if re.search(r"\b(mun nam|malassezia|li ti ngua|ngua khi do mo hoi|fungal)\b", folded):
         signals["has_fungal_acne"] = True
@@ -848,11 +858,16 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     if is_chitchat(text, mentioned_actives, signals):
         return "chitchat"
 
-    # Scalp/hair queries ('gàu', 'da đầu', 'rụng tóc') belong to out-of-corpus refusal in knowledge_qa,
-    # never facial routine_advisory.
-    if re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội)\b", text.lower()) and not re.search(
-        r"\b(?:da\s+mặt|kcn|kem\s+chống\s+nắng|serum|retinol|bha|aha)\b", text.lower()
-    ):
+    # Scalp/hair queries ('gàu', 'da đầu', 'rụng tóc', 'dầu gội') belong to out-of-corpus refusal in knowledge_qa,
+    # never facial routine_advisory or product_handoff. Note: unaccented 'da dau' is ambiguous with 'da dầu',
+    # so only unambiguous unaccented hair/scalp terms are matched on folded text.
+    is_scalp_query = bool(
+        re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội)\b", text.lower())
+        or re.search(r"\b(?:dau\s+goi|tri\s+gau|nam\s+da\s+dau|rung\s+toc|toc\s+bet|shampoo|dandruff|scalp)\b", folded)
+    ) and not re.search(
+        r"\b(?:da\s+mat|kcn|kem\s+chong\s+nang|serum|retinol|bha|aha)\b", folded
+    )
+    if is_scalp_query:
         return "knowledge_qa"
 
     has_interaction_cue = has_cue(INTERACTION_CUES, folded)
