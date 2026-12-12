@@ -130,6 +130,15 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("whey", "dinh duong sua bo igf-1 mun"),
     ("thuc khuya", "stress cortisol ngu mun"),
     ("he vi sinh", "microbiome acid mantle ph da"),
+    ("may led", "den led anh sang do xanh thiet bi"),
+    ("den led", "may led anh sang do xanh thiet bi"),
+    ("dien di", "may day tinh chat thiet bi"),
+    ("slugging", "vaseline petrolatum khoa am"),
+    ("vaseline", "slugging petrolatum khoa am"),
+    ("xit khoang", "face mist cap am"),
+    ("mat na giay", "sheet mask tinh chat"),
+    ("mat na ngu", "sleeping mask khoa am"),
+    ("mat na dat set", "clay mask kiem dau"),
 ]
 
 # The documents are Vietnamese. Without dense embeddings an English question shares almost no
@@ -202,6 +211,13 @@ EN_BRIDGE: list[tuple[str, str]] = [
     ("patch test", "cach patch test thu truoc khi boi toan mat"),
     ("dark circles", "quang tham bong mat caffeine vitamin k"),
     ("acne scars", "seo ro seo loi thu thuat da lieu"),
+    ("slugging", "slugging vaseline petrolatum khoa am"),
+    ("facial oil", "dau duong facial oil"),
+    ("face mist", "xit khoang face mist"),
+    ("sheet mask", "mat na giay sheet mask"),
+    ("sleeping mask", "mat na ngu sleeping mask"),
+    ("clay mask", "mat na dat set clay mask"),
+    ("led mask", "den led may led anh sang"),
 ]
 
 # Skincare vocabulary for the out-of-corpus gate. HybridRagStore adds every document tag, every
@@ -217,6 +233,8 @@ DOMAIN_TERMS: set[str] = {
             "bifida", "collagen", "squalane", "urea", "zinc", "cica", "serum", "toner",
             "moisturizer", "sunscreen", "cleanser", "parfum", "fragrance", "alcohol", "salicylate",
             "sandwich", "cycling", "eyecream", "lip", "retinoic", "ghk-cu", "l-aa", "vitamin",
+            "slugging", "vaseline", "petrolatum", "microdart", "sunstick", "cushion", "emulsion",
+            "led", "facial oil", "face mist", "sheet mask", "sleeping mask", "clay mask",
 }
 DOMAIN_PHRASES: list[str] = [
             "da dau", "da kho", "da hon hop", "da nhay cam", "da thieu nuoc", "hang rao",
@@ -227,6 +245,9 @@ DOMAIN_PHRASES: list[str] = [
             "hoat chat", "my pham", "kich ung", "di ung", "hut am nguoc", "con kho", "con beo",
             "dieu hoa", "tap gym", "khau trang", "duong am", "duong sang", "lao hoa", "cang bong",
             "rua mat", "thieu nuoc", "tiet dau",
+            "mat na ngu", "mat na giay", "mat na dat set", "dau duong", "may rua mat",
+            "den led", "may led", "dien di", "xit khoang", "cham mun", "mieng dan mun",
+            "do hai ben ma", "do ma", "hay bi do", "ung do",
     "skin", "skincare", "duong da", "cham soc da", "chong nang", "trang diem", "lot da", "dep da",
     "mun",
     "do dau nhieu", "bong dau", "da mat",
@@ -285,6 +306,7 @@ QUESTION_FILLER = {
     "khi_nao", "co_sao", "sao_khong", "co_tot", "tot_khong", "co_hai", "hai_khong", "co_can",
     "can_khong", "co_nen", "co_phai", "phai_khong", "la_gi", "la_sao", "thi_sao", "thi_lam",
     "nhu_the", "duoc_bao", "de_duoc", "lau_thi", "xong_co",
+    "da_bi", "boi_kem", "co_bi", "bi_mun", "dung_kem", "tri_tham", "nen_lam", "lam_duoc", "bi_noi",
 }
 
 
@@ -437,10 +459,14 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
                 sections.append((cur_heading, "\n".join(cur_lines).strip()))
 
             # Preserve safety/contraindication section as parent_safety on every sibling child chunk
+            def _is_safety_heading(h: str) -> bool:
+                hl = h.lower()
+                return any(kw in hl for kw in ("lưu ý", "an toàn", "cảnh báo", "cờ đỏ", "y khoa", "cấm"))
+
             safety_blocks = [
                 f"## {h}\n{txt}"
                 for h, txt in sections
-                if any(kw in h.lower() for kw in ("lưu ý", "an toàn", "cảnh báo", "cờ đỏ", "y khoa", "cấm"))
+                if _is_safety_heading(h)
             ]
             parent_safety = "\n".join(safety_blocks).strip()
 
@@ -451,7 +477,7 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
                 prefix = f"[Nhóm: {doc_type} | Chủ đề: {title} | Mục: {sec_title} | Tags: {', '.join(tags)}]"
                 contextual_text = f"{prefix}\n{sec_body}"
                 full_ctx = f"### {title} — {sec_title}\n{sec_body}"
-                if parent_safety and sec_title not in parent_safety:
+                if parent_safety and not _is_safety_heading(sec_title):
                     full_ctx += f"\n\n{parent_safety}"
                 ng = _char_ngrams(contextual_text)
                 norm = math.sqrt(sum(v * v for v in ng.values()))
@@ -835,6 +861,7 @@ class HybridRagStore:
                         "doc_type": c.doc_type,
                         "title": c.title,
                         "section": c.section,
+                        "body": c.text.split("\n", 1)[1] if c.text.startswith("[Nhóm:") and "\n" in c.text else c.text,
                         "content": c.full_context,
                         "rrf_score": round(rrf_scores[idx], 5),
                         "bm25": round(bm25[idx], 3),

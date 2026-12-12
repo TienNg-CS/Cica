@@ -307,7 +307,7 @@ _CITATION = re.compile(r"\[([A-Z][A-Z0-9]*(?:-[A-Za-z0-9]+)+(?:#s\d+)?)\]")
 
 
 def _keep_known_citations(text: str, allowed: set[str]) -> str:
-    """Drop [DOC-…] tags the model cited but was never given, so every citation is real."""
+    """Drop [KB-…] / [DOC-…] tags the model cited but was never given, so every citation is real."""
     allowed_bases = {a.split("#", 1)[0] for a in allowed}
 
     def repl(m: re.Match[str]) -> str:
@@ -395,11 +395,13 @@ def _polish_with_openrouter(
     lang: Lang,
     client: httpx.Client | None = None,
     allowed_citations: set[str] | None = None,
+    history: list[ChatTurn] | None = None,
+    resolved_query: str | None = None,
 ) -> str | None:
     sys_prompt = (
         "Bạn là trợ lý tư vấn skincare chuyên nghiệp, thân thiện, ngắn gọn (tối đa 190 chữ). "
         "QUY TẮC CỨNG:\n"
-        "- Chỉ dùng ĐÚNG dữ kiện từ phần DỮ LIỆU ĐÃ KIỂM CHỨNG bên dưới; trích dẫn mã [DOC-...] nếu có.\n"
+        "- Chỉ dùng ĐÚNG dữ kiện từ phần DỮ LIỆU ĐÃ KIỂM CHỨNG bên dưới; trích dẫn mã [KB-...] nếu có.\n"
         "- Tuyệt đối KHÔNG tự bịa thêm hoạt chất, KHÔNG gợi ý tên thương hiệu mỹ phẩm ngoài đời.\n"
         "- KHÔNG kê thuốc kê đơn (Tretinoin, Adapalene, Tazarotene, Hydroquinone, Kháng sinh).\n"
         "- Nếu dữ liệu không đủ để trả lời câu hỏi, hãy nói rõ là không đủ thông tin trong kho dữ liệu.\n"
@@ -411,9 +413,18 @@ def _polish_with_openrouter(
         "- If insufficient information is present, refuse politely rather than guessing.\n"
         "- The documents are in Vietnamese; answer in English."
     )
+    ctx_parts: list[str] = []
+    if history:
+        recent = "\n".join(f"{t.role}: {t.text[:220]}" for t in history[-2:])
+        ctx_parts.append(f"Recent conversation:\n{recent}")
+    q_line = f"Question:\n{user_message}"
+    if resolved_query and resolved_query != user_message:
+        q_line += f"\n(Resolved intent/query: {resolved_query})"
+    ctx_parts.append(q_line)
+    ctx_parts.append(f"VERIFIED DOCUMENTS / FACTS:\n{grounded_facts}")
     out = _openrouter_chat(
         sys_prompt,
-        f"Question:\n{user_message}\n\nVERIFIED DOCUMENTS / FACTS:\n{grounded_facts}",
+        "\n\n".join(ctx_parts),
         client=client,
     )
     if out and allowed_citations is not None:
@@ -422,19 +433,19 @@ def _polish_with_openrouter(
 
 
 def _chitchat_with_openrouter(
-    user_message: str, lang: Lang, client: httpx.Client | None = None
+    user_message: str, lang: Lang, *, catalog_count: int = 978, client: httpx.Client | None = None
 ) -> str | None:
     """Direct LLM reply for greetings/thanks/casual chat without invoking RAG retrieval."""
     sys_prompt = (
         "Bạn là trợ lý skincare thân thiện, ấm áp, trả lời ngắn gọn (2–3 câu) bằng tiếng Việt. "
         "Chỉ chào hỏi, đáp lời cảm ơn hoặc giới thiệu ngắn 3 khả năng của bạn: "
         "(1) Hỏi đáp kiến thức & so sánh/tương khắc 55 hoạt chất, "
-        "(2) Tìm kiếm, gợi ý & review/so sánh Full INCI từ kho 978 sản phẩm, "
+        f"(2) Tìm kiếm, gợi ý & review/so sánh Full INCI từ kho {catalog_count} sản phẩm, "
         "(3) Làm Skin Quiz 6 bước & xử lý sự cố skincare (đẩy mụn, kích ứng, thứ tự thoa). "
         "Không hứa tự lên full routine nếu chưa bật tính năng và không kê thuốc kê đơn."
         if lang == "vi"
         else "You are a warm, concise skincare assistant (2–3 sentences). Respond naturally to greetings/thanks "
-        "and briefly mention you can help with skincare Q&A (55 actives & conflicts), searching/reviewing our 978-SKU product catalog by Full INCI, and a 6-step Skin Quiz."
+        f"and briefly mention you can help with skincare Q&A (55 actives & conflicts), searching/reviewing our {catalog_count}-SKU product catalog by Full INCI, and a 6-step Skin Quiz."
     )
     return _openrouter_chat(sys_prompt, user_message, max_tokens=300, timeout=12.0, client=client)
 
@@ -444,14 +455,17 @@ def _rewrite_query_for_rag(
     base_query: str,
     history: list[ChatTurn],
     *,
-    llm_ok: bool,
+    llm_ok: Any,
     client: httpx.Client | None = None,
 ) -> str:
     """Query Rewrite stage: deterministic multi-turn carry-over + optional LLM rewrite for short ambiguous follow-ups."""
-    if not (llm_ok and history and len(message.split()) <= 10 and base_query == message):
+    if not (history and len(message.split()) <= 10 and base_query == message):
         return base_query
     folded = fold_vietnamese(message)
     if not any(cue in folded for cue in FOLLOWUP_CUES):
+        return base_query
+    can_call = llm_ok() if callable(llm_ok) else bool(llm_ok)
+    if not can_call:
         return base_query
     hist_txt = "\n".join(f"{t.role}: {t.text}" for t in history[-4:])
     rewritten = _openrouter_chat(
@@ -819,12 +833,16 @@ def _knowledge_answer(
     message: str,
     hits: list[dict[str, Any]],
     polish: Any,
-    llm_ok: bool,
+    llm_ok: Any,
     http_client: httpx.Client | None,
     lang: Lang = "vi",
 ) -> AiChatResponse:
+    use_rerank = (
+        bool(settings.openrouter_api_key and settings.ai_rerank_enabled and len(hits) > 3)
+        and (llm_ok() if callable(llm_ok) else bool(llm_ok))
+    )
     reranked = (
-        _llm_rerank_hits(message, hits, top_n=3, client=http_client) if llm_ok else hits[:3]
+        _llm_rerank_hits(message, hits, top_n=3, client=http_client) if use_rerank else hits[:3]
     )
     doc_blocks = [f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in reranked]
     allowed = {h["doc_id"] for h in reranked}
@@ -987,6 +1005,68 @@ def _paused_routine_next_steps(request: AiChatRequest, combined_text: str) -> In
     )
 
 
+_PRODUCT_FOLLOWUP_ALT_CUES = (
+    "re hon", "dat hon", "mac hon", "tot hon", "diu hon", "nhe hon", "chai nao", "loai nao",
+    "cai nao", "khong huong lieu", "khong con", "khac khong", "con chai", "con loai",
+    "cheaper", "gentler", "alternative", "fragrance free", "alcohol free",
+)
+_PRODUCT_FOLLOWUP_SAME_CUES = (
+    "no co", "chai nay", "chai do", "san pham nay", "san pham do", "cai nay", "cai do",
+    "bit tac", "gay mun", "huong lieu", "con kho", "hop da", "review no", "does it",
+)
+
+
+def _resolve_product_followup(
+    message: str,
+    history: list[ChatTurn],
+    current_intent: str,
+) -> str | None:
+    """Carry over prior product search/audit context when the user asks a short product follow-up."""
+    if not history or current_intent in ("medical_stop", "skin_quiz", "chitchat", "interaction_qa", "compare_qa", "product_handoff"):
+        return None
+    folded = fold_vietnamese(message)
+    if len(folded.split()) > 14:
+        return None
+    is_alt = any(cue in folded for cue in _PRODUCT_FOLLOWUP_ALT_CUES)
+    is_same = any(cue in folded for cue in _PRODUCT_FOLLOWUP_SAME_CUES)
+    if not (is_alt or is_same):
+        return None
+
+    from .products_tool import BRAND_SHORT_ALIASES, CATEGORY_CUES
+
+    prior_user_msgs = [t.text for t in reversed(history) if t.role == "user"][:3]
+    for prev in prior_user_msgs:
+        prev_intent = classify_intent(prev, detect_actives(prev), extract_profile_signals(prev))
+        if prev_intent != "product_handoff":
+            continue
+        prev_f = fold_vietnamese(prev)
+        parts: list[str] = []
+        # Always preserve category & active context from the prior product query.
+        for _, cues in CATEGORY_CUES:
+            for c in cues:
+                if has_cue([c], prev_f):
+                    parts.append(c)
+                    break
+        for aid in detect_actives(prev):
+            parts.append(re.sub(r"^#\d+\s+", "", load_kb().names[aid]))
+        if is_same:
+            # Asking about that specific bottle ("Nó có gây bít tắc không?") -> keep brand/product tokens.
+            parts.insert(0, prev)
+        else:
+            # Asking for alternatives ("Còn chai nào rẻ hơn không?") -> drop brand lock if present, keep category/actives.
+            if "re hon" in folded or "cheaper" in folded:
+                parts.append("giá rẻ")
+            if not parts:
+                # Fallback: strip known brand names and carry remaining context.
+                cleaned = prev_f
+                for alias in BRAND_SHORT_ALIASES:
+                    cleaned = re.sub(rf"\b{re.escape(alias)}\b", " ", cleaned)
+                parts.append(cleaned.strip())
+        merged = " ".join(p for p in [*parts, message] if p).strip()
+        return merged or message
+    return None
+
+
 def handle_chat(
     request: AiChatRequest,
     session: Session,
@@ -1020,6 +1100,10 @@ def handle_chat(
     signals_now = extract_profile_signals(request.message)
     intent = classify_intent(request.message, mentioned_now, signals_now)
 
+    product_followup_query = _resolve_product_followup(request.message, request.history, intent)
+    if product_followup_query is not None:
+        intent = "product_handoff"
+
     routine_on = settings.ai_routine_builder_enabled
     # Multi-turn continuity: if user just replied to an inline_prompt with only skin_type/goal, keep in routine_advisory
     # (only while the routine builder can answer; otherwise the reply would be a dead end).
@@ -1051,7 +1135,7 @@ def handle_chat(
     # 2A. Chitchat / Greetings / Bot Capabilities -> Direct LLM (no RAG call, no false refusal!)
     if intent == "chitchat":
         llm_ok = bool(settings.openrouter_api_key) and _llm_budget.take(settings.ai_chat_llm_per_day)
-        direct = _chitchat_with_openrouter(request.message, lang, client=http_client) if llm_ok else None
+        direct = _chitchat_with_openrouter(request.message, lang, catalog_count=catalog_count, client=http_client) if llm_ok else None
         folded_msg = fold_vietnamese(request.message)
         if any(k in folded_msg for k in ("cam on", "thank", "tks", "da hieu", "hieu roi")):
             fallback_chat = T(
@@ -1067,9 +1151,9 @@ def handle_chat(
             fallback_chat = T(
                 "Chào bạn! Mình là trợ lý skincare AI. Bạn có thể hỏi mình bất cứ điều gì về:\n"
                 "- **Kiến thức & So sánh 55 hoạt chất** *(Retinol vs Retinal, AHA/BHA, tương khắc dùng chung)*\n"
-                "- **Tìm kiếm & Review Full INCI 978 sản phẩm** *(lọc theo loại da, giá, dị ứng & so sánh 2 chai)*\n"
+                f"- **Tìm kiếm & Review Full INCI {catalog_count} sản phẩm** *(lọc theo loại da, giá, dị ứng & so sánh 2 chai)*\n"
                 "- **Skin Quiz 6 bước & Xử lý sự cố** *(đẩy mụn vs kích ứng, dị ứng mỹ phẩm, thứ tự thoa, chống nắng)* nhé!",
-                "Hi! I'm your skincare AI assistant. Ask me about **55 actives & conflicts**, **searching or auditing our 978-product catalog by Full INCI**, **troubleshooting (purging, pilling, barrier repair)**, or take the **6-step Skin Quiz**!",
+                f"Hi! I'm your skincare AI assistant. Ask me about **55 actives & conflicts**, **searching or auditing our {catalog_count}-product catalog by Full INCI**, **troubleshooting (purging, pilling, barrier repair)**, or take the **6-step Skin Quiz**!",
             )
         return AiChatResponse(
             intent="chitchat",
@@ -1079,12 +1163,16 @@ def handle_chat(
 
     # 2B. Live 978-SKU Product Search, Full-INCI Audit & Comparison (Cách 1 + Cách 3)
     if intent == "product_handoff":
+        signals_hist = extract_profile_signals(combined_text) if request.history else signals_now
+        eff_barrier = request.has_barrier_damage or bool(signals_now.get("has_barrier_damage") or signals_hist.get("has_barrier_damage"))
+        eff_fungal = request.has_fungal_acne or bool(signals_now.get("has_fungal_acne") or signals_hist.get("has_fungal_acne"))
+        effective_prod_query = product_followup_query or request.message
         prod_res = handle_product_query(
-            request.message,
+            effective_prod_query,
             session,
             profile=request.profile,
-            has_barrier_damage=request.has_barrier_damage,
-            has_fungal_acne=request.has_fungal_acne,
+            has_barrier_damage=eff_barrier,
+            has_fungal_acne=eff_fungal,
             lang=lang,
         )
         cards_out = [AiProductCardOut(**c) for c in prod_res.get("products", [])]
@@ -1118,14 +1206,36 @@ def handle_chat(
         )
 
     # Paid model calls (query embedding, rerank, wording) are capped per day; past the cap the
-    # assistant still answers, from the documents without model wording.
-    llm_ok = bool(settings.openrouter_api_key) and _llm_budget.take(settings.ai_chat_llm_per_day)
+    # assistant still answers, from the documents without model wording. Budget is claimed lazily
+    # only when an actual OpenRouter call is about to run, so offline refusals/prompts spend zero.
+    budget_checked = False
+    budget_granted = False
+
+    def llm_ok() -> bool:
+        nonlocal budget_checked, budget_granted
+        if not settings.openrouter_api_key:
+            return False
+        if not budget_checked:
+            budget_checked = True
+            budget_granted = _llm_budget.take(settings.ai_chat_llm_per_day)
+        return budget_granted
+
+    def _use_dense() -> bool:
+        return bool(settings.openrouter_api_key and settings.ai_embedding_model) and llm_ok()
+
+    resolved_query_holder = [rag_query]
 
     def polish(grounded: str, allowed: set[str] | None = None) -> str | None:
-        if not llm_ok:
+        if not llm_ok():
             return None
         return _polish_with_openrouter(
-            request.message, grounded, lang, client=http_client, allowed_citations=allowed
+            request.message,
+            grounded,
+            lang,
+            client=http_client,
+            allowed_citations=allowed,
+            history=request.history,
+            resolved_query=resolved_query_holder[0],
         )
 
     # 3. Pairwise Active Interaction Q&A (grounded 100% on 55x55 + 407-pair table)
@@ -1163,16 +1273,18 @@ def handle_chat(
     # 3B. Side-by-side active comparison Q&A (Rewrite -> Metadata Filter -> Hybrid Search -> Rerank -> Grounded)
     if intent == "compare_qa" and len(mentioned_now) >= 2:
         rewritten = _rewrite_query_for_rag(request.message, rag_query, request.history, llm_ok=llm_ok, client=http_client)
+        resolved_query_holder[0] = rewritten
         doc_types = infer_doc_types(rewritten, intent, mentioned_now)
-        search_res = rag.search(rewritten, top_k=6, doc_types=doc_types, use_dense=llm_ok, client=http_client)
+        search_res = rag.search(rewritten, top_k=6, doc_types=doc_types, use_dense=_use_dense(), client=http_client)
         hits = search_res["hits"] if search_res["sufficient_evidence"] else []
         return _compare_answer(mentioned_now, kb, polish, lang, hits)
 
     # 4 & 5. Single-active & Knowledge Q&A: Rewrite -> Metadata Filter (doc_type) -> Hybrid Search -> Rerank -> Grounded + Citations
     if intent in ("active_qa", "knowledge_qa"):
         rewritten = _rewrite_query_for_rag(request.message, rag_query, request.history, llm_ok=llm_ok, client=http_client)
+        resolved_query_holder[0] = rewritten
         doc_types = infer_doc_types(rewritten, intent, mentioned_now)
-        search_res = rag.search(rewritten, top_k=8, doc_types=doc_types, use_dense=llm_ok, client=http_client)
+        search_res = rag.search(rewritten, top_k=8, doc_types=doc_types, use_dense=_use_dense(), client=http_client)
         hits = search_res["hits"] if search_res["sufficient_evidence"] else []
         oral = asks_about_ingestion(request.message)
         if oral:
@@ -1181,7 +1293,8 @@ def handle_chat(
             food = _food_terms(request.message)
             hits = [
                 h for h in hits
-                if is_diet_passage(h["content"]) and (not food or any(f in fold_vietnamese(h["content"]) for f in food))
+                if is_diet_passage(f"{h.get('section', '')}\n{h.get('body', h['content'])}")
+                and (not food or any(f in fold_vietnamese(h.get("body", h["content"])) for f in food))
             ]
         # Documents lead only when the message says more than the active's name.
         docs_lead = (

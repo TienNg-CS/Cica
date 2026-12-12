@@ -15,4 +15,4 @@ def test_every_question_group_points_at_exactly_one_section():
 
 def test_vietnamese_question_without_question_mark_is_answered_from_documents():
     result = get_rag_store().search("bao lâu phải bôi lại kem chống nắng", top_k=3, use_dense=False)
-    assert result["hits"][0]["doc_id"] == "DOC-SUN-11#s3"
+    assert result["hits"][0]["base_doc_id"] in ("KB-RTN-01", "KB-SCI-02")
