@@ -7,10 +7,12 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import {
   CICA_BLINK_CLIP,
+  CICA_EXPRESSION_KEYS,
   computeNextBlinkDelayMs,
   isCicaHeadBoneName,
   isClickNotDrag,
   selectBodyClip,
+  selectFacialExpression,
   type CicaBodyClip,
   type CicaMood,
   type PointerPoint,
@@ -238,7 +240,7 @@ export default function CicaCanvas3D({
     renderer.setSize(width, height, false);
 
     const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 20);
-    camera.position.set(0, 0.78, 2.55);
+    camera.position.set(0, 0.75, 2.86);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableZoom = false;
@@ -247,7 +249,7 @@ export default function CicaCanvas3D({
     controls.dampingFactor = 0.08;
     controls.minPolarAngle = Math.PI * 0.34;
     controls.maxPolarAngle = Math.PI * 0.56;
-    controls.target.set(0, 0.66, 0);
+    controls.target.set(0, 0.68, 0);
     controls.update();
     // OrbitControls sets touchAction="none" in its constructor; re-allow vertical page scroll on touch devices.
     renderer.domElement.style.touchAction = "pan-y";
@@ -317,6 +319,7 @@ export default function CicaCanvas3D({
     let blinkAction: THREE.AnimationAction | null = null;
     let activeBodyAction: THREE.AnimationAction | null = null;
     let fadingBodyAction: THREE.AnimationAction | null = null;
+    const morphMeshes: THREE.Mesh[] = [];
 
     // Rig bone references for smooth procedural life
     const bones: {
@@ -343,6 +346,8 @@ export default function CicaCanvas3D({
     let doubleBlinkTimer: number | null = null;
 
     // Procedural expression & gaze state
+    const preProceduralQuats = new Map<THREE.Object3D, THREE.Quaternion>();
+    let hasProceduralOffsets = false;
     let pointerDown: PointerPoint | null = null;
     let isDragging = false;
     let pointerActive = false;
@@ -354,8 +359,51 @@ export default function CicaCanvas3D({
     const tempEuler = new THREE.Euler(0, 0, 0, "YXZ");
     const tempQuat = new THREE.Quaternion();
 
+    const restoreProceduralBones = () => {
+      if (!hasProceduralOffsets) return;
+      preProceduralQuats.forEach((quat, bone) => {
+        bone.quaternion.copy(quat);
+      });
+      hasProceduralOffsets = false;
+    };
+
+    const snapshotProceduralBones = () => {
+      const list = [
+        bones.head,
+        bones.neck,
+        bones.spine1,
+        bones.spine2,
+        bones.leftShoulder,
+        bones.rightShoulder,
+        bones.rightArm,
+        bones.rightForeArm,
+      ];
+      for (const bone of list) {
+        if (!bone) continue;
+        const existing = preProceduralQuats.get(bone);
+        if (existing) {
+          existing.copy(bone.quaternion);
+        } else {
+          preProceduralQuats.set(bone, bone.quaternion.clone());
+        }
+      }
+    };
+
     triggerNodRef.current = () => {
       nodElapsed = 0;
+    };
+
+    const ensureIdleActive = (fadeInSeconds = FADE_DURATION) => {
+      if (!idleAction) return;
+      idleAction.enabled = true;
+      idleAction.setLoop(THREE.LoopRepeat, Infinity);
+      idleAction.setEffectiveTimeScale(1);
+      idleAction.setEffectiveWeight(1);
+      if (fadeInSeconds > 0) {
+        idleAction.reset().fadeIn(fadeInSeconds).play();
+      } else {
+        idleAction.reset().play();
+      }
     };
 
     const playBodyClip = (clip: CicaBodyClip | null, loop: "once" | "repeat", clampWhenFinished: boolean) => {
@@ -367,6 +415,9 @@ export default function CicaCanvas3D({
           fadingBodyAction = activeBodyAction;
           activeBodyAction.fadeOut(FADE_DURATION);
           activeBodyAction = null;
+          ensureIdleActive(FADE_DURATION);
+        } else if (idleAction && !idleAction.isRunning()) {
+          ensureIdleActive(0.2);
         }
         return;
       }
@@ -396,6 +447,9 @@ export default function CicaCanvas3D({
         prev.fadeOut(FADE_DURATION);
         next.fadeIn(FADE_DURATION).play();
       } else {
+        if (idleAction && idleAction.isRunning()) {
+          idleAction.fadeOut(0.22);
+        }
         next.fadeIn(0.22).play();
       }
       activeBodyAction = next;
@@ -497,6 +551,9 @@ export default function CicaCanvas3D({
           if ((obj as THREE.Mesh).isMesh) {
             const mesh = obj as THREE.Mesh;
             mesh.frustumCulled = false;
+            if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
+              morphMeshes.push(mesh);
+            }
             const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
             for (const mat of mats) {
               if (mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
@@ -574,11 +631,16 @@ export default function CicaCanvas3D({
             fadingBodyAction = finishedAction;
             finishedAction.fadeOut(0.4);
             activeBodyAction = null;
+            ensureIdleActive(0.4);
           }
         });
 
         const initial = selectBodyClip(moodRef.current, reducedMotionRef.current);
-        playBodyClip(initial.clip, initial.loop, initial.clampWhenFinished);
+        if (initial.clip) {
+          playBodyClip(initial.clip, initial.loop, initial.clampWhenFinished);
+        } else {
+          ensureIdleActive(0);
+        }
         scheduleNextBlink();
         callbacksRef.current.onReady?.();
       },
@@ -610,6 +672,9 @@ export default function CicaCanvas3D({
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
+      // Always restore clean mixer pose before stepping mixer so procedural offsets NEVER compound across frames.
+      restoreProceduralBones();
+
       if (mixer) {
         mixer.update(delta);
         if (fadingBodyAction && fadingBodyAction.getEffectiveWeight() <= 0.001) {
@@ -618,10 +683,13 @@ export default function CicaCanvas3D({
         }
       }
 
+      snapshotProceduralBones();
+
       const hasWeightedBodyMotion =
         activeBodyAction !== null || (fadingBodyAction !== null && fadingBodyAction.getEffectiveWeight() > 0.001);
 
       if (!reducedMotionRef.current) {
+        hasProceduralOffsets = true;
         const currentMood = moodRef.current;
         const smooth = Math.min(1, delta * 6);
 
@@ -687,6 +755,34 @@ export default function CicaCanvas3D({
           tempQuat,
         );
 
+        // Keep right hand cleanly outside Cica's chibi cheek & leaf hat while Wave_One_Hand plays
+        const waveAction = bodyActions.Wave_One_Hand;
+        if (waveAction && (activeBodyAction === waveAction || fadingBodyAction === waveAction)) {
+          const duration = waveAction.getClip().duration || 4.1;
+          const progress = THREE.MathUtils.clamp(waveAction.time / duration, 0, 1);
+          // Smooth bell curve: 0 at arm-down start/end, 1 across the raised waving middle
+          const envelope = Math.min(1, Math.sin(progress * Math.PI) * 1.65);
+          const clearance = envelope * waveAction.getEffectiveWeight();
+          if (clearance > 0.005) {
+            applyBoneEulerOffset(
+              bones.rightArm,
+              -0.32 * clearance,
+              -0.32 * clearance,
+              0,
+              tempEuler,
+              tempQuat,
+            );
+            applyBoneEulerOffset(
+              bones.rightForeArm,
+              -0.52 * clearance,
+              0,
+              0.14 * clearance,
+              tempEuler,
+              tempQuat,
+            );
+          }
+        }
+
         // Subtle thoughtful right-arm gesture while AI is researching
         if (thinkingWeight > 0.005 && !hasWeightedBodyMotion) {
           const pondSway = Math.sin(elapsed * 2.6) * 0.03;
@@ -708,9 +804,17 @@ export default function CicaCanvas3D({
           );
         }
 
-        // Cursor gaze + listening tilt + thinking tilt + reply nod split naturally across Neck (35%) & Head (65%)
-        const targetYaw = pointerActive && !isDragging ? gazeTarget.yaw : 0;
-        const targetPitch = pointerActive && !isDragging ? gazeTarget.pitch : 0;
+        // Cursor gaze + subtle autonomous look-around when idle + listening/thinking/reply nod
+        const idleGlanceYaw =
+          !pointerActive && !isDragging && currentMood === "idle" && !isTypingRef.current
+            ? Math.sin(elapsed * 0.55) * 0.09 + Math.sin(elapsed * 0.23) * 0.05
+            : 0;
+        const idleGlancePitch =
+          !pointerActive && !isDragging && currentMood === "idle" && !isTypingRef.current
+            ? Math.sin(elapsed * 0.42) * 0.03
+            : 0;
+        const targetYaw = pointerActive && !isDragging ? gazeTarget.yaw : idleGlanceYaw;
+        const targetPitch = pointerActive && !isDragging ? gazeTarget.pitch : idleGlancePitch;
         gazeCurrent.yaw = THREE.MathUtils.lerp(gazeCurrent.yaw, targetYaw, smooth);
         gazeCurrent.pitch = THREE.MathUtils.lerp(gazeCurrent.pitch, targetPitch, smooth);
 
@@ -747,6 +851,34 @@ export default function CicaCanvas3D({
         thinkingWeight = 0;
         typingWeight = 0;
         nodElapsed = -1;
+      }
+
+      // Smoothly drive all 7 custom facial expression Shape Keys alongside Blink
+      if (morphMeshes.length > 0) {
+        const isWaving = activeBodyAction !== null && activeBodyAction === bodyActions.Wave_One_Hand;
+        const targetExp = selectFacialExpression({
+          mood: moodRef.current,
+          isTyping: isTypingRef.current,
+          isWaving,
+        });
+        const expLerp = reducedMotionRef.current ? 1 : Math.min(1, delta * 7.5);
+        for (const mesh of morphMeshes) {
+          const dict = mesh.morphTargetDictionary;
+          const inf = mesh.morphTargetInfluences;
+          if (!dict || !inf) continue;
+          const blinkIdx = dict.Blink;
+          const blinkWeight = blinkIdx !== undefined ? inf[blinkIdx] ?? 0 : 0;
+          for (const key of CICA_EXPRESSION_KEYS) {
+            const idx = dict[key];
+            if (idx === undefined) continue;
+            let goal = targetExp[key];
+            if (key === "EyeSmile" || key === "EyeWide") {
+              // Soften EyeSmile/EyeWide while Blink is closing eyelids so lids never clip
+              goal *= Math.max(0, 1 - blinkWeight * 0.85);
+            }
+            inf[idx] = THREE.MathUtils.lerp(inf[idx] ?? 0, goal, expLerp);
+          }
+        }
       }
 
       controls.update();

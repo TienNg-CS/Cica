@@ -32,6 +32,15 @@ class ProductAnalysis:
         return self.product.id
 
     @property
+    def peel(self) -> bool:
+        """An at-home acid peel (AHA declared at peel strength), meant for once or twice a week."""
+        if self.rinse_off:
+            return False
+        return any(
+            spec.name == ActiveClass.aha and (spec.percent or 0) >= kb.PEEL_AHA_PERCENT for spec in self.product.actives
+        )
+
+    @property
     def rinse_off(self) -> bool:
         return self.product.category in RINSE_OFF
 

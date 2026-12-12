@@ -87,10 +87,10 @@ const SUGGESTIONS = [
 ];
 
 const WELCOME: Message = { id: 0, role: "assistant", text: "" };
-const WELCOME_TEXT = {
-  vi: "Hỏi mọi kiến thức skincare chuẩn PubMed, tìm & so sánh 978 sản phẩm theo Full INCI, kiểm tra tương khắc 55 hoạt chất, hoặc làm Skin Quiz nhanh để cá nhân hóa theo nền da của bạn.",
-  en: "Ask PubMed-backed skincare questions, search & compare 978 verified SKUs by Full INCI, check 55-active conflicts, or take the Skin Quiz to personalize answers for your skin.",
-};
+const welcomeText = (catalogCount: number) => ({
+  vi: `Hỏi mọi kiến thức skincare chuẩn PubMed, tìm & so sánh ${catalogCount} sản phẩm theo Full INCI, kiểm tra tương khắc 55 hoạt chất, hoặc làm Skin Quiz nhanh để cá nhân hóa theo nền da của bạn.`,
+  en: `Ask PubMed-backed skincare questions, search & compare ${catalogCount} verified SKUs by Full INCI, check 55-active conflicts, or take the Skin Quiz to personalize answers for your skin.`,
+});
 
 function relationStyle(rel: string): string {
   if (rel.startsWith("X")) return "border-danger/35 bg-danger-soft/75 text-foreground";
@@ -342,8 +342,8 @@ export function AiClient({
         id: Date.now() + 1,
         role: "assistant",
         text: t(
-          `Mình đã lưu hồ sơ làn da của bạn (**${summaryText}**). Khi bạn tìm hoặc nhờ gợi ý sản phẩm từ kho **978 sản phẩm**, mình sẽ lọc theo loại da và dị ứng này. Câu hỏi kiến thức (hoạt chất, thứ tự thoa, xử lý kích ứng) vẫn trả lời theo tài liệu chung, nên bạn cứ kể thêm tình trạng da khi hỏi nhé. Bạn muốn hỏi gì trước?`,
-          `Saved your skin profile (**${summaryText}**). When you search for or ask me to suggest products from our **978-product catalog**, I'll filter by this skin type and your allergies. Knowledge questions (actives, layering order, irritation) are answered from the general guides, so mention your skin when you ask. What would you like to ask first?`,
+          `Mình đã lưu hồ sơ làn da của bạn (**${summaryText}**). Khi bạn tìm hoặc nhờ gợi ý sản phẩm từ kho **${catalogCount} sản phẩm**, mình sẽ lọc theo loại da và dị ứng này. Câu hỏi kiến thức (hoạt chất, thứ tự thoa, xử lý kích ứng) vẫn trả lời theo tài liệu chung, nên bạn cứ kể thêm tình trạng da khi hỏi nhé. Bạn muốn hỏi gì trước?`,
+          `Saved your skin profile (**${summaryText}**). When you search for or ask me to suggest products from our **${catalogCount}-product catalog**, I'll filter by this skin type and your allergies. Knowledge questions (actives, layering order, irritation) are answered from the general guides, so mention your skin when you ask. What would you like to ask first?`,
         ),
         inlinePrompt: {
           question: "",
@@ -724,7 +724,7 @@ export function AiClient({
                     {t(`Hỏi mọi điều về hoạt chất, làn da & ${catalogCount} sản phẩm`, `Ask anything about actives, skincare & ${catalogCount} products`)}
                   </h1>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
-                    {pick(WELCOME_TEXT)}
+                    {pick(welcomeText(catalogCount))}
                   </p>
                   <div className="mt-4 flex flex-wrap justify-center gap-2 text-xs text-muted-foreground">
                     <span className="inline-flex items-center gap-1 rounded-full border bg-background px-2.5 py-1">

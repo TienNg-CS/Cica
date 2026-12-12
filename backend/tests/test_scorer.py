@@ -148,7 +148,10 @@ def test_missing_pm_cleanser_and_moisturizer(oily_profile, catalog):
 
 def test_double_cleanse_suggestion(oily_profile, catalog):
     routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "moisturizer"])
-    assert "double_cleanse" in codes(score(oily_profile, routine, catalog))
+    # Only for people who wear makeup now and then: everyday sunscreen comes off with a cleanser.
+    assert "double_cleanse" not in codes(score(oily_profile, routine, catalog))
+    sometimes = oily_profile.model_copy(update={"makeup": "sometimes"})
+    assert "double_cleanse" in codes(score(sometimes, routine, catalog))
 
 
 def test_sunscreen_must_be_last(oily_profile, catalog):
@@ -305,3 +308,62 @@ def test_daily_makeup_needs_a_makeup_remover(catalog, basic_routine):
 def test_profile_defaults_keep_old_saved_profiles_valid():
     p = Profile.model_validate({"skin_type": "dry"})
     assert p.weather.value == "hot_humid" and p.makeup.value == "none"
+
+
+# ---- review of the scoring: one issue per misplaced step, skin-type tolerance, budget, peels
+
+
+def test_a_misplaced_step_is_reported_once(oily_profile, catalog):
+    routine = Routine(am=["moisturizer", "sunscreen", "cleanser"], pm=["cleanser", "moisturizer"])
+    result = score(oily_profile, routine, catalog)
+    order = [i for i in result.issues if i.code == "order"]
+    assert len(order) == 1 and order[0].product_ids == ["cleanser"]
+    assert "bước đầu tiên" in order[0].message
+
+
+def test_normal_and_combination_skin_tolerate_products_for_other_skin_types():
+    from app.scoring import analyze
+    from app.scoring.scorer import fit_details
+
+    from .conftest import make_product
+
+    for_oily = analyze(make_product("o", "moisturizer", ["Aqua"], skin_types=["oily"]))
+    for_dry = analyze(make_product("d", "moisturizer", ["Aqua"], skin_types=["dry"]))
+    assert not any(d < 0 for d, _ in fit_details(for_oily, Profile(skin_type="normal"))[1])
+    assert not any(d < 0 for d, _ in fit_details(for_oily, Profile(skin_type="combination"))[1])
+    assert any(d < 0 for d, _ in fit_details(for_dry, Profile(skin_type="oily"))[1])
+
+
+def test_far_over_budget_is_not_a_great_fit(catalog, basic_routine):
+    slightly = Profile(skin_type="oily", budget_vnd=1_100_000)  # routine costs about 1.2M
+    far = Profile(skin_type="oily", budget_vnd=400_000)
+    assert score(slightly, basic_routine, catalog).total >= 85
+    assert score(far, basic_routine, catalog).total <= 84
+
+
+def test_strong_peels_are_limited_to_a_night_or_two(catalog):
+    from .conftest import make_product
+
+    items = dict(catalog)
+    items["peel"] = make_product("peel", "treatment", ["Aqua", "Glycolic Acid"], actives=[{"name": "aha", "percent": 30}])
+    am = ["cleanser", "moisturizer", "sunscreen"]
+    nightly = Routine(am=am, pm=["cleanser", "peel", "moisturizer"])
+    weekly = Routine(am=am, pm=["cleanser", "peel", "moisturizer"], pm_days={"peel": [5]})
+    profile = Profile(skin_type="normal", experience="intermediate")
+    issue = next(i for i in score(profile, nightly, items).issues if i.code == "peel_frequency")
+    assert issue.severity == "danger" and issue.fix.pm_days == {"peel": [0, 3]}
+    assert "peel_frequency" not in codes(score(profile, weekly, items))
+    assert score(profile, weekly, items).total > score(profile, nightly, items).total
+    # In the morning it should move to the evening.
+    morning = Routine(am=["cleanser", "peel", "moisturizer", "sunscreen"], pm=["cleanser", "moisturizer"])
+    fix = next(i for i in score(profile, morning, items).issues if i.code == "peel_frequency").fix
+    assert fix.move_to_pm == ["peel"]
+
+
+def test_a_morning_moisturizer_is_optional(catalog):
+    routine = Routine(am=["cleanser", "sunscreen"], pm=["cleanser", "moisturizer"])
+    for skin in ("oily", "dry", "combination", "normal"):
+        for weather in ("hot_humid", "ac_office", "cold_dry"):
+            result = score(Profile(skin_type=skin, weather=weather), routine, catalog)
+            assert not any(i.code == "missing_moisturizer" and i.session == "am" for i in result.issues), (skin, weather)
+            assert criterion(result, "completeness").score == 100

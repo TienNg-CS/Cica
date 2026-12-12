@@ -2,7 +2,7 @@
 
 // "Sign in with Google" button using Google Identity Services, with the "or" divider above it.
 // The OAuth client ID comes from the backend (GET /auth/config → GOOGLE_CLIENT_ID), so it is set in one place;
-// without one, nothing is shown.
+// without one, a production build shows nothing.
 
 import { useEffect, useRef, useState } from "react";
 
@@ -53,6 +53,7 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [clientId, setClientId] = useState<string | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
 
   // Keep the latest callbacks without re-initialising Google on every render.
   const handlers = useRef({ onSuccess, onError, loginWithGoogle });
@@ -64,7 +65,11 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
     api
       .authConfig()
       .then((c) => setClientId(c.google_client_id))
-      .catch(() => setClientId(null));
+      // Not the same as "not configured": the backend could not be reached at all.
+      .catch(() => {
+        setUnreachable(true);
+        setClientId(null);
+      });
   }, []);
 
   useEffect(() => {
@@ -101,8 +106,10 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
     };
   }, [clientId, lang]);
 
-  // Not set up on this server (no GOOGLE_CLIENT_ID): show nothing rather than a button that cannot work.
-  if (!clientId) return null;
+  if (clientId === undefined) return null;
+  // Not set up on this server (no GOOGLE_CLIENT_ID): people signing in see nothing rather than a button that
+  // cannot work; while developing, the note below says what is missing.
+  if (!clientId && !unreachable && process.env.NODE_ENV === "production") return null;
 
   const divider = (
     <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
@@ -112,7 +119,15 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
     </div>
   );
 
-  if (failed) {
+  if (!clientId || failed) {
+    const note = failed
+      ? t("Không tải được dịch vụ đăng nhập của Google.", "Could not load Google sign-in.")
+      : unreachable
+        ? t(
+            "Không kết nối được máy chủ (backend). Kiểm tra backend đang chạy ở cổng 8000.",
+            "Could not reach the server (backend). Check that the backend is running on port 8000.",
+          )
+        : t("Đăng nhập Google chưa được cấu hình (cần GOOGLE_CLIENT_ID ở backend).", "Google sign-in is not configured (set GOOGLE_CLIENT_ID on the backend).");
     return (
       <>
         {divider}
@@ -121,8 +136,8 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
             <GoogleMark />
             {t("Tiếp tục với Google", "Continue with Google")}
           </Button>
-          <p className="text-center text-xs text-muted-foreground">
-            {t("Không tải được dịch vụ đăng nhập của Google.", "Could not load Google sign-in.")}
+          <p className="text-center text-xs text-muted-foreground" data-testid="google-signin-note">
+            {note}
           </p>
         </div>
       </>
