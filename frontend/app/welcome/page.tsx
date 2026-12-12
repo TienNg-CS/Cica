@@ -1,3 +1,7 @@
+// Display serif for the two-tone headlines (Vietnamese glyphs included); only this page uses it.
+import "@fontsource/fraunces/300.css";
+import "@fontsource/fraunces/400.css";
+
 import type { Metadata } from "next";
 
 import { Landing } from "@/components/landing/Landing";

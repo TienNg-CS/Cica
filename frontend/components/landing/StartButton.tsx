@@ -17,6 +17,7 @@ const TONES = {
   mint: "bg-(--l-mint) text-(--l-green) hover:bg-[#bfe1d0]",
   dark: "bg-(--l-ink) text-(--l-bg) hover:bg-(--l-green)",
   light: "bg-(--l-bg) text-(--l-green) hover:bg-white",
+  lime: "bg-(--l-lime) text-(--l-ink) hover:bg-white",
 } as const;
 
 export function StartButton({

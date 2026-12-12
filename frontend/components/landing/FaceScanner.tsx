@@ -1,15 +1,17 @@
 "use client";
 
-// The hero visual, as in the reference: a face clip whose skin-scan boxes appear one by one
-// (a dot blinks, a corner grows, the box closes, a label decodes inside) and then follow the face.
+// The hero visual, as in the reference: the whole head movement (looking aside, down, then up at
+// you) while skin-scan boxes appear one by one: a dot blinks, a corner grows, the box closes, a
+// label decodes inside, then the boxes follow the face. The clip plays forward then backward, so
+// it loops without a jump and the scan builds up again every cycle.
 //
 // The scan boxes are part of the clip itself, so they sit exactly on the face with no overlay
 // drift. The page writes only the labels (Vietnamese or English), placed each video frame from
 // the recorded box positions. Media in /landing/ (made by frontend/scripts/landing/face_clips.py):
-//   face-intro.mp4 / .webp  played once: clean face, then the scan
-//   face-loop.mp4 / .webp   the settled part, back and forth, looped
-//   face-hero-track.json    box rectangles per clip frame and when each label starts
-// The clips are on pure white and drawn with multiply over the page colour, so their edges vanish.
+//   face-hero.mp4 / .webp    the clip and its first frame
+//   face-hero-still.webp     a settled frame, shown instead of the clip for reduced motion
+//   face-hero-track.json     the source frame of each clip frame and the box rectangles
+// The clip is on pure white and drawn with multiply over the page colour, so its edges vanish.
 
 import { useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
@@ -20,10 +22,9 @@ import { cn } from "@/lib/utils";
 
 import { EASE_OUT } from "./anim";
 
-const INTRO = "/landing/face-intro.mp4";
-const INTRO_POSTER = "/landing/face-intro.webp";
-const LOOP = "/landing/face-loop.mp4";
-const LOOP_POSTER = "/landing/face-loop.webp";
+const CLIP = "/landing/face-hero.mp4";
+const POSTER = "/landing/face-hero.webp";
+const STILL = "/landing/face-hero-still.webp";
 const TRACK = "/landing/face-hero-track.json";
 
 /** Labels for the forehead, eye and cheek boxes, two lines each like the reference. */
@@ -32,13 +33,13 @@ const LABELS: { vi: [string, string]; en: [string, string] }[] = [
   { vi: ["Nếp nhăn", "nhỏ"], en: ["Fine", "Lines"] },
   { vi: ["Lỗ chân", "lông to"], en: ["Enlarged", "Pores"] },
 ];
-/** Clip frame where each label starts decoding (matches the reference's own timing). */
+/** Source frame where each label starts decoding (matches the reference's own timing). */
 const LABEL_START = [20, 37, 44];
 const DECODE_FRAMES = 13;
 const GLYPHS = "ABCDEFGHIKLMNOPRSTUVXYabcdeghiklmnoprstuvy/";
 
 type Box = [number, number, number, number] | null;
-type Track = { fps: number; intro: number; loop: number[]; poster: number; boxes: Box[][] };
+type Track = { fps: number; order: number[]; still: number; boxes: Box[][] };
 
 /** The label text part-way through decoding: resolved left to right, the rest random glyphs. */
 function decoded(lines: [string, string], p: number, seed: number): [string, string] {
@@ -60,20 +61,17 @@ export function FaceScanner({ className }: { className?: string }) {
   const { locale, t } = useI18n();
   const reduce = useReducedMotion();
   const wrap = useRef<HTMLDivElement>(null);
-  const intro = useRef<HTMLVideoElement>(null);
-  const loop = useRef<HTMLVideoElement>(null);
+  const video = useRef<HTMLVideoElement>(null);
   const labelEls = useRef<(HTMLDivElement | null)[]>([]);
   const [track, setTrack] = useState<Track | null>(null);
   const [missing, setMissing] = useState(false);
-  // "intro" plays once, then "loop" takes over for good.
-  const [phase, setPhase] = useState<"intro" | "loop">("intro");
 
   useEffect(() => {
     let cancelled = false;
     fetch(TRACK)
       .then((r) => (r.ok ? r.json() : null))
       .then((data) => {
-        if (!cancelled && data && Array.isArray(data.boxes) && Array.isArray(data.loop)) setTrack(data);
+        if (!cancelled && data && Array.isArray(data.boxes) && Array.isArray(data.order)) setTrack(data);
       })
       .catch(() => {});
     return () => {
@@ -81,7 +79,7 @@ export function FaceScanner({ className }: { className?: string }) {
     };
   }, []);
 
-  // Place and decode the labels for one clip frame.
+  // Place and decode the labels for one source frame.
   const draw = useRef<(frame: number) => void>(() => {});
   draw.current = (frame: number) => {
     if (!track) return;
@@ -108,20 +106,16 @@ export function FaceScanner({ className }: { className?: string }) {
     });
   };
 
-  // Reduced motion: no playback, the settled poster with its labels.
+  // Reduced motion: no playback, the settled still with its labels.
   useEffect(() => {
-    if (reduce && track) draw.current(track.poster);
+    if (reduce && track) draw.current(track.still);
   }, [reduce, track, locale]);
 
-  // Follow whichever clip is playing, frame by frame.
+  // Follow the clip frame by frame.
   useEffect(() => {
-    if (reduce || !track) return;
-    const v = phase === "intro" ? intro.current : loop.current;
-    if (!v) return;
-    const toFrame = (time: number) => {
-      const i = Math.max(0, Math.round(time * track.fps));
-      return phase === "intro" ? Math.min(i, track.intro - 1) : track.loop[i % track.loop.length];
-    };
+    const v = video.current;
+    if (reduce || !track || !v) return;
+    const toFrame = (time: number) => track.order[Math.max(0, Math.round(time * track.fps)) % track.order.length];
     let id = 0;
     let stopped = false;
     if ("requestVideoFrameCallback" in v) {
@@ -147,25 +141,23 @@ export function FaceScanner({ className }: { className?: string }) {
       stopped = true;
       cancelAnimationFrame(id);
     };
-  }, [phase, reduce, track]);
+  }, [reduce, track]);
 
-  // Start the intro once the blur-in has mostly settled; play only while the hero is on screen.
+  // Start once the blur-in has mostly settled; play only while the hero is on screen.
   useEffect(() => {
     const root = wrap.current;
-    if (reduce || !root) return;
+    const v = video.current;
+    if (reduce || !root || !v) return;
     let visible = false;
     let ready = false;
-    const active = () => (phase === "intro" ? intro.current : loop.current);
     const sync = () => {
-      const v = active();
-      if (!v) return;
       if (visible && ready) v.play().catch(() => {});
       else v.pause();
     };
     const timer = window.setTimeout(() => {
       ready = true;
       sync();
-    }, phase === "intro" ? 650 : 0);
+    }, 650);
     const io = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
@@ -178,18 +170,7 @@ export function FaceScanner({ className }: { className?: string }) {
       window.clearTimeout(timer);
       io.disconnect();
     };
-  }, [phase, reduce]);
-
-  // Intro finished: the loop starts on the same frame, then replaces it.
-  const onIntroEnded = () => {
-    const v = loop.current;
-    if (!v) return;
-    v.play()
-      .then(() => setPhase("loop"))
-      .catch(() => setPhase("loop"));
-  };
-
-  const showLoop = reduce || phase === "loop";
+  }, [reduce]);
 
   return (
     <div ref={wrap} className={cn("@container relative aspect-[4/5]", className)}>
@@ -199,29 +180,19 @@ export function FaceScanner({ className }: { className?: string }) {
         animate={{ opacity: 1, scale: 1, filter: "blur(0px)" }}
         transition={{ duration: 1.1, ease: EASE_OUT }}
       >
-        <video
-          ref={loop}
-          className={cn("absolute inset-0 size-full object-cover mix-blend-multiply", !showLoop && "invisible")}
-          poster={LOOP_POSTER}
-          src={reduce ? undefined : LOOP}
-          muted
-          loop
-          playsInline
-          preload={reduce ? "none" : "auto"}
-          aria-hidden="true"
-          tabIndex={-1}
-          disablePictureInPicture
-        />
-        {!reduce && (
+        {reduce ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={STILL} alt="" className="absolute inset-0 size-full object-cover mix-blend-multiply" />
+        ) : (
           <video
-            ref={intro}
-            className={cn("absolute inset-0 size-full object-cover mix-blend-multiply", showLoop && "invisible")}
-            poster={INTRO_POSTER}
-            src={INTRO}
+            ref={video}
+            className="absolute inset-0 size-full object-cover mix-blend-multiply"
+            poster={POSTER}
+            src={CLIP}
             muted
+            loop
             playsInline
             preload="auto"
-            onEnded={onIntroEnded}
             onError={() => setMissing(true)}
             aria-hidden="true"
             tabIndex={-1}
@@ -231,7 +202,7 @@ export function FaceScanner({ className }: { className?: string }) {
       </m.div>
       {missing && process.env.NODE_ENV !== "production" && (
         <p className="absolute inset-x-6 top-1/2 -translate-y-1/2 rounded-2xl border border-dashed border-(--l-green)/30 bg-white/60 p-4 text-center text-xs text-(--l-muted)">
-          Dev: {INTRO} {t("chưa có. Thêm video khuôn mặt vào public/landing/.", "is missing. Add the face clip to public/landing/.")}
+          Dev: {CLIP} {t("chưa có. Thêm video khuôn mặt vào public/landing/.", "is missing. Add the face clip to public/landing/.")}
         </p>
       )}
       <p className="sr-only">
