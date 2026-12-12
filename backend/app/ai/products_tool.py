@@ -888,6 +888,8 @@ def handle_product_query(
                 cheaper_only=pq.cheaper_only,
                 exclude_flags=pq.exclude_flags,
                 avoid=avoid,
+                has_barrier_damage=has_barrier_damage,
+                has_fungal_acne=has_fungal_acne,
                 top_k=4,
             )
             if not dupes and pq.cheaper_only:
@@ -897,6 +899,8 @@ def handle_product_query(
                     cheaper_only=False,
                     exclude_flags=pq.exclude_flags,
                     avoid=avoid,
+                    has_barrier_damage=has_barrier_damage,
+                    has_fungal_acne=has_fungal_acne,
                     top_k=4,
                 )
             if dupes:

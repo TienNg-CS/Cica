@@ -764,12 +764,15 @@ class HybridRagStore:
         for cue, exp in [*SYNONYM_EXPANSIONS, *EN_BRIDGE]:
             if _cue_in(cue, folded_query):
                 q_phrases += _phrases(exp)
+        from .ml_rag_ltr import load_ltr_weights
+
+        ltr = load_ltr_weights()
         heading = self.heading_index.scores(q_tokens)
         phrase = self.phrase_index.scores(q_phrases)
         asked = self.question_index.scores([*q_tokens, *q_phrases], b=0.4)
-        # Ordering uses all four; the off-topic gate below keeps using plain BM25.
+        # Ordering uses all four (weights optimized via Supervised LTR); the off-topic gate keeps plain BM25.
         lexical = [
-            bm25[i] + HEADING_WEIGHT * heading[i] + PHRASE_WEIGHT * phrase[i] + QUESTION_WEIGHT * asked[i]
+            bm25[i] + ltr.heading_weight * heading[i] + ltr.phrase_weight * phrase[i] + ltr.question_weight * asked[i]
             for i in range(self.N)
         ]
         asks_about_safety = any(_cue_in(cue, folded_query) for cue in SAFETY_CUES)
@@ -803,23 +806,23 @@ class HybridRagStore:
             scores_map: dict[int, float] = {i: 0.0 for i in cand_idx}
             for rank, idx in enumerate(b_ranked[:25]):
                 if lexical[idx] > 0:
-                    scores_map[idx] += 1.6 / (rank + RRF_K)
+                    scores_map[idx] += ltr.lexical_rrf_weight / (rank + ltr.rrf_k)
             for rank, idx in enumerate(n_ranked[:25]):
                 if ngram_sims[idx] > 0.05:
-                    scores_map[idx] += 0.5 / (rank + RRF_K)
+                    scores_map[idx] += ltr.ngram_rrf_weight / (rank + ltr.rrf_k)
             if dense_sims is not None:
                 d_ranked = sorted(cand_idx, key=lambda i: dense_sims[i], reverse=True)
                 for rank, idx in enumerate(d_ranked[:25]):
                     if dense_sims[idx] > 0.25:
-                        scores_map[idx] += 1.4 / (rank + RRF_K)
+                        scores_map[idx] += 1.4 / (rank + ltr.rrf_k)
             for idx in cand_idx:
                 c = self.chunks[idx]
                 if c.doc_type != "actives_and_layering" and bm25[idx] >= 2.0:
-                    scores_map[idx] += 0.0022
+                    scores_map[idx] += ltr.non_active_doc_boost
                 tag_tokens = set(_tokenize(" ".join(c.tags) + " " + c.title))
                 overlap = len(raw_q_tokens & tag_tokens)
                 if overlap > 0 and bm25[idx] > 0:
-                    scores_map[idx] += min(0.004, 0.0012 * overlap)
+                    scores_map[idx] += min(ltr.tag_boost_cap, ltr.tag_boost_per_overlap * overlap)
                 if not wants_sources and _is_reference_section(c.section):
                     scores_map[idx] *= 0.5
                 if not asks_about_safety and c.section.lower().startswith(SAFETY_HEADINGS):
