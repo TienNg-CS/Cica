@@ -1,6 +1,6 @@
 # SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (20 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)
 
-> **Phiên bản biên soạn chuẩn hóa**: `2026-12-13` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `20` • **Tổng số mục (Chunks RAG)**: `120` • **Tài liệu tham khảo duy nhất (References)**: `152`
+> **Phiên bản biên soạn chuẩn hóa**: `2026-12-13` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `20` • **Tổng số mục (Chunks RAG)**: `121` • **Tài liệu tham khảo duy nhất (References)**: `154`
 > **Phạm vi an toàn**: Kiến thức giáo dục & chăm sóc da mỹ phẩm không kê đơn (OTC). Không thay thế chẩn đoán hay kê đơn của bác sĩ da liễu.
 
 ## Bản đồ 8 Vấn đề da chính thức trên Web
@@ -193,7 +193,7 @@ Rất nhiều người thấy mặt bóng dầu liền dùng sữa rửa mặt t
 # Chương 06 [KB-DIAG-02]: Bản đồ 8 Vấn đề da chuẩn trên hệ thống, Cây nhận diện Mụn & Sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
 
 - **Nhóm (`doc_type`)**: `diagnosis_rubrics`
-- **Nguồn kiểm chứng chính**: Reynolds RV et al. (JAAD 2024); Tan MG et al. (JDT 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024); Lee SJ et al. (Dermatol Surg 2016); Parvar SY et al. (JCD 2023); Wang Z et al. (JCD 2026); Ahn B et al. (JCD 2019); Coban I et al. (JCD 2025); Peng JH, Peng HP (JCD 2023) [PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138 | PMID:26918966 | PMID:36440737 | PMID:42152519 | PMID:30697896 | PMID:40304112 | PMID:36994554]
+- **Nguồn kiểm chứng chính**: Reynolds RV et al. (JAAD 2024); Tan MG et al. (JDT 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024); Schachner LA et al. (JCD 2023); Aneri V et al. (Actas Dermosifiliogr 2024); Lee SJ et al. (Dermatol Surg 2016); Parvar SY et al. (JCD 2023); Wang Z et al. (JCD 2026); Ahn B et al. (JCD 2019); Coban I et al. (JCD 2025); Peng JH, Peng HP (JCD 2023) [PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138 | PMID:37605504 | PMID:38972576 | PMID:26918966 | PMID:36440737 | PMID:42152519 | PMID:30697896 | PMID:40304112 | PMID:36994554]
 
 ## 1. Bản đồ 8 Vấn đề da chuẩn trên hệ thống & Các nhánh lâm sàng đi kèm
 Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn đề da chính thức** (đồng bộ giữa Hồ sơ làn da, Skin Quiz, bộ lọc sản phẩm và kho tri thức RAG):
@@ -205,6 +205,14 @@ Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn �
 6. **Lão hoá, nếp nhăn (`aging`)**: Quang lão hóa (*Photoaging* do tia UVA/MMPs), suy giảm collagen sau tuổi 25, nếp nhăn mảnh và kém đàn hồi.
 7. **Đỏ, dễ kích ứng (`redness`)**: Da nhạy cảm bẩm sinh (IFSI), vỡ hàng rào bảo vệ mắc phải sau treatment mạnh, hoặc viêm da tiếp xúc; cần phân biệt với bệnh lý Rosacea/nhiễm corticoid.
 8. **Bóng dầu (`oiliness`)**: Tuyến bã nhờn hoạt động mạnh toàn mặt hoặc vùng chữ T, cần chọn kết cấu mỏng ráo và kiềm dầu êm tránh tiết dầu bù.
+
+## 1B. Thứ tự ưu tiên 8 Vấn đề da khi mắc nhiều vấn đề cùng lúc (Tháp Triage)
+Theo đồng thuận bảo toàn hàng rào trong điều trị mụn và sắc tố của **Schachner LA et al. (*JCD* 2023 — `PMID:37605504`)** và đồng thuận kiểm soát kích ứng Retinoid của **Aneri V et al. (*Actas Dermosifiliogr* 2024 — `PMID:38972576`)**, không bao giờ dồn hết 4–5 treatment đặc trị cùng lúc khi da đang mắc nhiều vấn đề — hãy xử lý theo **4 tầng ưu tiên** (cũng là logic khóa an toàn của Routine Builder trên hệ thống):
+1. **Tầng 1 (Ưu tiên TUYỆT ĐỐI #1) — `Đỏ, dễ kích ứng` (Vỡ hàng rào) & `Thiếu nước, bong tróc` cấp *(+ khóa FA-Safe nếu có Mụn nấm)***: Nếu da đang rát xót, bong mảng đỏ, mọi acid/BPO/Retinoid đều đẩy kích ứng và gây thâm PIH nặng hơn (`PMID:37605504`). Hệ thống tự động đẩy **Phục hồi hàng rào (`Ceramides 3:1:1, B5, Ectoin, HA`) lên số 1** trong 2–4 tuần trước khi mở lại đặc trị.
+2. **Tầng 2 — `Mụn` (Viêm trước, ẩn sau) & `Bóng dầu`**: Dập ổ viêm trước để cắt nguồn sinh thâm mới (PIE/PIH) và sẹo rỗ; đồng thời chỉnh kết cấu mỏng ráo (`Gel/Fluid`) tránh tiết dầu bù.
+3. **Tầng 3 — `Thâm, sạm` (PIE đỏ → PIH nâu/Nám) + `Lỗ chân lông, mụn đầu đen` + `Da xỉn màu`**: Sau khi nền da êm và hết mụn viêm ồ ạt mới tập trung đánh sắc tố/LCL, kết hợp **hoạt chất đa nhiệm** để giảm số chai: *Mụn + PIE/PIH + Đỏ nhẹ* → `Azelaic Acid + TXA + B3 2–5%`; *Mụn ẩn + LCL + Dầu* → `BHA/LHA + Niacinamide`; *Thâm PIH + Xỉn màu* → `Vitamin C sáng + KCN UVA cao`.
+4. **Tầng 4 (Chặng dài hạn) — `Lão hoá, nếp nhăn`**: Đẩy `Retinol/Retinal`, `Glycolic`, `Bio-Spicule` khi Tầng 1–2 đã ổn định hoàn toàn; nếu nền da vừa lão hóa vừa nhạy cảm thì chọn nhánh êm (`Bakuchiol + Peptides + NAD+ + KCN`).
+- **Nguyên tắc "1 Chính + Tối đa 1–2 Phụ"**: Mỗi đợt `4–6 tuần` chỉ giải quyết **1 mục tiêu chính + tối đa 1 mục tiêu phụ song hành** (`≤ 1–2 hoạt chất treatment`), các vấn đề còn lại xếp hàng đợi sang Đợt 2–3 (`KB-RTN-02`).
 
 ## 2. Cây nhận diện 6 dạng tổn thương thuộc nhóm Mụn & Lỗ chân lông
 Đối chiếu đúng dạng tổn thương trước khi chọn hoạt chất giúp tránh xử lý sai hướng (theo phân độ lâm sàng AAD 2024 — `PMID:38300170` và đặc trưng lâm sàng *Malassezia* — `PMID:39664138`):
@@ -1031,6 +1039,8 @@ Rất nhiều quảng cáo khuyên phải mua kem chống ánh sáng xanh riêng
 | **R150** | PubMed (Peer-Reviewed) | [C24r] Nakamizo S, Yan X, Kabashima K — Journal of Dermatological Science (2024) / PMID:39013659 / DOI:10.1016/j.jdermsci.2024.03.011 — [C24r] Enhancement of skin barrier function and augmentation of epidermal cell-cell interactions by galactomyces ferment filtrate. (`PMID:39013659 • DOI:10.1016/j.jdermsci.2024.03.011`) | `KB-ACT-06` | https://pubmed.ncbi.nlm.nih.gov/39013659/ |
 | **R151** | PubMed (Peer-Reviewed) | [C24s] Kang S, Park J, Cheng Z, Ye S, Jun SH, Kang NG — Cells (2024) / PMID:39513906 / DOI:10.3390/cells13211799 — [C24s] Novel Approach to Skin Anti-Aging: Boosting Pharmacological Effects of Exogenous Nicotinamide Adenine Denucleotide (NAD+) by Synergistic Inhibition of CD38 Expression. (`PMID:39513906 • DOI:10.3390/cells13211799`) | `KB-ACT-06` | https://pubmed.ncbi.nlm.nih.gov/39513906/ |
 | **R152** | PubMed (Peer-Reviewed) | [C24t] Ahmadraji F, Shatalebi MA — Advanced Biomedical Research (2015) / PMID:25625116 / PMCID:PMC4300604 / DOI:10.4103/2277-9175.148292 — [C24t] Evaluation of the clinical efficacy and safety of an eye counter pad containing caffeine and vitamin K in emulsified Emu oil base. (`PMID:25625116 • DOI:10.4103/2277-9175.148292`) | `KB-LIFE-01` | https://pubmed.ncbi.nlm.nih.gov/25625116/ |
+| **R153** | PubMed (Peer-Reviewed) | [C25a] Schachner LA, Alexis AF, Andriessen A, Baldwin HE, Draelos ZD et al. — Journal of Cosmetic Dermatology (2023) / PMID:37605504 / DOI:10.1111/jocd.15946 — [C25a] Insights into acne and the skin barrier: Optimizing treatment regimens with ceramide-containing skincare. (`PMID:37605504 • DOI:10.1111/jocd.15946`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/37605504/ |
+| **R154** | PubMed (Peer-Reviewed) | [C25b] Aneri V, Catarino A, Eguren C et al. — Actas Dermo-Sifiliográficas (2024) / PMID:38972576 / DOI:10.1016/j.ad.2024.07.010 — [C25b] Iberia Consensus on Strategies to Prevent and Manage Irritation by Topical Retinoids in Facial and Trunk Acne. (`PMID:38972576 • DOI:10.1016/j.ad.2024.07.010`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/38972576/ |
 
 ---
 

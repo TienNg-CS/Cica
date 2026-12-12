@@ -4,8 +4,8 @@ doc_type: diagnosis_rubrics
 title: Bản đồ 8 Vấn đề da chuẩn trên hệ thống, Cây nhận diện Mụn & Sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
 tags: [8 van de da, 8 moi lo, trieu chung, mun, acne, lo chan long, lo chan long to, hinh giot nuoc, mun dau den, pores, tham sam, dark spots, da xin mau, dullness, xin vang, thieu nuoc bong troc, dehydration, lao hoa nep nhan, aging, nep nhan dong, nep nhan tinh, nep nhan thieu am, do de kich ung, redness, bong dau, oiliness, nhan dien mun, phan biet mun, soi ba nhon, mun an, mun viem, mun boc, mun nang, mun nam, malassezia, phan biet tham nam, diascopy, an ngon tay, pie, pih, nam nong, nam chan sau, bot hori, tan nhang, co do y khoa, rosacea, mang thai, corticoid, bac si da lieu]
 source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed/AAD)
-source: Reynolds RV et al. (JAAD 2024); Tan MG et al. (JDT 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024); Lee SJ et al. (Dermatol Surg 2016); Parvar SY et al. (JCD 2023); Wang Z et al. (JCD 2026); Ahn B et al. (JCD 2019); Coban I et al. (JCD 2025); Peng JH, Peng HP (JCD 2023)
-source_id: PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138 | PMID:26918966 | PMID:36440737 | PMID:42152519 | PMID:30697896 | PMID:40304112 | PMID:36994554
+source: Reynolds RV et al. (JAAD 2024); Tan MG et al. (JDT 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024); Schachner LA et al. (JCD 2023); Aneri V et al. (Actas Dermosifiliogr 2024); Lee SJ et al. (Dermatol Surg 2016); Parvar SY et al. (JCD 2023); Wang Z et al. (JCD 2026); Ahn B et al. (JCD 2019); Coban I et al. (JCD 2025); Peng JH, Peng HP (JCD 2023)
+source_id: PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138 | PMID:37605504 | PMID:38972576 | PMID:26918966 | PMID:36440737 | PMID:42152519 | PMID:30697896 | PMID:40304112 | PMID:36994554
 source_url: https://pubmed.ncbi.nlm.nih.gov/34525885/
 ---
 
@@ -19,6 +19,14 @@ Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn �
 6. **Lão hoá, nếp nhăn (`aging`)**: Quang lão hóa (*Photoaging* do tia UVA/MMPs), suy giảm collagen sau tuổi 25, nếp nhăn mảnh và kém đàn hồi.
 7. **Đỏ, dễ kích ứng (`redness`)**: Da nhạy cảm bẩm sinh (IFSI), vỡ hàng rào bảo vệ mắc phải sau treatment mạnh, hoặc viêm da tiếp xúc; cần phân biệt với bệnh lý Rosacea/nhiễm corticoid.
 8. **Bóng dầu (`oiliness`)**: Tuyến bã nhờn hoạt động mạnh toàn mặt hoặc vùng chữ T, cần chọn kết cấu mỏng ráo và kiềm dầu êm tránh tiết dầu bù.
+
+## 1B. Thứ tự ưu tiên 8 Vấn đề da khi mắc nhiều vấn đề cùng lúc (Tháp Triage)
+Theo đồng thuận bảo toàn hàng rào trong điều trị mụn và sắc tố của **Schachner LA et al. (*JCD* 2023 — `PMID:37605504`)** và đồng thuận kiểm soát kích ứng Retinoid của **Aneri V et al. (*Actas Dermosifiliogr* 2024 — `PMID:38972576`)**, không bao giờ dồn hết 4–5 treatment đặc trị cùng lúc khi da đang mắc nhiều vấn đề — hãy xử lý theo **4 tầng ưu tiên** (cũng là logic khóa an toàn của Routine Builder trên hệ thống):
+1. **Tầng 1 (Ưu tiên TUYỆT ĐỐI #1) — `Đỏ, dễ kích ứng` (Vỡ hàng rào) & `Thiếu nước, bong tróc` cấp *(+ khóa FA-Safe nếu có Mụn nấm)***: Nếu da đang rát xót, bong mảng đỏ, mọi acid/BPO/Retinoid đều đẩy kích ứng và gây thâm PIH nặng hơn (`PMID:37605504`). Hệ thống tự động đẩy **Phục hồi hàng rào (`Ceramides 3:1:1, B5, Ectoin, HA`) lên số 1** trong 2–4 tuần trước khi mở lại đặc trị.
+2. **Tầng 2 — `Mụn` (Viêm trước, ẩn sau) & `Bóng dầu`**: Dập ổ viêm trước để cắt nguồn sinh thâm mới (PIE/PIH) và sẹo rỗ; đồng thời chỉnh kết cấu mỏng ráo (`Gel/Fluid`) tránh tiết dầu bù.
+3. **Tầng 3 — `Thâm, sạm` (PIE đỏ → PIH nâu/Nám) + `Lỗ chân lông, mụn đầu đen` + `Da xỉn màu`**: Sau khi nền da êm và hết mụn viêm ồ ạt mới tập trung đánh sắc tố/LCL, kết hợp **hoạt chất đa nhiệm** để giảm số chai: *Mụn + PIE/PIH + Đỏ nhẹ* → `Azelaic Acid + TXA + B3 2–5%`; *Mụn ẩn + LCL + Dầu* → `BHA/LHA + Niacinamide`; *Thâm PIH + Xỉn màu* → `Vitamin C sáng + KCN UVA cao`.
+4. **Tầng 4 (Chặng dài hạn) — `Lão hoá, nếp nhăn`**: Đẩy `Retinol/Retinal`, `Glycolic`, `Bio-Spicule` khi Tầng 1–2 đã ổn định hoàn toàn; nếu nền da vừa lão hóa vừa nhạy cảm thì chọn nhánh êm (`Bakuchiol + Peptides + NAD+ + KCN`).
+- **Nguyên tắc "1 Chính + Tối đa 1–2 Phụ"**: Mỗi đợt `4–6 tuần` chỉ giải quyết **1 mục tiêu chính + tối đa 1 mục tiêu phụ song hành** (`≤ 1–2 hoạt chất treatment`), các vấn đề còn lại xếp hàng đợi sang Đợt 2–3 (`KB-RTN-02`).
 
 ## 2. Cây nhận diện 6 dạng tổn thương thuộc nhóm Mụn & Lỗ chân lông
 Đối chiếu đúng dạng tổn thương trước khi chọn hoạt chất giúp tránh xử lý sai hướng (theo phân độ lâm sàng AAD 2024 — `PMID:38300170` và đặc trưng lâm sàng *Malassezia* — `PMID:39664138`):
