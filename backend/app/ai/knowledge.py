@@ -924,5 +924,14 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     if len(mentioned_actives) == 1:
         return "active_qa"
 
-    # 6. General skincare Q&A routed through Hybrid RAG store
+    # 6. Supervised ML Intent fallback for ambiguous colloquial queries (never overrides Layer-1 safety)
+    from .ml_intent import get_intent_classifier
+
+    ml_clf = get_intent_classifier()
+    if ml_clf is not None:
+        pred = ml_clf.predict(text, active_count=len(mentioned_actives))
+        if pred.confidence >= 0.78 and pred.label in ("product_handoff", "chitchat"):
+            return pred.label
+
+    # 7. General skincare Q&A routed through Hybrid RAG store
     return "knowledge_qa"

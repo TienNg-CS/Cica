@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "weights": {
+    "heading_weight": 0.3,
+    "phrase_weight": 2.0,
+    "question_weight": 1.95,
+    "lexical_rrf_weight": 2.6,
+    "ngram_rrf_weight": 0.15,
+    "tag_boost_per_overlap": 0.0012,
+    "tag_boost_cap": 0.004,
+    "non_active_doc_boost": 0.0022,
+    "rrf_k": 10
+  },
+  "metrics": {
+    "trained_at": "2026-12-13",
+    "train_n": 557,
+    "heldout_n": 195,
+    "before_train": {
+      "n": 557,
+      "recall_at_1": 0.8779,
+      "recall_at_3": 0.9874,
+      "mrr": 0.931,
+      "ndcg_at_3": 0.9437
+    },
+    "after_train": {
+      "n": 557,
+      "recall_at_1": 0.9856,
+      "recall_at_3": 0.9964,
+      "mrr": 0.9919,
+      "ndcg_at_3": 0.9924
+    },
+    "before_heldout": {
+      "n": 195,
+      "recall_at_1": 0.8564,
+      "recall_at_3": 0.9692,
+      "mrr": 0.9137,
+      "ndcg_at_3": 0.9242
+    },
+    "after_heldout": {
+      "n": 195,
+      "recall_at_1": 0.9795,
+      "recall_at_3": 0.9795,
+      "mrr": 0.9818,
+      "ndcg_at_3": 0.9795
+    },
+    "gate_accepted_learned": true
+  }
+}
