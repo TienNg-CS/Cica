@@ -112,6 +112,22 @@ class ActiveClass(str, Enum):
     uv_filter = "uv_filter"
     vitamin_k = "vitamin_k"
     plant_oil = "plant_oil"
+    ferulic = "ferulic"
+    symwhite = "symwhite"
+    nag_astaxanthin = "nag_astaxanthin"
+    squalane = "squalane"
+    urea_nmf = "urea_nmf"
+    ectoin = "ectoin"
+    collagen = "collagen"
+    snail = "snail"
+    propolis_green_tea = "propolis_green_tea"
+    tea_tree_heartleaf = "tea_tree_heartleaf"
+    ferment = "ferment"
+    enzyme = "enzyme"
+    spicule = "spicule"
+    pdrn = "pdrn"
+    exosome = "exosome"
+    caffeine = "caffeine"
 
 
 Session = Literal["am", "pm"]

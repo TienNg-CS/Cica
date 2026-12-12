@@ -154,3 +154,17 @@ def test_liposome_makes_a_retinoid_gentler():
     plain = analyze(make_product("r", "serum", ["Aqua", "Retinol", "Glycerin"]))
     lipo = analyze(make_product("l", "serum", ["Aqua", "Retinol", "Hydrogenated Lecithin"]))
     assert lipo.actives[A.retinoid] == plain.actives[A.retinoid] - 1
+
+
+def test_remaining_table_actives_are_detected():
+    p = analyze(make_product("x", "serum", [
+        "Aqua", "Ferulic Acid", "Phenylethyl Resorcinol", "Acetyl Glucosamine", "Ectoin", "Snail Secretion Filtrate",
+        "Propolis Extract", "Houttuynia Cordata Extract", "Galactomyces Ferment Filtrate", "Papain", "Hydrolyzed Sponge",
+        "Sodium DNA", "Exosomes", "Caffeine", "Hydrolyzed Collagen", "Squalane", "Urea",
+    ]))
+    assert {
+        A.ferulic, A.symwhite, A.nag_astaxanthin, A.ectoin, A.snail, A.propolis_green_tea, A.tea_tree_heartleaf,
+        A.ferment, A.enzyme, A.spicule, A.pdrn, A.exosome, A.caffeine, A.collagen, A.squalane, A.urea_nmf,
+    } <= p.active_classes
+    # A preservative is not the moisturizing urea.
+    assert A.urea_nmf not in analyze(make_product("y", "moisturizer", ["Aqua", "Diazolidinyl Urea"])).active_classes

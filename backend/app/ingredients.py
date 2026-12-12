@@ -106,11 +106,28 @@ ACTIVE_NOTES = Labels({
     ActiveClass.uv_filter: ("Màng lọc tia UV, chống nắng và ngừa thâm, lão hoá.", "UV filters that protect from sun damage, dark spots and aging."),
     ActiveClass.vitamin_k: ("Vitamin K / Haloxyl, hỗ trợ giảm quầng thâm mắt.", "Vitamin K / Haloxyl, help reduce dark circles under the eyes."),
     ActiveClass.plant_oil: ("Dầu thực vật làm mềm và khoá ẩm, hợp da khô.", "Plant oils soften and seal in moisture; good for dry skin."),
+    ActiveClass.ferulic: ("Chất chống oxy hoá, giúp vitamin C bền hơn và bảo vệ da khỏi tác hại ánh nắng.", "An antioxidant that stabilises vitamin C and protects skin from sun damage."),
+    ActiveClass.symwhite: ("Phenylethyl resorcinol, ức chế sắc tố mạnh giúp mờ thâm nám; có thể hơi châm chích.", "Phenylethyl resorcinol; a strong pigment inhibitor that fades dark spots; may sting a little."),
+    ActiveClass.nag_astaxanthin: ("N-Acetyl Glucosamine và Astaxanthin, hỗ trợ làm sáng da và chống oxy hoá.", "N-acetyl glucosamine and astaxanthin; brighten skin and fight oxidation."),
+    ActiveClass.squalane: ("Dầu nhẹ tương tự lipid của da, giữ ẩm mà không gây nhờn.", "A light oil similar to skin lipids; moisturizes without greasiness."),
+    ActiveClass.urea_nmf: ("Thành phần dưỡng ẩm tự nhiên của da (NMF) như Urea, Sodium PCA, giúp da giữ nước.", "Natural moisturizing factors such as urea and sodium PCA that help skin hold water."),
+    ActiveClass.ectoin: ("Ectoin bảo vệ và làm dịu da, tăng giữ ẩm, hợp da nhạy cảm.", "Ectoin protects and calms skin and boosts hydration; suits sensitive skin."),
+    ActiveClass.collagen: ("Collagen giữ ẩm trên bề mặt da, giúp da căng mịn.", "Collagen holds moisture on the skin surface for a smoother look."),
+    ActiveClass.snail: ("Dịch ốc sên cấp ẩm, hỗ trợ phục hồi da.", "Snail mucin hydrates and supports skin repair."),
+    ActiveClass.propolis_green_tea: ("Keo ong và trà xanh làm dịu, kháng khuẩn nhẹ, chống oxy hoá.", "Propolis and green tea calm, mildly fight bacteria and fight oxidation."),
+    ActiveClass.tea_tree_heartleaf: ("Tràm trà và diếp cá làm dịu và hỗ trợ giảm mụn.", "Tea tree and heartleaf calm skin and help with breakouts."),
+    ActiveClass.ferment: ("Dịch lên men và lợi khuẩn (Galactomyces, Bifida…) hỗ trợ hàng rào da và làm sáng.", "Ferments and probiotics (galactomyces, bifida...) support the skin barrier and brighten."),
+    ActiveClass.enzyme: ("Enzyme (papain, bromelain) tẩy da chết nhẹ nhàng bằng cách phân giải protein.", "Enzymes (papain, bromelain) exfoliate gently by breaking down protein."),
+    ActiveClass.spicule: ("Gai vi kim từ bọt biển tạo vi tổn thương giúp hoạt chất thấm sâu; dễ châm chích, đỏ da.", "Sponge micro-needles create tiny channels so actives go deeper; they can sting and redden skin."),
+    ActiveClass.pdrn: ("PDRN (Sodium DNA) hỗ trợ phục hồi và tái tạo da.", "PDRN (sodium DNA) supports skin repair and renewal."),
+    ActiveClass.exosome: ("Exosome hỗ trợ phục hồi, làm dịu và trẻ hoá da.", "Exosomes support repair, calm skin and help with aging."),
+    ActiveClass.caffeine: ("Caffeine giảm bọng mắt và quầng thâm nhờ co mạch nhẹ.", "Caffeine reduces puffiness and dark circles by mildly tightening blood vessels."),
 })
 
 PREFER_ENTRY_TEXT = {
     ActiveClass.coq10, ActiveClass.melasyl, ActiveClass.clay, ActiveClass.ipmp, ActiveClass.hocl,
     ActiveClass.liposome, ActiveClass.nad_nmn, ActiveClass.uv_filter, ActiveClass.vitamin_k, ActiveClass.plant_oil,
+    ActiveClass.ferulic, ActiveClass.symwhite, ActiveClass.nag_astaxanthin, ActiveClass.squalane, ActiveClass.urea_nmf, ActiveClass.ectoin, ActiveClass.collagen, ActiveClass.snail, ActiveClass.propolis_green_tea, ActiveClass.tea_tree_heartleaf, ActiveClass.ferment, ActiveClass.enzyme, ActiveClass.spicule, ActiveClass.pdrn, ActiveClass.exosome, ActiveClass.caffeine,
 }
 
 ACTIVE_ROLE: dict[ActiveClass, str] = {
