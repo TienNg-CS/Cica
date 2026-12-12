@@ -78,6 +78,10 @@ RETRIEVAL_GOLDEN = [
     ("Quy trình xử lý dị ứng mỹ phẩm 72 giờ và cách đọc hạn PAO sau mở nắp?", "KB-TRBL-02"),
     ("Thứ tự dùng mặt nạ đất sét, mặt nạ giấy, mặt nạ ngủ và kỹ thuật Slugging vaseline?", "KB-RTN-01"),
     ("Đèn LED ánh sáng đỏ xanh, máy rửa mặt và máy điện di dùng ở bước nào?", "KB-RTN-01"),
+    # 3 Golden Retrieval Questions covering Chapter 19 (KB-RTN-04: LT01–LT19 usage)
+    ("Cách dùng bột rửa mặt enzyme và gel kỳ tẩy da chết gommage trên da khô hay ướt?", "KB-RTN-04"),
+    ("Cách dùng toner pad mặt vân nổi mặt mịn và serum bôi mấy giọt là đủ?", "KB-RTN-04"),
+    ("Cách dùng serum dưỡng mi lash serum và cảnh báo prostaglandin gây trũng mắt thâm viền mi?", "KB-RTN-04"),
 ]
 
 # Intent classification golden cases (multi-category)
