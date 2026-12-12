@@ -586,6 +586,14 @@ def ai_feedback_summary(
     return ai.get_feedback_summary(session)
 
 
+@app.get("/ai/ml/health")
+def ai_ml_health(
+    session: Session = Depends(get_session),
+) -> dict:
+    """Live observability metrics for Supervised ML models and Active Learning loop."""
+    return ai.get_ml_health(session)
+
+
 @app.post("/ai/solve", response_model=ai.AiSolveResponse)
 def ai_solve(
     request: ai.AiSolveRequest,

@@ -15,6 +15,7 @@
     "trained_at": "2026-12-13",
     "train_n": 557,
     "heldout_n": 195,
+    "active_learning_pairs_merged": 0,
     "before_train": {
       "n": 557,
       "recall_at_1": 0.8779,
