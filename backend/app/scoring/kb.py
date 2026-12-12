@@ -188,7 +188,7 @@ PHOTOSENSITIZING: set[A] = {A.retinoid, A.aha, A.bha}
 # AHA/PHA work from about 4-5%, L-ascorbic acid from about 8%, benzoyl peroxide from 2.5%,
 # sulfur from about 3%. Retinoids and BHA are left out on purpose: retinol works at 0.1-1% and
 # salicylic acid at 0.5-2%, which is often listed after the preservative.
-DOSE_DEPENDENT: set[A] = {A.aha, A.pha, A.vitamin_c, A.benzoyl_peroxide, A.sulfur, A.clay, A.uv_filter}
+DOSE_DEPENDENT: set[A] = {A.aha, A.pha, A.vitamin_c, A.benzoyl_peroxide, A.sulfur, A.clay, A.uv_filter, A.tea_tree_heartleaf}
 # (Clay, UV filters and oils only matter in a real amount: kaolin as a mattifier, titanium dioxide
 # as a whitening pigment or a drop of oil at the end of a label are not a mask, a sunscreen or an oil.)
 

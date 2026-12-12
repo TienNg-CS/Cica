@@ -562,18 +562,21 @@ def _conflicts(ctx: _Ctx) -> CriterionScore:
                         text=lambda when, a=a, b=b, rule=rule: _cap(f"{when}: {a.product.name} + {b.product.name}. {rule.message}"),
                     )
                     found.fix = _split_fix(ctx, a, b, session.kind)
-        for cls in sorted(kb.STRONG_ACTIVES, key=lambda c: c.value):
+        for cls in sorted(kb.STRONG_ACTIVES | rules.SAME_CLASS_RULES.keys(), key=lambda c: c.value):
             holders = [a for a in leave_on if cls in a.actives]
             if len(holders) < 2:
                 continue
+            # The matrix says how bad two of the same class are (two retinoids: avoid outright).
+            same = rules.SAME_CLASS_RULES.get(cls)
             found = findings.add(
                 ("duplicate_active", session.kind, cls, tuple(a.id for a in holders)), session,
-                severity="warning", code="duplicate_active", ids=[a.id for a in holders],
-                penalty=rules.DUPLICATE_ACTIVE_PENALTY,
-                text=lambda when, n=len(holders), cls=cls: _cap(T(
+                severity=same.severity if same else "warning", code="duplicate_active",
+                ids=[a.id for a in holders],
+                penalty=max(rules.DUPLICATE_ACTIVE_PENALTY, same.penalty if same else 0),
+                text=lambda when, n=len(holders), cls=cls, same=same: _cap(T(
                     f"{when} có {n} sản phẩm cùng chứa {L.ACTIVE[cls]}: dư thừa và dễ kích ứng.",
                     f"{when}: {n} products contain {L.ACTIVE[cls]}, which is redundant and irritating.",
-                )),
+                ) + (f" {same.message}" if same else "")),
             )
             if len(holders) == 2:
                 found.fix = _split_fix(ctx, holders[0], holders[1], session.kind)
