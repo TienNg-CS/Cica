@@ -42,7 +42,11 @@ def test_actives_must_all_be_present(client):
 
 def test_concern_and_skin_type(client):
     acne = items(client, concern="acne")
-    assert acne and all({"bha", "benzoyl_peroxide", "azelaic_acid", "retinoid", "niacinamide", "zinc"} & set(p["active_classes"]) for p in acne)
+    from app.models import Concern
+    from app.scoring.kb import CONCERN_ACTIVES
+
+    wanted = {c.value for c in CONCERN_ACTIVES[Concern.acne]}
+    assert acne and all(wanted & set(p["active_classes"]) for p in acne)
     dry = items(client, skin_type="dry")
     assert dry and all(not p["skin_types"] or "dry" in p["skin_types"] for p in dry)
     assert "cosrx-oil-free-ultra-moisturizing-lotion" not in [p["id"] for p in dry]  # oily/combination only

@@ -99,6 +99,19 @@ class ActiveClass(str, Enum):
     kojic_acid = "kojic_acid"
     thiamidol = "thiamidol"
     glutathione = "glutathione"
+    # From the AI advisor's 55-active table (#20 ... #55)
+    coq10 = "coq10"
+    melasyl = "melasyl"
+    clay = "clay"
+    hydrocolloid = "hydrocolloid"
+    ipmp = "ipmp"
+    hocl = "hocl"
+    liposome = "liposome"
+    nad_nmn = "nad_nmn"
+    peeling_gel = "peeling_gel"
+    uv_filter = "uv_filter"
+    vitamin_k = "vitamin_k"
+    plant_oil = "plant_oil"
 
 
 Session = Literal["am", "pm"]

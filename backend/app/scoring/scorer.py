@@ -306,6 +306,9 @@ def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[i
     if a.harsh_surfactants and (st == SkinType.dry or sens != Sensitivity.low or dry_air):
         add(-15, T("Có chất tẩy rửa mạnh (SLS), dễ làm khô da", "Contains a harsh surfactant (SLS) that can dry the skin"))
 
+    if A.clay in a.actives and not a.rinse_off and (st == SkinType.dry or dry_air):
+        add(-10, T("Có đất sét hút dầu, dễ làm khô da khô", "Contains oil-absorbing clay, which can dry out dry skin"))
+
     strength = 0 if a.rinse_off else max(a.actives.values(), default=0)
     if strength >= 3:
         if profile.experience == Experience.beginner:
@@ -424,6 +427,9 @@ def _peels(ctx: _Ctx, reasons: list[str]) -> int:
     allowed = 1 if profile.experience == Experience.beginner or profile.sensitivity == Sensitivity.high else 2
     penalty = 0
     for pid, a in ctx.analyses.items():
+        if A.peeling_gel in a.actives and not a.peel:
+            penalty += _peeling_gel(ctx, pid, a, allowed + 1, reasons)
+            continue
         if not a.peel:
             continue
         name = a.product.name
@@ -455,6 +461,29 @@ def _peels(ctx: _Ctx, reasons: list[str]) -> int:
         ctx.issue("danger" if extra >= 3 else "warning", "peel_frequency", message, "am" if in_am else "pm", [pid], fix=fix)
         ctx.penalize(pid, min(40, PEEL_PENALTY_PER_EXTRA_NIGHT * extra), T("Peel dùng quá thường xuyên", "Peel used too often"))
     return penalty
+
+
+def _peeling_gel(ctx: _Ctx, pid: str, a: ProductAnalysis, allowed: int, reasons: list[str]) -> int:
+    """Rub-off peeling gels are gentler than acid peels, but still not for every day."""
+    name = a.product.name
+    in_am = pid in ctx.routine.am
+    nights = 7 if in_am else (len(ctx.routine.days_for(pid)) if pid in ctx.routine.pm else 0)
+    if nights <= allowed:
+        return 0
+    extra = nights - allowed
+    message = T(
+        f"{name} là gel tẩy da chết, chỉ nên dùng {allowed} lần/tuần; dùng {nights} lần/tuần dễ làm mỏng, yếu da.",
+        f"{name} is an exfoliating gel, best {allowed} times a week; {nights} times a week can thin and weaken skin.",
+    )
+    reasons.append(message)
+    fix = (
+        Fix(label=_move_label(a), move_to_pm=[pid])
+        if in_am
+        else Fix(label=T(f"Chỉ dùng {name} {allowed} tối/tuần", f"Use {name} {allowed} nights a week"), pm_days={pid: schedule.CYCLE_PATTERNS[allowed]})
+    )
+    ctx.issue("warning", "peeling_gel_frequency", message, "am" if in_am else "pm", [pid], fix=fix)
+    ctx.penalize(pid, min(20, 5 * extra), T("Tẩy da chết quá thường xuyên", "Exfoliated too often"))
+    return min(20, 5 * extra)
 
 
 def _active_nights(ctx: _Ctx, reasons: list[str]) -> int:
@@ -585,8 +614,13 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
     photosensitizing = any(
         a.active_classes & kb.PHOTOSENSITIZING for a in ctx.analyses.values() if not a.rinse_off
     )
+    # A moisturizer or other product sold with an SPF also covers the sunscreen step.
+    spf_product = next((a for a in am if a.product.category != Category.sunscreen and A.uv_filter in a.actives and not a.rinse_off), None)
     if Category.sunscreen in am_cats:
         reasons.append(T("Buổi sáng đã có kem chống nắng", "Sunscreen is in the morning routine"))
+    elif spf_product is not None:
+        reasons.append(T(f"Buổi sáng có {spf_product.product.name} (có SPF) thay cho bước chống nắng",
+                         f"{spf_product.product.name} (with SPF) covers the morning sunscreen step"))
     elif photosensitizing:
         miss(40, "danger", "missing_sunscreen",
              T("Routine có retinoid hoặc AHA/BHA (làm da nhạy nắng) nhưng buổi sáng chưa có kem chống nắng.",

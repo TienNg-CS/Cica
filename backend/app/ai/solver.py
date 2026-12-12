@@ -193,6 +193,18 @@ ACTIVE_ID_TO_CLASS: dict[int, ActiveClass] = {
     34: ActiveClass.centella,
     37: ActiveClass.zinc,
     40: ActiveClass.benzoyl_peroxide,
+    20: ActiveClass.coq10,
+    24: ActiveClass.melasyl,
+    38: ActiveClass.clay,
+    41: ActiveClass.hydrocolloid,
+    42: ActiveClass.ipmp,
+    43: ActiveClass.hocl,
+    46: ActiveClass.liposome,
+    48: ActiveClass.nad_nmn,
+    50: ActiveClass.peeling_gel,
+    52: ActiveClass.uv_filter,
+    54: ActiveClass.vitamin_k,
+    55: ActiveClass.plant_oil,
 }
 
 # Every solver active that belongs to a class a person can put on their avoid list.
@@ -214,6 +226,17 @@ AVOID_CLASS_TO_IDS: dict[ActiveClass, set[int]] = {
     ActiveClass.panthenol: {27},
     ActiveClass.peptide: {26},
     ActiveClass.zinc: {37},
+    ActiveClass.coq10: {20},
+    ActiveClass.melasyl: {24},
+    ActiveClass.clay: {38},
+    ActiveClass.hydrocolloid: {41},
+    ActiveClass.ipmp: {42},
+    ActiveClass.hocl: {43},
+    ActiveClass.liposome: {46},
+    ActiveClass.nad_nmn: {48},
+    ActiveClass.peeling_gel: {50},
+    ActiveClass.vitamin_k: {54},
+    ActiveClass.plant_oil: {55},
 }
 SUNSCREEN_ID = 52
 

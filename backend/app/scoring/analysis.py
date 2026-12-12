@@ -110,6 +110,33 @@ def analyze(product: Product) -> ProductAnalysis:
             base = kb.DEFAULT_POINTS.get(cls, 0)
             result.actives[cls] = kb.adjust_points(cls, base, percent)
 
+    # Plant oils (no single INCI name): an oil product, or an oil among the first three ingredients.
+    # A little seed oil further down a serum doesn't make it a nourishing oil.
+    oils = [(i, raw) for i, raw in enumerate(product.ingredients) if kb.is_plant_oil(kb.normalize_inci(raw))]
+    is_oil = product.texture is not None and product.texture.value == "oil"
+    if any(i < kb.PLANT_OIL_TOP for i, _ in oils) or (is_oil and oils):
+        result.actives[ActiveClass.plant_oil] = 0
+    elif oils:
+        result.trace_actives[ActiveClass.plant_oil] = [raw for _, raw in oils]
+
+    # UV filters make a sunscreen step only in a sunscreen or a product sold with an SPF; elsewhere
+    # (titanium dioxide in a clay mask, zinc oxide in a healing cream) they are pigments or minor.
+    spf = product.category == Category.sunscreen or kb.SPF_NAME.search(product.name.lower()) is not None
+    if ActiveClass.uv_filter in result.actives and not spf:
+        del result.actives[ActiveClass.uv_filter]
+        result.trace_actives.setdefault(ActiveClass.uv_filter, [])
+
+    # Pimple patches and peeling gels are told by their name (their INCI is generic).
+    name = kb.fold_vietnamese(product.name)
+    if product.category == Category.treatment and kb.PATCH_NAME.search(name):
+        result.actives[ActiveClass.hydrocolloid] = 0
+    if kb.PEELING_GEL_NAME.search(name):
+        result.actives[ActiveClass.peeling_gel] = 0
+
+    # Liposome encapsulation releases a retinoid slowly, so it irritates a little less.
+    if ActiveClass.liposome in result.actives and result.actives.get(ActiveClass.retinoid, 0) > 1:
+        result.actives[ActiveClass.retinoid] -= 1
+
     # A class found both in a real amount and in traces counts once, as the real amount.
     for cls in list(result.trace_actives):
         if cls in result.actives:

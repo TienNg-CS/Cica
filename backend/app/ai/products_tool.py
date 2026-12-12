@@ -85,6 +85,18 @@ SOLVER_ID_TO_ACTIVE_CLASS: dict[int, ActiveClass] = {
     37: ActiveClass.zinc,
     39: ActiveClass.sulfur,
     40: ActiveClass.benzoyl_peroxide,
+    20: ActiveClass.coq10,
+    24: ActiveClass.melasyl,
+    38: ActiveClass.clay,
+    41: ActiveClass.hydrocolloid,
+    42: ActiveClass.ipmp,
+    43: ActiveClass.hocl,
+    46: ActiveClass.liposome,
+    48: ActiveClass.nad_nmn,
+    50: ActiveClass.peeling_gel,
+    52: ActiveClass.uv_filter,
+    54: ActiveClass.vitamin_k,
+    55: ActiveClass.plant_oil,
 }
 
 # Extra ActiveClass cues not represented in the 55-active solver CSV (e.g. Kojic Acid)
