@@ -1,145 +1,119 @@
 {
-  "_note": "Câu hỏi người dùng hay hỏi cho từng mục trong kb_docs, chỉ dùng để tìm kiếm (không hiển thị). Khoá ngoài là doc_id, khoá trong là một đoạn của tiêu đề '## ' trong tài liệu đó. Thấy hỏi mà tìm sai thì thêm cách hỏi vào đúng mục.",
-  "DOC-TRBL-01": {
-    "Cơ chế đẩy mụn": ["đẩy mụn là gì", "mới dùng BHA mà mụn lên nhiều hơn", "dùng retinol bị nổi mụn thêm có phải đẩy mụn không", "đẩy mụn kéo dài bao lâu"],
-    "4 trục phân biệt": ["phân biệt đẩy mụn và bùng mụn", "đổi kem dưỡng xong nổi mụn có phải đẩy mụn không", "làm sao biết da đang đẩy mụn hay bị kích ứng"],
-    "Cách xử lý": ["đang đẩy mụn thì có nên dùng tiếp không", "bị đẩy mụn phải làm gì"]
+  "_note": "Câu hỏi người dùng hay hỏi cho từng mục trong 18 chương chuẩn hóa kb_docs (KB-*-*), chỉ dùng để tìm kiếm (không hiển thị). Khoá ngoài là doc_id, khoá trong là một đoạn của tiêu đề '## ' trong chương đó.",
+  "KB-SCI-01": {
+    "Cấu trúc 3 tầng da": ["da có mấy lớp", "mỹ phẩm thấm tới lớp nào của da", "hàng rào bảo vệ da là gì", "tại sao da cần ceramide", "TEWL là gì"],
+    "Màng Acid Mantle": ["độ pH của da là bao nhiêu", "hệ vi sinh trên da là gì", "rửa mặt bằng xà phòng tắm được không"],
+    "Quang lão hóa": ["tại sao da bị lão hóa", "nắng làm da già đi thế nào", "photoaging là gì"],
+    "Đường hóa": ["ăn nhiều đường có làm da già nhanh không", "da xỉn vàng do ăn ngọt", "chống lão hóa nên dùng gì", "làm sao ngăn nếp nhăn sớm"]
   },
-  "DOC-TRBL-02": {
-    "Dấu hiệu nhận biết": ["làm sao biết da bị hỏng hàng rào bảo vệ", "bôi kem dưỡng cũng thấy rát", "rửa mặt nước lã cũng châm chích", "da mỏng đỏ rát do lạm dụng acid"],
-    "Phác đồ cấp cứu": ["da đỏ rát sau khi dùng retinol thì làm sao", "peel xong da rát quá phải làm gì", "cách phục hồi da bị tổn thương", "da bị kích ứng nên bôi gì cho dịu"],
-    "3 dấu hiệu da đã khỏe": ["khi nào được dùng lại retinol sau khi da kích ứng", "da hết rát chưa thì dùng lại acid được"]
+  "KB-SCI-02": {
+    "Double Cleansing": ["có cần tẩy trang nếu chỉ bôi kem chống nắng", "tẩy trang xong có cần rửa mặt lại không", "nên dùng nước tẩy trang hay dầu tẩy trang", "không trang điểm có cần tẩy trang không", "cách dùng dầu tẩy trang đúng", "dùng dầu tẩy trang bị lên mụn", "nhũ hóa là làm sao"],
+    "Chất làm sạch": ["sáng ngủ dậy có cần dùng sữa rửa mặt không", "chọn sữa rửa mặt thế nào", "rửa mặt xong căng rít có tốt không", "lột mụn mũi có tốt không", "lỗ chân lông to có thu nhỏ được không", "nặn sợi bã nhờn rồi lại đầy"],
+    "Màng lọc UV": ["kem chống nắng vật lý và hóa học khác nhau thế nào", "da nhạy cảm nên dùng chống nắng loại nào", "SPF là gì", "PA mấy dấu cộng nghĩa là sao", "SPF 50 có tốt hơn SPF 30 không", "chỉ số chống nắng bao nhiêu là đủ", "kem chống nắng có màu iron oxides cho nám"],
+    "Lượng 2 ngón tay": ["bao lâu phải bôi lại kem chống nắng", "bôi bao nhiêu kem chống nắng là đủ", "trang điểm rồi thì dặm chống nắng kiểu gì", "mấy tiếng thoa lại chống nắng một lần", "bôi kem chống nắng bị cay mắt", "kem chống nắng làm mặt trắng bệch", "chống nắng xong mặt bóng nhờn"]
   },
-  "DOC-SCI-03": {
-    "Mụn đầu đen vs Sợi bã nhờn": ["chấm đen li ti trên mũi là gì", "mụn đầu đen khác sợi bã nhờn thế nào"],
-    "Mụn không viêm vs": ["mụn đầu trắng đầu đen trị bằng gì", "mụn viêm sưng đỏ nên dùng gì", "trị mụn ẩn bằng hoạt chất nào"],
-    "Mụn nấm Malassezia": ["mụn nấm là gì", "mụn li ti đều nhau ở trán và ngực bị ngứa", "ra mồ hôi là mụn ngứa", "trị mụn mãi không hết có phải mụn nấm không", "mụn nấm nên tránh thành phần gì"]
+  "KB-SCI-03": {
+    "Sợi bã nhờn": ["chấm đen li ti trên mũi là gì", "mụn đầu đen khác sợi bã nhờn thế nào", "mụn đầu đen ở mũi nặn hoài không hết là sao", "blackheads on my nose sebaceous filaments"],
+    "Mụn không viêm": ["mụn đầu trắng đầu đen trị bằng gì", "mụn viêm sưng đỏ nên dùng gì", "trị mụn ẩn bằng hoạt chất nào", "BPO 2.5% hay 5% theo AAD 2024"],
+    "Mụn nấm Malassezia": ["mụn nấm là gì", "mụn li ti đều nhau ở trán và ngực bị ngứa", "ra mồ hôi là mụn ngứa", "trị mụn mãi không hết có phải mụn nấm không", "mụn nấm nên tránh thành phần gì", "how to treat fungal acne"]
   },
-  "DOC-SCI-04": {
+  "KB-SCI-04": {
     "Phân biệt Thâm đỏ": ["thâm đỏ và thâm đen khác nhau thế nào", "vết đỏ sau mụn ấn vào thì mất", "làm sao biết mình bị thâm loại nào"],
-    "Chiến lược hoạt chất": ["trị thâm mụn bằng gì", "thâm đỏ sau mụn dùng hoạt chất nào", "thâm nâu để lại sau mụn bôi gì cho mờ"]
+    "Chiến lược hoạt chất": ["trị thâm mụn bằng gì", "thâm đỏ sau mụn dùng hoạt chất nào", "thâm nâu để lại sau mụn bôi gì cho mờ"],
+    "Nám mảng": ["nám nông nhẹ nên dùng gì", "trị nám mảng bằng hoạt chất nào", "nám chân sâu bôi kem có hết không"]
   },
-  "DOC-RTN-05": {
-    "3 Quy luật gốc": ["bôi cái nào trước cái nào sau", "serum bôi trước hay kem dưỡng bôi trước", "thứ tự các bước skincare"],
-    "Bảng 7 Tầng": ["routine buổi tối gồm mấy bước theo thứ tự", "đợi bao lâu giữa các lớp serum", "toner serum kem dưỡng kem chống nắng xếp thứ tự ra sao"],
-    "Nhịp Skin Cycling": ["skin cycling là gì", "lịch xoay vòng 4 đêm", "một tuần dùng retinol với acid mấy tối", "có cần đêm nghỉ treatment không"]
-  },
-  "DOC-INCI-06": {
-    "Cồn khô bay hơi": ["cồn trong mỹ phẩm có hại không", "cetearyl alcohol có phải cồn khô không", "thành phần ghi alcohol denat có sao không"],
-    "5 nhóm kích ứng ẩn": ["thành phần nào dễ gây kích ứng", "đọc bảng thành phần cần tránh chất gì", "sữa rửa mặt có SLS có hại không", "hương liệu và tinh dầu có gây dị ứng không"],
-    "Copper Peptide": ["peptide đồng dùng chung vitamin C được không", "các loại peptide có giống nhau không"]
-  },
-  "DOC-TRBL-07": {
-    "Tại sao bôi skincare": ["sao bôi kem chống nắng bị vón cục", "thoa kem bị ra ghét", "kem bị vón thành vụn trắng khi bôi chồng"],
-    "5 mẹo xử lý": ["làm sao để hết vón cục", "mẹo bôi kem không bị vón"],
-    "Chọn kết cấu": ["da dầu trời nóng nên dùng kem dưỡng dạng gì", "ngồi điều hòa da dầu có cần kem dưỡng không", "chọn gel hay kem đặc theo loại da"]
-  },
-  "DOC-LIFE-08": {
-    "Ở nhà cả ngày": ["ở trong nhà có cần bôi kem chống nắng không", "ngồi văn phòng cả ngày có cần chống nắng", "trời râm mát có phải bôi chống nắng không"],
-    "Đeo khẩu trang": ["đeo khẩu trang bị nổi mụn", "mụn ở cằm và má do khẩu trang", "tập thể dục ra mồ hôi bị mụn", "đi gym xong rửa mặt thế nào"],
-    "Rửa mặt nước nóng": ["rửa mặt bằng nước ấm hay nước lạnh", "rửa mặt nước nóng có hại không", "bôi hyaluronic acid sao da vẫn khô"],
-    "Chế độ ăn": ["uống sữa có bị mụn không", "ăn đồ ngọt trà sữa có nổi mụn không", "thức khuya stress có làm da lên mụn không", "ăn gì để bớt mụn"]
-  },
-  "DOC-RTN-09": {
-    "Tại sao dùng 1–2 tuần": ["dùng 2 tuần chưa thấy gì có nên đổi sản phẩm", "đổi mỹ phẩm liên tục có sao không"],
-    "Mốc thời gian kỳ vọng": ["dùng bao lâu thì thấy hiệu quả", "trị thâm mất mấy tuần", "bao lâu thì hết mụn", "retinol dùng mấy tháng mới thấy da đẹp"],
-    "Lên từng bước": ["mua nhiều sản phẩm mới dùng cùng lúc được không", "bắt đầu routine mới nên thêm từng món thế nào"]
-  },
-  "DOC-DIAG-10": {
-    "Da Dầu thật vs Da Thiếu Nước": ["da đổ dầu nhiều quá phải làm sao", "mặt vừa bóng dầu vừa căng khô", "da dầu thiếu nước là gì", "rửa mặt nhiều mà càng đổ dầu"],
-    "Da nhạy cảm nhưng dung nạp": ["da nhạy cảm vẫn dùng được retinol không"],
-    "Cảnh báo phạm vi y khoa": ["khi nào nên đi bác sĩ da liễu", "trường hợp nào không nên tự trị ở nhà"]
-  },
-  "DOC-SUN-11": {
-    "Vật lý, Hóa học và Lai": ["kem chống nắng vật lý và hóa học khác nhau thế nào", "da nhạy cảm nên dùng chống nắng loại nào"],
-    "Ý nghĩa thực sự của SPF": ["SPF là gì", "PA mấy dấu cộng nghĩa là sao", "SPF 50 có tốt hơn SPF 30 không", "chỉ số chống nắng bao nhiêu là đủ"],
-    "Lượng bôi chuẩn": ["bao lâu phải bôi lại kem chống nắng", "bôi bao nhiêu kem chống nắng là đủ", "trang điểm rồi thì dặm chống nắng kiểu gì", "mấy tiếng thoa lại chống nắng một lần"],
-    "gây cay mắt": ["bôi kem chống nắng bị cay mắt", "kem chống nắng làm mặt trắng bệch", "chống nắng xong mặt bóng nhờn"]
-  },
-  "DOC-CLN-12": {
-    "Khi nào cần Double Cleansing": ["có cần tẩy trang nếu chỉ bôi kem chống nắng", "tẩy trang xong có cần rửa mặt lại không", "nên dùng nước tẩy trang hay dầu tẩy trang", "không trang điểm có cần tẩy trang không"],
-    "nhũ hóa dầu tẩy trang": ["cách dùng dầu tẩy trang đúng", "dùng dầu tẩy trang bị lên mụn", "nhũ hóa là làm sao"],
-    "Chọn Sữa rửa mặt": ["sáng ngủ dậy có cần dùng sữa rửa mặt không", "chọn sữa rửa mặt thế nào", "rửa mặt xong căng rít có tốt không"],
-    "Lột mụn mũi": ["lột mụn mũi có tốt không", "lỗ chân lông to có thu nhỏ được không", "nặn sợi bã nhờn rồi lại đầy"]
-  },
-  "DOC-CMP-13": {
-    "Retinol vs Retinal": ["retinol và retinal khác gì nhau", "bakuchiol có thay được retinol không", "người mới nên chọn loại vitamin A nào"],
-    "AHA vs BHA": ["AHA và BHA khác nhau thế nào", "da dầu nên tẩy da chết bằng acid gì", "da khô dùng acid nào"],
-    "Vitamin C L-AA": ["vitamin C loại nào cho da nhạy cảm", "dẫn xuất vitamin C có tốt bằng nguyên chất không"],
-    "Niacinamide 2–5%": ["niacinamide bao nhiêu phần trăm thì tốt", "niacinamide 10% có mạnh quá không"],
-    "mờ thâm & trị nám": ["trị nám nên chọn arbutin hay tranexamic acid", "chất nào làm mờ thâm tốt nhất"]
-  },
-  "DOC-ONB-14": {
-    "Nguyên tắc vàng": ["mới tập dùng treatment bắt đầu từ đâu", "thêm hoạt chất mới theo thứ tự nào", "người mới skincare nên dùng gì trước"],
-    "Patch Test": ["cách thử mỹ phẩm mới xem có dị ứng không", "test sản phẩm trước khi bôi lên mặt", "patch test thế nào"],
-    "Kỹ thuật Sandwich": ["kẹp ẩm là gì", "bôi retinol sao cho đỡ rát", "short contact là sao"],
-    "Retinization": ["mới dùng retinol bị bong tróc có bình thường không", "bong da khi dùng retinol có nên dùng tiếp", "khi nào tăng tần suất retinol"]
-  },
-  "DOC-ACNE-15": {
-    "mụn mủ vừa vỡ": ["mụn bị vỡ thì làm gì", "lỡ nặn mụn chảy máu xử lý sao", "nốt mụn mủ bị bể"],
-    "Miếng dán mụn": ["dán miếng dán mụn khi nào", "nên chấm gì lên nốt mụn sưng", "chấm BPO hay sulfur"],
-    "mụn ẩn mãi không lên": ["mụn ẩn lâu không hết", "mụn ẩn không trồi cồi lên"],
-    "Sẹo rỗ": ["sẹo rỗ bôi kem có hết không", "có nên nặn mụn không", "nặn mụn vùng tam giác mũi miệng có nguy hiểm không", "trị sẹo lõm sẹo lồi"]
-  },
-  "DOC-MYTH-16": {
-    "vùng Mắt, Môi và Cổ": ["mắt bị quầng thâm bọng mắt", "môi khô nứt nẻ chăm sóc sao", "dưỡng da cổ thế nào"],
-    "theo độ tuổi": ["tuổi dậy thì nên skincare thế nào", "bao nhiêu tuổi nên bắt đầu chống lão hóa", "con trai chăm da ra sao"],
-    "Bóc trần 10 lầm tưởng": ["bôi kem đánh răng lên mụn được không", "rửa mặt bằng chanh có trắng da không", "những lầm tưởng khi chăm sóc da"]
-  },
-  "DOC-SCI-17": {
-    "Cấu trúc 3 tầng da": ["da có mấy lớp", "mỹ phẩm thấm tới lớp nào của da"],
-    "Gạch và Vữa": ["hàng rào bảo vệ da là gì", "tại sao da cần ceramide"],
-    "Acid Mantle": ["độ pH của da là bao nhiêu", "hệ vi sinh trên da là gì", "rửa mặt bằng xà phòng tắm được không"]
-  },
-  "DOC-SCI-18": {
-    "Nội sinh": ["tại sao da bị lão hóa", "nắng làm da già đi thế nào"],
-    "Đường hóa": ["ăn nhiều đường có làm da già nhanh không", "da xỉn vàng do ăn ngọt"],
-    "Trụ cột Chống lão hóa": ["chống lão hóa nên dùng gì", "làm sao ngăn nếp nhăn sớm"]
-  },
-  "DOC-ACT-19": {
-    "Cơ chế hoạt động": ["retinoid hoạt động thế nào"],
-    "Cách dùng & Nồng độ": ["người mới dùng retinol nồng độ bao nhiêu", "một tuần bôi retinol mấy lần", "bôi bao nhiêu retinol một lần"],
-    "Phối hợp chuẩn": ["retinol kết hợp được với gì", "retinol kỵ chất nào"]
-  },
-  "DOC-ACT-20": {
-    "Cơ chế phân tầng": ["tẩy tế bào chết hóa học có mấy loại"],
-    "Cách dùng & Tần suất": ["một tuần tẩy da chết mấy lần", "BHA bôi lúc nào, trên da khô hay ướt"],
-    "Phối hợp chuẩn": ["acid tẩy da chết kết hợp được với gì", "dùng AHA cùng BHA được không"]
-  },
-  "DOC-ACT-21": {
-    "Đánh sắc tố đa cơ chế": ["làm sao dưỡng trắng sáng da", "kết hợp chất gì trị thâm nám"],
-    "Phối hợp chuẩn": ["vitamin C dùng chung với gì", "chất làm sáng da kỵ nhau"]
-  },
-  "DOC-ACT-22": {
-    "3 Tầng cơ chế Dưỡng ẩm": ["da khô nên dưỡng ẩm bằng gì", "thành phần nào cấp ẩm phục hồi", "HA ceramide B5 khác nhau sao"]
-  },
-  "DOC-ACT-23": {
-    "Làm dịu – Kiềm dầu – Trị mụn": ["hoạt chất nào kiềm dầu", "da mụn dầu nên dùng chất gì", "rau má kẽm BPO có tác dụng gì"],
-    "Phối hợp chuẩn": ["BPO dùng chung với gì", "benzoyl peroxide kỵ gì"]
-  },
-  "DOC-ACT-24": {
-    "6 công nghệ Biotech": ["PDRN exosome là gì", "vi kim tảo biển có tác dụng gì", "nước thần lên men có tốt không"],
-    "Phối hợp chuẩn": ["vi kim dùng chung với retinol được không"]
-  },
-  "DOC-DIAG-25": {
+  "KB-DIAG-01": {
     "Bài test 2 tiếng": ["làm sao biết mình thuộc loại da gì", "da mình là da dầu hay da khô hay hỗn hợp", "cách xác định loại da tại nhà"],
-    "Bẩm sinh vs": ["da nhạy cảm do cơ địa hay do dùng mỹ phẩm sai"],
-    "Độ dung nạp hoạt chất": ["da mình chịu được hoạt chất mạnh không"],
-    "Lưu ý an toàn": ["mặt hay đỏ bừng nổi mạch máu li ti", "trứng cá đỏ rosacea"]
+    "Da Dầu thật vs Da Thiếu Nước": ["da đổ dầu nhiều quá phải làm sao", "mặt vừa bóng dầu vừa căng khô", "da dầu thiếu nước là gì", "rửa mặt nhiều mà càng đổ dầu", "is my skin oily or dehydrated"],
+    "Da nhạy cảm Bẩm sinh": ["da nhạy cảm do cơ địa hay do dùng mỹ phẩm sai", "hội chứng da nhạy cảm IFSI là gì"],
+    "Tách trục Độ nhạy cảm": ["da nhạy cảm vẫn dùng được retinol không", "da mình chịu được hoạt chất mạnh không"],
+    "Lưu ý an toàn": ["mặt hay đỏ bừng nổi mạch máu li ti", "trứng cá đỏ rosacea", "da mình hay bị đỏ hai bên má", "mặt hay đỏ hai bên má"]
   },
-  "DOC-DIAG-26": {
-    "6 dạng tổn thương Mụn": ["mình bị loại mụn nào", "các loại mụn thường gặp"],
-    "Đốm sắc tố": ["đốm nâu trên mặt là nám hay tàn nhang", "các loại thâm nám thường gặp"],
+  "KB-DIAG-02": {
+    "Bản đồ 8 Vấn đề da": ["web đang hỗ trợ mấy vấn đề da", "8 vấn đề da trên hệ thống gồm những gì", "các mối lo làn da phổ biến"],
+    "6 dạng tổn thương": ["mình bị loại mụn nào", "các loại mụn thường gặp"],
+    "Bài test ấn ngón tay": ["đốm nâu trên mặt là nám hay tàn nhang", "các loại thâm nám thường gặp", "cách ấn ngón tay phân biệt PIE PIH nám"],
+    "Bệnh lý da dễ nhầm": ["viêm da quanh miệng là gì", "da nhiễm corticoid kem trộn có biểu hiện gì", "khi nào nên đi bác sĩ da liễu", "trường hợp nào không nên tự trị ở nhà"],
     "Lưu ý an toàn": ["nốt ruồi to nhanh bất thường", "đốm đen lạ chảy máu có nguy hiểm không"]
   },
-  "DOC-RTN-27": {
-    "2 mùa khí hậu": ["mùa đông hanh khô nên skincare thế nào", "mùa hè nóng ẩm nên đổi gì trong routine", "trời lạnh da bong tróc"],
-    "Sau Thủ Thuật": ["vừa bắn laser xong chăm da thế nào", "đi lấy nhân mụn ở spa về bôi gì", "sau peel lăn kim kiêng gì"]
+  "KB-ACT-01": {
+    "Cơ chế Họ Retinoids": ["retinoid hoạt động thế nào", "retinol và retinal khác gì nhau", "chuỗi chuyển hóa retinol retinal"],
+    "Cách chọn hoạt chất": ["bakuchiol có thay được retinol không", "người mới nên chọn loại vitamin A nào", "người mới dùng retinol nồng độ bao nhiêu", "một tuần bôi retinol mấy lần", "bôi bao nhiêu retinol một lần"],
+    "Công nghệ bọc Liposome": ["liposome retinol là gì", "bôi retinol bị bong đỏ làm sao"],
+    "Phối hợp chuẩn": ["retinol kết hợp được với gì", "retinol kỵ chất nào"]
   },
-  "DOC-TRBL-28": {
-    "72 giờ": ["dùng mỹ phẩm mới bị nổi mẩn ngứa", "bị dị ứng mỹ phẩm phải làm gì ngay", "mặt sưng đỏ sau khi đổi kem"],
-    "Hạn sử dụng": ["serum mở nắp để được bao lâu", "mỹ phẩm hết hạn nhận biết sao", "bảo quản mỹ phẩm ở đâu", "ký hiệu 12M trên chai nghĩa là gì", "vitamin C đổi màu có dùng được không"],
-    "Xuống tông": ["trang điểm cuối ngày bị xỉn màu", "kem nền bị mốc bong từng mảng"],
+  "KB-ACT-02": {
+    "Nhóm tan trong dầu": ["BHA và LHA khác gì nhau", "da dầu nên tẩy da chết bằng acid gì"],
+    "Nhóm AHA tan trong nước": ["AHA và BHA khác nhau thế nào", "da khô dùng acid nào", "glycolic lactic mandelic khác nhau sao"],
+    "Nhóm Siêu dịu": ["tẩy tế bào chết hóa học có mấy loại", "azelaic acid có tác dụng gì", "PHA là gì"],
+    "Cách dùng theo pH": ["một tuần tẩy da chết mấy lần", "BHA bôi lúc nào trên da khô hay ướt", "acid tẩy da chết kết hợp được với gì", "dùng AHA cùng BHA được không"]
+  },
+  "KB-ACT-03": {
+    "Vitamin C L-AA": ["vitamin C loại nào cho da nhạy cảm", "dẫn xuất vitamin C có tốt bằng nguyên chất không", "vitamin C đổi màu nâu có dùng được không", "ferulic acid kết hợp vitamin C"],
+    "Niacinamide 2–5%": ["niacinamide bao nhiêu phần trăm thì tốt", "niacinamide 10% có mạnh quá không", "nguồn nghiên cứu PubMed về niacinamide", "NAG kết hợp niacinamide"],
+    "Ức chế Men Tyrosinase": ["trị nám nên chọn arbutin hay kojic acid hay thiamidol", "thiamidol có mạnh hơn hydroquinone không"],
+    "Đánh sắc tố Bổ trợ": ["TXA tranexamic acid melasyl glutathione có tác dụng gì", "tiêm truyền glutathione có an toàn không"],
+    "Phối hợp Đánh sắc tố": ["làm sao dưỡng trắng sáng da", "kết hợp chất gì trị thâm nám", "vitamin C dùng chung với gì", "chất làm sáng da kỵ nhau"]
+  },
+  "KB-ACT-04": {
+    "Tầng 1 — Nhóm Hút nước": ["da khô nên dưỡng ẩm bằng gì", "thành phần nào cấp ẩm phục hồi", "HA polyglutamic beta-glucan khác nhau sao"],
+    "Tầng 2 — Nhóm Vá vữa": ["HA ceramide B5 khác nhau sao", "tỷ lệ ceramide 3:1:1 là gì", "ectoin và squalane có tác dụng gì"],
+    "Tầng 3 — Nhóm Tín hiệu": ["signal peptide và copper peptide khác nhau sao", "collagen bôi ngoài da có thấm không"]
+  },
+  "KB-ACT-05": {
+    "Nhóm Diệt khuẩn": ["BPO 2.5% hay 5% tốt hơn", "lưu huỳnh sulfur trị mụn nấm thế nào"],
+    "Hỗ trợ Kháng khuẩn": ["xịt HOCl trị mụn có tốt không", "IPPN IPMP chấm mụn dịu nhẹ"],
+    "Làm dịu Thảo dược": ["hoạt chất nào kiềm dầu", "da mụn dầu nên dùng chất gì", "rau má kẽm đất sét có tác dụng gì"],
+    "Phối hợp chuẩn": ["BPO dùng chung với gì", "benzoyl peroxide kỵ gì"]
+  },
+  "KB-ACT-06": {
+    "Công nghệ Biotech": ["PDRN exosome là gì", "vi kim tảo biển bio-spicule có tác dụng gì", "nước thần lên men có tốt không"],
+    "Cồn khô bay hơi": ["cồn trong mỹ phẩm có hại không", "cetearyl alcohol có phải cồn khô không", "thành phần ghi alcohol denat có sao không"],
+    "Dị nguyên Hương liệu": ["hương liệu và tinh dầu có gây dị ứng không", "is fragrance in moisturizer bad for sensitive skin", "fragrance-free có chắc chắn không dị ứng không"],
+    "Chất tẩy rửa Sulfate": ["thành phần nào dễ gây kích ứng", "đọc bảng thành phần cần tránh chất gì", "sữa rửa mặt có SLS có hại không", "MI MCI chất bảo quản có nguy hiểm không", "methylisothiazolinone trong mỹ phẩm", "bôi kem chống nắng avobenzone đè cushion octinoxate bị sao không"],
+    "Bẫy báo oan Tương tác": ["peptide đồng dùng chung vitamin C được không", "các loại peptide có giống nhau không"],
+    "Phối hợp Biotech": ["vi kim dùng chung với retinol được không"]
+  },
+  "KB-RTN-01": {
+    "3 Quy luật gốc": ["bôi cái nào trước cái nào sau", "serum bôi trước hay kem dưỡng bôi trước", "thứ tự các bước skincare", "what order should I apply skincare products", "xịt HOCl và miếng dán mụn dán trước hay sau serum"],
+    "Tầng 4–7": ["routine buổi tối gồm mấy bước theo thứ tự", "đợi bao lâu giữa các lớp serum", "toner serum kem dưỡng kem chống nắng xếp thứ tự ra sao", "retinol nên bôi trước hay sau kem dưỡng"],
+    "4 loại Mặt nạ": ["đắp mặt nạ đất sét bao lâu thì rửa", "mặt nạ giấy đắp trước hay sau serum", "mặt nạ ngủ dùng ở bước nào trong routine", "chấm mụn BPO bôi trước hay sau serum", "dán miếng dán mụn vi kim microdart lúc nào", "có nên dán miếng dán mụn đè lên BPO không"],
+    "Dầu dưỡng": ["dầu dưỡng face oil bôi trước hay sau kem dưỡng", "slugging bằng vaseline có gây bít tắc nổi mụn không", "khóa ẩm vaseline buổi tối dùng khi nào", "xịt khoáng dùng trước hay sau HA", "máy rửa mặt dùng bao lâu một ngày", "đèn LED ánh sáng đỏ xanh hoặc máy LED chiếu trước hay sau kem dưỡng", "máy đẩy tinh chất điện di dùng với serum nào"],
+    "Thứ tự Kem chống nắng": ["kem chống nắng bôi trước hay sau primer và cushion", "dặm lại kem chống nắng khi đã trang điểm bằng sunstick"],
+    "Chọn kết cấu sản phẩm": ["da dầu da khô chọn kết cấu gel lotion cream emulsion thế nào", "skin cycling là gì", "lịch xoay vòng 4 đêm", "một tuần dùng retinol với acid mấy tối", "có cần đêm nghỉ treatment không"]
+  },
+  "KB-RTN-02": {
+    "Lộ trình đưa hoạt chất": ["mới tập dùng treatment bắt đầu từ đâu", "thêm hoạt chất mới theo thứ tự nào", "người mới skincare nên dùng gì trước", "mua nhiều sản phẩm mới dùng cùng lúc được không", "bắt đầu routine mới nên thêm từng món thế nào"],
+    "Patch Test": ["cách thử mỹ phẩm mới xem có dị ứng không", "test sản phẩm trước khi bôi lên mặt", "patch test thế nào", "ROAT là gì"],
+    "Kỹ thuật Sandwich": ["kẹp ẩm là gì", "kỹ thuật đệm sandwich cho retinol làm như thế nào", "bôi retinol sao cho đỡ rát", "short contact là sao", "mới dùng retinol bị bong tróc có bình thường không", "bong da khi dùng retinol có nên dùng tiếp", "khi nào tăng tần suất retinol"],
+    "Khung thời gian kỳ vọng": ["dùng 2 tuần chưa thấy gì có nên đổi sản phẩm", "đổi mỹ phẩm liên tục có sao không", "dùng bao lâu thì thấy hiệu quả", "trị thâm mất mấy tuần", "bao lâu thì hết mụn", "retinol dùng mấy tháng mới thấy da đẹp", "how long until niacinamide works"]
+  },
+  "KB-RTN-03": {
+    "Mùa hè nóng ẩm": ["mùa hè nóng ẩm nên đổi gì trong routine"],
+    "Mùa đông hanh khô": ["mùa đông hanh khô nên skincare thế nào", "trời lạnh da bong tróc"],
+    "Ngày 1–3": ["vừa bắn laser xong chăm da thế nào", "đi lấy nhân mụn ở spa về bôi gì", "sau peel lăn kim kiêng gì"],
+    "Ngày 4–7": ["sau peel bong mài có nên cạy không", "bao lâu sau laser được dùng lại retinol"]
+  },
+  "KB-TRBL-01": {
+    "Cơ chế Đẩy mụn": ["đẩy mụn là gì", "mới dùng BHA mà mụn lên nhiều hơn", "dùng retinol bị nổi mụn thêm có phải đẩy mụn không", "đẩy mụn kéo dài bao lâu", "phân biệt đẩy mụn và bùng mụn", "đổi kem dưỡng xong nổi mụn có phải đẩy mụn không", "làm sao biết da đang đẩy mụn hay bị kích ứng", "what is the difference between purging and a breakout"],
+    "Dấu hiệu vỡ Hàng rào": ["làm sao biết da bị hỏng hàng rào bảo vệ", "bôi kem dưỡng cũng thấy rát", "rửa mặt nước lã cũng châm chích", "da mỏng đỏ rát do lạm dụng acid", "da đỏ rát sau khi dùng retinol thì làm sao", "peel xong da rát quá phải làm gì", "cách phục hồi da bị tổn thương", "da bị kích ứng nên bôi gì cho dịu", "how do I repair a damaged skin barrier"],
+    "3 Dấu hiệu Hàng rào": ["khi nào được dùng lại retinol sau khi da kích ứng", "da hết rát chưa thì dùng lại acid được", "đang đẩy mụn thì có nên dùng tiếp không"],
+    "Vón cục": ["sao bôi kem chống nắng bị vón cục", "thoa kem bị ra ghét", "kem bị vón thành vụn trắng khi bôi chồng", "làm sao để hết vón cục", "mẹo bôi kem không bị vón", "why does my sunscreen pill under makeup"],
+    "Chọn kết cấu kem dưỡng": ["da dầu trời nóng nên dùng kem dưỡng dạng gì", "ngồi điều hòa da dầu có cần kem dưỡng không", "chọn gel hay kem đặc theo loại da"]
+  },
+  "KB-TRBL-02": {
+    "Dị ứng mỹ phẩm 72 giờ": ["dùng mỹ phẩm mới bị nổi mẩn ngứa", "bị dị ứng mỹ phẩm phải làm gì ngay", "mặt sưng đỏ sau khi đổi kem", "dị ứng mí mắt do đâu"],
+    "Mụn vừa vỡ": ["mụn bị vỡ thì làm gì", "lỡ nặn mụn chảy máu xử lý sao", "nốt mụn mủ bị bể", "dán miếng dán mụn khi nào", "nên chấm gì lên nốt mụn sưng", "chấm BPO hay sulfur"],
+    "Mụn ẩn mãi không lên cồi": ["mụn ẩn lâu không hết", "mụn ẩn không trồi cồi lên", "sẹo rỗ bôi kem có hết không", "có nên nặn mụn không", "nặn mụn vùng tam giác mũi miệng có nguy hiểm không", "trị sẹo lõm sẹo lồi"],
+    "Hạn sử dụng": ["serum mở nắp để được bao lâu", "mỹ phẩm hết hạn nhận biết sao", "bảo quản mỹ phẩm ở đâu", "ký hiệu 12M trên chai nghĩa là gì", "trang điểm cuối ngày bị xỉn màu", "kem nền bị mốc bong từng mảng"],
     "Lưu ý an toàn": ["dị ứng mỹ phẩm bị khó thở sưng môi"]
+  },
+  "KB-LIFE-01": {
+    "Ở nhà có cần KCN": ["ở trong nhà có cần bôi kem chống nắng không", "ngồi văn phòng cả ngày có cần chống nắng", "trời râm mát có phải bôi chống nắng không", "do I need sunscreen indoors", "rửa mặt bằng nước ấm hay nước lạnh", "rửa mặt nước nóng có hại không", "bôi hyaluronic acid HA lên da khô có bị hút ẩm ngược không", "bôi hyaluronic acid sao da vẫn khô"],
+    "Đeo khẩu trang": ["đeo khẩu trang bị nổi mụn", "mụn ở cằm và má do khẩu trang", "tập thể dục ra mồ hôi bị mụn", "đi gym xong rửa mặt thế nào", "vỏ gối mũ bảo hiểm gây mụn"],
+    "Chế độ ăn": ["uống sữa có bị mụn không", "ăn đồ ngọt trà sữa có nổi mụn không", "thức khuya stress có làm da lên mụn không", "ăn gì để bớt mụn", "does milk or sugar cause acne"],
+    "Chăm sóc vùng Mắt": ["mắt bị quầng thâm bọng mắt", "môi khô nứt nẻ chăm sóc sao", "dưỡng da cổ thế nào", "viêm nang lông da gà keratosis pilaris bôi gì"],
+    "Skincare theo Độ tuổi": ["tuổi dậy thì nên skincare thế nào", "bao nhiêu tuổi nên bắt đầu chống lão hóa", "con trai chăm da ra sao"],
+    "Bóc trần 10 Lầm tưởng": ["bôi kem đánh răng lên mụn được không", "rửa mặt bằng chanh có trắng da không", "những lầm tưởng khi chăm sóc da"]
   }
 }

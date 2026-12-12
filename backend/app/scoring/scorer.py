@@ -60,6 +60,8 @@ ROUTINE_LABELS = Labels({
 DANGER_BAND = (50, 69)
 WARNING_BAND = (70, 84)
 UNCAPPED_WARNINGS = {"over_budget"}
+# ...unless the routine costs far more than the budget: then it can't be a "great fit" for this person.
+OVER_BUDGET_CAP_SHARE = 0.25
 
 
 def _compress(total: float, band: tuple[int, int]) -> float:
@@ -229,6 +231,14 @@ def grade(total: int) -> str:
 # ---------------------------------------------------------------- product fit
 
 
+def _tolerates(skin: SkinType, made_for: list[SkinType]) -> bool:
+    if skin == SkinType.normal:
+        return True
+    if skin == SkinType.combination:
+        return bool({SkinType.oily, SkinType.dry, SkinType.normal} & set(made_for))
+    return False
+
+
 def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[int, str]]]:
     """How well one product suits this profile, independent of the rest of the routine.
 
@@ -267,6 +277,10 @@ def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[i
     if p.skin_types:
         if st in p.skin_types:
             add(10, T(f"Nhà sản xuất khuyên dùng cho {skin_label}", f"Recommended by the maker for {skin_label}"))
+        elif _tolerates(st, p.skin_types):
+            # Normal skin handles products made for other skin types; combination skin has an oily
+            # T-zone and normal-to-dry cheeks, so products for either suit part of the face.
+            pass
         else:
             add(-10, T(f"Nhà sản xuất không hướng sản phẩm này tới {skin_label}", f"The maker does not target {skin_label}"))
 
@@ -391,9 +405,51 @@ def _irritation(ctx: _Ctx) -> CriterionScore:
     findings.emit()
 
     # Skin cycling: how many nights a week carry a strong active.
-    weekly_penalty = _active_nights(ctx, reasons)
+    weekly_penalty = _active_nights(ctx, reasons) + _peels(ctx, reasons)
     value = (min(scores) if scores else 100) - weekly_penalty
     return _criterion("irritation", value, reasons)
+
+
+PEEL_PENALTY_PER_EXTRA_NIGHT = 10
+
+
+def _peels(ctx: _Ctx, reasons: list[str]) -> int:
+    """At-home peels (AHA 20% or more) belong on one or two evenings a week."""
+    profile = ctx.profile
+    allowed = 1 if profile.experience == Experience.beginner or profile.sensitivity == Sensitivity.high else 2
+    penalty = 0
+    for pid, a in ctx.analyses.items():
+        if not a.peel:
+            continue
+        name = a.product.name
+        in_am = pid in ctx.routine.am
+        nights = 7 if in_am else (len(ctx.routine.days_for(pid)) if pid in ctx.routine.pm else 0)
+        if nights <= allowed:
+            reasons.append(T(f"{name}: peel {nights} tối/tuần, đúng mức", f"{name}: peel {nights} night(s) a week, as it should be"))
+            continue
+        extra = nights - allowed
+        penalty += min(40, PEEL_PENALTY_PER_EXTRA_NIGHT * extra)
+        plan = {pid: schedule.CYCLE_PATTERNS[allowed]}
+        if in_am:
+            message = T(
+                f"{name} là peel nồng độ cao (AHA từ {kb.PEEL_AHA_PERCENT}%), không nên dùng buổi sáng mỗi ngày. "
+                f"Chuyển sang buổi tối, tối đa {allowed} tối/tuần.",
+                f"{name} is a strong peel (AHA {kb.PEEL_AHA_PERCENT}%+), not for every morning. "
+                f"Use it in the evening, at most {allowed} night(s) a week.",
+            )
+            fix = Fix(label=_move_label(a), move_to_pm=[pid])
+        else:
+            message = T(
+                f"{name} là peel nồng độ cao (AHA từ {kb.PEEL_AHA_PERCENT}%) nhưng đang dùng {nights} tối/tuần; "
+                f"với làn da của bạn chỉ nên {allowed} tối/tuần để da kịp phục hồi.",
+                f"{name} is a strong peel (AHA {kb.PEEL_AHA_PERCENT}%+) used {nights} nights a week; "
+                f"your skin should have it at most {allowed} night(s) a week to recover.",
+            )
+            fix = Fix(label=T(f"Chỉ dùng {name} {allowed} tối/tuần", f"Use {name} {allowed} night(s) a week"), pm_days=plan)
+        reasons.append(message)
+        ctx.issue("danger" if extra >= 3 else "warning", "peel_frequency", message, "am" if in_am else "pm", [pid], fix=fix)
+        ctx.penalize(pid, min(40, PEEL_PENALTY_PER_EXTRA_NIGHT * extra), T("Peel dùng quá thường xuyên", "Peel used too often"))
+    return penalty
 
 
 def _active_nights(ctx: _Ctx, reasons: list[str]) -> int:
@@ -556,13 +612,8 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
              T("Buổi sáng chưa có kem chống nắng, bước quan trọng nhất để bảo vệ da và ngừa thâm.",
                "No morning sunscreen, the most important step to protect skin and prevent dark spots."), "am")
 
-    if Category.moisturizer not in am_cats:
-        if profile.skin_type == SkinType.oily and profile.weather == Weather.hot_humid:
-            miss(5, "info", "missing_moisturizer",
-                 T("Buổi sáng chưa có kem dưỡng. Da dầu có thể bỏ bước này nếu kem chống nắng đủ ẩm.",
-                   "No morning moisturizer. Oily skin can skip it if the sunscreen is hydrating enough."), "am")
-        else:
-            miss(10, "warning", "missing_moisturizer", T("Buổi sáng chưa có kem dưỡng ẩm.", "No morning moisturizer."), "am")
+    # A morning moisturizer is optional: cleanser and sunscreen are the morning essentials (many
+    # sunscreens moisturize too). The evening moisturizer is still checked below.
 
     if am and not am_cats & cleansing:
         miss(5, "info", "missing_cleanser",
@@ -598,9 +649,10 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
                    "Sữa rửa mặt một mình khó làm sạch hết lớp nền và kem chống nắng, dễ gây bít tắc.",
                    ("You wear full or long-wear makeup" if heavy else "You wear makeup daily") + " but the evening has no makeup remover. "
                    "A cleanser alone rarely removes foundation and sunscreen, which can clog pores."), "pm")
-        elif (Category.sunscreen in am_cats or profile.makeup == Makeup.sometimes) and Category.cleanser in pm_cats_any and Category.makeup_remover not in pm_cats_any:
-            message = T("Nếu dùng kem chống nắng hoặc trang điểm, nên tẩy trang trước khi rửa mặt (làm sạch 2 bước).",
-                        "If you wear sunscreen or makeup, remove it before cleansing (double cleanse).")
+        elif profile.makeup == Makeup.sometimes and Category.makeup_remover not in pm_cats_any:
+            # Everyday sunscreen comes off with a cleanser; only makeup really needs the extra step.
+            message = T("Những hôm trang điểm, nhớ tẩy trang trước khi rửa mặt (làm sạch 2 bước).",
+                        "On days you wear makeup, remove it before cleansing (double cleanse).")
             reasons.append(message)
             ctx.issue("info", "double_cleanse", message, "pm")
 
@@ -643,25 +695,60 @@ def _concerns(ctx: _Ctx) -> CriterionScore:
     return _criterion("concerns", 100 * sum(credits) / len(credits), reasons)
 
 
+def _longest_in_order(items: list[ProductAnalysis], rank: Callable[[ProductAnalysis], int]) -> set[int]:
+    """Indexes of the largest set of steps already in layering order; the rest are out of place.
+
+    Moving the fewest steps is the clearest advice: a cleanser put last is one mistake, not
+    "the moisturizer and the sunscreen both come before the cleanser".
+    """
+    n = len(items)
+    best = [1] * n
+    prev = [-1] * n
+    for i in range(n):
+        for j in range(i):
+            if rank(items[j]) <= rank(items[i]) and best[j] + 1 > best[i]:
+                best[i], prev[i] = best[j] + 1, j
+    if not n:
+        return set()
+    # On a tie keep the steps that end later: with "cleanser, sunscreen, moisturizer" the sunscreen
+    # is the one out of place (it belongs last), not the moisturizer.
+    i = max(range(n), key=lambda k: (best[k], k))
+    keep = set()
+    while i != -1:
+        keep.add(i)
+        i = prev[i]
+    return keep
+
+
 def _structure(ctx: _Ctx) -> CriterionScore:
     findings = _Findings(ctx)
 
     for session in ctx.sessions:
         items = session.items
-        # layering order
+        # layering order: report each step that is out of place once, saying where it belongs
+        rank = lambda x: rules.CATEGORY_RANK[x.product.category]
+        keep = _longest_in_order(items, rank)
         for i, a in enumerate(items):
-            for b in items[i + 1 :]:
-                if rules.CATEGORY_RANK[a.product.category] > rules.CATEGORY_RANK[b.product.category]:
-                    if a.product.category == Category.sunscreen:
-                        text = lambda when: _cap(T(f"{when}: kem chống nắng nên là bước cuối cùng.", f"{when}: sunscreen should be the last step."))
-                    else:
-                        text = lambda when, a=a, b=b: _cap(
-                            f"{when}: {b.product.name} ({L.CATEGORY[b.product.category].lower()}) "
-                            + T("nên dùng trước", "should go before")
-                            + f" {a.product.name} ({L.CATEGORY[a.product.category].lower()})."
-                        )
-                    findings.add(("order", session.kind, a.id, b.id), session, severity="warning", code="order",
-                                 ids=[a.id, b.id], penalty=rules.ORDER_PENALTY, text=text)
+            if i in keep:
+                continue
+            ordered = [items[k] for k in sorted(keep)]
+            before = [b for b in ordered if rank(b) <= rank(a)]
+            after = [b for b in ordered if rank(b) > rank(a)]
+            if a.product.category == Category.sunscreen:
+                text = lambda when: _cap(T(f"{when}: kem chống nắng nên là bước cuối cùng.", f"{when}: sunscreen should be the last step."))
+            elif not before and after:
+                text = lambda when, a=a, nxt=after[0]: _cap(
+                    f"{when}: {a.product.name} ({L.CATEGORY[a.product.category].lower()}) "
+                    + T("nên là bước đầu tiên, trước", "should be the first step, before") + f" {nxt.product.name}."
+                )
+            else:
+                text = lambda when, a=a, prev=before[-1]: _cap(
+                    f"{when}: {a.product.name} ({L.CATEGORY[a.product.category].lower()}) "
+                    + T("nên dùng ngay sau", "should go right after") + f" {prev.product.name} ({L.CATEGORY[prev.product.category].lower()})."
+                )
+            findings.add(("order", session.kind, a.id), session, severity="warning", code="order",
+                         ids=[a.id], penalty=rules.ORDER_PENALTY, text=text)
+            ctx.penalize(a.id, rules.ORDER_PENALTY, T("Đặt sai thứ tự trong routine", "Out of order in the routine"))
 
         # timing
         for a in _unique(items):
@@ -815,7 +902,9 @@ def score(profile: Profile, routine: Routine, products: Mapping[str, Product]) -
         _budget(ctx, total_cost),
     ]
     raw = sum(c.score * c.weight for c in criteria)
-    severities = {i.severity for i in ctx.issues if i.code not in UNCAPPED_WARNINGS}
+    budget = profile.budget_vnd
+    far_over = bool(budget) and total_cost > budget * (1 + OVER_BUDGET_CAP_SHARE)
+    severities = {i.severity for i in ctx.issues if i.code not in UNCAPPED_WARNINGS or far_over}
     if "danger" in severities:
         raw = _compress(raw, DANGER_BAND)
     elif "warning" in severities:

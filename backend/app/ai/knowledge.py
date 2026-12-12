@@ -147,6 +147,8 @@ DISEASE_PATTERNS = [
     r"\bviem da co dia\b", r"\bvay nen\b", r"\brosacea\b", r"\beczema\b",
     r"\bpsoriasis\b", r"\bdi ung cap\b", r"\bsung moi\b", r"\bsung mat\b",
     r"\bme day\b", r"\bchay nuoc vang\b", r"\bnhiem corticoid\b", r"\bisotretinoin\b",
+    r"\bbong bo\b", r"\bbi bong\b", r"\bbong nuoc soi\b", r"\bbong hoa chat\b",
+    r"\bvet thuong ho\b",
 ]
 
 INTERACTION_CUES = [
@@ -205,6 +207,9 @@ EDUCATIONAL_QA_CUES = [
     "han su dung", "pao", "bao quan", "bien chat", "moc nen", "cakey", "xuong tong",
     "sua bo", "whey", "thuc khuya", "cortisol", "vo goi", "an cay",
     "mun lung", "mun nguc", "viem nang long", "day sung nang long", "da ga", "keratosis",
+    "slugging", "vaseline", "may led", "den led", "may rua mat", "dien di", "xit khoang",
+    "mat na ngu", "mat na giay", "mat na dat set", "dau duong", "facial oil", "sunstick", "microdart", "ket cau",
+    "do hai ben ma", "do ma", "hay bi do", "ung do",
     "why ", "difference between", "how long", "what is ", "purging vs",
 ]
 
@@ -227,6 +232,7 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
         "da dau that", "da thieu nuoc", "nhay cam bam sinh", "nhay cam mac phai",
         "nhan dien mun", "6 dang mun", "an ngon tay", "nam chan sau", "bot hori",
         "oily or dehydrated", "skin type",
+        "do hai ben ma", "do ma", "hay bi do", "ung do",
     ),
     "routine_frameworks": (
         "thu tu", "7 tang", "cac buoc", "truoc hay sau", "before or after", "order", "layering",
@@ -234,10 +240,14 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
         "lam quen", "onboarding", "4 dot", "retinization", "den xanh", "den do",
         "bao lau", "how long", "28 ngay", "mua dong", "mua he", "hanh kho", "du lich",
         "sau laser", "sau peel", "lan kim", "lay nhan mun", "sau thu thuat", "clinic",
+        "mat na giay", "sheet mask", "sleeping mask", "mat na ngu", "mat na dat set", "clay mask",
+        "microdart", "dau duong", "facial oil", "slugging", "vaseline", "petrolatum",
+        "primer", "cushion", "sunstick", "xit khoang", "face mist", "may rua mat",
+        "den led", "may led", "dien di", "texture matching", "emulsion",
     ),
     "lifestyle_and_vn_context": (
         "dieu hoa", "may lanh", "o nha", "indoors", "khau trang", "maskne", "tap gym", "workout",
-        "hut am nguoc", "dinh duong", "che do an", "sua bo", "dairy", "sugar", "duong", "tra sua",
+        "hut am nguoc", "dinh duong", "che do an", "sua bo", "dairy", "sugar", "an duong", "duong huyet", "do ngot", "tra sua",
         "whey", "thuc khuya", "stress", "cortisol", "vo goi", "dien thoai", "mu bao hiem", "an cay",
         "mun lung", "mun nguc", "mun co the", "viem nang long", "folliculitis", "day sung nang long",
         "da ga", "keratosis", "quang tham", "bong mat", "vung mat", "vung co", "duong moi",
@@ -283,6 +293,9 @@ PRODUCT_HANDOFF_CUES = [
     "l'oreal", "vichy", "avene", "kiehl", "innisfree", "drceutics", "hada labo",
     "cetaphil", "simple", "torriden", "round lab", "murad", "medicube", "some by mi",
     "skin aqua", "biore", "senka", "neutrogena", "skinceuticals", "oh!oh!",
+    "rohto", "melano cc", "effaclar", "cicaplast", "anthelios", "toleriane",
+    "sensibio", "sebium", "hydrabio", "atoderm", "liquid exfoliant",
+    "goodndoc", "megaduo", "derma forte", "klenzit", "azclear", "finacea",
 ]
 
 
@@ -392,22 +405,43 @@ def detect_owned_and_negated_actives(text: str) -> tuple[list[int], list[int]]:
     return owned, negated
 
 
-# A negation right before the term ('không mang thai', 'không phải mụn nang', 'not pregnant'),
-# with at most two short filler words in between. Anything less direct ('không biết có phải mụn
-# nang không') still stops: when unsure, the safe answer is to see a doctor.
+# A negation right before the term ('không mang thai', 'không phải mụn bọc hay mụn nang', 'not pregnant').
+# Anything uncertain ('không biết có phải mụn nang không') still stops: when unsure, see a doctor.
 _NEGATION_BEFORE = re.compile(
     r"(?<![a-z0-9])(?:khong phai la|khong phai|khong con|khong|chua tung|chua|not|no longer|never)"
-    r"\s+(?:(?:dang|bi|co|la|phai|con|minh|toi|em|da|bao gio|been|be|currently)\s+){0,2}$"
+    r"\s+(?:(?:dang|bi|co|la|phai|con|minh|toi|em|da|bao gio|been|be|currently|mun\s+boc|mun\s+an|hay|hoac|va|ma\s+chi)\s+){0,5}$"
+)
+_PAST_RESOLVED_BEFORE = re.compile(
+    r"(?<![a-z0-9])(?:tung bi|truoc day|hoi xua|nam ngoai|truoc kia)\s+(?:co\s+|bi\s+)?(?:[a-z0-9]+\s+){0,3}$"
+)
+_RESOLVED_AFTER = re.compile(
+    r"^\s*(?:[a-z0-9]+\s+){0,4}(?:nhung\s+(?:gio\s+)?(?:da\s+)?(?:het|khoi)|da\s+(?:het|khoi)|het\s+roi|khoi\s+roi|khoi\s+han)\b"
+)
+_THIRD_PERSON_BEFORE = re.compile(
+    r"(?<![a-z0-9])(?:em gai|chi gai|em dau|chi dau|vo|me|co ay|chi ay|ban ay)(?:\s+minh|\s+toi)?(?:\s+(?:dang|moi|cung))*\s+$"
 )
 
 
-def _mentions(patterns: list[str], folded: str) -> bool:
-    """True when a pattern occurs at least once without a negation in front of it."""
+def _mentions(
+    patterns: list[str],
+    folded: str,
+    *,
+    allow_past_resolved: bool = False,
+    skip_third_person: bool = False,
+) -> bool:
+    """True when a pattern occurs at least once without a negation (or resolved-past) guard."""
     for p in patterns:
         for m in re.finditer(p, folded):
             clause = re.split(r"[,.;!?\n]", folded[: m.start()])[-1]
-            if not _NEGATION_BEFORE.search(clause):
-                return True
+            if _NEGATION_BEFORE.search(clause):
+                continue
+            if skip_third_person and _THIRD_PERSON_BEFORE.search(clause):
+                continue
+            if allow_past_resolved:
+                after = re.split(r"[.!?\n]", folded[m.end() :])[0]
+                if _PAST_RESOLVED_BEFORE.search(clause) or _RESOLVED_AFTER.search(after):
+                    continue
+            return True
     return False
 
 
@@ -415,20 +449,21 @@ def detect_medical_stop(text: str) -> tuple[str | None, str | None]:
     folded = fold_vietnamese(text)
     # Both guards: "không mang thai" phrases are removed first, then any other negation in the clause.
     without_negated = re.sub(NEGATED_PREGNANCY, " ", folded)
-    if _mentions(PREGNANCY_PATTERNS, without_negated):
+    has_self_denial = re.search(NEGATED_PREGNANCY, folded) is not None
+    if _mentions(PREGNANCY_PATTERNS, without_negated, skip_third_person=has_self_denial):
         return (
             "HARD_STOP_MEDICAL",
             "Bạn đang mang thai hoặc cho con bú — để đảm bảo an toàn tuyệt đối cho mẹ và bé, hệ thống không tự kê routine đặc trị. Bạn nên tham khảo trực tiếp bác sĩ sản khoa hoặc bác sĩ da liễu nhé.",
         )
-    if _mentions(SEVERE_ACNE_PATTERNS, folded):
+    if _mentions(SEVERE_ACNE_PATTERNS, folded, allow_past_resolved=True):
         return (
             "HARD_STOP_SEVERE_ACNE",
             "Tình trạng mụn nang / mụn bọc sưng to (mức 3) có nguy cơ để lại sẹo lõm và thường cần phác đồ thuốc kê đơn. Bạn nên thăm khám trực tiếp bác sĩ da liễu thay vì tự xử lý bằng mỹ phẩm tại nhà nhé.",
         )
-    if _mentions(DISEASE_PATTERNS, folded):
+    if _mentions(DISEASE_PATTERNS, folded, allow_past_resolved=True):
         return (
             "HARD_STOP_DISEASE",
-            "Các tình trạng bệnh lý da liễu nền hoặc dấu hiệu kích ứng cấp (viêm da cơ địa, Rosacea, vảy nến, sưng phù, nghi nhiễm corticoid, đang uống Isotretinoin) nằm ngoài phạm vi mỹ phẩm skincare thông thường. Bạn nên khám bác sĩ da liễu để được xử lý an toàn nhé.",
+            "Các tình trạng bệnh lý da liễu nền, bỏng/vết thương hở hoặc dấu hiệu kích ứng cấp (viêm da cơ địa, Rosacea, vảy nến, sưng phù, nghi nhiễm corticoid, đang uống Isotretinoin) nằm ngoài phạm vi mỹ phẩm skincare thông thường. Bạn nên khám bác sĩ da liễu để được xử lý an toàn nhé.",
         )
     return None, None
 
@@ -568,14 +603,15 @@ def extract_profile_signals(text: str) -> dict[str, Any]:
     folded = fold_vietnamese(text)
     signals: dict[str, Any] = {}
 
-    # Skin type (check combo_dry BEFORE combo_oily so 'chữ T dầu, 2 má khô' resolves accurately!)
-    if re.search(r"\b(hon hop thien kho|hon hop kho|combination dry|combo dry|chu t dau.{0,25}(?:ma|hai ben)[^,.]{0,15}kho|(?:ma|hai ben)[^,.]{0,15}kho)\b", folded):
+    # Skin type (check combo_dry BEFORE combo_oily; strip 'da đầu' scalp so it never folds into 'da dầu' oily!)
+    folded_face = fold_vietnamese(re.sub(r"\bda\s+đầu\b", " ", text.lower()))
+    if re.search(r"\b(hon hop thien kho|hon hop kho|combination dry|combo dry|chu t dau.{0,25}(?:ma|hai ben)[^,.]{0,15}kho|(?:ma|hai ben)[^,.]{0,15}kho)\b", folded_face):
         signals["skin_type"] = "combo_dry"
-    elif re.search(r"\b(hon hop thien dau|hon hop dau|hon hop|combination|chu t dau)\b", folded):
+    elif re.search(r"\b(hon hop thien dau|hon hop dau|hon hop|combination|chu t dau)\b", folded_face):
         signals["skin_type"] = "combo_oily"
-    elif re.search(r"\b(da dau|nhon|oily)\b", folded):
+    elif re.search(r"\b(da dau|nhon|oily)\b", folded_face):
         signals["skin_type"] = "oily"
-    elif re.search(r"\b(da kho|dry skin|rat kho|bong vay)\b", folded):
+    elif re.search(r"\b(da kho|dry skin|rat kho|bong vay)\b", folded_face):
         signals["skin_type"] = "dry"
 
     # Weather
@@ -710,7 +746,7 @@ def infer_doc_types(text: str, intent: str, mentioned_actives: list[int]) -> set
     folded = fold_vietnamese(text)
     scores: dict[str, int] = {}
     for dtype, cues in DOC_TYPE_CUES.items():
-        hit = sum(1 for c in cues if c in folded)
+        hit = sum(1 for c in cues if has_cue([c], folded))
         if hit > 0:
             scores[dtype] = hit
 
@@ -751,6 +787,13 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
 
     if is_chitchat(text, mentioned_actives, signals):
         return "chitchat"
+
+    # Scalp/hair queries ('gàu', 'da đầu', 'rụng tóc') belong to out-of-corpus refusal in knowledge_qa,
+    # never facial routine_advisory.
+    if re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội)\b", text.lower()) and not re.search(
+        r"\b(?:da\s+mặt|kcn|kem\s+chống\s+nắng|serum|retinol|bha|aha)\b", text.lower()
+    ):
+        return "knowledge_qa"
 
     has_interaction_cue = has_cue(INTERACTION_CUES, folded)
     has_compare_cue = has_cue(COMPARE_CUES, folded)

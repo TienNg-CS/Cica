@@ -103,6 +103,9 @@ DEFAULT_POINTS: dict[A, float] = {
 # Actives strong enough that two products with them in one session is redundant.
 STRONG_ACTIVES: set[A] = {A.retinoid, A.aha, A.bha, A.vitamin_c, A.benzoyl_peroxide}
 
+# An AHA product at this strength or more is an at-home peel: once or twice a week, not nightly.
+PEEL_AHA_PERCENT = 20
+
 # Actives that make skin more sensitive to sunlight.
 PHOTOSENSITIZING: set[A] = {A.retinoid, A.aha, A.bha}
 
