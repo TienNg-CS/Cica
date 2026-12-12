@@ -33,12 +33,15 @@ class ProductAnalysis:
 
     @property
     def peel(self) -> bool:
-        """An at-home acid peel (AHA declared at peel strength), meant for once or twice a week."""
+        """An at-home peel, meant for once or twice a week: AHA declared at peel strength, or a
+        product named as a peel that carries an acid or a retinoid in a working amount."""
         if self.rinse_off:
             return False
-        return any(
-            spec.name == ActiveClass.aha and (spec.percent or 0) >= kb.PEEL_AHA_PERCENT for spec in self.product.actives
-        )
+        if any(spec.name == ActiveClass.aha and (spec.percent or 0) >= kb.PEEL_AHA_PERCENT for spec in self.product.actives):
+            return True
+        name = kb.fold_vietnamese(self.product.name)
+        named = kb.PEEL_NAME.search(name) is not None and kb.NOT_A_PEEL_NAME.search(name) is None
+        return named and bool(self.active_classes & {ActiveClass.aha, ActiveClass.retinoid})
 
     @property
     def rinse_off(self) -> bool:
