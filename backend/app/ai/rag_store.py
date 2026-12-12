@@ -907,8 +907,9 @@ JINA_RERANK_URL = "https://api.jina.ai/v1/rerank"
 OPENROUTER_RERANK_URL = "https://openrouter.ai/api/v1/rerank"
 DEFAULT_COHERE_RERANK_MODEL = "rerank-multilingual-v3.0"
 DEFAULT_JINA_RERANK_MODEL = "jina-reranker-v2-base-multilingual"
-DEFAULT_OPENROUTER_RERANK_MODEL = "cohere/rerank-5-fast"
+DEFAULT_OPENROUTER_RERANK_MODEL = "cohere/rerank-4-fast"
 RERANK_RETRY_AFTER_S = 300.0
+CROSS_ENCODER_PROVIDERS = ("openrouter", "cohere", "jina")
 
 _rerank_failed_at: dict[str, float] = {}
 
@@ -993,6 +994,9 @@ def cross_encoder_rerank(
         "Content-Type": "application/json",
         "Accept": "application/json",
     }
+    if provider == "openrouter":
+        headers["HTTP-Referer"] = settings.frontend_url
+        headers["X-Title"] = "SkinRoutine AI Rerank"
     http = client or httpx.Client(timeout=timeout)
     try:
         resp = http.post(url, json=payload, headers=headers, timeout=timeout)
