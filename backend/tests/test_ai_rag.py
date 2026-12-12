@@ -987,6 +987,22 @@ def test_multi_tool_agent_does_not_hijack_simple_single_intent_queries(client):
     assert r_inter["intent"] == "interaction_qa"
 
 
+def test_ml_dupe_finder_computes_tfidf_similarity_and_savings(client):
+    body = client.post(
+        "/ai/chat",
+        json={"message": "Tìm bản dupe rẻ hơn của Paula's Choice BHA 2% dưới 400k"},
+    ).json()
+    assert body["intent"] == "product_handoff"
+    assert "ml_dupe_finder" in body["tools_used"]
+    assert len(body["products"]) >= 1
+    top = body["products"][0]
+    assert top["dupe_similarity"] is not None and 25 <= top["dupe_similarity"] <= 99
+    assert top["dupe_of"] and "paula" in top["dupe_of"].lower()
+    assert (top["price_vnd"] or 0) <= 400_000
+    assert 0 <= top["fit_score"] <= 100
+
+
+
 
 
 
@@ -1019,4 +1035,42 @@ def test_openrouter_cross_encoder_rerank(monkeypatch):
     # auto with AI_RERANK_ENABLED=true picks openrouter when Cohere/Jina keys are absent
     _with_key(monkeypatch, cohere_api_key="", jina_api_key="", ai_rerank_provider="auto", ai_rerank_enabled=True)
     assert rag_store.resolve_rerank_provider() == "openrouter"
+
+
+@pytest.mark.parametrize(
+    ("query", "expected_doc"),
+    [
+        ("Cách sử dụng Retinol và Retinal cho người mới", "KB-ACT-01"),
+        ("Nếu bác sĩ kê Tretinoin hay Adapalene thì bôi thế nào", "KB-ACT-01"),
+        ("Cách dùng PHA gluconolactone và LHA", "KB-ACT-02"),
+        ("Cách dùng Azelaic Acid sao cho đỡ châm chích", "KB-ACT-02"),
+        ("Cách sử dụng Tranexamic Acid TXA bao nhiêu lần một ngày", "KB-ACT-03"),
+        ("Thiamidol bôi tối đa mấy lần một ngày", "KB-ACT-03"),
+        ("Cách sử dụng Idebenone CoQ10 sáng hay tối", "KB-ACT-03"),
+        ("Cách dùng Ectoin và Urea dưỡng ẩm", "KB-ACT-04"),
+        ("Cách sử dụng dầu thực vật facial oil rosehip", "KB-ACT-04"),
+        ("Cách dùng Copper Peptide GHK-Cu", "KB-ACT-04"),
+        ("Cách dán miếng dán mụn Hydrocolloid", "KB-ACT-05"),
+        ("Cách dùng đất sét Kaolin và HOCl", "KB-ACT-05"),
+        ("Cách dùng tinh dầu Tràm trà và Kẽm Zinc PCA", "KB-ACT-05"),
+        ("Cách sử dụng Bio-Spicule vi kim cấp 100 tại nhà", "KB-ACT-06"),
+        ("Cách dùng Exosome và NAD+ NMN", "KB-ACT-06"),
+        ("Cách sử dụng Caffeine và Vitamin K cho vùng mắt", "KB-LIFE-01"),
+        ("Bao lâu phải bôi lại màng lọc UV kem chống nắng 2 ngón tay", "KB-SCI-02"),
+    ],
+)
+def test_per_active_usage_guides_retrieve_expected_chapter(query, expected_doc):
+    store = rag_store.get_rag_store()
+    res = store.search(query, top_k=3, use_dense=False)
+    assert any(h["base_doc_id"] == expected_doc for h in res["hits"]), (query, res["hits"])
+
+
+def test_all_55_actives_have_usage_reference_in_kb_docs():
+    from pathlib import Path
+
+    kb_dir = Path(__file__).resolve().parents[1] / "app" / "ai" / "data" / "kb_docs"
+    combined = "\n".join(p.read_text(encoding="utf-8") for p in sorted(kb_dir.glob("*.md")))
+    for aid in range(1, 56):
+        assert f"#{aid} " in combined, f"Missing active #{aid} usage marker in kb_docs"
+
 

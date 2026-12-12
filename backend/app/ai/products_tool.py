@@ -29,6 +29,7 @@ from ..scoring.allergens import Avoid
 from ..scoring.analysis import ProductAnalysis
 from ..scoring.table import TABLE_ID_TO_CLASS
 from .knowledge import COMPARE_CUES, INTERACTION_CUES, detect_actives, has_cue
+from .ml_dupe_finder import get_dupe_index, is_dupe_query
 from .solver import LT_TO_CATEGORY
 
 # ---------------------------------------------------------------------------
@@ -307,6 +308,8 @@ class ParsedProductQuery:
     is_compare: bool = False
     is_audit_or_review: bool = False
     is_combine_check: bool = False
+    is_dupe: bool = False
+    cheaper_only: bool = False
     raw_terms: list[str] = field(default_factory=list)
     wants_mask: bool = False
     wants_patch: bool = False
@@ -549,6 +552,8 @@ def parse_product_query(
 
     pq.is_compare = has_cue(COMPARE_CUES, folded) or len(pq.brands) >= 2
     pq.is_combine_check = has_cue(INTERACTION_CUES, folded)
+    pq.is_dupe = is_dupe_query(folded)
+    pq.cheaper_only = bool(re.search(r"\b(re hon|cheaper|gia mem hon|tiet kiem hon)\b", folded))
     pq.is_audit_or_review = any(
         c in folded
         for c in (
@@ -707,6 +712,10 @@ def to_product_card_dict(
     allergen_warnings: list[str],
     lang: Lang = "vi",
     step_lt: str | None = None,
+    dupe_similarity: int | None = None,
+    dupe_of: str | None = None,
+    shared_ingredients: list[str] | None = None,
+    price_savings_vnd: int | None = None,
 ) -> dict[str, Any]:
     flags = catalog.flags_of(analysis)
     fmap = FLAG_LABELS_VI if lang == "vi" else FLAG_LABELS_EN
@@ -730,6 +739,10 @@ def to_product_card_dict(
         "fit_reasons": fit_reasons,
         "inci_count": len(product.ingredients),
         "step_lt": step_lt,
+        "dupe_similarity": dupe_similarity,
+        "dupe_of": dupe_of,
+        "shared_ingredients": shared_ingredients or [],
+        "price_savings_vnd": price_savings_vnd,
     }
 
 
@@ -849,6 +862,84 @@ def handle_product_query(
                 f"You can also ask me right here to search or audit our **{catalog_count}-product catalog**, e.g. *\"Gentle fragrance-free cleanser under 300k\"* or *\"Compare Anessa vs La Roche-Posay sunscreen\"*.",
             ),
         }
+
+    # --- MODE A-0: ML Content-Based Dupe Finder (Position-Weighted INCI TF-IDF + Cosine Similarity) ---
+    if pq.is_dupe and (pq.brands or len(pq.raw_terms) >= 1):
+        ref_matches = _match_specific_products(all_products, pq)
+        if ref_matches:
+            target = ref_matches[0]
+            analyzed_all_dupe: list[tuple[Product, ProductAnalysis]] = [(p, _analyze_cached(p)) for p in all_products]
+            dupe_idx = get_dupe_index(analyzed_all_dupe)
+            dupes = dupe_idx.find_dupes(
+                target,
+                max_price=pq.max_price,
+                cheaper_only=pq.cheaper_only,
+                exclude_flags=pq.exclude_flags,
+                avoid=avoid,
+                top_k=4,
+            )
+            if not dupes and pq.cheaper_only:
+                dupes = dupe_idx.find_dupes(
+                    target,
+                    max_price=pq.max_price,
+                    cheaper_only=False,
+                    exclude_flags=pq.exclude_flags,
+                    avoid=avoid,
+                    top_k=4,
+                )
+            if dupes:
+                ref_label = f"{target.brand} {target.name}"
+                cards_d: list[dict[str, Any]] = []
+                fact_lines_d: list[str] = []
+                for dm in dupes:
+                    fit, reasons, warns = _score_product_fit(
+                        dm.product,
+                        dm.analysis,
+                        profile,
+                        skin_type=pq.skin_type,
+                        avoid=avoid,
+                        max_price=pq.max_price,
+                        preferred_actives=list(_analyze_cached(target).active_classes),
+                        exclude_flags=pq.exclude_flags,
+                        gentle_preferred=pq.gentle_preferred,
+                        has_barrier_damage=has_barrier_damage,
+                        has_fungal_acne=has_fungal_acne,
+                        lang=lang,
+                    )
+                    card = to_product_card_dict(
+                        dm.product,
+                        dm.analysis,
+                        fit_score=fit,
+                        fit_reasons=reasons,
+                        allergen_warnings=warns,
+                        lang=lang,
+                        dupe_similarity=dm.similarity_pct,
+                        dupe_of=ref_label,
+                        shared_ingredients=dm.shared_ingredients,
+                        price_savings_vnd=dm.price_savings_vnd,
+                    )
+                    cards_d.append(card)
+                    save_txt = (
+                        f" | tiết kiệm {_format_vnd(dm.price_savings_vnd)}"
+                        if dm.price_savings_vnd and lang == "vi"
+                        else (f" | save {_format_vnd(dm.price_savings_vnd)}" if dm.price_savings_vnd else "")
+                    )
+                    shared_txt = ", ".join(dm.shared_ingredients[:3]) or ("Cùng nhóm hoạt chất" if lang == "vi" else "Same active class")
+                    fact_lines_d.append(
+                        f"- **{dm.product.brand} — {dm.product.name}** ({_format_vnd(dm.product.price_vnd)}{save_txt} | "
+                        f"Độ tương đồng ML INCI: **{dm.similarity_pct}%** | Hợp da: **{fit}%** | Chung INCI: {shared_txt})"
+                    )
+                header_d = (
+                    f"Mình đã chạy thuật toán **ML Dupe Finder (TF-IDF Cosine Similarity trên Full INCI)** cho **{ref_label}** ({_format_vnd(target.price_vnd)}) và tìm thấy **{len(cards_d)} bản thay thế tương đồng nhất**:"
+                    if lang == "vi"
+                    else f"Ran **ML Dupe Finder (Position-Weighted INCI TF-IDF Cosine Similarity)** for **{ref_label}** ({_format_vnd(target.price_vnd)}) and found **{len(cards_d)} closest alternatives**:"
+                )
+                return {
+                    "mode": "ml_dupe_finder",
+                    "products": cards_d,
+                    "grounded_facts": f"Reference product: {ref_label} ({_format_vnd(target.price_vnd)})\n" + "\n".join(fact_lines_d),
+                    "fallback_reply": f"{header_d}\n\n" + "\n".join(fact_lines_d),
+                }
 
     # --- MODE A: Specific Product Full-INCI Audit / Head-to-Head Comparison (Cách 3) ---
     if (pq.brands or len(pq.raw_terms) >= 2) and (pq.is_audit_or_review or pq.is_compare or pq.is_combine_check):

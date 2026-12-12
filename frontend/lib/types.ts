@@ -383,6 +383,10 @@ export interface AiProductCardData {
   fit_reasons: string[];
   inci_count: number;
   step_lt: string | null;
+  dupe_similarity?: number | null;
+  dupe_of?: string | null;
+  shared_ingredients?: string[];
+  price_savings_vnd?: number | null;
 }
 
 export interface AiRoutineStep {

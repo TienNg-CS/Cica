@@ -893,9 +893,11 @@ export function AiClient({
                                   ? t("Tương khắc 55×55", "55×55 Matrix")
                                   : tool === "pubmed_rag"
                                     ? "PubMed RAG"
-                                    : tool === "product_catalog"
-                                      ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
-                                      : tool}
+                                    : tool === "ml_dupe_finder"
+                                      ? "ML Dupe Finder"
+                                      : tool === "product_catalog"
+                                        ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
+                                        : tool}
                               </span>
                             ))}
                           </div>
