@@ -1,6 +1,6 @@
 # SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (20 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)
 
-> **Phiên bản biên soạn chuẩn hóa**: `2026-12-12` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `20` • **Tổng số mục (Chunks RAG)**: `109` • **Tài liệu tham khảo duy nhất (References)**: `126`
+> **Phiên bản biên soạn chuẩn hóa**: `2026-12-12` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `20` • **Tổng số mục (Chunks RAG)**: `110` • **Tài liệu tham khảo duy nhất (References)**: `132`
 > **Phạm vi an toàn**: Kiến thức giáo dục & chăm sóc da mỹ phẩm không kê đơn (OTC). Không thay thế chẩn đoán hay kê đơn của bác sĩ da liễu.
 
 ## Bản đồ 8 Vấn đề da chính thức trên Web
@@ -193,7 +193,7 @@ Rất nhiều người thấy mặt bóng dầu liền dùng sữa rửa mặt t
 # Chương 06 [KB-DIAG-02]: Bản đồ 8 Vấn đề da chuẩn trên hệ thống, Cây nhận diện Mụn & Sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
 
 - **Nhóm (`doc_type`)**: `diagnosis_rubrics`
-- **Nguồn kiểm chứng chính**: Reynolds RV et al. (AAD Acne Guideline, JAAD 2024); Tan MG et al. (J Dermatolog Treat 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024) [PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138]
+- **Nguồn kiểm chứng chính**: Reynolds RV et al. (JAAD 2024); Tan MG et al. (JDT 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024); Lee SJ et al. (Dermatol Surg 2016); Parvar SY et al. (JCD 2023); Wang Z et al. (JCD 2026); Ahn B et al. (JCD 2019); Coban I et al. (JCD 2025); Peng JH, Peng HP (JCD 2023) [PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138 | PMID:26918966 | PMID:36440737 | PMID:42152519 | PMID:30697896 | PMID:40304112 | PMID:36994554]
 
 ## 1. Bản đồ 8 Vấn đề da chuẩn trên hệ thống & Các nhánh lâm sàng đi kèm
 Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn đề da chính thức** (đồng bộ giữa Hồ sơ làn da, Skin Quiz, bộ lọc sản phẩm và kho tri thức RAG):
@@ -224,7 +224,21 @@ Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn �
   3. **Nám nông / Nám mảng**: Mảng màu nâu nhạt/vàng nâu đối xứng hai bên gò má, trán hoặc nhân trung, viền tương đối rõ — KCN UVA dài + nhóm ức chế tyrosinase/TXA hỗ trợ làm mờ nhẹ và chặn đậm thêm.
   4. **Nám chân sâu / Bớt Hori**: Đốm tròn to màu **xám xanh / nâu xám tro** nằm sâu ở trung bì gò má — **mỹ phẩm bôi ngoài gần như không xóa được**, cần bác sĩ da liễu kết hợp laser chuyên biệt.
 
-## 4. Phân biệt Bệnh lý da dễ nhầm (nhóm Đỏ, dễ kích ứng) & Ranh giới gặp Bác sĩ Da liễu
+## 4. Triệu chứng nhận diện Lỗ chân lông to, Da xỉn màu & Phân loại Nếp nhăn Lão hoá
+- **2 dạng Lỗ chân lông to (`pores`)**: Theo tổng quan của **Lee SJ et al. (*Dermatol Surg* 2016 — `PMID:26918966`)** và **Parvar SY et al. (*JCD* 2023 — `PMID:36440737`, 19 thử nghiệm/591 ca)**, lỗ chân lông to xuất phát từ 3 cơ chế chính *(tiết bã nhờn cao, suy giảm đàn hồi quanh miệng nang lông, và thể tích nang lông lớn)* với 2 hình thái dễ tự soi tại nhà:
+  1. *LCL hình tròn mở rộng (do dầu thừa & bít tắc)*: Tập trung ở chữ T/má trong, hay bóng dầu kèm đầu đen → người trẻ ưu tiên **kiềm dầu & tiêu sừng** (`BHA/LHA`, `Niacinamide`, `Zinc PCA`, `Đất sét`).
+  2. *LCL kéo dài hình giọt nước / chảy xệ (do suy giảm collagen & UV)*: Rõ ở 2 bên má sát cánh mũi, khi kéo nhẹ da lên trên thì LCL thu gọn lại → cần kết hợp **trẻ hóa tăng đàn hồi** (`Retinol/Retinal`, `Peptides`, `KCN UVA cao`) cùng kiểm soát dầu (`PMID:36440737`).
+- **3 kiểu triệu chứng Da xỉn màu (`dullness`)**: Nghiên cứu trên làn da châu Á của **Wang Z et al. (*JCD* 2026 — `PMID:42152519`)** và **Ahn B et al. (*JCD* 2019 — `PMID:30697896`)** chỉ rõ da xỉn màu do giảm độ phản sáng bề mặt và tích tụ sắc tố/đường hóa:
+  1. *Xỉn sần, thô ráp thiếu mịn*: Do chu kỳ bong sừng chậm khiến tế bào chết tích tụ tán xạ ánh sáng → cần tẩy TBC dịu (`Lactic / Mandelic / PHA / Enzyme`).
+  2. *Xỉn vàng / mệt mỏi (`sallow skin`)*: Da ngả vàng nâu xám do oxy hóa, đường hóa (*Glycation*) và tích tụ *lipofuscin* (`PMID:42152519`) → cần chống oxy hóa sáng (`Vitamin C + Ferulic`, `Niacinamide`, `TXA`, `Idebenone / Astaxanthin`).
+  3. *Xỉn xám kèm căng rít*: Do lớp sừng thiếu nước làm mất độ căng bóng phản sáng → ưu tiên bù ẩm (`HA + B5 + NMF + Ceramides`).
+- **Phân biệt 4 dấu hiệu Nếp nhăn & Lão hoá (`aging`)**: Dựa trên phân loại nguyên nhân của **Peng & Peng (*JCD* 2023 — `PMID:36994554`)** và nghiên cứu nếp nhăn động ở người trẻ 18–24 tuổi của **Coban I et al. (*JCD* 2025 — `PMID:40304112`)**:
+  1. *Nếp nhăn mảnh do thiếu ẩm / teo mỏng sớm*: Li ti quanh mắt–má, **mờ đi rõ rệt ngay sau khi thoa HA + kem dưỡng ẩm**.
+  2. *Nếp nhăn động (*Dynamic wrinkles*)*: Chỉ hiện rõ khi cười, nheo mắt, nhíu mày — xuất hiện từ tuổi 20 và là tiền đề hình thành nếp nhăn tĩnh về sau (`PMID:40304112`).
+  3. *Nếp nhăn tĩnh (*Static wrinkles*)*: Hằn thành rãnh thấy rõ **ngay cả khi khuôn mặt thả lỏng hoàn toàn** (mỹ phẩm OTC như `Retinol/Retinal`, `Peptides`, `KCN` giúp làm mịn hỗ trợ nhưng không xóa sạch hoàn toàn rãnh sâu).
+  4. *Nếp nhăn do chùng nhão (*Laxity*) & nếp nhăn tư thế ngủ (*Sleep wrinkles*)*: Chùng cơ mặt/rãnh mũi má sâu (thuộc phạm vi thủ thuật thẩm mỹ y khoa nếu muốn cải thiện cấu trúc).
+
+## 5. Phân biệt Bệnh lý da dễ nhầm (nhóm Đỏ, dễ kích ứng) & Ranh giới gặp Bác sĩ Da liễu
 Nhiều bệnh lý da liễu có biểu hiện giống mụn hoặc đỏ rát khiến người dùng tự bôi acid/retinol làm bệnh nặng hơn:
 - **Trứng cá đỏ (*Rosacea*)**: Đỏ bừng dai dẳng hai bên má–mũi kèm giãn mạch máu li ti, đôi khi có sẩn mủ nhỏ nhưng **không có nhân mụn đầu đen/đầu trắng**; dễ bùng đỏ khi ăn cay, uống rượu, gặp nhiệt nóng.
 - **Viêm da quanh miệng (*Perioral Dermatitis*)**: Cụm sẩn đỏ li ti quanh khóe miệng, cánh mũi, chừa viền da lành sát bờ môi — hay gặp sau bôi kem chứa corticoid hoặc kem đánh răng chứa fluor/SLS đậm đặc.
@@ -932,6 +946,12 @@ Rất nhiều quảng cáo khuyên phải mua kem chống ánh sáng xanh riêng
 | **R124** | PubMed (Peer-Reviewed) | [C22g] Charoenpipatsin N, Yothachai P, Nuntawisuttiwong N, Wongpraparut O — Clinical, Cosmetic and Investigational Dermatology (2025) / PMID:39867977 / DOI:10.2147/CCID.S490977 — [C22g] Dosimetry Assessment of Potential Hazard from Visible Light, Especially Blue Light, Emitted by Screen of Devices in Daily Use. (`PMID:39867977 • DOI:10.2147/CCID.S490977`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/39867977/ |
 | **R125** | PubMed (Peer-Reviewed) | [C22h] Paciência I, Rodolfo A, Leão L, Silva D — International Journal of Environmental Research and Public Health (2021 Jan 14) / PMID:33466624 / DOI:10.3390/ijerph18020653 — [C22h] Effects of Exercise on the Skin Epithelial Barrier of Young Elite Athletes-Swimming Comparatively to Non-Water Sports Training Session. (`PMID:33466624 • DOI:10.3390/ijerph18020653`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/33466624/ |
 | **R126** | PubMed (Peer-Reviewed) | [C22i] Kanikowska A, Napiórkowska-Baran K, Graczyk M, Kucharski MA — Annals of Agricultural and Environmental Medicine (2018 Dec 20) / PMID:30586974 / DOI:10.26444/aaem/79810 — [C22i] Influence of chlorinated water on the development of allergic diseases - An overview. (`PMID:30586974 • DOI:10.26444/aaem/79810`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/30586974/ |
+| **R127** | PubMed (Peer-Reviewed) | [C23a] Lee SJ, Seok J, Jeong SY, Park KY — Dermatologic Surgery (2016 Mar) / PMID:26918966 / DOI:10.1097/DSS.0000000000000657 — [C23a] Facial Pores: Definition, Causes, and Treatment Options. (`PMID:26918966 • DOI:10.1097/DSS.0000000000000657`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/26918966/ |
+| **R128** | PubMed (Peer-Reviewed) | [C23b] Parvar SY, Amani M, Shafiei M, Rastaghi F — Journal of Cosmetic Dermatology (2023 Mar) / PMID:36440737 / DOI:10.1111/jocd.15502 — [C23b] The efficacy and adverse effects of treatment options for facial pores: A review article. (`PMID:36440737 • DOI:10.1111/jocd.15502`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/36440737/ |
+| **R129** | PubMed (Peer-Reviewed) | [C23c] Wang Z, Fan Y, Ling P — Journal of Cosmetic Dermatology (2026 May) / PMID:42152519 / DOI:10.1111/jocd.70789 — [C23c] Multitargeted Modulation of Skin Dullness by HNHT Formulation: Synergistic Inhibition of Melanogenesis, Glycation, and Lipofuscin Deposition. (`PMID:42152519 • DOI:10.1111/jocd.70789`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/42152519/ |
+| **R130** | PubMed (Peer-Reviewed) | [C23d] Ahn B, Lee SH, Kim JH, Goh A — Journal of Cosmetic Dermatology (2019 Oct) / PMID:30697896 / DOI:10.1111/jocd.12871 — [C23d] Identification and validation of amino acid-based mild exfoliating agents through a de novo screening method. (`PMID:30697896 • DOI:10.1111/jocd.12871`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/30697896/ |
+| **R131** | PubMed (Peer-Reviewed) | [C23e] Coban I, Erkmen FY, Aktaş GD — Journal of Cosmetic Dermatology (2025 May) / PMID:40304112 / DOI:10.1111/jocd.70215 — [C23e] Dynamic Periocular Wrinkle Patterns: An Anatomical Study on Young Adults. (`PMID:40304112 • DOI:10.1111/jocd.70215`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/40304112/ |
+| **R132** | PubMed (Peer-Reviewed) | [C23f] Peng JH, Peng HP — Journal of Cosmetic Dermatology (2023 Jun) / PMID:36994554 / DOI:10.1111/jocd.15689 — [C23f] Cheek wrinkles revisited: Etiological classifications and nonsurgical treatment options. (`PMID:36994554 • DOI:10.1111/jocd.15689`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/36994554/ |
 
 ---
 
