@@ -31,6 +31,7 @@ from ..i18n import Lang, T, use_lang
 from ..models import ActiveClass, AllergenGroup, Concern, Experience, Makeup, Product, Profile, Routine, Sensitivity, SkinType
 from ..scoring import score as score_user_routine
 from ..scoring.kb import fold_vietnamese
+from .active_learning import get_ml_health_summary
 from .knowledge import (
     COMPARE_CUES,
     INTERACTION_CUES,
@@ -255,6 +256,7 @@ class AiMetaResponse(BaseModel):
     ai_routine_builder_enabled: bool = False
     kb_chunks_count: int
     catalog_count: int | None = None
+    ml_models: dict[str, Any] = Field(default_factory=dict)
     goals: list[dict[str, Any]]
     popular_existing_actives: list[dict[str, Any]]
 
@@ -1313,9 +1315,15 @@ def ai_meta(
         ai_routine_builder_enabled=bool(settings.ai_routine_builder_enabled),
         kb_chunks_count=len(rag.chunks),
         catalog_count=_catalog_count(session),
+        ml_models=get_ml_health_summary(session=session),
         goals=[{"idx": i, "label": kb.prob_names[i]} for i in range(15)],
         popular_existing_actives=[{"id": aid, "label": kb.names[aid]} for aid in popular_ids],
     )
+
+
+def get_ml_health(session: Session | None = None) -> dict[str, Any]:
+    """Return live Phase-2/Phase-3 ML & active-learning health summary."""
+    return get_ml_health_summary(session=session)
 
 
 def handle_solve(request: AiSolveRequest, session: Session, kb: KnowledgeBase | None = None) -> AiSolveResponse:

@@ -30,6 +30,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app import repository  # noqa: E402
+from app.ai.active_learning import load_active_learning_overrides, mine_feedback_queue  # noqa: E402
 from app.ai.knowledge import detect_actives  # noqa: E402
 from app.ai.ml_dupe_finder import InciDupeIndex, _functional_tags, _norm_inci  # noqa: E402
 from app.ai.ml_intent import (  # noqa: E402
@@ -296,11 +297,20 @@ def _perturb_vietnamese(text: str, rng: random.Random) -> list[str]:
     return list(dict.fromkeys(variants))
 
 
-def run_intent_training(rng: random.Random) -> dict[str, Any]:
+def run_intent_training(rng: random.Random, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
     train_samples: list[tuple[str, str, int]] = []
     val_samples: list[tuple[str, str, int]] = []
 
-    for label, texts in INTENT_SEED_EXAMPLES.items():
+    merged_seeds: dict[str, list[str]] = {k: list(v) for k, v in INTENT_SEED_EXAMPLES.items()}
+    al_added = 0
+    for item in (overrides or {}).get("intent_examples", []):
+        lbl = item.get("label")
+        q = item.get("query")
+        if lbl in merged_seeds and q and q not in merged_seeds[lbl]:
+            merged_seeds[lbl].append(q)
+            al_added += 1
+
+    for label, texts in merged_seeds.items():
         shuffled = list(texts)
         rng.shuffle(shuffled)
         cut = max(1, int(len(shuffled) * 0.8))
@@ -322,6 +332,7 @@ def run_intent_training(rng: random.Random) -> dict[str, Any]:
         "trained_at": dt.date.today().isoformat(),
         "train_n": train_eval["n"],
         "heldout_n": val_eval["n"],
+        "active_learning_examples_merged": al_added,
         "train_accuracy": train_eval["accuracy"],
         "train_macro_f1": train_eval["macro_f1"],
         "heldout_accuracy": val_eval["accuracy"],
@@ -343,7 +354,7 @@ def run_intent_training(rng: random.Random) -> dict[str, Any]:
     }
 
 
-def run_rag_ltr_training(rng: random.Random) -> dict[str, Any]:
+def run_rag_ltr_training(rng: random.Random, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
     rag = get_rag_store()
     sq = load_section_questions()
 
@@ -352,6 +363,14 @@ def run_rag_ltr_training(rng: random.Random) -> dict[str, Any]:
     for doc_id, sec_map in sq.items():
         for _, qs in sec_map.items():
             grouped.append((doc_id, list(qs)))
+
+    al_rag_added = 0
+    for item in (overrides or {}).get("rag_pairs", []):
+        q = item.get("query")
+        doc_id = item.get("expected_doc_id")
+        if q and doc_id:
+            grouped.append((doc_id, [q]))
+            al_rag_added += 1
 
     rng.shuffle(grouped)
     train_pairs: list[tuple[str, str]] = []
@@ -394,6 +413,7 @@ def run_rag_ltr_training(rng: random.Random) -> dict[str, Any]:
         "trained_at": dt.date.today().isoformat(),
         "train_n": len(train_pairs),
         "heldout_n": len(val_pairs),
+        "active_learning_pairs_merged": al_rag_added,
         "before_train": before_train,
         "after_train": after_train,
         "before_heldout": before_val,
@@ -484,44 +504,36 @@ def run_dupe_svd_benchmark() -> dict[str, Any]:
 
 
 def mine_thumbs_down_feedback(out_path: str) -> dict[str, Any]:
-    """Export thumbs-down rows from ai_feedback table for closed-loop failure mining."""
-    from sqlalchemy import select
-    from app.db import AiFeedbackRow, SessionLocal
+    """Export & auto-diagnose thumbs-down rows from ai_feedback (rating < 0) with PII masking."""
+    from app.db import SessionLocal
 
-    rows_out: list[dict[str, Any]] = []
     try:
         with SessionLocal() as session:
-            stmt = select(AiFeedbackRow).where(AiFeedbackRow.vote < 0).order_by(AiFeedbackRow.created_at.desc()).limit(200)
-            for row in session.scalars(stmt).all():
-                rows_out.append(
-                    {
-                        "id": row.id,
-                        "intent": row.intent,
-                        "user_message": row.user_message,
-                        "assistant_reply_excerpt": (row.assistant_reply or "")[:240],
-                        "reason": row.reason,
-                        "created_at": row.created_at.isoformat() if row.created_at else None,
-                    }
-                )
+            result = mine_feedback_queue(session, limit=200)
     except Exception as exc:
         return {"mined": 0, "error": str(exc)}
 
-    Path(out_path).write_text(json.dumps(rows_out, ensure_ascii=False, indent=2), encoding="utf-8")
-    return {"mined": len(rows_out), "out_path": out_path}
+    Path(out_path).write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {
+        "mined": result["mined"],
+        "cluster_counts": result["cluster_counts"],
+        "out_path": out_path,
+    }
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Train & evaluate SkinRoutine Phase-2 Supervised ML models")
+    parser = argparse.ArgumentParser(description="Train & evaluate SkinRoutine Phase-2/3 Supervised ML models")
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--mine-feedback", default="", help="Optional path to export thumbs-down feedback JSON")
+    parser.add_argument("--mine-feedback", default="", help="Optional path to export diagnosed thumbs-down feedback JSON")
     args = parser.parse_args(argv)
 
     rng = random.Random(args.seed)
+    overrides = load_active_learning_overrides()
 
     print("=== 1. SUPERVISED INTENT & OUT-OF-SCOPE CLASSIFIER (Multinomial Softmax) ===")
-    intent_res = run_intent_training(rng)
+    intent_res = run_intent_training(rng, overrides=overrides)
     im = intent_res["metrics"]
-    print(f"  Train ({im['train_n']})   : Accuracy={im['train_accuracy']*100:.1f}% | Macro-F1={im['train_macro_f1']:.4f}")
+    print(f"  Train ({im['train_n']})   : Accuracy={im['train_accuracy']*100:.1f}% | Macro-F1={im['train_macro_f1']:.4f} (AL merged={im['active_learning_examples_merged']})")
     print(f"  Held-out ({im['heldout_n']}): Accuracy={im['heldout_accuracy']*100:.1f}% | Macro-F1={im['heldout_macro_f1']:.4f}")
     print(f"  Saved weights -> {intent_res['weights_path']} (saved={intent_res['saved']})")
     if intent_res["heldout_errors"]:
@@ -530,7 +542,7 @@ def main(argv: list[str] | None = None) -> int:
             print(f"    - '{e['text']}' gold={e['gold']} pred={e['pred']} (conf={e['conf']})")
 
     print("\n=== 2. SUPERVISED HYBRID RAG LEARNING-TO-RANK (Coordinate Ascent) ===")
-    ltr_res = run_rag_ltr_training(rng)
+    ltr_res = run_rag_ltr_training(rng, overrides=overrides)
     lm = ltr_res["metrics"]
     print(f"  Held-out ({lm['heldout_n']} unseen phrasings):")
     print(f"    BEFORE (hand-tuned): R@1={lm['before_heldout']['recall_at_1']:.4f} | R@3={lm['before_heldout']['recall_at_3']:.4f} | MRR={lm['before_heldout']['mrr']:.4f} | NDCG@3={lm['before_heldout']['ndcg_at_3']:.4f}")

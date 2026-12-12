@@ -651,12 +651,8 @@ def _run_multiturn_suite(session: Session) -> list[StressResult]:
     return out
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Automated Adversarial Stress-Test & Error-Clustering Runner")
-    parser.add_argument("--save", default="", help="Save JSON report to path")
-    parser.add_argument("--baseline", default="", help="Compare against prior JSON report (Before vs After)")
-    args = parser.parse_args(argv)
-
+def run_stress_loop() -> dict[str, Any]:
+    """Run all 6 adversarial stress-test suites and return structured metrics."""
     session, user_id, custom_pid = _build_test_session()
     try:
         results: list[StressResult] = []
@@ -674,22 +670,8 @@ def main(argv: list[str] | None = None) -> int:
     by_cluster: dict[str, list[StressResult]] = defaultdict(list)
     for r in results:
         by_cluster[r.cluster].append(r)
-
-    print(f"=== AUTOMATED STRESS-TEST REPORT ({passed}/{total} PASSED — {passed/total*100:.1f}%) ===")
-    for cluster, items in by_cluster.items():
-        c_pass = sum(1 for i in items if i.passed)
-        print(f"  [{cluster:<18}] {c_pass:>2}/{len(items):<2} passed")
-
     failures = [r for r in results if not r.passed]
-    if failures:
-        print(f"\n=== FAILURE CLUSTERS ({len(failures)} failures) ===")
-        for f in failures:
-            print(f"  - {f.case_id} [{f.cluster}] {f.query}")
-            print(f"      Expected: {f.expected}")
-            print(f"      Actual  : {f.actual}")
-            print(f"      Cause   : {f.root_cause}")
-
-    payload = {
+    return {
         "total": total,
         "passed": passed,
         "pass_rate": round(passed / max(1, total), 4),
@@ -701,10 +683,34 @@ def main(argv: list[str] | None = None) -> int:
         "results": [asdict(r) for r in results],
     }
 
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Automated Adversarial Stress-Test & Error-Clustering Runner")
+    parser.add_argument("--save", default="", help="Save JSON report to path")
+    parser.add_argument("--baseline", default="", help="Compare against prior JSON report (Before vs After)")
+    args = parser.parse_args(argv)
+
+    payload = run_stress_loop()
+    total = payload["total"]
+    passed = payload["passed"]
+    failures = payload["failures"]
+
+    print(f"=== AUTOMATED STRESS-TEST REPORT ({passed}/{total} PASSED — {passed/total*100:.1f}%) ===")
+    for cluster, stats in payload["clusters"].items():
+        print(f"  [{cluster:<18}] {stats['passed']:>2}/{stats['total']:<2} passed")
+
+    if failures:
+        print(f"\n=== FAILURE CLUSTERS ({len(failures)} failures) ===")
+        for f in failures:
+            print(f"  - {f['case_id']} [{f['cluster']}] {f['query']}")
+            print(f"      Expected: {f['expected']}")
+            print(f"      Actual  : {f['actual']}")
+            print(f"      Cause   : {f['root_cause']}")
+
     if args.baseline and Path(args.baseline).exists():
         prev = json.loads(Path(args.baseline).read_text(encoding="utf-8"))
         prev_fail_ids = {f["case_id"] for f in prev.get("failures", [])}
-        curr_fail_ids = {f.case_id for f in failures}
+        curr_fail_ids = {f["case_id"] for f in failures}
         fixed = sorted(prev_fail_ids - curr_fail_ids)
         regressed = sorted(curr_fail_ids - prev_fail_ids)
         print("\n=== BEFORE vs AFTER COMPARISON ===")
