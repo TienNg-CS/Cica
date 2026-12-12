@@ -58,7 +58,7 @@ function decoded(lines: [string, string], p: number, seed: number): [string, str
 }
 
 export function FaceScanner({ className }: { className?: string }) {
-  const { locale, t } = useI18n();
+  const { lang, t } = useI18n();
   const reduce = useReducedMotion();
   const wrap = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
@@ -99,7 +99,7 @@ export function FaceScanner({ className }: { className?: string }) {
       el.style.width = `${w * 100}%`;
       el.style.height = `${h * 100}%`;
       el.style.opacity = String(Math.min(1, p * 3));
-      const text = decoded(label[locale === "en" ? "en" : "vi"], p, Math.floor(frame / 2));
+      const text = decoded(label[lang === "en" ? "en" : "vi"], p, Math.floor(frame / 2));
       const spans = el.querySelectorAll("span");
       if (spans[0] && spans[0].textContent !== text[0]) spans[0].textContent = text[0];
       if (spans[1] && spans[1].textContent !== text[1]) spans[1].textContent = text[1];
@@ -109,7 +109,7 @@ export function FaceScanner({ className }: { className?: string }) {
   // Reduced motion: no playback, the settled still with its labels.
   useEffect(() => {
     if (reduce && track) draw.current(track.still);
-  }, [reduce, track, locale]);
+  }, [reduce, track, lang]);
 
   // Follow the clip frame by frame.
   useEffect(() => {
