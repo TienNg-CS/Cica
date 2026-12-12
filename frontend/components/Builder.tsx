@@ -92,6 +92,7 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
   const [frame, setFrame] = useState<StoredFrame | null>(initialMatchesFrame ? initialFrame : null);
   const [frameError, setFrameError] = useState<string | null>(null);
   const [category, setCategory] = useState("");
+  const [query, setQuery] = useState("");
   const [result, setResult] = useState<ScoreResult | null>(null);
   const [scoring, setScoring] = useState(false);
   const [scoreError, setScoreError] = useState<string | null>(null);
@@ -465,9 +466,11 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
 
   const clearAll = () => setRoutine(EMPTY_ROUTINE);
 
-  // From the suggested steps of an empty session: show that type in the product list.
+  // From a suggested step or warning: show that type in the product list. The old search words
+  // go, or "Tìm kem chống nắng" after searching "cerave" would show an empty list.
   const pickCategory = (c: string) => {
     setCategory(c);
+    setQuery("");
     // Always bring the list into view on narrow screens; on wide ones it sits beside the routine.
     if (window.matchMedia("(max-width: 1023px)").matches) {
       document.getElementById("search-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -537,11 +540,16 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
       >
       <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_21rem]">
         <div className="min-w-0 lg:sticky lg:top-20">
-          <ProductSearch category={category} onCategoryChange={setCategory} routine={routine} onAdd={add} weather={profile.weather} />
+          <ProductSearch
+            category={category}
+            onCategoryChange={setCategory}
+            query={query}
+            onQueryChange={setQuery}
+            routine={routine} onAdd={add} weather={profile.weather} />
         </div>
 
         <div className="grid min-w-0 gap-5">
-          {frame && <FrameGuide frame={frame} routine={routine} products={products} onPickCategory={setCategory} />}
+          {frame && <FrameGuide frame={frame} routine={routine} products={products} onPickCategory={pickCategory} />}
           {/* Stacked: side by side, the columns are too narrow to show product names. */}
           <div className="grid grid-cols-[minmax(0,1fr)] gap-5">
             {(["am", "pm"] as const).map((session) => (
