@@ -798,6 +798,33 @@ def test_auto_bilingual_language_detection_in_chat(client):
     assert service.detect_message_lang("Niacinamide", fallback="vi") == "vi"
 
 
+def test_citations_include_excerpt_and_pubmed_links(client):
+    body = client.post("/ai/chat", json={"message": "Phân biệt đẩy mụn Purging với kích ứng Breakout?"}).json()
+    assert body["intent"] == "knowledge_qa"
+    assert len(body["citations"]) >= 1
+    first = body["citations"][0]
+    assert first["excerpt"], "Expected non-empty original excerpt on citation"
+    assert len(first["pubmed_ids"]) >= 1, "Expected PubMed IDs extracted from KB section/frontmatter"
+    assert any(u.startswith("https://pubmed.ncbi.nlm.nih.gov/") for u in first["source_urls"])
+
+
+def test_ai_chat_stream_emits_status_delta_and_done_sse(client):
+    resp = client.post("/ai/chat/stream", json={"message": "Phân biệt đẩy mụn Purging với kích ứng Breakout?"})
+    assert resp.status_code == 200
+    assert "text/event-stream" in resp.headers["content-type"]
+    raw = resp.text
+    assert "event: status\n" in raw
+    assert "event: delta\n" in raw
+    assert "event: done\n" in raw
+    done_block = raw.split("event: done\n", 1)[1]
+    data_line = next(ln for ln in done_block.splitlines() if ln.startswith("data: "))
+    payload = json.loads(data_line[len("data: "):])
+    assert payload["intent"] == "knowledge_qa"
+    assert len(payload["citations"]) >= 1
+    assert payload["citations"][0]["excerpt"]
+
+
+
 
 
 def test_openrouter_cross_encoder_rerank(monkeypatch):
