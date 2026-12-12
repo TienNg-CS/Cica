@@ -58,6 +58,7 @@ from .rag_store import (
 )
 from .react_agent import run_react_agent
 from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
+from .product_semantic import get_product_semantic_ranker
 from .solver import (
     KnowledgeBase,
     SolverProfile,
@@ -247,6 +248,7 @@ class AiMetaResponse(BaseModel):
     ai_embedding_enabled: bool
     ai_embedding_model: str = ""
     dense_index_ready: bool = False
+    product_semantic_ready: bool = False
     ai_rerank_enabled: bool = False
     ai_rerank_provider: str = "off"
     rag_cache: dict[str, int] = Field(default_factory=dict)
@@ -1296,12 +1298,15 @@ def ai_meta(
     popular_ids = [1, 2, 7, 8, 9, 10, 14, 15, 16, 25, 27, 28, 34, 39, 40]
     embed_enabled = bool(settings.openrouter_api_key and settings.ai_embedding_model)
     dense_ready = bool(embed_enabled and (rag.dense_ready or rag._try_load_dense_cache() is not None))
+    prod_sem = get_product_semantic_ranker()
+    prod_sem_ready = bool(embed_enabled and (prod_sem.ready or prod_sem.try_load_cache()))
     rerank_provider = resolve_rerank_provider()
     return AiMetaResponse(
         ai_llm_enabled=bool(settings.openrouter_api_key),
         ai_embedding_enabled=embed_enabled,
         ai_embedding_model=settings.ai_embedding_model if embed_enabled else "",
         dense_index_ready=dense_ready,
+        product_semantic_ready=prod_sem_ready,
         ai_rerank_enabled=rerank_provider != "off",
         ai_rerank_provider=rerank_provider,
         rag_cache=rag_cache_stats(),
