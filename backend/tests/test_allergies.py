@@ -71,6 +71,17 @@ def test_allergen_in_routine_is_a_danger_with_remove_fix(catalog):
     assert "allergy/avoid list" in next(i for i in en.issues if i.code == "allergen").message
 
 
+def test_avoided_fragrance_in_routine_is_a_danger_too(catalog):
+    # The quiz lists "Hương liệu" next to the allergen groups, so it must warn like them.
+    routine = Routine(am=["cleanser", "fragrant-cream", "sunscreen"], pm=["cleanser", "moisturizer"])
+    assert not any(i.code == "allergen" for i in score(profile(), routine, catalog).issues)
+    hurt = score(profile(avoid_fragrance=True), routine, catalog)
+    issue = next(i for i in hurt.issues if i.code == "allergen")
+    assert issue.severity == "danger" and issue.product_ids == ["fragrant-cream"]
+    assert issue.fix and issue.fix.remove == ["fragrant-cream"]
+    assert "Hương liệu" in issue.message
+
+
 def test_catalog_filters_out_allergens(client):
     all_res = client.get("/products", params={"limit": 100}).json()
     safe_res = client.get("/products", params={"limit": 100, "allergen": ["paraben"], "avoid_active": ["niacinamide"],

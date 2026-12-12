@@ -318,10 +318,15 @@ def product_fit(a: ProductAnalysis, profile: Profile) -> tuple[int, list[str]]:
 def _allergens(ctx: _Ctx) -> None:
     """One danger issue per product that contains something on the person's avoid list."""
     avoid = allergens.Avoid.of(ctx.profile)
-    if not avoid:
+    # Fragrance is its own profile flag, but the quiz lists it with the allergens, so it warns the same way.
+    avoid_fragrance = ctx.profile.avoid_fragrance
+    if not avoid and not avoid_fragrance:
         return
     for pid, a in ctx.analyses.items():
         hits = allergens.find(a.product, avoid)
+        if avoid_fragrance and a.fragrance:
+            found_in = [raw for raw in a.product.ingredients if kb.normalize_inci(raw) in kb.FRAGRANCE]
+            hits.insert(0, allergens.Hit(T("Hương liệu", "Fragrance"), found_in))
         if not hits:
             continue
         name = a.product.name
