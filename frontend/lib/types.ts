@@ -471,6 +471,7 @@ export interface AiChatResponse {
   citations: AiCitation[];
   products?: AiProductCardData[];
   inline_prompt: AiInlinePrompt | null;
+  tools_used?: string[];
   llm_used: boolean;
 }
 
@@ -533,6 +534,7 @@ export interface AiChatStoredMessage {
   citations?: AiCitation[];
   products?: AiProductCardData[];
   inlinePrompt?: AiInlinePrompt | null;
+  toolsUsed?: string[];
 }
 
 export interface AiChatSummary {

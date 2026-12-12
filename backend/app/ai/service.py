@@ -189,6 +189,7 @@ class AiChatResponse(BaseModel):
     citations: list[CitationOut] = Field(default_factory=list)
     products: list[AiProductCardOut] = Field(default_factory=list)
     inline_prompt: InlinePrompt | None = None
+    tools_used: list[str] = Field(default_factory=list)
     llm_used: bool = False
 
 
@@ -1454,7 +1455,7 @@ def _build_smart_followups(
     """Attach 2-3 contextual follow-up chips (0 extra LLM calls) to guide the next turn."""
     if resp.hard_stop or resp.refusal or resp.inline_prompt is not None:
         return None
-    if resp.intent not in ("knowledge_qa", "active_qa", "compare_qa", "interaction_qa", "product_handoff"):
+    if resp.intent not in ("knowledge_qa", "active_qa", "compare_qa", "interaction_qa", "product_handoff", "multi_tool_agent"):
         return None
 
     vi = lang == "vi"
@@ -1518,6 +1519,20 @@ def _build_smart_followups(
                 ("Gentler fragrance-free picks", "Any gentler fragrance-free alternatives?"),
                 ("Cheaper options under 300k", "Any cheaper options under 300k?"),
                 ("How to layer in routine", "What is the proper skincare layering order?"),
+            ]
+        )
+    elif resp.intent == "multi_tool_agent":
+        candidates = (
+            [
+                ("Cách chia lịch Skin Cycling 4 tối", "Skin Cycling 4 tối thực hiện như thế nào?"),
+                ("Lọc sản phẩm dịu nhẹ không hương liệu", "Có lựa chọn nào dịu nhẹ hơn không hương liệu không?"),
+                ("Thứ tự thoa các bước chuẩn sáng tối", "Thứ tự thoa các bước skincare chuẩn sáng tối là gì?"),
+            ]
+            if vi
+            else [
+                ("4-night Skin Cycling schedule", "How does 4-night Skin Cycling work?"),
+                ("Gentler fragrance-free picks", "Any gentler fragrance-free alternatives?"),
+                ("Proper AM/PM layering order", "What is the proper AM/PM skincare layering order?"),
             ]
         )
     elif resp.intent == "knowledge_qa":
@@ -1687,6 +1702,93 @@ def stream_chat_events(
     yield _sse_event("done", response.model_dump())
 
 
+_AGENT_SHOP_VERBS = (
+    "goi y", "tim ", "de xuat", "mua ", "recommend", "suggest", "find ", "chon giup", "chon cho",
+)
+_AGENT_PRODUCT_NOUNS = (
+    "sua rua mat", "srm", "kem duong", "kem chong nang", "kcn", "serum", "toner", "cham mun",
+    "tay trang", "mat na", "san pham", "chai ", "cleanser", "moisturizer", "sunscreen", "cream", "gel",
+)
+_AGENT_KNOWLEDGE_CUES = (
+    "bong rat", "bong troc", "kich ung", "day mun", "purging", "breakout", "hang rao", "barrier",
+    "ton thuong", "cach phuc hoi", "cach xu ly", "von cuc", "thu tu", "nhu hoa", "skin cycling",
+    "tai sao", "vi sao", "phan biet", "how to", "why does", "repair", "irritation", "layering",
+    "burning", "stinging", "bi do", "bi rat", "cham chich",
+)
+_AGENT_SHOP_CLAUSE_RE = re.compile(
+    r"\b((?:gợi\s+ý|goi\s+y|tìm|tim|đề\s+xuất|de\s+xuat|chọn\s+giúp|chon\s+giup|recommend|suggest|find)\b.+)$",
+    re.IGNORECASE,
+)
+
+
+def _detect_compound_tools(message: str, mentioned_now: list[int]) -> list[str]:
+    """Detect when a single user message requires >= 2 distinct tools in parallel."""
+    folded = fold_vietnamese(message)
+    tools: list[str] = []
+
+    wants_interaction = len(mentioned_now) >= 2 and has_cue(INTERACTION_CUES, folded)
+    if wants_interaction:
+        tools.append("interaction_matrix")
+
+    wants_knowledge = any(cue in folded for cue in _AGENT_KNOWLEDGE_CUES)
+    if wants_knowledge:
+        tools.append("pubmed_rag")
+
+    has_shop_verb = any(v in folded for v in _AGENT_SHOP_VERBS)
+    has_prod_noun = any(n in folded for n in _AGENT_PRODUCT_NOUNS)
+    has_budget = bool(re.search(r"\b\d+\s*(?:k|tr|trieu|nghin|ngan)\b|\b(?:duoi|under|tam|khoang)\s+\d", folded))
+    wants_product = has_shop_verb and (has_prod_noun or has_budget)
+    if wants_product:
+        tools.append("product_catalog")
+
+    return tools if len(tools) >= 2 else []
+
+
+def _extract_product_subquery(message: str) -> str:
+    """Isolate the shopping clause of a compound query so unrelated actives don't pollute product search."""
+    m = _AGENT_SHOP_CLAUSE_RE.search(message)
+    if m and len(m.group(1).strip()) >= 8:
+        return m.group(1).strip()
+    return message
+
+
+def _polish_multi_tool_with_openrouter(
+    user_message: str,
+    combined_tool_facts: str,
+    lang: Lang,
+    *,
+    profile_context: str | None = None,
+    allowed_citations: set[str] | None = None,
+    history: list[ChatTurn] | None = None,
+    client: httpx.Client | None = None,
+) -> str | None:
+    sys_prompt = (
+        "Bạn là **Cica** — trợ lý AI đa công cụ (Multi-Tool Agent) tư vấn skincare chuẩn khoa học, ngắn gọn (tối đa 250 chữ). "
+        "QUY TẮC CỨNG:\n"
+        "- Tổng hợp mạch lạc kết quả từ TẤT CẢ công cụ đã chạy bên dưới (Tương khắc 55×55, Tài liệu PubMed RAG, Kho sản phẩm 978 SKU) thành 1 câu trả lời duy nhất, chia ý rõ ràng.\n"
+        "- Chỉ dùng ĐÚNG dữ kiện, mã trích dẫn [KB-...]/[PAIR-55x55], tên sản phẩm và giá có trong DỮ LIỆU CÔNG CỤ bên dưới. Tuyệt đối KHÔNG bịa thêm thương hiệu, giá bán hay mã trích dẫn.\n"
+        "- Nếu có HỒ SƠ DA (Skin Quiz), nhấn mạnh lưu ý phù hợp với loại da, độ nhạy cảm và chất cần tránh của họ.\n"
+        "- KHÔNG kê thuốc kê đơn. Trả lời bằng tiếng Việt."
+        if lang == "vi"
+        else "You are **Cica**, a concise multi-tool skincare AI agent (max 240 words). STRICT RULES:\n"
+        "- Synthesize ALL tool outputs below (55x55 Interaction Matrix, PubMed RAG documents, Live 978-SKU catalog) into ONE clear, structured answer.\n"
+        "- Use ONLY verified facts, [doc_id] citations, product names, and prices from the TOOL OUTPUTS below. NEVER invent brands, prices, or citations.\n"
+        "- Tailor advice to the USER SKIN PROFILE if provided. NEVER prescribe Rx drugs. Answer in English."
+    )
+    parts: list[str] = []
+    if profile_context:
+        parts.append(f"USER SKIN PROFILE (Skin Quiz):\n{profile_context}")
+    if history:
+        recent = "\n".join(f"{t.role}: {t.text[:180]}" for t in history[-4:])
+        parts.append(f"Recent conversation:\n{recent}")
+    parts.append(f"User compound question:\n{user_message}")
+    parts.append(f"VERIFIED TOOL OUTPUTS:\n{combined_tool_facts}")
+    out = _openrouter_chat(sys_prompt, "\n\n".join(parts), max_tokens=620, timeout=22.0, client=client)
+    if out and allowed_citations is not None:
+        out = _keep_known_citations(out, allowed_citations) or None
+    return out
+
+
 def _handle_chat_inner(
     request: AiChatRequest,
     session: Session,
@@ -1810,6 +1912,130 @@ def _handle_chat_inner(
             reply=direct or fallback_chat,
             llm_used=bool(direct),
         )
+
+    # 2A-bis. Multi-Tool Agent Orchestrator (runs 2-3 verified tools in parallel for compound queries)
+    compound_tools = _detect_compound_tools(request.message, mentioned_now)
+    if compound_tools and not asks_about_ingestion(request.message):
+        tools_ran: list[str] = []
+        fact_blocks: list[str] = []
+        offline_sections: list[str] = []
+        allowed_cites: set[str] = set()
+        interactions_out: list[InteractionFactOut] = []
+        citations_out: list[CitationOut] = []
+        products_out: list[AiProductCardOut] = []
+        prod_grounded_facts = ""
+        profile_ctx_agent = format_profile_context(request.profile, lang)
+
+        # Tool 1: 55x55 Interaction Matrix
+        if "interaction_matrix" in compound_tools and len(mentioned_now) >= 2:
+            facts = lookup_interactions(mentioned_now, kb, lang=lang)
+            if facts:
+                tools_ran.append("interaction_matrix")
+                interactions_out = [InteractionFactOut(**f) for f in facts]
+                allowed_cites.update({"PAIR-55x55", "MATRIX-55x55"})
+                inter_txt = "\n".join(
+                    f"[PAIR-55x55] {f['active_a']} + {f['active_b']} -> [{f['level']}]: {f['guide']} ({f['mechanism']})"
+                    for f in facts[:3]
+                )
+                fact_blocks.append(f"### TOOL 1 — 55x55 INTERACTION MATRIX\n{inter_txt}")
+                offline_sections.append(
+                    (f"**1. Kiểm tra tương khắc hoạt chất:**\n" if lang == "vi" else "**1. Active Interaction Check:**\n")
+                    + "\n".join(f"- **{f['active_a']} + {f['active_b']}** (*{f['level']}*): {f['guide']}" for f in facts[:2])
+                )
+
+        # Tool 2: 7-Layer Hybrid PubMed RAG + Cross-Encoder Rerank
+        if "pubmed_rag" in compound_tools:
+            doc_types_a = infer_doc_types(rag_query, "knowledge_qa", mentioned_now)
+            cand_k_a = 12 if resolve_rerank_provider() in ("cohere", "jina", "openrouter") else 8
+            use_dense_a = bool(settings.openrouter_api_key and settings.ai_embedding_model)
+            s_res = rag.search(rag_query, top_k=cand_k_a, doc_types=doc_types_a, use_dense=use_dense_a, client=http_client)
+            kb_hits = [h for h in (s_res["hits"] if s_res["sufficient_evidence"] else []) if not h["base_doc_id"].startswith("ACT-")]
+            if kb_hits:
+                prov = resolve_rerank_provider()
+                if prov in ("cohere", "jina", "openrouter") and len(kb_hits) > 1:
+                    kb_hits, _ = cross_encoder_rerank(rag_query, kb_hits, top_n=2, client=http_client)
+                else:
+                    kb_hits = kb_hits[:2]
+                tools_ran.append("pubmed_rag")
+                citations_out = [_build_citation(h) for h in kb_hits]
+                allowed_cites.update(c.doc_id for c in citations_out)
+                rag_txt = "\n\n".join(f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in kb_hits)
+                fact_blocks.append(f"### TOOL 2 — VERIFIED PUBMED RAG DOCUMENTS\n{rag_txt}")
+                top_h = kb_hits[0]
+                offline_sections.append(
+                    (f"**2. Hướng dẫn khoa học [{top_h['doc_id']}]:**\n" if lang == "vi" else f"**2. PubMed-backed Guidance [{top_h['doc_id']}]:**\n")
+                    + _trim_excerpt(_plain_section(top_h.get("body") or top_h["content"]), limit=360)
+                )
+
+        # Tool 3: Live 978-SKU Product Catalog Search (focused on shopping clause + Skin Quiz profile)
+        if "product_catalog" in compound_tools:
+            signals_hist_a = extract_profile_signals(combined_text) if request.history else signals_now
+            eff_barrier_a = request.has_barrier_damage or bool(
+                signals_now.get("has_barrier_damage") or signals_hist_a.get("has_barrier_damage")
+            )
+            eff_fungal_a = request.has_fungal_acne or bool(
+                signals_now.get("has_fungal_acne") or signals_hist_a.get("has_fungal_acne")
+            )
+            prod_subq = _extract_product_subquery(request.message)
+            prod_res_a = handle_product_query(
+                prod_subq,
+                session,
+                profile=request.profile,
+                has_barrier_damage=eff_barrier_a,
+                has_fungal_acne=eff_fungal_a,
+                lang=lang,
+            )
+            cards_a = [AiProductCardOut(**c) for c in prod_res_a.get("products", [])]
+            if cards_a:
+                tools_ran.append("product_catalog")
+                products_out = cards_a
+                prod_grounded_facts = prod_res_a.get("grounded_facts", "")
+                fact_blocks.append(f"### TOOL 3 — VERIFIED LIVE CATALOG PRODUCTS\n{prod_grounded_facts}")
+                prod_lines = "\n".join(
+                    f"- **{p.brand} {p.name}** ({f'{p.price_vnd:,}đ'.replace(',', '.') if p.price_vnd else 'N/A'})"
+                    for p in cards_a[:3]
+                )
+                offline_sections.append(
+                    (f"**3. Gợi ý sản phẩm phù hợp ({len(cards_a)} SKU):**\n" if lang == "vi" else f"**3. Matching Products ({len(cards_a)} SKUs):**\n")
+                    + prod_lines
+                )
+
+        if len(tools_ran) >= 2:
+            polished_multi: str | None = None
+            if settings.openrouter_api_key and _llm_budget.take(settings.ai_chat_llm_per_day):
+                cand_reply = _polish_multi_tool_with_openrouter(
+                    request.message,
+                    "\n\n".join(fact_blocks),
+                    lang,
+                    profile_context=profile_ctx_agent or None,
+                    allowed_citations=allowed_cites or None,
+                    history=request.history,
+                    client=http_client,
+                )
+                if cand_reply and products_out and prod_grounded_facts and session is not None:
+                    if not _product_answer_is_grounded(
+                        cand_reply,
+                        prod_grounded_facts,
+                        request.message,
+                        list(session.scalars(select(ProductRow.brand).distinct())),
+                    ):
+                        log.warning("Multi-tool answer named an ungrounded price/brand; using structured fallback.")
+                        cand_reply = None
+                polished_multi = cand_reply
+
+            offline_multi = "\n\n".join(offline_sections)
+            if not polished_multi and request.profile is not None:
+                offline_multi += _profile_offline_tailor_note(request.profile, mentioned_now, lang)
+            return AiChatResponse(
+                intent="multi_tool_agent",
+                reply=polished_multi or offline_multi,
+                interactions=interactions_out,
+                citations=citations_out,
+                products=products_out,
+                builder_handoff_url="/builder" if products_out else None,
+                tools_used=tools_ran,
+                llm_used=bool(polished_multi),
+            )
 
     # 2B. Live 978-SKU Product Search, Full-INCI Audit & Comparison (Cách 1 + Cách 3)
     if intent == "product_handoff":

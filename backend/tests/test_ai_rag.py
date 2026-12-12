@@ -967,6 +967,27 @@ def test_smart_followup_chips_are_contextual_bilingual_and_skipped_on_refusal(cl
     assert r_ref["refusal"] is True and r_ref["inline_prompt"] is None
 
 
+def test_multi_tool_agent_orchestrates_three_tools_in_one_turn(client):
+    # 3-in-1 compound query: Retinol + BHA interaction + barrier irritation RAG + barrier moisturizer under 350k
+    q = "Da mình đang bong rát khi dùng Retinol, dùng thêm BHA được không và gợi ý 1 kem dưỡng phục hồi dưới 350k?"
+    body = client.post("/ai/chat", json={"message": q}).json()
+    assert body["intent"] == "multi_tool_agent"
+    assert set(body["tools_used"]) == {"interaction_matrix", "pubmed_rag", "product_catalog"}
+    assert len(body["interactions"]) >= 1
+    assert len(body["citations"]) >= 1
+    assert len(body["products"]) >= 1
+    assert all((p["price_vnd"] or 0) <= 350_000 for p in body["products"])
+
+
+def test_multi_tool_agent_does_not_hijack_simple_single_intent_queries(client):
+    r_prod = client.post("/ai/chat", json={"message": "Gợi ý kem dưỡng phục hồi dưới 350k"}).json()
+    assert r_prod["intent"] == "product_handoff"
+
+    r_inter = client.post("/ai/chat", json={"message": "Dùng retinol chung với BHA được không?"}).json()
+    assert r_inter["intent"] == "interaction_qa"
+
+
+
 
 
 
