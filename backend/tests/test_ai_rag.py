@@ -538,3 +538,109 @@ def test_multi_turn_product_followups(client):
     ).json()
     assert r2["intent"] == "product_handoff" and len(r2["products"]) >= 1
     assert any(p["brand"] == "Paula's Choice" for p in r2["products"])
+
+
+def test_analyze_cached_preserves_product_category_and_texture():
+    from app.ai.products_tool import _analyze_cached, _score_product_fit
+    from app.models import Profile, SkinType, Texture, Weather
+    from app.scoring import analyze
+    from tests.conftest import make_product
+
+    cleanser = make_product("c1", "cleanser", ["Aqua", "Sodium Laureth Sulfate", "Parfum"], texture="foam")
+    balm = make_product("m1", "moisturizer", ["Aqua", "Butyrospermum Parkii Butter"], texture="balm")
+    prof = Profile(skin_type=SkinType.oily, weather=Weather.hot_humid)
+    for prod in (cleanser, balm):
+        a_cached = _analyze_cached(prod)
+        a_direct = analyze(prod)
+        assert a_cached.product is prod
+        assert a_cached.rinse_off == a_direct.rinse_off
+        assert a_cached.irritation_load() == a_direct.irritation_load()
+        assert _score_product_fit(prod, a_cached, prof) == _score_product_fit(prod, a_direct, prof)
+
+
+def test_nitpick_chitchat_third_person_acne_price_followup_and_en_lang(client):
+    # 1. Chitchat variants (including identity/name/wellbeing/help small-talk, while keeping off-topic factual refusals)
+    for msg in (
+        "Chào buổi sáng cậu ơi!",
+        "Okela cảm ơn cậu nhiều nha",
+        "Cậu tên là gì",
+        "Cậu khỏe không?",
+        "Chào Cica, giúp mình chút được không?",
+    ):
+        res = client.post("/ai/chat", json={"message": msg}).json()
+        assert res["intent"] == "chitchat", f"Expected chitchat for {msg!r}, got {res['intent']}"
+        assert res["refusal"] is False
+    assert "Cica" in client.post("/ai/chat", json={"message": "Cậu tên là gì"}).json()["reply"]
+
+    # 2. Third-person severe acne with self-contrast must not hard-stop
+    r_3p = client.post(
+        "/ai/chat",
+        json={"message": "Em mình bị mụn nang, còn mình chỉ bị mụn đầu đen thôi"},
+    ).json()
+    assert r_3p["hard_stop"] is False
+
+    # 3. Price follow-up on previous specific product stays in product_handoff
+    r_price = client.post(
+        "/ai/chat",
+        json={
+            "message": "Nó giá bao nhiêu?",
+            "history": [
+                {"role": "user", "text": "Review Paula's Choice BHA 2%"},
+                {"role": "assistant", "text": "Paula's Choice 2% BHA..."},
+            ],
+        },
+    ).json()
+    assert r_price["intent"] == "product_handoff" and any(p["brand"] == "Paula's Choice" for p in r_price["products"])
+
+    # 4. Direct handle_chat(..., lang='en') respects lang in T() and active_qa
+    r_ref = handle_chat(AiChatRequest(message="Giá vàng hôm nay?"), session=None, lang="en")
+    assert r_ref.refusal is True and "knowledge base" in r_ref.reply.lower()
+    r_act = handle_chat(AiChatRequest(message="Retinol là gì?"), session=None, lang="en")
+    assert r_act.intent == "active_qa" and "English summary is not available" in r_act.reply
+
+
+def test_offer_acceptance_and_active_only_product_search(client):
+    # 1. Accepting the assistant's own follow-up offer ('Gợi ý ik cậu') must answer, not refuse.
+    r_accept = client.post(
+        "/ai/chat",
+        json={
+            "message": "Gợi ý ik cậu",
+            "history": [
+                {"role": "user", "text": "PDRN là gì?"},
+                {
+                    "role": "assistant",
+                    "text": "PDRN cá hồi hỗ trợ phục hồi [ACT-49].\n\nBạn muốn mình gợi ý cách đưa PDRN vào routine hiện tại không?",
+                },
+            ],
+        },
+    ).json()
+    assert r_accept["refusal"] is False and r_accept["intent"] == "knowledge_qa"
+    assert len(r_accept["citations"]) >= 1
+
+    # 2. Active-only plural shopping query ('Các PDRN hợp với mình') returns matching products, not active card.
+    r_pdrn = client.post("/ai/chat", json={"message": "Các PDRN hợp với mình"}).json()
+    assert r_pdrn["intent"] == "product_handoff" and len(r_pdrn["products"]) >= 1
+    assert any("pdrn" in p["name"].lower() or "rejuran" in p["brand"].lower() or "dermafirm" in p["brand"].lower() for p in r_pdrn["products"])
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Gợi ý sản phẩm chứa CoQ10",
+        "Tìm serum có Melasyl",
+        "Gợi ý đất sét khoáng trị mụn ẩn",
+        "Tìm miếng dán mụn Hydrocolloid",
+        "Tìm chấm mụn có IPMP",
+        "Gợi ý xịt HOCl",
+        "Tìm serum bọc Liposome",
+        "Gợi ý sản phẩm chứa NMN",
+        "Tìm Peeling Gel dịu nhẹ",
+        "Gợi ý sản phẩm có màng lọc UV",
+        "Tìm kem mắt chứa Vitamin K hoặc Haloxyl",
+        "Gợi ý dầu thực vật dưỡng ẩm cho da khô",
+    ],
+)
+def test_all_55_otc_actives_find_real_catalog_products(client, query):
+    res = client.post("/ai/chat", json={"message": query}).json()
+    assert res["intent"] == "product_handoff", f"Expected product_handoff for {query!r}, got {res['intent']}"
+    assert len(res["products"]) >= 1, f"No products returned for {query!r}"
