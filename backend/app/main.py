@@ -526,7 +526,7 @@ def ai_chat(
     session: Session = Depends(get_session),
 ) -> ai.AiChatResponse:
     """Conversational skincare advisor backed by 7-layer Hybrid RAG + OR-Tools CP-SAT."""
-    return ai.handle_chat(request, session, lang=get_lang())
+    return ai.handle_chat(request, session, lang=get_lang(), auto_lang=True)
 
 
 @app.post("/ai/solve", response_model=ai.AiSolveResponse)

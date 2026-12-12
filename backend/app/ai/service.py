@@ -1154,17 +1154,68 @@ def _resolve_product_followup(
     return None
 
 
+_VI_DIACRITIC_RE = re.compile(
+    r"[àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ]",
+    re.IGNORECASE,
+)
+_ASCII_WORD_RE = re.compile(r"[a-z]+")
+_VI_UNACCENTED_WORDS = frozenset(
+    {
+        "khong", "duoc", "la", "gi", "cua", "cho", "voi", "nhu", "nao", "sao",
+        "minh", "ban", "cau", "to", "bi", "nen", "dung", "boi", "thoa", "da",
+        "mun", "tham", "kem", "sua", "rua", "mat", "chong", "nang", "duong",
+        "goi", "tim", "so", "sanh", "chung", "co", "hay", "nha", "nhe", "voi",
+    }
+)
+_EN_FUNCTION_WORDS = frozenset(
+    {
+        "the", "is", "are", "was", "were", "can", "could", "should", "would", "will",
+        "do", "does", "did", "how", "what", "why", "when", "where", "which", "who",
+        "my", "your", "our", "this", "that", "these", "those", "with", "without",
+        "for", "from", "about", "into", "between", "and", "or", "but", "not", "use",
+        "using", "used", "mix", "combine", "layer", "apply", "recommend", "suggest",
+        "compare", "difference", "help", "please", "thank", "thanks", "hello", "hey",
+        "skin", "oily", "dry", "sensitive", "acne", "cleanser", "moisturizer", "sunscreen",
+        "barrier", "routine", "safe", "pregnant", "good", "best", "bad",
+    }
+)
+_EN_STRONG_STARTERS = frozenset(
+    {"how", "what", "why", "can", "should", "is", "are", "do", "does", "recommend", "suggest", "compare", "hello", "thanks", "thank"}
+)
+
+
+def detect_message_lang(text: str, fallback: Lang = "vi") -> Lang:
+    """Detect Vietnamese vs English from the chat message; fall back to UI lang for bare INCI terms."""
+    stripped = (text or "").strip()
+    if not stripped:
+        return fallback
+    if _VI_DIACRITIC_RE.search(stripped):
+        return "vi"
+    words = _ASCII_WORD_RE.findall(stripped.lower())
+    if not words:
+        return fallback
+    vi_hits = sum(1 for w in words if w in _VI_UNACCENTED_WORDS)
+    if vi_hits >= 2:
+        return "vi"
+    en_hits = sum(1 for w in words if w in _EN_FUNCTION_WORDS)
+    if en_hits >= 2 or (en_hits == 1 and words[0] in _EN_STRONG_STARTERS and vi_hits == 0):
+        return "en"
+    return fallback
+
+
 def handle_chat(
     request: AiChatRequest,
     session: Session,
     *,
     lang: Lang = "vi",
+    auto_lang: bool = False,
     kb: KnowledgeBase | None = None,
     rag: HybridRagStore | None = None,
     http_client: httpx.Client | None = None,
 ) -> AiChatResponse:
-    with use_lang(lang):
-        return _handle_chat_inner(request, session, lang=lang, kb=kb, rag=rag, http_client=http_client)
+    eff_lang: Lang = detect_message_lang(request.message, fallback=lang) if auto_lang else lang
+    with use_lang(eff_lang):
+        return _handle_chat_inner(request, session, lang=eff_lang, kb=kb, rag=rag, http_client=http_client)
 
 
 def _handle_chat_inner(
