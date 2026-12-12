@@ -190,7 +190,7 @@ export const api = {
   aiChatStream: async (
     payload: AiChatRequest,
     handlers: {
-      onStatus?: (stage: string) => void;
+      onStatus?: (stage: string, tool?: string) => void;
       onDelta?: (text: string) => void;
     },
     signal?: AbortSignal,
@@ -237,7 +237,7 @@ export const api = {
         return;
       }
       if (eventName === "status" && typeof parsed.stage === "string") {
-        handlers.onStatus?.(parsed.stage);
+        handlers.onStatus?.(parsed.stage, typeof parsed.tool === "string" ? parsed.tool : undefined);
       } else if (eventName === "delta" && typeof parsed.text === "string") {
         handlers.onDelta?.(parsed.text);
       } else if (eventName === "done") {

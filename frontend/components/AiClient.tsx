@@ -153,6 +153,7 @@ export function AiClient({
   const [editingTitle, setEditingTitle] = useState("");
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
+  const [statusLabel, setStatusLabel] = useState<string | null>(null);
   const [streamingMsgId, setStreamingMsgId] = useState<number | null>(null);
   const [activeCitationKey, setActiveCitationKey] = useState<string | null>(null);
   const [feedbackMap, setFeedbackMap] = useState<Record<number, { rating: 1 | -1; reason?: AiFeedbackReason }>>({});
@@ -292,12 +293,35 @@ export function AiClient({
     setInput("");
     resetReplyHighlight();
     setThinking(true);
+    setStatusLabel(null);
 
     const controller = new AbortController();
     chatRequestRef.current = controller;
     const assistantId = Date.now() + 1;
     let streamedText = "";
     let startedStreaming = false;
+
+    const formatStageLabel = (stage: string, tool?: string) => {
+      if (stage === "tool_call" && tool) {
+        const toolName =
+          tool === "check_active_interaction"
+            ? t("Kiểm tra tương khắc 55×55", "55×55 Interaction Matrix")
+            : tool === "search_pubmed_rag"
+              ? "PubMed RAG"
+              : tool === "search_products"
+                ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
+                : tool === "find_ml_dupes"
+                  ? "ML Dupe Finder"
+                  : tool === "audit_saved_routine"
+                    ? "Routine Doctor"
+                    : tool;
+        return t(`Đang gọi công cụ: ${toolName}...`, `Running tool: ${toolName}...`);
+      }
+      if (stage === "generating") {
+        return t("Đang tổng hợp câu trả lời...", "Generating response...");
+      }
+      return t("Đang tìm kiếm tài liệu & phân tích hoạt chất...", "Searching PubMed & analyzing actives...");
+    };
 
     try {
       const res = await api.aiChatStream(
@@ -308,6 +332,9 @@ export function AiClient({
           routine,
         },
         {
+          onStatus: (stage, tool) => {
+            if (!controller.signal.aborted) setStatusLabel(formatStageLabel(stage, tool));
+          },
           onDelta: (chunk) => {
             if (controller.signal.aborted) return;
             streamedText += chunk;
@@ -361,6 +388,7 @@ export function AiClient({
       if (chatRequestRef.current === controller) {
         chatRequestRef.current = null;
         setStreamingMsgId(null);
+        setStatusLabel(null);
         setThinking(false);
       }
     }
@@ -1145,7 +1173,7 @@ export function AiClient({
                       />
                     ))}
                   </span>
-                  <span>{t("Đang phân tích hoạt chất & kiểm toán an toàn...", "Analyzing actives & running safety checks...")}</span>
+                  <span>{statusLabel || t("Đang phân tích hoạt chất & kiểm toán an toàn...", "Analyzing actives & running safety checks...")}</span>
                 </div>
               </div>
             )}
