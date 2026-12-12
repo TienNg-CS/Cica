@@ -1,0 +1,165 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>html,body{margin:0;background:#cfe9dc}canvas{width:480px;height:600px;display:block}</style>
+<script type="importmap">{"imports":{"three":"./three-build/three.module.js","three/addons/":"./jsm/"}}</script>
+</head>
+<body>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const params = new URLSearchParams(location.search);
+const W = 2400, H = 3000;
+const FRAMES = 31;
+const START = Number(params.get("start") ?? -35);   // degrees, 0 = facing the camera
+const TURN = Number(params.get("turn") ?? -325);     // total degrees turned
+const CYCLES = Number(params.get("cycles") ?? 2.5); // run cycles across the turn
+const EXPO = Number(params.get("expo") ?? 0.95);
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.setClearColor(0x000000, 0);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NeutralToneMapping;
+renderer.toneMappingExposure = EXPO;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environmentIntensity = Number(params.get("env") ?? 0.75);
+
+const key = new THREE.DirectionalLight(0xfff6ea, Number(params.get("key") ?? 1.6));
+key.position.set(-2.5, 4, 5);
+scene.add(key);
+const rim = new THREE.DirectionalLight(0xeaffef, Number(params.get("rim") ?? 1.0));
+rim.position.set(3, 3, -4);
+scene.add(rim);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xcfe9dc, Number(params.get("hemi") ?? 0.6)));
+
+const gltf = await new GLTFLoader().loadAsync("./cica.glb");
+const model = gltf.scene;
+const pivot = new THREE.Group();
+pivot.add(model);
+scene.add(pivot);
+model.traverse((o) => {
+  if (o.isMesh) {
+    o.frustumCulled = false;
+    const m = o.material;
+    for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap]) if (t) t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  }
+});
+
+// Expressions, e.g. ?morph=MouthSmile:0.8,EyeSmile:0.3
+const morphs = Object.fromEntries((params.get("morph") || "").split(",").filter(Boolean).map((kv) => { const [k, v] = kv.split(":"); return [k, Number(v)]; }));
+model.traverse((o) => {
+  if (o.isMesh && o.morphTargetDictionary) {
+    for (const [k, v] of Object.entries(morphs)) if (k in o.morphTargetDictionary) o.morphTargetInfluences[o.morphTargetDictionary[k]] = v;
+  }
+});
+window.savePng = async (name) => {
+  const blob = await new Promise((r) => renderer.domElement.toBlob(r, "image/png"));
+  await fetch(`/save?name=${name}`, { method: "POST", body: blob });
+  return name;
+};
+
+// Run in place: drop the hips' forward/sideways travel, keep the bounce.
+const clip = gltf.animations.find((a) => a.name === "Running");
+for (const tr of clip.tracks) {
+  if (/Hips\.position$/.test(tr.name)) {
+    const v = tr.values;
+    for (let i = 0; i < v.length; i += 3) { v[i] = v[0]; v[i + 2] = v[2]; }
+  }
+}
+const mixer = new THREE.AnimationMixer(model);
+const action = mixer.clipAction(clip);
+action.play();
+// Standing still: the first pose of the wave, held. Cica runs, then settles into it at the end.
+const wave = gltf.animations.find((a) => a.name === "Wave_One_Hand");
+const standClip = THREE.AnimationUtils.subclip(wave, "Stand", 0, 1, 30);
+const stand = mixer.clipAction(standClip);
+stand.play();
+stand.setEffectiveWeight(0);
+const SETTLE = Number(params.get("settle") ?? 0.78); // where in the turn she starts to slow to a stop
+
+// Frame the figure once from a few poses and turns, then keep the camera fixed.
+const box = new THREE.Box3();
+for (let k = 0; k < 8; k++) {
+  mixer.setTime((k / 8) * clip.duration);
+  pivot.rotation.y = (k / 8) * Math.PI * 2;
+  pivot.updateMatrixWorld(true);
+  box.union(new THREE.Box3().setFromObject(pivot, true));
+}
+const size = box.getSize(new THREE.Vector3());
+const center = box.getCenter(new THREE.Vector3());
+const groundY = box.min.y;
+
+// soft contact shadow
+const sc = document.createElement("canvas");
+sc.width = sc.height = 256;
+const g = sc.getContext("2d");
+const grad = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+grad.addColorStop(0, "rgba(20,45,30,0.55)");
+grad.addColorStop(0.55, "rgba(20,45,30,0.22)");
+grad.addColorStop(1, "rgba(20,45,30,0)");
+g.fillStyle = grad;
+g.fillRect(0, 0, 256, 256);
+const shadowTex = new THREE.CanvasTexture(sc);
+shadowTex.colorSpace = THREE.SRGBColorSpace;
+const shadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(size.x * 0.75, size.x * 0.75),
+  new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, toneMapped: false }),
+);
+shadow.rotation.x = -Math.PI / 2;
+shadow.position.set(center.x, groundY + 0.001, center.z);
+shadow.renderOrder = -1;
+scene.add(shadow);
+
+const fov = Number(params.get("fov") ?? 20);
+const camera = new THREE.PerspectiveCamera(fov, W / H, 0.01, 100);
+const elev = THREE.MathUtils.degToRad(Number(params.get("elev") ?? 8));
+const dist = (size.y * 0.62) / Math.tan(THREE.MathUtils.degToRad(fov / 2));
+const target = new THREE.Vector3(center.x, center.y, center.z);
+camera.position.set(center.x, center.y + Math.sin(elev) * dist, center.z + Math.cos(elev) * dist);
+camera.lookAt(target);
+
+const ease = (p) => 0.5 - 0.5 * Math.cos(Math.PI * p);
+function pose(i) {
+  const p = i / (FRAMES - 1);
+  pivot.rotation.y = THREE.MathUtils.degToRad(START + TURN * ease(p));
+  const w = p <= SETTLE ? 0 : ease((p - SETTLE) / (1 - SETTLE));
+  action.setEffectiveWeight(1 - w);
+  stand.setEffectiveWeight(w);
+  mixer.setTime(((p * CYCLES) % 1) * clip.duration);
+  renderer.render(scene, camera);
+}
+
+window.renderFrame = (i) => { pose(i); return true; };
+// A single still (the closing section's cica-smile.webp): turned `deg`, `phase` (0-1) into the run cycle.
+// Add ?shadow=0 to leave out the contact shadow.
+shadow.visible = params.get("shadow") !== "0";
+window.still = (deg, phase) => {
+  pivot.rotation.y = THREE.MathUtils.degToRad(deg);
+  action.setEffectiveWeight(1);
+  stand.setEffectiveWeight(0);
+  mixer.setTime(phase * clip.duration);
+  renderer.render(scene, camera);
+  return true;
+};
+window.saveAll = async (prefix = "") => {
+  for (let i = 0; i < FRAMES; i++) {
+    pose(i);
+    const blob = await new Promise((r) => renderer.domElement.toBlob(r, "image/png"));
+    await fetch(`/save?name=${prefix}${String(i).padStart(2, "0")}.png`, { method: "POST", body: blob });
+  }
+  return "saved " + FRAMES;
+};
+pose(Number(params.get("frame") ?? 0));
+window.ready = true;
+</script>
+</body>
+</html>

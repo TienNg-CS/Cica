@@ -1,10 +1,10 @@
 "use client";
 
 // Cica twirling on the spot, driven by scroll: `frame` runs from 0 (three-quarter view, smiling)
-// through her back to FRAMES - 1 (facing you, eyes open). The frames are transparent WebP cut
-// out of the mascot video and drawn on a canvas at the screen's pixel density, so the figure
-// stays sharp; frames load near the viewport, coarse ones first, and the nearest loaded frame
-// is shown until the exact one arrives. The canvas can take any size: the figure is fitted inside
+// through her back to FRAMES - 1 (facing you, standing still). The frames are transparent WebP
+// rendered from the 4K-texture mascot model (scripts/landing/cica-turn) and drawn on a canvas at
+// the screen's pixel density, so the figure stays sharp; frames load near the viewport, coarse
+// ones first, and the nearest loaded frame is shown until the exact one arrives. The canvas can take any size: the figure is fitted inside
 // it, centred and standing on its bottom edge.
 
 import { useMotionValueEvent, useReducedMotion, type MotionValue } from "motion/react";
@@ -13,8 +13,8 @@ import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 
 export const CICA_TURN_FRAMES = 31;
-const WIDTH = 760;
-const HEIGHT = 1072;
+const WIDTH = 900;
+const HEIGHT = 1269;
 const src = (i: number) => `/landing/cica-turn/${String(i).padStart(2, "0")}.webp`;
 
 /** Load order: ends first, then every 8th, 4th, 2nd frame, then the rest. */
