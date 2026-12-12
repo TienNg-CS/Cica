@@ -224,7 +224,7 @@ def _execute_tool(
         q = str(args.get("query") or args.get("product_query") or "").strip()
         if name == "find_ml_dupes" and "dupe" not in q.lower():
             q = f"dupe {q}"
-        prod_res = handle_product_query(q, session, profile=profile, lang=lang)
+        prod_res = handle_product_query(q, session, profile=profile, lang=lang, http_client=http_client)
         cards = prod_res.get("products", [])
         if not cards:
             return json.dumps({"found": 0, "message": "No matching products found in catalog."})
