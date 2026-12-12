@@ -7,9 +7,9 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 
-import { AuthGate } from "@/components/AuthGate";
+import { AppShell } from "@/components/AppShell";
 import { MotionProvider } from "@/components/motion";
-import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
+import { RouteCurtain } from "@/components/RouteCurtain";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { AuthProvider } from "@/lib/auth";
@@ -20,7 +20,7 @@ import { ApplyPrefs, PrefsSync, THEME_BOOT_SCRIPT } from "@/lib/prefs";
 import { getServerLang, getServerMeta, getServerMyProducts, getServerUser } from "@/lib/serverApi";
 
 export const metadata: Metadata = {
-  title: "SkinRoutine",
+  title: "Cica",
   description:
     "Dựng routine chăm da từ sản phẩm có bán ở Việt Nam và biết ngay routine hợp với da bạn đến đâu. / Build a skincare routine from products sold in Vietnam and see how well it suits your skin.",
 };
@@ -42,7 +42,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         {/* Sets data-theme before the first paint so a dark theme never flashes light. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
       </head>
-      <body className="min-h-dvh">
+      {/* Browser extensions (Grammarly and others) add attributes to <body> before React loads. */}
+      <body className="min-h-dvh" suppressHydrationWarning>
         <HtmlLang />
         <ApplyPrefs />
         <MotionProvider>
@@ -51,13 +52,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <AuthProvider initialUser={user}>
                 <PrefsSync />
                 <MyProductsProvider initialItems={initialMyProducts}>
-                  <div className="flex min-h-dvh flex-col">
-                    <SiteHeader />
-                    <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-16 sm:px-6">
-                      <AuthGate>{children}</AuthGate>
-                    </main>
-                    <SiteFooter />
-                  </div>
+                  <AppShell>{children}</AppShell>
+                  <RouteCurtain />
                   <Toaster position="bottom-center" />
                 </MyProductsProvider>
               </AuthProvider>

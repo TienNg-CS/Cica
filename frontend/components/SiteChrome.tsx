@@ -24,7 +24,7 @@ import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
 import { cn } from "@/lib/utils";
 
-const FALLBACK_DISCLAIMER = {
+export const FALLBACK_DISCLAIMER = {
   vi:
     "Thông tin chỉ mang tính tham khảo cho chăm sóc da thông thường. Nếu bạn đang mang thai, cho con bú, " +
     "dùng thuốc da liễu kê đơn hoặc có bệnh da nền nặng, hãy hỏi ý kiến bác sĩ da liễu.",
@@ -165,7 +165,7 @@ export function SiteHeader() {
     <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
       <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 sm:px-6">
         {signedIn && <MobileNav />}
-        <Link href={signedIn ? "/" : "/login"} className="mr-4 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Link href={signedIn ? "/" : "/welcome"} className="mr-4 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Brand />
         </Link>
         {signedIn && (
