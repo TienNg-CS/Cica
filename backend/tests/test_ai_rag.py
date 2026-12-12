@@ -754,3 +754,30 @@ def test_ai_meta_reports_rerank_provider_and_dense_status(monkeypatch, client):
     assert meta["ai_rerank_provider"] == "cohere"
     assert "dense_index_ready" in meta
 
+
+def test_openrouter_cross_encoder_rerank(monkeypatch):
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="", jina_api_key="", ai_rerank_provider="openrouter")
+    hits = [
+        {"doc_id": "KB-A#s1", "title": "A", "section": "S1", "body": "Doc A", "content": "Doc A", "doc_type": "d", "rrf_score": 0.04},
+        {"doc_id": "KB-B#s1", "title": "B", "section": "S2", "body": "Doc B", "content": "Doc B", "doc_type": "d", "rrf_score": 0.03},
+    ]
+
+    def mock_openrouter(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == rag_store.OPENROUTER_RERANK_URL
+        assert request.headers["Authorization"] == f"Bearer {rag_store.settings.openrouter_api_key}"
+        body = json.loads(request.content)
+        assert body["model"] == rag_store.DEFAULT_OPENROUTER_RERANK_MODEL
+        return httpx.Response(200, json={"results": [{"index": 1, "relevance_score": 0.93}]})
+
+    reranked, provider = rag_store.cross_encoder_rerank(
+        "test query", hits, top_n=2, client=httpx.Client(transport=httpx.MockTransport(mock_openrouter))
+    )
+    assert provider == "openrouter"
+    assert reranked[0]["doc_id"] == "KB-B#s1"
+    assert reranked[0]["rerank_score"] == 0.93
+
+    # auto with AI_RERANK_ENABLED=true picks openrouter when Cohere/Jina keys are absent
+    _with_key(monkeypatch, cohere_api_key="", jina_api_key="", ai_rerank_provider="auto", ai_rerank_enabled=True)
+    assert rag_store.resolve_rerank_provider() == "openrouter"
+

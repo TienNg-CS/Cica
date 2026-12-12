@@ -866,7 +866,7 @@ def _knowledge_answer(
     lang: Lang = "vi",
 ) -> AiChatResponse:
     provider = resolve_rerank_provider()
-    if provider in ("cohere", "jina") and len(hits) > 1:
+    if provider in ("cohere", "jina", "openrouter") and len(hits) > 1:
         reranked, _ = cross_encoder_rerank(message, hits, top_n=3, client=http_client)
     elif (
         provider == "llm"
@@ -1432,7 +1432,7 @@ def _handle_chat_inner(
         rewritten = _rewrite_query_for_rag(request.message, rag_query, request.history, llm_ok=llm_ok, client=http_client)
         resolved_query_holder[0] = rewritten
         doc_types = infer_doc_types(rewritten, intent, mentioned_now)
-        cand_k = 12 if resolve_rerank_provider() in ("cohere", "jina") else 8
+        cand_k = 12 if resolve_rerank_provider() in ("cohere", "jina", "openrouter") else 8
         search_res = rag.search(rewritten, top_k=cand_k, doc_types=doc_types, use_dense=_use_dense(), client=http_client)
         hits = search_res["hits"] if search_res["sufficient_evidence"] else []
         oral = asks_about_ingestion(request.message)
