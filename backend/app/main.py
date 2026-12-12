@@ -1,4 +1,6 @@
 import logging
+import threading
+from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -70,7 +72,24 @@ def _lookup(session: Session, user: UserRow | None, ids: list[str]) -> dict[str,
     return found
 
 
-app =FastAPI(title="Skincare Routine API", version="0.1.0")
+def _warm_catalog_cache() -> None:
+    """Analyse every product once in the background, so the first products page is fast too."""
+    from .db import SessionLocal
+
+    try:
+        with SessionLocal() as session:
+            catalog.facets(session)
+    except Exception:  # noqa: BLE001 - e.g. tables not migrated yet; requests will just warm it later
+        logging.getLogger(__name__).info("Catalog cache not warmed", exc_info=True)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    threading.Thread(target=_warm_catalog_cache, name="warm-catalog", daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Skincare Routine API", version="0.1.0", lifespan=_lifespan)
 app.add_middleware(LanguageMiddleware)
 app.add_middleware(
     CORSMiddleware,
