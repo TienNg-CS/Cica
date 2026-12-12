@@ -25,7 +25,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import repository
-from ..db import ProductRow
+from ..db import AiFeedbackRow, ProductRow
 from ..config import settings
 from ..i18n import Lang, T, use_lang
 from ..models import ActiveClass, AllergenGroup, Concern, Experience, Makeup, Profile, Sensitivity, SkinType
@@ -238,6 +238,30 @@ class AiMetaResponse(BaseModel):
     catalog_count: int | None = None
     goals: list[dict[str, Any]]
     popular_existing_actives: list[dict[str, Any]]
+
+
+class AiFeedbackRequest(BaseModel):
+    rating: Literal[1, -1]
+    chat_id: str | None = Field(default=None, max_length=64)
+    message_id: str | None = Field(default=None, max_length=64)
+    user_message: str = Field(default="", max_length=2000)
+    assistant_reply: str = Field(default="", max_length=6000)
+    reason: Literal["inaccurate", "not_personalized", "missing_source", "other"] | None = None
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class AiFeedbackResponse(BaseModel):
+    id: int
+    rating: int
+    reason: str | None = None
+
+
+class AiFeedbackSummaryResponse(BaseModel):
+    total: int
+    thumbs_up: int
+    thumbs_down: int
+    satisfaction_rate: float
+    reasons: dict[str, int] = Field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -1072,6 +1096,63 @@ def _catalog_count(session: Session | None) -> int:
         if count:
             return count
     return len(repository.load_seed())
+
+
+def record_feedback(
+    request: AiFeedbackRequest,
+    session: Session,
+    *,
+    user_id: int | None = None,
+) -> AiFeedbackResponse:
+    """Persist or update thumbs up/down feedback on an AI reply."""
+    existing: AiFeedbackRow | None = None
+    if request.message_id:
+        stmt = select(AiFeedbackRow).where(AiFeedbackRow.message_id == request.message_id)
+        if user_id is not None:
+            stmt = stmt.where(AiFeedbackRow.user_id == user_id)
+        existing = session.scalar(stmt.order_by(AiFeedbackRow.id.desc()))
+    if existing is not None:
+        existing.rating = request.rating
+        existing.reason = request.reason
+        if request.comment is not None:
+            existing.comment = request.comment
+        session.commit()
+        session.refresh(existing)
+        return AiFeedbackResponse(id=existing.id, rating=existing.rating, reason=existing.reason)
+
+    row = AiFeedbackRow(
+        user_id=user_id,
+        chat_id=request.chat_id,
+        message_id=request.message_id,
+        user_message=request.user_message[:2000],
+        assistant_reply=request.assistant_reply[:6000],
+        rating=request.rating,
+        reason=request.reason,
+        comment=request.comment,
+    )
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return AiFeedbackResponse(id=row.id, rating=row.rating, reason=row.reason)
+
+
+def get_feedback_summary(session: Session) -> AiFeedbackSummaryResponse:
+    rows = list(session.scalars(select(AiFeedbackRow)).all())
+    total = len(rows)
+    up = sum(1 for r in rows if r.rating == 1)
+    down = sum(1 for r in rows if r.rating == -1)
+    reasons: dict[str, int] = {}
+    for r in rows:
+        if r.reason:
+            reasons[r.reason] = reasons.get(r.reason, 0) + 1
+    rate = round(up / total, 4) if total else 0.0
+    return AiFeedbackSummaryResponse(
+        total=total,
+        thumbs_up=up,
+        thumbs_down=down,
+        satisfaction_rate=rate,
+        reasons=reasons,
+    )
 
 
 def ai_meta(

@@ -547,3 +547,21 @@ export interface AiChatDetail extends AiChatSummary {
   messages: AiChatStoredMessage[];
 }
 
+export type AiFeedbackReason = "inaccurate" | "not_personalized" | "missing_source" | "other";
+
+export interface AiFeedbackRequest {
+  rating: 1 | -1;
+  chat_id?: string | null;
+  message_id?: string | null;
+  user_message?: string;
+  assistant_reply?: string;
+  reason?: AiFeedbackReason | null;
+  comment?: string | null;
+}
+
+export interface AiFeedbackResponse {
+  id: number;
+  rating: number;
+  reason?: string | null;
+}
+

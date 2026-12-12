@@ -19,6 +19,8 @@ import {
   ShoppingBagIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
   Trash2Icon,
   UserCheckIcon,
   XIcon,
@@ -50,6 +52,7 @@ import type {
   AiChatStoredMessage,
   AiChatSummary,
   AiCitation,
+  AiFeedbackReason,
   AiMeta,
   Profile,
 } from "@/lib/types";
@@ -147,6 +150,7 @@ export function AiClient({
   const [thinking, setThinking] = useState(false);
   const [streamingMsgId, setStreamingMsgId] = useState<number | null>(null);
   const [activeCitationKey, setActiveCitationKey] = useState<string | null>(null);
+  const [feedbackMap, setFeedbackMap] = useState<Record<number, { rating: 1 | -1; reason?: AiFeedbackReason }>>({});
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [aiMeta, setAiMeta] = useState<AiMeta | null>(initialAiMeta);
   const catalogCount = aiMeta?.catalog_count ?? 978;
@@ -415,6 +419,7 @@ export function AiClient({
     setThinking(false);
     setStreamingMsgId(null);
     setActiveCitationKey(null);
+    setFeedbackMap({});
     setLoadingChatId(null);
     resetReplyHighlight();
     activeChatIdRef.current = null;
@@ -437,6 +442,7 @@ export function AiClient({
     setThinking(false);
     setStreamingMsgId(null);
     setActiveCitationKey(null);
+    setFeedbackMap({});
     resetReplyHighlight();
     setLoadingChatId(id);
     setDrawerOpen(false);
@@ -489,6 +495,20 @@ export function AiClient({
     } catch (err) {
       toast.error(errorMessage(err, t("Không xoá được đoạn chat.", "Could not delete conversation.")));
     }
+  };
+
+  const submitFeedback = (msg: Message, prevUserText: string, rating: 1 | -1, reason?: AiFeedbackReason) => {
+    setFeedbackMap((prev) => ({ ...prev, [msg.id]: { rating, reason } }));
+    void api
+      .aiFeedback({
+        rating,
+        chat_id: activeChatIdRef.current,
+        message_id: String(msg.id),
+        user_message: prevUserText,
+        assistant_reply: msg.text,
+        reason: reason ?? null,
+      })
+      .catch(() => undefined);
   };
 
   const fresh = messages.length === 1;
@@ -816,7 +836,13 @@ export function AiClient({
             ) : (
               messages
                 .filter((m) => m.id !== 0)
-                .map((m) => (
+                .map((m, visibleIdx, visibleList) => {
+                  const prevUserText =
+                    m.role === "assistant"
+                      ? [...visibleList.slice(0, visibleIdx)].reverse().find((x) => x.role === "user")?.text ?? ""
+                      : "";
+                  const fb = feedbackMap[m.id];
+                  return (
                   <div
                     key={m.id}
                     data-role={m.role}
@@ -955,9 +981,79 @@ export function AiClient({
                           <AiRoutineCard card={m.routineCard} frame={m.frame ?? null} />
                         </div>
                       )}
+
+                      {m.role === "assistant" && streamingMsgId !== m.id && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
+                          <button
+                            type="button"
+                            onClick={() => submitFeedback(m, prevUserText, 1)}
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors",
+                              fb?.rating === 1
+                                ? "border-good/45 bg-good-soft/70 font-medium text-good"
+                                : "border-transparent hover:border-border hover:bg-muted/60 hover:text-foreground",
+                            )}
+                            aria-label={t("Câu trả lời hữu ích", "Helpful answer")}
+                            aria-pressed={fb?.rating === 1}
+                          >
+                            <ThumbsUpIcon className="size-3" />
+                            {fb?.rating === 1 && <span>{t("Hữu ích", "Helpful")}</span>}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => submitFeedback(m, prevUserText, -1, fb?.reason)}
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors",
+                              fb?.rating === -1
+                                ? "border-danger/40 bg-danger-soft/60 font-medium text-danger"
+                                : "border-transparent hover:border-border hover:bg-muted/60 hover:text-foreground",
+                            )}
+                            aria-label={t("Câu trả lời chưa tốt", "Needs improvement")}
+                            aria-pressed={fb?.rating === -1}
+                          >
+                            <ThumbsDownIcon className="size-3" />
+                          </button>
+                          {fb?.rating === 1 && (
+                            <span className="text-muted-foreground/80">
+                              {t("Cảm ơn phản hồi của bạn!", "Thanks for your feedback!")}
+                            </span>
+                          )}
+                          {fb?.rating === -1 && (
+                            <div className="flex flex-wrap items-center gap-1">
+                              {(
+                                [
+                                  ["inaccurate", t("Chưa chính xác", "Inaccurate")],
+                                  ["not_personalized", t("Chưa sát hồ sơ da", "Not tailored")],
+                                  ["missing_source", t("Thiếu nguồn", "Missing source")],
+                                ] as const
+                              ).map(([code, lbl]) => (
+                                <button
+                                  key={code}
+                                  type="button"
+                                  onClick={() => submitFeedback(m, prevUserText, -1, code)}
+                                  className={cn(
+                                    "rounded-full border px-2 py-0.5 transition-colors",
+                                    fb.reason === code
+                                      ? "border-primary/50 bg-primary/10 font-medium text-primary"
+                                      : "border-border/70 bg-background hover:border-primary/40 hover:text-foreground",
+                                  )}
+                                >
+                                  {lbl}
+                                </button>
+                              ))}
+                              {fb.reason && (
+                                <span className="ml-0.5 text-muted-foreground/80">
+                                  {t("Đã ghi nhận!", "Recorded!")}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
-                ))
+                  );
+                })
             )}
 
             {thinking && streamingMsgId === null && (
