@@ -4,8 +4,8 @@ doc_type: actives_and_layering
 title: Họ Trị mụn OTC, Làm dịu & Kiềm dầu: BPO 2.5%, Lưu huỳnh (Sulfur), HOCl, IPPN/IPMP, Rau má (Cica), Zinc, Đất sét & Hydrocolloid
 tags: [tri mun, bpo, benzoyl peroxide, sulfur, luu huynh, colloidal sulfur, hocl, hypochlorous acid, ippn, ipmp, succinic acid, 4-terpineol, hydrocolloid, dan mun, rau ma, cica, madecassoside, tra xanh, egcg, keo ong, diep ca, tram tra, zinc, kem, dat set, kaolin, bentonite, kiem dau, short contact]
 source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed/AAD)
-source: Reynolds RV et al. (AAD Acne Guideline, JAAD 2024); Chen YJ et al. (JCD, 2025); Gupta AK, Nicol K (JDD, 2004); Zhang E et al. (Cutis, 2026); Su Z et al. (JCD, 2025)
-source_id: PMID:38300170 | PMID:40814742 | PMID:15303787 | PMID:42868293 | PMID:40682399
+source: Reynolds RV et al. (AAD Acne Guideline, JAAD 2024); Chen YJ et al. (JCD, 2025); Gupta AK, Nicol K (JDD, 2004); Zhang E et al. (Cutis, 2026); Su Z et al. (JCD, 2025); Zhang X et al. (Skin Res Technol, 2023); Chao CM et al. (J Cosmet Sci, 2006); Enshaieh S et al. (IJDVL, 2007); Gupta M et al. (Dermatol Res Pract, 2014)
+source_id: PMID:38300170 | PMID:40814742 | PMID:15303787 | PMID:42868293 | PMID:40682399 | PMID:38009030 | PMID:16688374 | PMID:17314442 | PMID:25120566
 source_url: https://pubmed.ncbi.nlm.nih.gov/42868293/
 ---
 
@@ -31,6 +31,18 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/42868293/
   - `BPO` kỵ `Retinol / Retinal` và `Vitamin C L-AA` (oxy hóa phá hủy nhau).
   - `HOCl` tránh cùng buổi với `Vitamin C L-AA` và các chất chống oxy hóa mạnh (`Ferulic, Idebenone, Glutathione`).
   - Không chồng `Sulfur` cùng buổi với `Retinoids`, `AHA/BHA nồng độ cao` hoặc `BPO` trên da khô/nhạy cảm.
+
+## 4A. Cách sử dụng Hoạt chất Trị mụn OTC (`#38 Đất sét, #39 Sulfur, #40 BPO, #41 Hydrocolloid, #42 IPPN/IPMP, #43 HOCl`)
+- **`#43 HOCl (0.018%)`**: Xịt **3–5 nhát lên da trần sạch khô (`Tầng 2.1`)** hoặc ngay sau tập gym/tháo khẩu trang; **chờ 1–2 phút cho tự khô ráo** rồi mới đi tiếp serum (`Vitamin C` hoặc dưỡng ẩm).
+- **`#41 Miếng dán Hydrocolloid (OTC)`**: Chỉ dán lên **da trần đã rửa sạch & thấm khô hoàn toàn (`Tầng 2.2`, không bôi toner/serum/BPO trước đó)** cho nốt mụn chín trắng/vừa vỡ (`PMID:16688374`); giữ **6–12 giờ**, bóc nhẹ theo chiều ngang khi miếng dán phồng trắng dịch mủ *(kháng sinh bôi Rx như Clindamycin không tự dùng đơn lẻ)*.
+- **`#40 BPO (2.5% – 5%)` & `#39 Lưu huỳnh (Sulfur 3–10%)`**: *BPO Wash (2.5–4%)* tạo bọt giữ trên da **1–2 phút** rồi xả sạch; *BPO gel 2.5%* hoặc *Sulfur 3–10%* chấm mỏng lên nốt mụn hoặc vùng mụn (`Tầng 5.2`, **tối** nếu sáng dùng Vit C, hoặc **sáng** nếu tối dùng Retinoid), người nhạy cảm áp dụng **Short-Contact rửa sạch sau 5–10 phút** rồi khóa ẩm (`PMID:38300170`, `PMID:40814742`). BPO làm bạc màu vải.
+- **`#42 IPPN / IPMP (Nhật)`**: Chấm lượng mỏng trực tiếp lên nốt mụn viêm đỏ sau serum dịu (`Tầng 5.2`), **2–3 lần/ngày**, tán nhẹ để bôi được dưới kem dưỡng và KCN ban ngày mà không bong tróc.
+- **`#38 Đất sét khoáng (Kaolin / Bentonite)`**: Thoa lớp vừa phải sau SRM (`Tầng 1.4`) vùng chữ T hoặc mặt, **để 5–10 phút và rửa nước ấm ngay khi còn hơi ẩm — KHÔNG chờ khô nứt trắng**, **1–2 lần/tuần** buổi tối (`PMID:38009030`), cấp ẩm ngay sau rửa; tránh da khô và mụn đang vỡ.
+
+## 4B. Cách sử dụng Hoạt chất Làm dịu & Kiềm dầu (`#34 Rau má, #35 Trà xanh/Keo ong, #36 Tràm trà/Diếp cá, #37 Kẽm`)
+- **`#34 Rau má (Cica)` & `#35 Trà xanh (EGCG) / Keo ong / Ngải cứu / Cam thảo`**: Thoa **Sáng & Tối hằng ngày** ở bước toner/serum dịu (`Tầng 3–4.2`) trên da sạch ẩm (`PMID:40682399`); có thể vỗ 2 lớp hoặc đắp lotion mask dịu 3–5 phút khi da đang đỏ rát PIE.
+- **`#36 Diếp cá vs Tràm trà (Tea Tree Oil)`**: *Diếp cá* dùng êm **toàn mặt Sáng & Tối**; *Tràm trà* **TUYỆT ĐỐI không bôi tinh dầu nguyên chất 100% lên cả mặt** — chỉ dùng sản phẩm đã pha loãng chuẩn (`~5% gel`, `PMID:17314442`) chấm gọn **từng nốt mụn viêm bằng tăm bông** 1–2 lần/ngày sau serum dịu.
+- **`#37 Kẽm (Zinc PCA vs Zinc Oxide)`**: *Serum `Zinc PCA 1%`* thoa **Sáng & Tối** bước `Tầng 4.2` toàn mặt hoặc vùng chữ T để điều tiết dầu (`PMID:25120566`); *Kem `Zinc Oxide`* chấm/thoa làm dịu vùng đỏ kích ứng buổi tối hoặc dùng làm KCN vật lý ban ngày.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
 - Mụn bọc/nang sưng cứng đau sâu mức 3 hoặc mụn nấm *Malassezia* không cải thiện sau 2–3 tuần chăm sóc OTC → **ngưng tự tăng liều BPO/Sulfur và đi khám bác sĩ da liễu ngay**.

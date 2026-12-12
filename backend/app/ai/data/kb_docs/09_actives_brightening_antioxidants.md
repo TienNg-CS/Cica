@@ -4,8 +4,8 @@ doc_type: actives_and_layering
 title: Họ Dưỡng sáng, Sắc tố & Chống oxy hóa: Vitamin C, Ferulic, Niacinamide, NAG, Arbutin, Kojic, Resorcinols, Thiamidol, TXA, Melasyl & Glutathione
 tags: [vitamin c, l-aa, eaa, sap, map, thd, ferulic acid, niacinamide, nag, acetyl glucosamine, txa, tranexamic acid, alpha-arbutin, kojic acid, kojic dipalmitate, symwhite 377, phenylethyl resorcinol, 4-butylresorcinol, 4-hexylresorcinol, thiamidol, melasyl, 2-mng, glutathione, idebenone, coq10, astaxanthin, resveratrol, sang da, mo tham, tri nam]
 source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed)
-source: Al-Niaimi F (JCAD 2017); Enescu CD (JCD 2022); Lin FH (JID 2005); Ong RR (DDTR 2024); Kimball AB (BJD 2010); Davinelli S (Nutrients 2018); Leis K (2022); Zilles JC (2022); Saeedi M (2019); Shariff R (IJCS 2022); Klein PA (JDD 2024); Arrowitz C (JID 2019); Passeron T (2025); Sextius P (2024); Sarkar R (IJD 2025); Dilokthornsakul W (2019)
-source_id: PMID:29104718 | PMID:34559950 | PMID:16185284 | PMID:38722460 | PMID:19845667 | PMID:29690549 | PMID:35950117 | PMID:35960194 | PMID:30537675 | PMID:34958693 | PMID:39496126 | PMID:30825454 | PMID:40586974 | PMID:38560773 | PMID:39444151 | PMID:30895708
+source: Al-Niaimi F (JCAD 2017); Enescu CD (JCD 2022); Lin FH (JID 2005); Ong RR (DDTR 2024); Kimball AB (BJD 2010); McDaniel DH (JCD 2005); Knott A (BioFactors 2015); Davinelli S (2018); Leis K (2022); Zilles JC (2022); Saeedi M (2019); Shariff R (2022); Klein PA (JDD 2024); Arrowitz C (JID 2019); Heidary B (JCD 2025); Passeron T (2025); Sextius P (2024); Sarkar R (IJD 2025); Dilokthornsakul W (2019)
+source_id: PMID:29104718 | PMID:34559950 | PMID:16185284 | PMID:38722460 | PMID:19845667 | PMID:17129261 | PMID:26648450 | PMID:29690549 | PMID:35950117 | PMID:35960194 | PMID:30537675 | PMID:34958693 | PMID:39496126 | PMID:30825454 | PMID:40923777 | PMID:40586974 | PMID:38560773 | PMID:39444151 | PMID:30895708
 source_url: https://pubmed.ncbi.nlm.nih.gov/40586974/
 ---
 
@@ -38,6 +38,18 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/40586974/
 Thay vì đẩy 1 chất lên nồng độ cực cao dễ rát, da liễu hiện đại ghép **2–3 chất khác cửa chặn Melanin**:
 - **`++ HỢP` đỉnh cao**: `Vitamin C + Ferulic + Vitamin E + KCN` (buổi sáng) • `Niacinamide (2–5%) + NAG` • `TXA + Azelaic Acid` (hậu mụn vừa PIE vừa PIH) • `Thiamidol + Melasyl` • `Glutathione + Vitamin C`.
 - **`X TRÁNH` cùng buổi**: Không chồng đồng thời 2 chất ức chế Tyrosinase mạnh (`Arbutin + 377 + Thiamidol` trùng cơ chế). Không dùng `Vitamin C L-AA (pH thấp)` cùng buổi với `Benzoyl Peroxide (BPO)`, `HOCl` (oxy hóa làm mất tác dụng Vit C), `Copper Peptide (GHK-Cu)` (mất ổn định), hoặc `Acid mạnh / Retinoid` trên da nhạy cảm.
+
+## 5A. Cách sử dụng Vitamin C, Ferulic+E, Niacinamide, NAG/Astaxanthin & Idebenone/CoQ10
+- **`#15 Vitamin C` & `#18 Ferulic + Vit E`**: *Pure L-AA (10–20%, pH < 3.5)* thoa **buổi Sáng trước KCN** trên **da khô ráo** (`Tầng 4.1`), 3–4 giọt, chờ ráo **1–2 phút** rồi mới thoa dưỡng ẩm/KCN (`PMID:16185284`); vặn chặt nắp, để nơi mát tối. *Dẫn xuất dịu (`SAP/MAP/AA2G/EAA/THD`)* dùng **Sáng & Tối** bước serum/kem (`THD` tan dầu dùng cuối trước KCN), không cần chờ pH thấp.
+- **`#14 Niacinamide (B3)` & `#22 NAG / Astaxanthin / Brightenyl`**: Dùng **Sáng & Tối hằng ngày** ở `Tầng 4.2` trên da sạch ẩm hoặc khô. *Niacinamide 2–5%* bôi 2–4 giọt toàn mặt (`PMID:38722460`); *10–20%* chỉ lấy 2 giọt tán mỏng (hoặc trộn 1 giọt cùng kem ẩm tuần đầu) để tránh đỏ bừng và vón cục dưới KCN; *NAG 2–5%* bôi cùng buổi `Niacinamide` (`PMID:19845667`); *Astaxanthin* ưu tiên buổi sáng trước KCN.
+- **`#20 Idebenone (0.5–1%) & CoQ10 (Ubiquinone)`**: Dùng **Sáng & Tối (`2 lần/ngày`)** ở bước serum/kem chống lão hóa (`Tầng 4.2/6`), không cần nền pH acid như L-AA; nghiên cứu **McDaniel DH et al. (*JCD* 2005 — `PMID:17129261`)** và **Knott A et al. (*BioFactors* 2015 — `PMID:26648450`)** ghi nhận thoa `Idebenone 0.5–1%` / `CoQ10` đều đặn 6 tuần cải thiện rõ khô sần, độ ẩm và nếp nhăn mảnh.
+
+## 5B. Cách sử dụng TXA, Alpha-Arbutin, Kojic, SymWhite 377, Thiamidol, Melasyl & Glutathione
+- **`#16 Tranexamic Acid (TXA 2–5%)`**: Thoa **2 lần/ngày (Sáng & Tối)** bước serum `Tầng 4.2` trên vùng PIE/PIH/nám hoặc toàn mặt (`PMID:40923777`), duy trì **8–12 tuần** kèm KCN phổ rộng; cực êm, không bắt nắng hay bong tróc.
+- **`#17 Alpha-Arbutin (2%)` & `#21 Glutathione bôi ngoài (0.5–2%)`**: Thoa **Sáng & Tối** 2–3 giọt bước serum (`Tầng 4.2`) sau toner/Vitamin C; đánh giá sau **8–12 tuần** (`Alpha-Arbutin` tránh để nóng ẩm; `Glutathione` chỉ dùng bôi ngoài, **không tiêm tĩnh mạch**, `PMID:39444151`).
+- **`#19 SymWhite 377 (0.3–0.5%)`, `Kojic (≤1%)`, `Resorcinols`**: Thoa **1–2 lần/ngày** (ưu tiên **buổi tối** nếu nền da dễ châm chích) lớp mỏng 2–3 giọt bước `Tầng 4.2`, luôn **patch test 7 ngày** trước khi thoa toàn mặt (`PMID:35960194`) và tách buổi khỏi acid mạnh/BPO.
+- **`#23 Thiamidol (0.1–0.2%)`**: Tuân thủ **tối đa 4 lần thoa sản phẩm chứa Thiamidol mỗi ngày** (ví dụ: Sáng `Serum + KCN Thiamidol`, Tối `Serum + Kem đêm Thiamidol`) trong **12–24 tuần** (`PMID:39496126`, `PMID:30825454`).
+- **`#24 Melasyl (2-MNG 0.5%)`**: Thoa **Sáng & Tối** bước serum (`Tầng 4.2`) trước dưỡng ẩm và KCN (`PMID:40586974`), dùng hằng ngày không gây nhạy nắng; ghép tốt với `Niacinamide`, `TXA` hoặc 1 chất Cửa 2.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
 - **70% hiệu quả trị *Thâm, sạm* nằm ở `Kem chống nắng`** (đặc biệt chống UVA dài với nám mảng).

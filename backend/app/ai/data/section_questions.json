@@ -1,5 +1,5 @@
 {
-  "_note": "Câu hỏi người dùng hay hỏi cho từng mục trong 18 chương chuẩn hóa kb_docs (KB-*-*), chỉ dùng để tìm kiếm (không hiển thị). Khoá ngoài là doc_id, khoá trong là một đoạn của tiêu đề '## ' trong chương đó.",
+  "_note": "Câu hỏi người dùng hay hỏi cho từng mục trong 20 chương chuẩn hóa kb_docs (KB-*-*), chỉ dùng để tìm kiếm (không hiển thị). Khoá ngoài là doc_id, khoá trong là một đoạn của tiêu đề '## ' trong chương đó.",
   "KB-SCI-01": {
     "Cấu trúc 3 tầng da": ["da có mấy lớp", "mỹ phẩm thấm tới lớp nào của da", "hàng rào bảo vệ da là gì", "tại sao da cần ceramide", "TEWL là gì"],
     "Màng Acid Mantle": ["độ pH của da là bao nhiêu", "hệ vi sinh trên da là gì", "rửa mặt bằng xà phòng tắm được không"],
@@ -41,30 +41,38 @@
     "Cơ chế Họ Retinoids": ["retinoid hoạt động thế nào", "retinol và retinal khác gì nhau", "chuỗi chuyển hóa retinol retinal"],
     "Cách chọn hoạt chất": ["bakuchiol có thay được retinol không", "người mới nên chọn loại vitamin A nào", "người mới dùng retinol nồng độ bao nhiêu", "một tuần bôi retinol mấy lần", "bôi bao nhiêu retinol một lần"],
     "Công nghệ bọc Liposome": ["liposome retinol là gì", "bôi retinol bị bong đỏ làm sao"],
+    "Cách sử dụng từng Retinoids": ["cách sử dụng Retinol và Retinal đúng cách cho người mới", "bakuchiol dùng sáng hay tối và bôi vùng mắt được không", "cách dùng adapalene tretinoin tazarotene theo đơn bác sĩ như thế nào", "how to apply retinol retinal bakuchiol properly"],
     "Phối hợp chuẩn": ["retinol kết hợp được với gì", "retinol kỵ chất nào"]
   },
   "KB-ACT-02": {
     "Nhóm tan trong dầu": ["BHA và LHA khác gì nhau", "da dầu nên tẩy da chết bằng acid gì"],
     "Nhóm AHA tan trong nước": ["AHA và BHA khác nhau thế nào", "da khô dùng acid nào", "glycolic lactic mandelic khác nhau sao"],
     "Nhóm Siêu dịu": ["tẩy tế bào chết hóa học có mấy loại", "azelaic acid có tác dụng gì", "PHA là gì"],
-    "Cách dùng theo pH": ["một tuần tẩy da chết mấy lần", "BHA bôi lúc nào trên da khô hay ướt", "acid tẩy da chết kết hợp được với gì", "dùng AHA cùng BHA được không"]
+    "Cách dùng theo pH": ["một tuần tẩy da chết mấy lần", "BHA bôi lúc nào trên da khô hay ướt", "acid tẩy da chết kết hợp được với gì", "dùng AHA cùng BHA được không"],
+    "Cách sử dụng chi tiết từng hoạt chất Acid": ["cách sử dụng PHA gluconolactone và LHA như thế nào", "cách dùng AHA glycolic lactic mandelic đúng cách", "cách bôi Azelaic Acid cho người mới đỡ châm chích", "cách dùng peeling gel gommage và bột rửa mặt enzyme", "how to use BHA AHA PHA LHA azelaic acid"]
   },
   "KB-ACT-03": {
     "Vitamin C L-AA": ["vitamin C loại nào cho da nhạy cảm", "dẫn xuất vitamin C có tốt bằng nguyên chất không", "vitamin C đổi màu nâu có dùng được không", "ferulic acid kết hợp vitamin C"],
     "Niacinamide 2–5%": ["niacinamide bao nhiêu phần trăm thì tốt", "niacinamide 10% có mạnh quá không", "nguồn nghiên cứu PubMed về niacinamide", "NAG kết hợp niacinamide"],
     "Ức chế Men Tyrosinase": ["trị nám nên chọn arbutin hay kojic acid hay thiamidol", "thiamidol có mạnh hơn hydroquinone không"],
     "Đánh sắc tố Bổ trợ": ["TXA tranexamic acid melasyl glutathione có tác dụng gì", "tiêm truyền glutathione có an toàn không"],
-    "Phối hợp Đánh sắc tố": ["làm sao dưỡng trắng sáng da", "kết hợp chất gì trị thâm nám", "vitamin C dùng chung với gì", "chất làm sáng da kỵ nhau"]
+    "Phối hợp Đánh sắc tố": ["làm sao dưỡng trắng sáng da", "kết hợp chất gì trị thâm nám", "vitamin C dùng chung với gì", "chất làm sáng da kỵ nhau"],
+    "5A. Cách sử dụng Vitamin C": ["cách dùng vitamin C L-AA và ferulic acid buổi sáng", "cách sử dụng niacinamide 2-5% vs 10% và NAG", "cách dùng Idebenone CoQ10 astaxanthin sáng hay tối", "how to use vitamin C serum niacinamide CoQ10 idebenone"],
+    "5B. Cách sử dụng TXA": ["cách sử dụng Tranexamic Acid TXA bao nhiêu lần một ngày", "cách dùng Alpha-Arbutin Kojic Acid SymWhite 377", "Thiamidol bôi tối đa mấy lần một ngày", "cách sử dụng Melasyl 2-MNG và Glutathione bôi ngoài", "how to apply tranexamic acid thiamidol melasyl arbutin"]
   },
   "KB-ACT-04": {
     "Tầng 1 — Nhóm Hút nước": ["da khô nên dưỡng ẩm bằng gì", "thành phần nào cấp ẩm phục hồi", "HA polyglutamic beta-glucan khác nhau sao"],
     "Tầng 2 — Nhóm Vá vữa": ["HA ceramide B5 khác nhau sao", "tỷ lệ ceramide 3:1:1 là gì", "ectoin và squalane có tác dụng gì"],
-    "Tầng 3 — Nhóm Tín hiệu": ["signal peptide và copper peptide khác nhau sao", "collagen bôi ngoài da có thấm không"]
+    "Tầng 3 — Nhóm Tín hiệu": ["signal peptide và copper peptide khác nhau sao", "collagen bôi ngoài da có thấm không"],
+    "4A. Cách sử dụng Nhóm Cấp ẩm": ["cách dùng HA hyaluronic acid B5 panthenol ceramide ectoin", "cách dùng Squalane NMF Urea và dịch nhầy ốc sên snail mucin", "cách sử dụng dầu thực vật facial oil rosehip jojoba trên da mặt", "how to use hyaluronic acid B5 ceramide ectoin squalane urea facial oil"],
+    "4B. Cách sử dụng Nhóm Peptides": ["cách dùng signal peptide EGF và copper peptide GHK-Cu", "how to apply copper peptide GHK-Cu safely"]
   },
   "KB-ACT-05": {
     "Nhóm Diệt khuẩn": ["BPO 2.5% hay 5% tốt hơn", "lưu huỳnh sulfur trị mụn nấm thế nào"],
     "Hỗ trợ Kháng khuẩn": ["xịt HOCl trị mụn có tốt không", "IPPN IPMP chấm mụn dịu nhẹ"],
     "Làm dịu Thảo dược": ["hoạt chất nào kiềm dầu", "da mụn dầu nên dùng chất gì", "rau má kẽm đất sét có tác dụng gì"],
+    "4A. Cách sử dụng Hoạt chất Trị mụn": ["cách dùng BPO 2.5% short contact và lưu huỳnh sulfur", "cách dán miếng dán mụn hydrocolloid đúng cách trước hay sau serum", "cách xịt HOCl và chấm mụn IPPN IPMP", "cách đắp mặt nạ đất sét kaolin bentonite bao nhiêu phút", "how to use benzoyl peroxide sulfur hydrocolloid patch HOCl clay mask"],
+    "4B. Cách sử dụng Hoạt chất Làm dịu": ["cách dùng rau má cica trà xanh diếp cá tràm trà tea tree oil", "cách sử dụng kẽm Zinc PCA và Zinc Oxide", "how to apply tea tree oil zinc pca cica safely"],
     "Phối hợp chuẩn": ["BPO dùng chung với gì", "benzoyl peroxide kỵ gì"]
   },
   "KB-ACT-06": {
@@ -73,7 +81,9 @@
     "Dị nguyên Hương liệu": ["hương liệu và tinh dầu có gây dị ứng không", "is fragrance in moisturizer bad for sensitive skin", "fragrance-free có chắc chắn không dị ứng không"],
     "Chất tẩy rửa Sulfate": ["thành phần nào dễ gây kích ứng", "đọc bảng thành phần cần tránh chất gì", "sữa rửa mặt có SLS có hại không", "MI MCI chất bảo quản có nguy hiểm không", "methylisothiazolinone trong mỹ phẩm", "bôi kem chống nắng avobenzone đè cushion octinoxate bị sao không"],
     "Bẫy báo oan Tương tác": ["peptide đồng dùng chung vitamin C được không", "các loại peptide có giống nhau không"],
-    "Phối hợp Biotech": ["vi kim dùng chung với retinol được không"]
+    "Phối hợp Biotech": ["vi kim dùng chung với retinol được không"],
+    "6B. Cách sử dụng Hoạt chất Lên men": ["cách sử dụng tinh chất lên men Galactomyces Bifida liposome", "cách dùng bột enzyme rửa mặt và peeling gel gommage", "how to use fermented essence liposome peeling gel enzyme"],
+    "6C. Cách sử dụng Bio-Spicule": ["cách sử dụng Bio-Spicule vi kim cấp 50 100 300 tại nhà", "cách dùng PDRN Exosome và NAD+ NMN đúng bước", "how to use spicule PDRN exosome NAD NMN"]
   },
   "KB-RTN-01": {
     "3 Quy luật gốc": ["bôi cái nào trước cái nào sau", "serum bôi trước hay kem dưỡng bôi trước", "thứ tự các bước skincare", "what order should I apply skincare products", "xịt HOCl và miếng dán mụn dán trước hay sau serum"],
@@ -121,7 +131,7 @@
     "Ở nhà có cần KCN": ["ở trong nhà có cần bôi kem chống nắng không", "ngồi văn phòng cả ngày có cần chống nắng", "trời râm mát có phải bôi chống nắng không", "do I need sunscreen indoors", "rửa mặt bằng nước ấm hay nước lạnh", "rửa mặt nước nóng có hại không", "bôi hyaluronic acid HA lên da khô có bị hút ẩm ngược không", "bôi hyaluronic acid sao da vẫn khô"],
     "Đeo khẩu trang": ["đeo khẩu trang bị nổi mụn", "mụn ở cằm và má do khẩu trang", "tập thể dục ra mồ hôi bị mụn", "đi gym xong rửa mặt thế nào", "vỏ gối mũ bảo hiểm gây mụn"],
     "Chế độ ăn": ["uống sữa có bị mụn không", "ăn đồ ngọt trà sữa có nổi mụn không", "thức khuya stress có làm da lên mụn không", "ăn gì để bớt mụn", "does milk or sugar cause acne"],
-    "Chăm sóc vùng Mắt": ["mắt bị quầng thâm bọng mắt", "môi khô nứt nẻ chăm sóc sao", "dưỡng da cổ thế nào", "viêm nang lông da gà keratosis pilaris bôi gì"],
+    "Chăm sóc vùng Mắt": ["mắt bị quầng thâm bọng mắt", "môi khô nứt nẻ chăm sóc sao", "dưỡng da cổ thế nào", "viêm nang lông da gà keratosis pilaris bôi gì", "cách sử dụng Caffeine và Vitamin K Haloxyl cho vùng mắt"],
     "Skincare theo Độ tuổi": ["tuổi dậy thì nên skincare thế nào", "bao nhiêu tuổi nên bắt đầu chống lão hóa", "con trai chăm da ra sao"],
     "Bóc trần 10 Lầm tưởng": ["bôi kem đánh răng lên mụn được không", "rửa mặt bằng chanh có trắng da không", "những lầm tưởng khi chăm sóc da"]
   },
