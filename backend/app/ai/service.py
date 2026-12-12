@@ -25,7 +25,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from .. import repository
-from ..db import ProductRow
+from ..db import AiFeedbackRow, ProductRow
 from ..config import settings
 from ..i18n import Lang, T, use_lang
 from ..models import ActiveClass, AllergenGroup, Concern, Experience, Makeup, Profile, Sensitivity, SkinType
@@ -238,6 +238,30 @@ class AiMetaResponse(BaseModel):
     catalog_count: int | None = None
     goals: list[dict[str, Any]]
     popular_existing_actives: list[dict[str, Any]]
+
+
+class AiFeedbackRequest(BaseModel):
+    rating: Literal[1, -1]
+    chat_id: str | None = Field(default=None, max_length=64)
+    message_id: str | None = Field(default=None, max_length=64)
+    user_message: str = Field(default="", max_length=2000)
+    assistant_reply: str = Field(default="", max_length=6000)
+    reason: Literal["inaccurate", "not_personalized", "missing_source", "other"] | None = None
+    comment: str | None = Field(default=None, max_length=500)
+
+
+class AiFeedbackResponse(BaseModel):
+    id: int
+    rating: int
+    reason: str | None = None
+
+
+class AiFeedbackSummaryResponse(BaseModel):
+    total: int
+    thumbs_up: int
+    thumbs_down: int
+    satisfaction_rate: float
+    reasons: dict[str, int] = Field(default_factory=dict)
 
 
 # ---------------------------------------------------------------------------
@@ -1074,6 +1098,63 @@ def _catalog_count(session: Session | None) -> int:
     return len(repository.load_seed())
 
 
+def record_feedback(
+    request: AiFeedbackRequest,
+    session: Session,
+    *,
+    user_id: int | None = None,
+) -> AiFeedbackResponse:
+    """Persist or update thumbs up/down feedback on an AI reply."""
+    existing: AiFeedbackRow | None = None
+    if request.message_id:
+        stmt = select(AiFeedbackRow).where(AiFeedbackRow.message_id == request.message_id)
+        if user_id is not None:
+            stmt = stmt.where(AiFeedbackRow.user_id == user_id)
+        existing = session.scalar(stmt.order_by(AiFeedbackRow.id.desc()))
+    if existing is not None:
+        existing.rating = request.rating
+        existing.reason = request.reason
+        if request.comment is not None:
+            existing.comment = request.comment
+        session.commit()
+        session.refresh(existing)
+        return AiFeedbackResponse(id=existing.id, rating=existing.rating, reason=existing.reason)
+
+    row = AiFeedbackRow(
+        user_id=user_id,
+        chat_id=request.chat_id,
+        message_id=request.message_id,
+        user_message=request.user_message[:2000],
+        assistant_reply=request.assistant_reply[:6000],
+        rating=request.rating,
+        reason=request.reason,
+        comment=request.comment,
+    )
+    session.add(row)
+    session.commit()
+    session.refresh(row)
+    return AiFeedbackResponse(id=row.id, rating=row.rating, reason=row.reason)
+
+
+def get_feedback_summary(session: Session) -> AiFeedbackSummaryResponse:
+    rows = list(session.scalars(select(AiFeedbackRow)).all())
+    total = len(rows)
+    up = sum(1 for r in rows if r.rating == 1)
+    down = sum(1 for r in rows if r.rating == -1)
+    reasons: dict[str, int] = {}
+    for r in rows:
+        if r.reason:
+            reasons[r.reason] = reasons.get(r.reason, 0) + 1
+    rate = round(up / total, 4) if total else 0.0
+    return AiFeedbackSummaryResponse(
+        total=total,
+        thumbs_up=up,
+        thumbs_down=down,
+        satisfaction_rate=rate,
+        reasons=reasons,
+    )
+
+
 def ai_meta(
     kb: KnowledgeBase | None = None,
     rag: HybridRagStore | None = None,
@@ -1357,6 +1438,189 @@ def detect_message_lang(text: str, fallback: Lang = "vi") -> Lang:
     return fallback
 
 
+def _clean_active_label(name: str) -> str:
+    return re.sub(r"^#\d+\s+", "", name).strip()
+
+
+def _build_smart_followups(
+    resp: AiChatResponse,
+    *,
+    user_message: str,
+    mentioned_actives: list[int],
+    kb: KnowledgeBase,
+    lang: Lang,
+    profile: Profile | None,
+) -> InlinePrompt | None:
+    """Attach 2-3 contextual follow-up chips (0 extra LLM calls) to guide the next turn."""
+    if resp.hard_stop or resp.refusal or resp.inline_prompt is not None:
+        return None
+    if resp.intent not in ("knowledge_qa", "active_qa", "compare_qa", "interaction_qa", "product_handoff"):
+        return None
+
+    vi = lang == "vi"
+    user_folded = fold_vietnamese(user_message)
+    candidates: list[tuple[str, str]] = []
+
+    if resp.intent == "active_qa" and mentioned_actives:
+        act = _clean_active_label(kb.names[mentioned_actives[0]])
+        candidates = (
+            [
+                (f"Tìm sản phẩm chứa {act}", f"Gợi ý sản phẩm chứa {act}"),
+                (f"Cách dùng & thứ tự thoa {act}", f"Cách dùng {act} và thứ tự thoa chuẩn sáng tối?"),
+                (f"{act} kỵ với chất nào?", f"{act} không nên dùng chung với hoạt chất nào?"),
+            ]
+            if vi
+            else [
+                (f"Find products with {act}", f"Recommend products containing {act}"),
+                (f"How to layer {act}", f"How should I use and layer {act} in my routine?"),
+                (f"Conflicts with {act}", f"What actives should not be mixed with {act}?"),
+            ]
+        )
+    elif resp.intent == "compare_qa" and len(mentioned_actives) >= 2:
+        a = _clean_active_label(kb.names[mentioned_actives[0]])
+        b = _clean_active_label(kb.names[mentioned_actives[1]])
+        candidates = (
+            [
+                (f"Dùng chung {a} + {b} được không?", f"Dùng chung {a} với {b} được không?"),
+                (f"Tìm sản phẩm chứa {a}", f"Gợi ý sản phẩm chứa {a}"),
+                (f"Tìm sản phẩm chứa {b}", f"Gợi ý sản phẩm chứa {b}"),
+            ]
+            if vi
+            else [
+                (f"Can I mix {a} + {b}?", f"Can I use {a} together with {b}?"),
+                (f"Find {a} products", f"Recommend products containing {a}"),
+                (f"Find {b} products", f"Recommend products containing {b}"),
+            ]
+        )
+    elif resp.intent == "interaction_qa":
+        candidates = (
+            [
+                ("Cách chia lịch Skin Cycling 4 tối", "Skin Cycling 4 tối thực hiện như thế nào?"),
+                ("Thứ tự thoa các bước chuẩn", "Thứ tự thoa các bước skincare chuẩn sáng tối là gì?"),
+                ("Tìm kem dưỡng phục hồi hàng rào da", "Gợi ý kem dưỡng phục hồi hàng rào da dịu nhẹ"),
+            ]
+            if vi
+            else [
+                ("4-night Skin Cycling guide", "How does 4-night Skin Cycling work?"),
+                ("Proper layering order", "What is the proper AM/PM skincare layering order?"),
+                ("Find a barrier-repair cream", "Recommend a gentle barrier-repair moisturizer"),
+            ]
+        )
+    elif resp.intent == "product_handoff" and resp.products:
+        candidates = (
+            [
+                ("Lọc dịu nhẹ hơn, không hương liệu", "Có lựa chọn nào dịu nhẹ hơn không hương liệu không?"),
+                ("Tìm chai rẻ hơn dưới 300k", "Có chai nào tương tự giá rẻ hơn dưới 300k không?"),
+                ("Thứ tự thoa chuẩn trong routine", "Thứ tự thoa các bước skincare chuẩn sáng tối là gì?"),
+            ]
+            if vi
+            else [
+                ("Gentler fragrance-free picks", "Any gentler fragrance-free alternatives?"),
+                ("Cheaper options under 300k", "Any cheaper options under 300k?"),
+                ("How to layer in routine", "What is the proper skincare layering order?"),
+            ]
+        )
+    elif resp.intent == "knowledge_qa":
+        top_doc = resp.citations[0].doc_id if resp.citations else ""
+        if top_doc.startswith("KB-TRBL"):
+            candidates = (
+                [
+                    ("Cách phục hồi hàng rào da yếu", "Cách phục hồi hàng rào bảo vệ da bị tổn thương?"),
+                    ("Tìm kem dưỡng phục hồi dịu nhẹ", "Gợi ý kem dưỡng phục hồi không hương liệu cho da nhạy cảm"),
+                    ("Cách Patch Test hoạt chất mới", "Cách làm quen hoạt chất mới và Patch Test an toàn?"),
+                ]
+                if vi
+                else [
+                    ("Barrier repair guide", "How do I repair a damaged skin barrier?"),
+                    ("Gentle barrier creams", "Recommend a fragrance-free barrier repair moisturizer"),
+                    ("Safe patch testing", "How should I patch test and onboard new actives?"),
+                ]
+            )
+        elif top_doc.startswith(("KB-CLN", "KB-SUN", "KB-SCI-02")):
+            candidates = (
+                [
+                    ("Tìm KCN dịu nhẹ hợp hồ sơ da", "Gợi ý kem chống nắng phù hợp hồ sơ da của mình"),
+                    ("Cách nhũ hóa dầu tẩy trang chuẩn", "Cách nhũ hóa dầu tẩy trang chuẩn để không bị mụn ẩn?"),
+                    ("Tìm sữa rửa mặt pH dịu nhẹ", "Gợi ý sữa rửa mặt dịu nhẹ không hương liệu"),
+                ]
+                if vi
+                else [
+                    ("Find sunscreen for my skin", "Recommend a sunscreen suited to my skin profile"),
+                    ("How to emulsify cleansing oil", "How do I emulsify cleansing oil properly?"),
+                    ("Gentle cleansers", "Recommend a gentle fragrance-free cleanser"),
+                ]
+            )
+        elif top_doc.startswith(("KB-ACNE", "KB-DIAG")):
+            candidates = (
+                [
+                    ("Phân biệt đẩy mụn vs kích ứng", "Phân biệt đẩy mụn Purging với kích ứng Breakout?"),
+                    ("So sánh AHA và BHA", "So sánh AHA và BHA cho da dầu mụn?"),
+                    ("Tìm sản phẩm trị mụn chứa BHA", "Gợi ý sản phẩm chứa BHA cho da mụn"),
+                ]
+                if vi
+                else [
+                    ("Purging vs Irritation", "How do I tell Purging apart from Irritation?"),
+                    ("Compare AHA vs BHA", "Compare AHA and BHA for acne-prone skin"),
+                    ("Find BHA products", "Recommend BHA products for acne"),
+                ]
+            )
+        elif top_doc.startswith("KB-PIG"):
+            candidates = (
+                [
+                    ("Phân biệt thâm đỏ PIE & thâm đen PIH", "Phân biệt thâm đỏ PIE và thâm đen PIH?"),
+                    ("Tìm serum mờ thâm Niacinamide", "Gợi ý serum chứa Niacinamide hoặc Tranexamic Acid mờ thâm"),
+                    ("Chọn KCN bảo vệ thâm nám", "SPF 30 và SPF 50 khác nhau thế nào, có cần bôi lại KCN trong nhà không?"),
+                ]
+                if vi
+                else [
+                    ("PIE vs PIH marks", "What is the difference between PIE and PIH marks?"),
+                    ("Dark-spot serums", "Recommend dark-spot serums with Niacinamide or Tranexamic Acid"),
+                    ("Sunscreen for dark spots", "How much sunscreen do I need and should I reapply indoors?"),
+                ]
+            )
+        else:
+            candidates = (
+                [
+                    ("Thứ tự thoa chuẩn sáng tối", "Thứ tự thoa các bước skincare chuẩn sáng tối là gì?"),
+                    ("Cách Patch Test hoạt chất mới", "Cách làm quen hoạt chất mới và Patch Test an toàn?"),
+                ]
+                if vi
+                else [
+                    ("AM/PM layering order", "What is the proper AM/PM skincare layering order?"),
+                    ("How to patch test", "How should I safely patch test new actives?"),
+                ]
+            )
+            if profile is None:
+                candidates.append(
+                    ("Làm Skin Quiz cá nhân hóa", "__OPEN_SKIN_QUIZ__")
+                    if vi
+                    else ("Take Skin Quiz to personalize", "__OPEN_SKIN_QUIZ__")
+                )
+            else:
+                candidates.append(
+                    ("Tìm sản phẩm hợp hồ sơ da", "Gợi ý sữa rửa mặt dịu nhẹ phù hợp hồ sơ da của mình")
+                    if vi
+                    else ("Find products for my skin", "Recommend a gentle cleanser for my skin profile")
+                )
+
+    options: list[InlineChoice] = []
+    for lbl, val in candidates:
+        val_f = fold_vietnamese(val)
+        # Skip chips that repeat the user's exact question
+        if val != "__OPEN_SKIN_QUIZ__" and (val_f == user_folded or (len(user_folded) >= 12 and user_folded in val_f)):
+            continue
+        options.append(InlineChoice(label=lbl, value=val))
+        if len(options) >= 3:
+            break
+    if not options:
+        return None
+    return InlinePrompt(
+        question=T("Gợi ý hỏi tiếp:", "Suggested follow-ups:"),
+        field="smart_followup",
+        options=options,
+    )
+
+
 def handle_chat(
     request: AiChatRequest,
     session: Session,
@@ -1369,7 +1633,19 @@ def handle_chat(
 ) -> AiChatResponse:
     eff_lang: Lang = detect_message_lang(request.message, fallback=lang) if auto_lang else lang
     with use_lang(eff_lang):
-        return _handle_chat_inner(request, session, lang=eff_lang, kb=kb, rag=rag, http_client=http_client)
+        eff_kb = kb or load_kb()
+        resp = _handle_chat_inner(request, session, lang=eff_lang, kb=eff_kb, rag=rag, http_client=http_client)
+        if resp.inline_prompt is None and not resp.hard_stop and not resp.refusal:
+            mentioned = detect_actives(request.message)
+            resp.inline_prompt = _build_smart_followups(
+                resp,
+                user_message=request.message,
+                mentioned_actives=mentioned,
+                kb=eff_kb,
+                lang=eff_lang,
+                profile=request.profile,
+            )
+        return resp
 
 
 def _sse_event(event: str, payload: dict[str, Any]) -> str:

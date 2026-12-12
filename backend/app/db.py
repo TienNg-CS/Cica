@@ -195,6 +195,23 @@ class AiChatRow(Base):
     )
 
 
+class AiFeedbackRow(Base):
+    """Human-in-the-loop thumbs up/down feedback on an AI assistant reply."""
+
+    __tablename__ = "ai_feedback"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True)
+    chat_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    message_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    user_message: Mapped[str] = mapped_column(Text, default="")
+    assistant_reply: Mapped[str] = mapped_column(Text, default="")
+    rating: Mapped[int] = mapped_column(Integer)  # 1 = thumbs up, -1 = thumbs down
+    reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    comment: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+
+
 engine = create_engine(settings.database_url, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 

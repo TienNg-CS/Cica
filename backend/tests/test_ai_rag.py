@@ -897,6 +897,78 @@ def test_multiturn_rewrite_carries_over_non_active_topic_and_uses_llm_when_enabl
     assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_llm.citations)
 
 
+def test_ai_feedback_endpoints_record_update_and_summarize(client):
+    r1 = client.post(
+        "/ai/feedback",
+        json={
+            "rating": 1,
+            "message_id": "msg-101",
+            "user_message": "Niacinamide là gì?",
+            "assistant_reply": "Niacinamide là Vitamin B3 [ACT-14].",
+        },
+    )
+    assert r1.status_code == 200
+    assert r1.json()["rating"] == 1
+
+    # Submitting a thumbs-down + reason for another message
+    r2 = client.post(
+        "/ai/feedback",
+        json={
+            "rating": -1,
+            "message_id": "msg-102",
+            "user_message": "Test",
+            "assistant_reply": "Reply",
+            "reason": "missing_source",
+        },
+    )
+    assert r2.status_code == 200
+    assert r2.json()["reason"] == "missing_source"
+
+    # Updating msg-102 reason upserts instead of duplicating
+    r2_upd = client.post(
+        "/ai/feedback",
+        json={
+            "rating": -1,
+            "message_id": "msg-102",
+            "reason": "inaccurate",
+        },
+    )
+    assert r2_upd.status_code == 200
+    assert r2_upd.json()["id"] == r2.json()["id"]
+    assert r2_upd.json()["reason"] == "inaccurate"
+
+    summary = client.get("/ai/feedback/summary").json()
+    assert summary["total"] >= 2
+    assert summary["thumbs_up"] >= 1
+    assert summary["thumbs_down"] >= 1
+    assert summary["reasons"].get("inaccurate", 0) >= 1
+
+
+def test_smart_followup_chips_are_contextual_bilingual_and_skipped_on_refusal(client):
+    # 1. Knowledge QA (Purging) -> gets contextual barrier/patch-test follow-up chips
+    r_kb = client.post("/ai/chat", json={"message": "Phân biệt đẩy mụn Purging với kích ứng Breakout?"}).json()
+    assert r_kb["inline_prompt"] is not None
+    assert r_kb["inline_prompt"]["field"] == "smart_followup"
+    assert 2 <= len(r_kb["inline_prompt"]["options"]) <= 3
+
+    # 2. Active QA -> includes product search & layering chips for that active
+    r_act = client.post("/ai/chat", json={"message": "Niacinamide là gì?"}).json()
+    assert r_act["inline_prompt"] is not None
+    labels = " ".join(o["label"].lower() for o in r_act["inline_prompt"]["options"])
+    assert "niacinamide" in labels
+
+    # 3. English query -> chips are in English
+    r_en = client.post("/ai/chat", json={"message": "Can I use Retinol together with BHA?"}).json()
+    assert r_en["inline_prompt"] is not None
+    assert "follow-up" in r_en["inline_prompt"]["question"].lower()
+
+    # 4. Refusal & hard-stop do NOT attach smart_followup chips
+    r_ref = client.post("/ai/chat", json={"message": "Giá vàng SJC hôm nay bao nhiêu?"}).json()
+    assert r_ref["refusal"] is True and r_ref["inline_prompt"] is None
+
+
+
+
 
 
 
