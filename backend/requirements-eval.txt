@@ -1,0 +1,6 @@
+# Optional LLM-as-Judge evaluation frameworks for SkinRoutine AI.
+# Install on Codespace / local dev only when running RAGAS or DeepEval benchmarks:
+#   pip install -r requirements-eval.txt
+ragas>=0.2.10
+langchain-openai>=0.3.0
+deepeval>=2.0.0
