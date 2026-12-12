@@ -7,10 +7,12 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import {
   CICA_BLINK_CLIP,
+  CICA_EXPRESSION_KEYS,
   computeNextBlinkDelayMs,
   isCicaHeadBoneName,
   isClickNotDrag,
   selectBodyClip,
+  selectFacialExpression,
   type CicaBodyClip,
   type CicaMood,
   type PointerPoint,
@@ -317,6 +319,7 @@ export default function CicaCanvas3D({
     let blinkAction: THREE.AnimationAction | null = null;
     let activeBodyAction: THREE.AnimationAction | null = null;
     let fadingBodyAction: THREE.AnimationAction | null = null;
+    const morphMeshes: THREE.Mesh[] = [];
 
     // Rig bone references for smooth procedural life
     const bones: {
@@ -548,6 +551,9 @@ export default function CicaCanvas3D({
           if ((obj as THREE.Mesh).isMesh) {
             const mesh = obj as THREE.Mesh;
             mesh.frustumCulled = false;
+            if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
+              morphMeshes.push(mesh);
+            }
             const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
             for (const mat of mats) {
               if (mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
@@ -798,9 +804,17 @@ export default function CicaCanvas3D({
           );
         }
 
-        // Cursor gaze + listening tilt + thinking tilt + reply nod split naturally across Neck (35%) & Head (65%)
-        const targetYaw = pointerActive && !isDragging ? gazeTarget.yaw : 0;
-        const targetPitch = pointerActive && !isDragging ? gazeTarget.pitch : 0;
+        // Cursor gaze + subtle autonomous look-around when idle + listening/thinking/reply nod
+        const idleGlanceYaw =
+          !pointerActive && !isDragging && currentMood === "idle" && !isTypingRef.current
+            ? Math.sin(elapsed * 0.55) * 0.09 + Math.sin(elapsed * 0.23) * 0.05
+            : 0;
+        const idleGlancePitch =
+          !pointerActive && !isDragging && currentMood === "idle" && !isTypingRef.current
+            ? Math.sin(elapsed * 0.42) * 0.03
+            : 0;
+        const targetYaw = pointerActive && !isDragging ? gazeTarget.yaw : idleGlanceYaw;
+        const targetPitch = pointerActive && !isDragging ? gazeTarget.pitch : idleGlancePitch;
         gazeCurrent.yaw = THREE.MathUtils.lerp(gazeCurrent.yaw, targetYaw, smooth);
         gazeCurrent.pitch = THREE.MathUtils.lerp(gazeCurrent.pitch, targetPitch, smooth);
 
@@ -837,6 +851,34 @@ export default function CicaCanvas3D({
         thinkingWeight = 0;
         typingWeight = 0;
         nodElapsed = -1;
+      }
+
+      // Smoothly drive all 7 custom facial expression Shape Keys alongside Blink
+      if (morphMeshes.length > 0) {
+        const isWaving = activeBodyAction !== null && activeBodyAction === bodyActions.Wave_One_Hand;
+        const targetExp = selectFacialExpression({
+          mood: moodRef.current,
+          isTyping: isTypingRef.current,
+          isWaving,
+        });
+        const expLerp = reducedMotionRef.current ? 1 : Math.min(1, delta * 7.5);
+        for (const mesh of morphMeshes) {
+          const dict = mesh.morphTargetDictionary;
+          const inf = mesh.morphTargetInfluences;
+          if (!dict || !inf) continue;
+          const blinkIdx = dict.Blink;
+          const blinkWeight = blinkIdx !== undefined ? inf[blinkIdx] ?? 0 : 0;
+          for (const key of CICA_EXPRESSION_KEYS) {
+            const idx = dict[key];
+            if (idx === undefined) continue;
+            let goal = targetExp[key];
+            if (key === "EyeSmile" || key === "EyeWide") {
+              // Soften EyeSmile/EyeWide while Blink is closing eyelids so lids never clip
+              goal *= Math.max(0, 1 - blinkWeight * 0.85);
+            }
+            inf[idx] = THREE.MathUtils.lerp(inf[idx] ?? 0, goal, expLerp);
+          }
+        }
       }
 
       controls.update();
