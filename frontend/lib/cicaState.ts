@@ -19,6 +19,25 @@ export interface CicaBodyAction {
 
 export type CicaMascotSlot = "sidebar" | "compact" | null;
 
+export const CICA_EXPRESSION_KEYS = [
+  "EyeSmile",
+  "MouthClose",
+  "MouthSmile",
+  "MouthO",
+  "BrowThink",
+  "BrowConcern",
+  "EyeWide",
+] as const;
+
+export type CicaExpressionKey = (typeof CICA_EXPRESSION_KEYS)[number];
+export type CicaExpressionWeights = Record<CicaExpressionKey, number>;
+
+export interface CicaExpressionInput {
+  mood: CicaMood;
+  isTyping: boolean;
+  isWaving: boolean;
+}
+
 export interface PointerPoint {
   x: number;
   y: number;
@@ -89,4 +108,35 @@ export function isCicaHeadBoneName(name: string): boolean {
 
 export function shouldReduceCicaMotion(osReduced: boolean, prefMotion: string | undefined): boolean {
   return osReduced || prefMotion === "reduce";
+}
+
+const ZERO_EXPRESSION: CicaExpressionWeights = {
+  EyeSmile: 0,
+  MouthClose: 0,
+  MouthSmile: 0,
+  MouthO: 0,
+  BrowThink: 0,
+  BrowConcern: 0,
+  EyeWide: 0,
+};
+
+export function selectFacialExpression(input: CicaExpressionInput): CicaExpressionWeights {
+  if (input.mood === "alert") {
+    return { ...ZERO_EXPRESSION, MouthClose: 0.92, BrowConcern: 0.85 };
+  }
+  if (input.mood === "thinking") {
+    return { ...ZERO_EXPRESSION, MouthClose: 0.45, MouthO: 0.35, BrowThink: 0.85 };
+  }
+  if (input.isWaving || input.mood === "greeting" || input.mood === "replied") {
+    return {
+      ...ZERO_EXPRESSION,
+      EyeSmile: input.mood === "replied" ? 0.85 : 0.72,
+      MouthSmile: input.mood === "replied" ? 0.9 : 0.8,
+      EyeWide: input.isWaving ? 0.12 : 0,
+    };
+  }
+  if (input.isTyping) {
+    return { ...ZERO_EXPRESSION, MouthClose: 0.75, EyeWide: 0.35 };
+  }
+  return { ...ZERO_EXPRESSION, MouthClose: 0.9, MouthSmile: 0.25 };
 }

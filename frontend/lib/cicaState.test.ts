@@ -10,6 +10,7 @@ import {
   isClickNotDrag,
   selectActiveMascotSlot,
   selectBodyClip,
+  selectFacialExpression,
   shouldReduceCicaMotion,
 } from "./cicaState.ts";
 
@@ -75,4 +76,32 @@ test("shouldReduceCicaMotion honors both OS prefers-reduced-motion and in-app pr
   assert.equal(shouldReduceCicaMotion(false, "reduce"), true);
   assert.equal(shouldReduceCicaMotion(true, "reduce"), true);
   assert.equal(shouldReduceCicaMotion(false, undefined), false);
+});
+
+test("selectFacialExpression maps moods, typing, and waving to non-conflicting morph weights", () => {
+  const idle = selectFacialExpression({ mood: "idle", isTyping: false, isWaving: false });
+  assert.ok(idle.MouthClose > 0.5);
+  assert.equal(idle.BrowConcern, 0);
+
+  const typing = selectFacialExpression({ mood: "idle", isTyping: true, isWaving: false });
+  assert.ok(typing.EyeWide > 0);
+  assert.ok(typing.MouthClose > 0.5);
+
+  const thinking = selectFacialExpression({ mood: "thinking", isTyping: false, isWaving: false });
+  assert.ok(thinking.BrowThink > 0.5);
+  assert.ok(thinking.MouthO > 0);
+
+  const replied = selectFacialExpression({ mood: "replied", isTyping: false, isWaving: false });
+  assert.ok(replied.EyeSmile > 0.5);
+  assert.ok(replied.MouthSmile > 0.5);
+
+  const waving = selectFacialExpression({ mood: "idle", isTyping: false, isWaving: true });
+  assert.ok(waving.EyeSmile > 0.5);
+  assert.ok(waving.MouthSmile > 0.5);
+
+  const alert = selectFacialExpression({ mood: "alert", isTyping: false, isWaving: false });
+  assert.ok(alert.BrowConcern > 0.5);
+  assert.ok(alert.MouthClose > 0.5);
+  assert.equal(alert.EyeSmile, 0);
+  assert.equal(alert.MouthSmile, 0);
 });
