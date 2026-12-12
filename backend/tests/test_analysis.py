@@ -168,3 +168,16 @@ def test_remaining_table_actives_are_detected():
     } <= p.active_classes
     # A preservative is not the moisturizing urea.
     assert A.urea_nmf not in analyze(make_product("y", "moisturizer", ["Aqua", "Diazolidinyl Urea"])).active_classes
+
+
+def test_cached_analysis_follows_the_product_and_cannot_be_corrupted():
+    from tests.conftest import make_product
+
+    plain = make_product("cache-x", "serum", ["Aqua", "Glycerin"])
+    first = analyze(plain)
+    first.actives["retinoid"] = 9  # a caller changing its copy must not change the cache
+    assert analyze(plain).actives == {}
+    # Same id with a new INCI list (catalog updated) is analysed afresh.
+    updated = make_product("cache-x", "serum", ["Aqua", "Retinol"])
+    assert analyze(updated).active_classes == {"retinoid"}
+    assert analyze(updated).product is updated

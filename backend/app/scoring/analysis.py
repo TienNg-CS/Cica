@@ -1,6 +1,8 @@
 """Turn a Product into the facts the scorer needs (actives, irritants, flags)."""
 
-from dataclasses import dataclass, field
+from collections import OrderedDict
+from dataclasses import dataclass, field, replace
+from threading import Lock
 
 from ..i18n import T
 from ..models import ActiveClass, Category, Product
@@ -72,7 +74,39 @@ class ProductAnalysis:
         return labels
 
 
+# Analysing the INCI list of every product on each catalog request (976 products, ~0.6 s) made the
+# products page slow. The result depends only on the product's own data, so it is cached by that.
+_CACHE_SIZE = 4096
+_cache: OrderedDict[str, ProductAnalysis] = OrderedDict()
+_cache_lock = Lock()
+
+
 def analyze(product: Product) -> ProductAnalysis:
+    key = product.model_dump_json()
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit is not None:
+            _cache.move_to_end(key)
+    if hit is None:
+        hit = _analyze(product)
+        with _cache_lock:
+            _cache[key] = hit
+            if len(_cache) > _CACHE_SIZE:
+                _cache.popitem(last=False)
+    # A fresh copy each time, so a caller can never change what the cache holds.
+    return replace(
+        hit,
+        product=product,
+        actives=dict(hit.actives),
+        fragrance_allergens=list(hit.fragrance_allergens),
+        essential_oils=list(hit.essential_oils),
+        comedogenic=list(hit.comedogenic),
+        harsh_surfactants=list(hit.harsh_surfactants),
+        trace_actives={k: list(v) for k, v in hit.trace_actives.items()},
+    )
+
+
+def _analyze(product: Product) -> ProductAnalysis:
     result = ProductAnalysis(product=product)
     declared = {spec.name: spec.percent for spec in product.actives}
     line = kb.one_percent_line(product.ingredients)
