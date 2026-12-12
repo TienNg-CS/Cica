@@ -1,7 +1,20 @@
-# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (18 CHƯƠNG CANONICAL RAG)
+# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (18 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)
 
-> **Phiên bản biên soạn chuẩn hóa**: `2026-12-12` • **Số chương**: `18` • **Tổng số mục (Chunks RAG)**: `96` • **Tài liệu tham khảo duy nhất (References)**: `108`
+> **Phiên bản biên soạn chuẩn hóa**: `2026-12-12` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `18` • **Tổng số mục (Chunks RAG)**: `96` • **Tài liệu tham khảo duy nhất (References)**: `108`
 > **Phạm vi an toàn**: Kiến thức giáo dục & chăm sóc da mỹ phẩm không kê đơn (OTC). Không thay thế chẩn đoán hay kê đơn của bác sĩ da liễu.
+
+## Bản đồ 8 Vấn đề da chính thức trên Web
+
+| STT | Mã Web (`Concern`) | Tên hiển thị | Phạm vi nhánh lâm sàng & Cờ đỏ |
+|---|---|---|---|
+| 1 | `acne` | **Mụn** | Mụn ẩn/đầu trắng, mụn viêm mức 1–2, mụn nấm Malassezia (FA-Safe); cờ đỏ mụn bọc/nang mức 3 |
+| 2 | `pores` | **Lỗ chân lông, mụn đầu đen** | Lỗ chân lông to do dầu thừa/lão hóa, mụn đầu đen hở miệng, phân biệt sợi bã nhờn sinh lý |
+| 3 | `dark_spots` | **Thâm, sạm** | Thâm đỏ PIE, thâm đen/nâu PIH, tàn nhang, nám nông/nám mảng (cờ đỏ nám chân sâu/Bớt Hori) |
+| 4 | `dullness` | **Da xỉn màu** | Da kém rạng rỡ, xỉn vàng do oxy hóa/đường hóa (Glycation), dày sừng bề mặt |
+| 5 | `dehydration` | **Thiếu nước, bong tróc** | Da khô thiếu dầu, da thiếu nước tiết dầu bù (TEWL), bong vảy hanh khô/điều hòa |
+| 6 | `aging` | **Lão hoá, nếp nhăn** | Quang lão hóa (Photoaging/UVA/MMPs), suy giảm collagen sau tuổi 25, nếp nhăn mảnh |
+| 7 | `redness` | **Đỏ, dễ kích ứng** | Da nhạy cảm bẩm sinh (IFSI), vỡ hàng rào mắc phải, viêm da tiếp xúc; cờ đỏ Rosacea/corticoid |
+| 8 | `oiliness` | **Bóng dầu** | Tuyến bã nhờn hoạt động mạnh, phân biệt da dầu thật vs thiếu nước, chọn kết cấu kiềm dầu |
 
 ## Mục lục 18 Chương Chuẩn hóa
 
@@ -9,8 +22,8 @@
 2. **`KB-SCI-02`** (*science_mechanisms*) — Khoa học Làm sạch (Double Cleansing, Nhũ hóa, pH 5.5) & Kem chống nắng toàn tập (Màng lọc UV, SPF/PA/PPD, Visible Light, Lượng 2 ngón tay)
 3. **`KB-SCI-03`** (*science_mechanisms*) — Cơ chế & Phân loại 3 nhóm Mụn chính (Mụn không viêm, Mụn viêm chuẩn AAD 2024, Mụn nấm Malassezia) & Sợi bã nhờn
 4. **`KB-SCI-04`** (*science_mechanisms*) — Cơ chế & Chiến lược xử lý Sắc tố: Thâm đỏ (PIE), Thâm đen/nâu (PIH), Da xỉn màu & Nám mảng
-5. **`KB-DIAG-01`** (*diagnosis_rubrics*) — Nhận diện 4 Loại da gốc, Phân biệt Da Dầu vs Da Thiếu Nước, Da Nhạy cảm (IFSI) & Độ dung nạp hoạt chất
-6. **`KB-DIAG-02`** (*diagnosis_rubrics*) — Cây nhận diện 6 dạng Mụn, 5 dạng Đốm sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
+5. **`KB-DIAG-01`** (*diagnosis_rubrics*) — Nhận diện 4 Loại da gốc, Phân biệt Bóng dầu vs Thiếu nước, Đỏ dễ kích ứng (IFSI) & Độ dung nạp hoạt chất
+6. **`KB-DIAG-02`** (*diagnosis_rubrics*) — Bản đồ 8 Vấn đề da chuẩn trên hệ thống, Cây nhận diện Mụn & Sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
 7. **`KB-ACT-01`** (*actives_and_layering*) — Họ Retinoids & Trẻ hóa: So sánh Retinol, Retinal, Bakuchiol, Liposome & Ranh giới Thuốc kê đơn (Rx)
 8. **`KB-ACT-02`** (*actives_and_layering*) — Họ Acid Tẩy tế bào chết & Tiêu sừng: So sánh BHA, LHA, AHA (Glycolic/Lactic/Mandelic), PHA, Enzyme & Azelaic Acid
 9. **`KB-ACT-03`** (*actives_and_layering*) — Họ Dưỡng sáng, Sắc tố & Chống oxy hóa: Vitamin C, Ferulic, Niacinamide, NAG, Arbutin, Kojic, Resorcinols, Thiamidol, TXA, Melasyl & Glutathione
@@ -141,7 +154,7 @@
 
 ---
 
-# Chương 05 [KB-DIAG-01]: Nhận diện 4 Loại da gốc, Phân biệt Da Dầu vs Da Thiếu Nước, Da Nhạy cảm (IFSI) & Độ dung nạp hoạt chất
+# Chương 05 [KB-DIAG-01]: Nhận diện 4 Loại da gốc, Phân biệt Bóng dầu vs Thiếu nước, Đỏ dễ kích ứng (IFSI) & Độ dung nạp hoạt chất
 
 - **Nhóm (`doc_type`)**: `diagnosis_rubrics`
 - **Nguồn kiểm chứng chính**: Misery L, Ständer S et al. (IFSI Consensus, Acta Derm Venereol 2017); Do LHD et al. (AJCD 2020); Ooi K (Biol Pharm Bull 2021) [PMID:26939643 | PMID:31834575 | PMID:34334489]
@@ -162,7 +175,7 @@ Rất nhiều người thấy mặt bóng dầu liền dùng sữa rửa mặt t
 ## 3. Phân biệt Da nhạy cảm Bẩm sinh (IFSI) vs Da nhạy cảm Mắc phải (Vỡ hàng rào)
 - **Định nghĩa chuẩn quốc tế IFSI**: Theo đồng thuận chuyên gia của **Diễn đàn Quốc tế Nghiên cứu Ngứa — IFSI (Misery L, Ständer S et al., *Acta Derm Venereol* 2017 — `PMID:26939643`)**, **Hội chứng Da nhạy cảm (*Sensitive Skin Syndrome*)** là tình trạng xuất hiện các cảm giác khó chịu *(châm chích, nóng rát, đau, ngứa, tê râm ran)* trước các tác nhân vốn không gây kích thích trên da khỏe; làn da có thể trông hoàn toàn bình thường hoặc kèm ửng đỏ. Tổng quan của **Do LHD & Maibach H (*Am J Clin Dermatol* 2020 — `PMID:31834575`)** ghi nhận tỷ lệ tự báo cáo lên tới **60–70% ở nữ và 50–60% ở nam**, đòi hỏi phác đồ cá nhân hóa thay vì áp một công thức chung.
 - **Da nhạy cảm bẩm sinh / cơ địa**: Từ lâu đã dễ ửng đỏ, châm chích khi gặp nắng gió, đổi nhiệt độ, hương liệu hoặc mỹ phẩm mới dù chưa dùng treatment mạnh. **Hướng xử lý**: Đi từ nhóm hoạt chất dịu (**🟢 Vòng 1**), tránh hương liệu/cồn khô, tăng tần suất thật chậm theo lộ trình Onboarding 4 đợt.
-- **Da nhạy cảm mắc phải (do vỡ hàng rào `#1`)**: Trước đây da vốn khỏe, nhưng gần đây bỗng **rửa nước cũng xót, bôi kem dưỡng dịu cũng nóng rát, bong mảng** sau khi peel, lạm dụng AHA/BHA/Retinol hoặc kem không rõ nguồn gốc. **Hướng xử lý**: Khóa sạch mọi treatment 1–2 tuần để vá hàng rào bằng `Ceramides 3:1:1 + B5 + Ectoin + Cica`; khi lành hẳn da sẽ hồi phục độ khỏe ban đầu.
+- **Da nhạy cảm mắc phải (nhóm *Đỏ, dễ kích ứng* do vỡ hàng rào bảo vệ)**: Trước đây da vốn khỏe, nhưng gần đây bỗng **rửa nước cũng xót, bôi kem dưỡng dịu cũng nóng rát, bong mảng** sau khi peel, lạm dụng AHA/BHA/Retinol hoặc kem không rõ nguồn gốc. **Hướng xử lý**: Khóa sạch mọi treatment 1–2 tuần để vá hàng rào bằng `Ceramides 3:1:1 + B5 + Ectoin + Cica`; khi lành hẳn da sẽ hồi phục độ khỏe ban đầu.
 
 ## 4. Tách trục Độ nhạy cảm nền vs Độ dung nạp hoạt chất (Sensitive Base – High Tolerance)
 - **Nhạy cảm** là ngưỡng phản ứng tự nhiên của nền da (`Cao / Vừa / Thấp`), còn **Kinh nghiệm / Dung nạp** là khả năng thích nghi của da với một hoạt chất cụ thể sau thời gian dài làm quen đúng cách.
@@ -175,42 +188,46 @@ Rất nhiều người thấy mặt bóng dầu liền dùng sữa rửa mặt t
 
 ---
 
-# Chương 06 [KB-DIAG-02]: Cây nhận diện 6 dạng Mụn, 5 dạng Đốm sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
+# Chương 06 [KB-DIAG-02]: Bản đồ 8 Vấn đề da chuẩn trên hệ thống, Cây nhận diện Mụn & Sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
 
 - **Nhóm (`doc_type`)**: `diagnosis_rubrics`
 - **Nguồn kiểm chứng chính**: Reynolds RV et al. (AAD Acne Guideline, JAAD 2024); Tan MG et al. (J Dermatolog Treat 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024) [PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138]
 
-## 1. Cây nhận diện 6 dạng tổn thương Mụn tại nhà
-Đối chiếu đúng loại tổn thương trước khi chọn hoạt chất giúp tránh điều trị sai hướng (theo phân độ lâm sàng AAD 2024 — `PMID:38300170` và đặc trưng lâm sàng *Malassezia* — `PMID:39664138`):
+## 1. Bản đồ 8 Vấn đề da chuẩn trên hệ thống & Các nhánh lâm sàng đi kèm
+Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn đề da chính thức** (đồng bộ giữa Hồ sơ làn da, Skin Quiz, bộ lọc sản phẩm và kho tri thức RAG):
+1. **Mụn (`acne`)**: Gồm mụn không viêm (mụn ẩn, đầu trắng), mụn viêm nhẹ–vừa (sẩn đỏ, mụn mủ nhỏ) và mụn nấm *Malassezia* (cần lọc FA-Safe); mụn bọc/nang sâu mức 3 thuộc cờ đỏ y khoa.
+2. **Lỗ chân lông, mụn đầu đen (`pores`)**: Lỗ chân lông to do dầu thừa hoặc lão hóa, mụn đầu đen hở miệng và phân biệt với sợi bã nhờn sinh lý.
+3. **Thâm, sạm (`dark_spots`)**: Gồm thâm đỏ sau mụn (PIE), thâm đen/nâu sau mụn (PIH), tàn nhang và nám nông/nám mảng (nám chân sâu/Bớt Hori cần bác sĩ da liễu).
+4. **Da xỉn màu (`dullness`)**: Da kém rạng rỡ, xỉn vàng do stress oxy hóa, đường hóa (*Glycation*) hoặc dày sừng bề mặt.
+5. **Thiếu nước, bong tróc (`dehydration`)**: Da khô thiếu dầu, da thiếu nước tiết dầu bù (tăng TEWL) hoặc bong vảy do thời tiết hanh khô/điều hòa.
+6. **Lão hoá, nếp nhăn (`aging`)**: Quang lão hóa (*Photoaging* do tia UVA/MMPs), suy giảm collagen sau tuổi 25, nếp nhăn mảnh và kém đàn hồi.
+7. **Đỏ, dễ kích ứng (`redness`)**: Da nhạy cảm bẩm sinh (IFSI), vỡ hàng rào bảo vệ mắc phải sau treatment mạnh, hoặc viêm da tiếp xúc; cần phân biệt với bệnh lý Rosacea/nhiễm corticoid.
+8. **Bóng dầu (`oiliness`)**: Tuyến bã nhờn hoạt động mạnh toàn mặt hoặc vùng chữ T, cần chọn kết cấu mỏng ráo và kiềm dầu êm tránh tiết dầu bù.
+
+## 2. Cây nhận diện 6 dạng tổn thương thuộc nhóm Mụn & Lỗ chân lông
+Đối chiếu đúng dạng tổn thương trước khi chọn hoạt chất giúp tránh xử lý sai hướng (theo phân độ lâm sàng AAD 2024 — `PMID:38300170` và đặc trưng lâm sàng *Malassezia* — `PMID:39664138`):
 1. **Sợi bã nhờn (*Sebaceous Filaments*)**: Chấm li ti trắng ngà/xám nhạt xếp đều tăm tắp ở cánh mũi, cằm, sờ phẳng mịn — là **sinh lý bình thường**, không phải bệnh mụn và không bao giờ nặn sạch vĩnh viễn.
-2. **Mụn đầu đen & Mụn ẩn (Mụn không viêm `#4`)**: Nốt nhỏ không đỏ đau; đầu đen hở miệng bị oxy hóa đen; mụn ẩn gồ nhẹ dưới da cùng màu da, sờ thấy cộm lợn cợn.
-3. **Mụn sẩn đỏ & Mụn mủ nhỏ (Mụn viêm mức 1–2 `#5`)**: Nốt đỏ sưng gồ lên, ấn hơi tức, có thể có chấm mủ trắng nhỏ trên đỉnh (< ~25 nốt, chưa ăn sâu thành cục lớn).
+2. **Mụn đầu đen & Mụn ẩn (Mụn không viêm)**: Nốt nhỏ không đỏ đau; đầu đen hở miệng bị oxy hóa đen (nhóm *Lỗ chân lông, mụn đầu đen*); mụn ẩn gồ nhẹ dưới da cùng màu da, sờ thấy cộm lợn cợn.
+3. **Mụn sẩn đỏ & Mụn mủ nhỏ (Mụn viêm mức 1–2)**: Nốt đỏ sưng gồ lên, ấn hơi tức, có thể có chấm mủ trắng nhỏ trên đỉnh (< ~25 nốt, chưa ăn sâu thành cục lớn).
 4. **Mụn bọc / Mụn nang sâu (Mụn mức 3 — 🛑 CỜ ĐỎ Y KHOA)**: Cục viêm lớn, cứng hoặc mềm chứa mủ sâu dưới da, đau nhức, mọc thành mảng nguy cơ cao để lại sẹo rỗ → **ngưng tự xử lý OTC, đi khám bác sĩ da liễu ngay**.
-5. **Mụn nấm *Malassezia* (`#6`)**: Nốt sần/mủ nhỏ **đồng dạng 1–2 mm** mọc thành cụm ở trán, chân tóc, quai hàm, lưng ngực; **NGỨA râm ran tăng khi đổ mồ hôi**; bôi phác đồ mụn thường hoặc kem giàu dầu béo dễ nặng hơn (`PMID:39664138`).
+5. **Mụn nấm *Malassezia***: Nốt sần/mủ nhỏ **đồng dạng 1–2 mm** mọc thành cụm ở trán, chân tóc, quai hàm, lưng ngực; **NGỨA râm ran tăng khi đổ mồ hôi**; bôi phác đồ mụn thường hoặc kem giàu dầu béo dễ nặng hơn (`PMID:39664138`).
 6. **Mụn kích ứng / dị ứng mỹ phẩm**: Nổi ồ ạt mụn nước li ti kèm đỏ rát, ngứa nóng ngay sau 1–3 ngày dùng sản phẩm mới ở cả vùng da vốn nhẵn mịn.
 
-## 2. Bài test ấn ngón tay (Diascopy) & Cây phân biệt 5 dạng Đốm sắc tố
-Để chọn đúng nhóm hoạt chất (hạ viêm/mạch máu vs ức chế melanin), làm bài test **Ấn ngón tay (Diascopy đơn giản)** — ấn nhẹ đầu ngón tay sạch hoặc mặt kính trong lên đốm thâm rồi thả ra (cơ chế phân biệt PIE/PIH và nám nông–sâu theo Tan MG et al. 2022 — `PMID:34525885` & Gan & Rodrigues, *AJCD* 2024 — `PMID:38896402`):
-- **Nhạt màu đi rõ rệt khi ấn** → **Thâm đỏ PIE (`#8`)**: Do giãn/tổn thương vi mạch nông sau viêm mụn; cần hạ viêm, co mạch dịu và vá hàng rào (`Azelaic`, `TXA`, `B5/Cica`), tránh acid mạnh gây bỏng đỏ thêm.
-- **Không đổi màu khi ấn** → **Sắc tố Melanin** *(gồm 4 dạng chính ở người Việt)*:
-  1. **Thâm đen/nâu sau mụn (PIH `#9`)**: Nằm đúng vị trí từng có nốt mụn/vết trầy cũ, bờ không quá sắc, mờ dần sau 2–6 tháng chăm sóc đúng.
+## 3. Bài test ấn ngón tay (Diascopy) & Cây phân biệt 5 dạng Đốm sắc tố (Thâm, sạm)
+Để chọn đúng nhóm hoạt chất cho nhóm **Thâm, sạm (`dark_spots`)** (hạ viêm/mạch máu vs ức chế melanin), làm bài test **Ấn ngón tay (Diascopy đơn giản)** — ấn nhẹ đầu ngón tay sạch hoặc mặt kính trong lên đốm thâm rồi thả ra (Tan MG et al. 2022 — `PMID:34525885`; Gan & Rodrigues, *AJCD* 2024 — `PMID:38896402`):
+- **Nhạt màu đi rõ rệt khi ấn** → **Thâm đỏ PIE**: Do giãn/tổn thương vi mạch nông sau viêm mụn; cần hạ viêm, co mạch dịu và vá hàng rào (`Azelaic`, `TXA`, `B5/Cica`), tránh acid mạnh gây bỏng đỏ thêm.
+- **Không đổi màu khi ấn** → **Sắc tố Melanin** *(4 dạng chính ở người Việt)*:
+  1. **Thâm đen/nâu sau mụn (PIH)**: Nằm đúng vị trí từng có nốt mụn/vết trầy cũ, bờ không quá sắc, mờ dần sau 2–6 tháng chăm sóc đúng.
   2. **Tàn nhang (*Freckles*)**: Chấm nhỏ `1–3 mm` màu nâu sáng/vàng rải rác vùng mũi và gò má, đậm lên rõ vào mùa hè nắng gắt.
-  3. **Nám nông / Nám mảng (`#11`)**: Mảng màu nâu nhạt/vàng nâu đối xứng hai bên gò má, trán hoặc nhân trung, viền tương đối rõ — KCN UVA dài + nhóm ức chế tyrosinase/TXA hỗ trợ làm mờ nhẹ và chặn đậm thêm.
+  3. **Nám nông / Nám mảng**: Mảng màu nâu nhạt/vàng nâu đối xứng hai bên gò má, trán hoặc nhân trung, viền tương đối rõ — KCN UVA dài + nhóm ức chế tyrosinase/TXA hỗ trợ làm mờ nhẹ và chặn đậm thêm.
   4. **Nám chân sâu / Bớt Hori**: Đốm tròn to màu **xám xanh / nâu xám tro** nằm sâu ở trung bì gò má — **mỹ phẩm bôi ngoài gần như không xóa được**, cần bác sĩ da liễu kết hợp laser chuyên biệt.
 
-## 3. Phân biệt các Bệnh lý da dễ nhầm với mụn hoặc kích ứng thông thường
-Nhiều bệnh lý da liễu có biểu hiện giống mụn hoặc khô rát khiến người dùng tự bôi acid/retinol làm bệnh bùng phát nặng:
+## 4. Phân biệt Bệnh lý da dễ nhầm (nhóm Đỏ, dễ kích ứng) & Ranh giới gặp Bác sĩ Da liễu
+Nhiều bệnh lý da liễu có biểu hiện giống mụn hoặc đỏ rát khiến người dùng tự bôi acid/retinol làm bệnh nặng hơn:
 - **Trứng cá đỏ (*Rosacea*)**: Đỏ bừng dai dẳng hai bên má–mũi kèm giãn mạch máu li ti, đôi khi có sẩn mủ nhỏ nhưng **không có nhân mụn đầu đen/đầu trắng**; dễ bùng đỏ khi ăn cay, uống rượu, gặp nhiệt nóng.
-- **Viêm da quanh miệng (*Perioral Dermatitis*)**: Cụm sẩn đỏ li ti quanh khóe miệng, cánh mũi, đôi khi quanh mắt nhưng chừa một viền da lành sát bờ môi — thường khởi phát sau bôi kem chứa corticoid hoặc kem đánh răng chứa fluor/SLS đậm đặc.
-- **Da nghi nhiễm Corticoid ("kem trộn")**: Da từng trắng mịn nhanh bất thường rồi đột ngột mỏng đỏ, nổi rõ gân máu, rậm lông tơ hoặc bùng mụn viêm/mẩn ngứa dữ dội ngay khi ngừng bôi kem cũ.
-- **Viêm da cơ địa / Chàm / Vảy nến**: Mảng đỏ khô bong vảy dày, ngứa nhiều kéo dài, tái phát theo mùa hoặc vùng nếp gấp.
-
-## 4. Ranh giới Tư vấn Mỹ phẩm OTC vs Khi nào BẮT BUỘC gặp Bác sĩ Da liễu
-Hệ thống chỉ cung cấp kiến thức và hướng dẫn chăm sóc da bằng **mỹ phẩm không kê đơn (OTC)** cho làn da khỏe hoặc các vấn đề mức độ nhẹ–vừa. Cần **dừng tự kê routine và đi khám bác sĩ chuyên khoa** ngay khi có bất kỳ dấu hiệu nào sau đây:
-1. **Đang mang thai hoặc cho con bú** *(giới hạn an toàn hoạt chất chặt chẽ, tuyệt đối tránh Retinoids, cân nhắc từng chất với bác sĩ sản/da liễu)*.
-2. **Mụn nang/bọc sưng to đau nhức lan rộng mức 3**, hoặc mụn mức 2 không cải thiện sau 8–12 tuần chăm sóc OTC đúng cách (`PMID:38300170`).
-3. **Dị ứng cấp tính**: Sưng phù môi/mí mắt, nổi mề đay lan rộng, mụn nước chảy dịch, bỏng rát phồng rộp hoặc khó thở → **cấp cứu y tế ngay**.
-4. **Bệnh lý da liễu nền hoặc tổn thương sâu**: Rosacea cấp, viêm da cơ địa/vảy nến, nghi nhiễm corticoid, nám chân sâu/bớt Hori, sẹo rỗ/sẹo lồi lâu năm.
+- **Viêm da quanh miệng (*Perioral Dermatitis*)**: Cụm sẩn đỏ li ti quanh khóe miệng, cánh mũi, chừa viền da lành sát bờ môi — hay gặp sau bôi kem chứa corticoid hoặc kem đánh răng chứa fluor/SLS đậm đặc.
+- **Da nghi nhiễm Corticoid ("kem trộn")**: Da từng trắng mịn nhanh bất thường rồi đột ngột mỏng đỏ, nổi rõ gân máu, rậm lông tơ hoặc bùng mụn ngứa dữ dội khi ngưng kem cũ.
+- **Ranh giới tư vấn OTC — BẮT BUỘC gặp bác sĩ chuyên khoa khi**: (1) Đang mang thai hoặc cho con bú; (2) Mụn nang/bọc sưng đau mức 3 hoặc mụn mức 2 không đỡ sau 8–12 tuần OTC (`PMID:38300170`); (3) Dị ứng cấp tính sưng phù môi/mí mắt, mề đay lan rộng, mụn nước chảy dịch hoặc khó thở; (4) Rosacea cấp, viêm da cơ địa/vảy nến, nghi nhiễm corticoid, nám chân sâu hoặc sẹo rỗ/sẹo lồi lâu năm.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
 - **Quy tắc ABCDE cho nốt ruồi/đốm sắc tố mới**: Mọi đốm sắc tố mới xuất hiện có hình dạng **bất đối xứng**, **viền răng cưa**, **nhiều màu lạ**, **đường kính to nhanh > 6 mm**, hoặc **ngứa/dễ chảy máu** → **đi khám bác sĩ da liễu ngay** để loại trừ tổn thương ác tính, tuyệt đối không tự chấm acid hay bôi kem làm mờ.
@@ -228,12 +245,12 @@ Hệ thống chỉ cung cấp kiến thức và hướng dẫn chăm sóc da b�
 - **Chuỗi chuyển hóa quyết định tốc độ**: `Retinyl Ester → Retinol (2 bước) → Retinaldehyde / Retinal (1 bước) → Retinoic Acid` (dạng hoạt tính trực tiếp). Theo tổng quan của **Milosheska & Roškar (*Adv Ther* 2022 — `PMID:36220974`)**, `Retinol` và `Retinal (Retinaldehyde)` là nhóm dược mỹ phẩm **OTC** có bằng chứng chống lão hóa mạnh nhất, trong khi `Tretinoin`, `Adapalene` và `Tazarotene` là **thuốc kê đơn (Rx)** thuộc thẩm quyền bác sĩ da liễu. Do chỉ cần **1 bước chuyển hóa**, `Retinal` tác động nhanh hơn `Retinol` nhiều lần ở cùng ngưỡng êm và có thêm đặc tính kháng khuẩn nhẹ rất hợp da dầu mụn ẩn.
 
 ## 2. Cách chọn hoạt chất & Nồng độ OTC chuẩn theo loại da (Retinol, Retinal, Bakuchiol)
-1. **`#3 Bakuchiol (0.5% – 1% — dùng được cả Sáng & Tối)`**: Phù hợp **da nhạy cảm cao, người mới tinh hoặc vùng mắt**. Chiết xuất thực vật này mô phỏng nhiều đường tín hiệu của Retinol mà hầu như không gây bong đỏ. Thử nghiệm ngẫu nhiên mù đôi 12 tuần của **Dhaliwal S et al. (*Br J Dermatol* 2019 — `PMID:29947134`)** trên 44 người cho thấy `Bakuchiol 0.5%` (2 lần/ngày) cải thiện nếp nhăn và sắc tố tương đương `Retinol 0.5%` (1 lần/ngày) nhưng ít bong vảy và châm chích hơn rõ rệt. Tuy vậy, tổng quan hệ thống 15 nghiên cứu của **Fanning & McGee (*JDD* 2024 — `PMID:38564402`)** lưu ý khách quan rằng nhiều thử nghiệm Bakuchiol còn nhãn mở hoặc công thức phối hợp nên vẫn cần thêm RCT cỡ mẫu lớn để đánh giá ngang hàng hoàn toàn với Retinoids mạnh.
-2. **`#1 Retinol (chỉ dùng buổi tối)`**: Hợp **da thường / da khô bắt đầu chống lão hóa**. *Người mới / da vừa*: `0.1% – 0.3%`, **1–2 tối/tuần** trong 2–4 tuần đầu, lượng chuẩn **1 hạt đậu xanh** cho toàn mặt; *da khỏe lâu năm*: `0.5% – 1.0%`, 2–3 tối/tuần.
-3. **`#2 Retinal / Retinaldehyde (chỉ dùng buổi tối)`**: Hợp **da dầu mụn ẩn, lỗ chân lông to hoặc muốn tốc độ nhanh hơn Retinol**. *Người mới / trung bình*: `0.02% – 0.05%`; *lâu năm*: `0.05% – 0.1%`.
+1. **`Bakuchiol (0.5% – 1% — dùng được cả Sáng & Tối)`**: Phù hợp **da nhạy cảm (*Đỏ, dễ kích ứng*), người mới tinh hoặc vùng mắt** cho mục tiêu *Lão hoá, nếp nhăn*. Chiết xuất thực vật này mô phỏng nhiều đường tín hiệu của Retinol mà hầu như không gây bong đỏ. Thử nghiệm ngẫu nhiên mù đôi 12 tuần của **Dhaliwal S et al. (*Br J Dermatol* 2019 — `PMID:29947134`)** trên 44 người cho thấy `Bakuchiol 0.5%` (2 lần/ngày) cải thiện nếp nhăn và sắc tố tương đương `Retinol 0.5%` (1 lần/ngày) nhưng ít bong vảy và châm chích hơn rõ rệt. Tuy vậy, tổng quan hệ thống 15 nghiên cứu của **Fanning & McGee (*JDD* 2024 — `PMID:38564402`)** lưu ý khách quan rằng nhiều thử nghiệm Bakuchiol còn nhãn mở hoặc công thức phối hợp nên vẫn cần thêm RCT cỡ mẫu lớn để đánh giá ngang hàng hoàn toàn với Retinoids mạnh.
+2. **`Retinol (chỉ dùng buổi tối)`**: Hợp **da thường / da khô bắt đầu chống *Lão hoá, nếp nhăn* và hỗ trợ *Thâm, sạm* (PIH)**. *Người mới / da vừa*: `0.1% – 0.3%`, **1–2 tối/tuần** trong 2–4 tuần đầu, lượng chuẩn **1 hạt đậu xanh** cho toàn mặt; *da khỏe lâu năm*: `0.5% – 1.0%`, 2–3 tối/tuần.
+3. **`Retinal / Retinaldehyde (chỉ dùng buổi tối)`**: Hợp **da dầu có *Mụn* (mụn ẩn), *Lỗ chân lông, mụn đầu đen* hoặc muốn tốc độ trẻ hóa nhanh hơn Retinol**. *Người mới / trung bình*: `0.02% – 0.05%`; *lâu năm*: `0.05% – 0.1%`.
 
 ## 3. Công nghệ bọc Liposome & Kỹ thuật giảm Retinization (Đệm Sandwich)
-- Tổng quan bào chế **Milosheska & Roškar (*Adv Ther* 2022 — `PMID:36220974`)** chỉ rõ 3 nhược điểm cố hữu của Retinoids là *dễ oxy hóa, khó kiểm soát độ thấm và dễ gây bong đỏ (Retinization)*; do đó **công nghệ bọc nano / `#46 Liposome`** giúp phóng thích hoạt chất từ từ, giảm châm chích và tăng khả năng duy trì lâu dài.
+- Tổng quan bào chế **Milosheska & Roškar (*Adv Ther* 2022 — `PMID:36220974`)** chỉ rõ 3 nhược điểm cố hữu của Retinoids là *dễ oxy hóa, khó kiểm soát độ thấm và dễ gây bong đỏ (Retinization)*; do đó **công nghệ bọc nano / `Liposome`** giúp phóng thích hoạt chất từ từ, giảm châm chích và tăng khả năng duy trì lâu dài.
 - Với da khô hoặc nhạy cảm, luôn thoa trên nền da **đã khô ráo hoàn toàn** và áp dụng kỹ thuật **đệm ẩm Sandwich** *(Lớp dưỡng mỏng B5/Ceramide → 1 hạt đậu Retinol/Retinal → Lớp kem khóa ẩm)* trong 4 tuần đầu, tránh thoa sát khóe mũi, khóe miệng và mí mắt.
 
 ## 4. Phối hợp chuẩn với Retinoids (`++ HỢP` và `X TRÁNH` cùng buổi)
@@ -245,8 +262,8 @@ Hệ thống chỉ cung cấp kiến thức và hướng dẫn chăm sóc da b�
   - Tách `Vitamin C L-AA` sang buổi sáng; né `Copper Peptide` sát đêm Retinoid nếu da chưa khỏe hẳn.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
-- **Ranh giới thuốc kê đơn (Rx)**: `#4 Adapalene`, `#5 Tretinoin`, `#6 Tazarotene` bị khóa cứng ngoài phạm vi tự kê mỹ phẩm OTC — chỉ sử dụng khi có đơn và theo dõi của bác sĩ da liễu.
-- **Chống chỉ định tuyệt đối**: Không dùng nhóm Retinoids khi **đang mang thai hoặc cho con bú**, khi **hàng rào da đang vỡ đỏ rát (`#1`)**, hoặc khi người dùng không thoa kem chống nắng phổ rộng mỗi sáng.
+- **Ranh giới thuốc kê đơn (Rx)**: `Adapalene`, `Tretinoin`, `Tazarotene` bị khóa cứng ngoài phạm vi tự kê mỹ phẩm OTC — chỉ sử dụng khi có đơn và theo dõi của bác sĩ da liễu.
+- **Chống chỉ định tuyệt đối**: Không dùng nhóm Retinoids khi **đang mang thai hoặc cho con bú**, khi **da đang *Đỏ, dễ kích ứng* do vỡ hàng rào bảo vệ**, hoặc khi người dùng không thoa kem chống nắng phổ rộng mỗi sáng.
 
 ---
 
@@ -257,20 +274,20 @@ Hệ thống chỉ cung cấp kiến thức và hướng dẫn chăm sóc da b�
 
 ## 1. Nhóm tan trong dầu: So sánh BHA (Salicylic Acid) vs LHA
 Nhóm acid tan trong dầu có khả năng xuyên qua lớp bã nhờn đi vào cổ nang lông để hòa tan nhân mụn ẩn, đầu đen và kiểm soát dầu thừa:
-- **`#7 BHA (Salicylic Acid 0.5% – 2%, pH 3.5 – 4.0)`**: Chuẩn vàng OTC cho **da dầu, mụn ẩn, mụn đầu đen, lỗ chân lông to** và hỗ trợ **mụn nấm *Malassezia*** *(chọn công thức `fa_safe`)*. Không phù hợp bôi toàn mặt trên da khô vì dễ gây bong căng. Trong tổng quan hệ thống **Cochrane 49 thử nghiệm lâm sàng trên 3.880 người (Liu H et al., *Cochrane Database Syst Rev* 2020 — `PMID:32356369`)**, `Salicylic Acid` được đánh giá là lựa chọn OTC hữu ích cho mụn mức nhẹ–vừa với đáp ứng lâm sàng ổn định sau >8 tuần.
-- **`#13 LHA (Capryloyl Salicylic Acid 0.3% – 0.5%, pH ~5.5)`**: Họ hàng trực tiếp của BHA (cùng nhóm salicylate), cũng tan trong dầu nhưng phân tử lớn hơn và pH gần sinh lý da, nên tiêu sừng chậm ở tầng nông — **cực êm cho da dầu nhạy cảm hoặc người mới bắt đầu**.
+- **`BHA (Salicylic Acid 0.5% – 2%, pH 3.5 – 4.0)`**: Chuẩn vàng OTC cho nhóm **Bóng dầu, Mụn (mụn ẩn), Lỗ chân lông & mụn đầu đen** và hỗ trợ **mụn nấm *Malassezia*** *(chọn công thức `fa_safe`)*. Không phù hợp bôi toàn mặt trên da khô (*Thiếu nước, bong tróc*) vì dễ gây bong căng. Trong tổng quan hệ thống **Cochrane 49 thử nghiệm lâm sàng trên 3.880 người (Liu H et al., *Cochrane Database Syst Rev* 2020 — `PMID:32356369`)**, `Salicylic Acid` được đánh giá là lựa chọn OTC hữu ích cho mụn mức nhẹ–vừa với đáp ứng lâm sàng ổn định sau >8 tuần.
+- **`LHA (Capryloyl Salicylic Acid 0.3% – 0.5%, pH ~5.5)`**: Họ hàng trực tiếp của BHA (cùng nhóm salicylate), cũng tan trong dầu nhưng phân tử lớn hơn và pH gần sinh lý da, nên tiêu sừng chậm ở tầng nông — **cực êm cho da dầu nhạy cảm (*Đỏ, dễ kích ứng*) hoặc người mới bắt đầu**.
 
 ## 2. Nhóm AHA tan trong nước: So sánh Glycolic vs Lactic vs Mandelic Acid
-AHA hòa tan trong nước, cắt đứt liên kết giữa các tế bào sừng già bề mặt để làm mịn kết cấu da, mờ thâm và hỗ trợ tăng sinh collagen. Tuy nhiên, tổng quan của **Tang & Yang (*Molecules* 2018 — `PMID:29642579`)** khẳng định AHA là "bạn hay thù" phụ thuộc trực tiếp vào **nồng độ, kích thước phân tử và tần suất** — quá liều dễ gây bỏng rát, sưng ngứa và tăng nhạy cảm tia UV:
-- **`#8 Glycolic Acid (5% – 10%)`**: Phân tử nhỏ nhất, thấm sâu nhất, hiệu quả tái tạo mạnh nhất nhưng dễ châm chích và mang rủi ro tăng sắc tố sau viêm dội ngược trên da châu Á → **chỉ dành cho da khỏe; tránh trên mụn viêm, thâm đỏ PIE và nám nông**.
-- **`#11 Lactic Acid (5% – 10%)`**: Phân tử trung bình, có đặc tính **hút ẩm tự nhiên** → chân ái cho **da khô hoặc hỗn hợp thiên khô** muốn mịn da và sáng nhẹ.
-- **`#12 Mandelic Acid (5% – 15%)`**: Phân tử lớn nhất họ AHA, thấm chậm và ít châm chích nhất → **an toàn hàng đầu cho da mụn nhạy cảm và thâm đen PIH trên tông da châu Á**.
+AHA hòa tan trong nước, cắt đứt liên kết giữa các tế bào sừng già bề mặt để cải thiện **Da xỉn màu, Thâm sạm (PIH)** và hỗ trợ tăng sinh collagen. Tuy nhiên, tổng quan của **Tang & Yang (*Molecules* 2018 — `PMID:29642579`)** khẳng định AHA là "bạn hay thù" phụ thuộc trực tiếp vào **nồng độ, kích thước phân tử và tần suất** — quá liều dễ gây bỏng rát, sưng ngứa và tăng nhạy cảm tia UV:
+- **`Glycolic Acid (5% – 10%)`**: Phân tử nhỏ nhất, thấm sâu nhất, hiệu quả tái tạo mạnh nhất nhưng dễ châm chích và mang rủi ro tăng sắc tố sau viêm dội ngược trên da châu Á → **chỉ dành cho da khỏe; tránh trên mụn viêm, thâm đỏ PIE và nám nông**.
+- **`Lactic Acid (5% – 10%)`**: Phân tử trung bình, có đặc tính **hút ẩm tự nhiên** → chân ái cho **da khô hoặc *Thiếu nước, bong tróc*** muốn mịn bề mặt và sáng nhẹ.
+- **`Mandelic Acid (5% – 15%)`**: Phân tử lớn nhất họ AHA, thấm chậm và ít châm chích nhất → **an toàn hàng đầu cho da *Mụn* nhạy cảm và *Thâm, sạm* (PIH) trên tông da châu Á**.
 
 ## 3. Nhóm Siêu dịu (PHA, Enzyme, Peeling Gel) & Hoạt chất đa nhiệm Azelaic Acid
-- **Nhóm siêu dịu (`#9 PHA 2–10%`, `#45 Enzyme Papain/Bromelain`, `#50 Peeling Gel`)**:
-  - `PHA (Gluconolactone / Lactobionic Acid)` có phân tử rất lớn, vừa tẩy TBC siêu êm vừa hút ẩm và chống oxy hóa — hợp da khô, da nhạy cảm cao và người mới.
-  - `Enzyme` phân giải chọn lọc protein sừng già ở `pH 5–6`; riêng `#50 Peeling Gel` tạo ma sát cơ học nên **cấm trên mụn viêm và thâm đỏ PIE**.
-- **`#10 Azelaic Acid (10% – 20% / dẫn xuất PAD)`**: Hoạt chất đa nhiệm chuẩn AAD 2024 và FA-Safe 100%. Tổng quan **Feng X et al. (*Clin Cosmet Investig Dermatol* 2024 — `PMID:39464747`)** khẳng định Azelaic Acid (dicarboxylic acid 9 carbon) sở hữu đủ **5 hoạt tính sinh học**: *kháng khuẩn C. acnes, tiêu sừng cổ nang lông, ức chế melanin (mờ PIH & nám mảng), chống oxy hóa và kháng viêm mạnh (hạ đỏ PIE & Rosacea)*; đồng thời phân tích **Cochrane 2020 (`PMID:32356369`)** xác nhận hiệu quả thực chứng trên mụn nhẹ–vừa.
+- **Nhóm siêu dịu (`PHA 2–10%`, `Enzyme Papain/Bromelain`, `Peeling Gel`)**:
+  - `PHA (Gluconolactone / Lactobionic Acid)` có phân tử rất lớn, vừa tẩy TBC siêu êm vừa hút ẩm và chống oxy hóa — hợp da khô, *Đỏ, dễ kích ứng* và người mới.
+  - `Enzyme` phân giải chọn lọc protein sừng già ở `pH 5–6`; riêng `Peeling Gel` tạo ma sát cơ học nên **cấm trên mụn viêm và thâm đỏ PIE**.
+- **`Azelaic Acid (10% – 20% / dẫn xuất PAD)`**: Hoạt chất đa nhiệm chuẩn AAD 2024 và FA-Safe 100%. Tổng quan **Feng X et al. (*Clin Cosmet Investig Dermatol* 2024 — `PMID:39464747`)** khẳng định Azelaic Acid (dicarboxylic acid 9 carbon) sở hữu đủ **5 hoạt tính sinh học**: *kháng khuẩn C. acnes, tiêu sừng cổ nang lông, ức chế melanin (mờ PIH & nám mảng), chống oxy hóa và kháng viêm mạnh (hạ đỏ PIE & Rosacea)* — đánh trúng cả 3 nhóm **Mụn**, **Thâm, sạm** và **Đỏ, dễ kích ứng**; đồng thời phân tích **Cochrane 2020 (`PMID:32356369`)** xác nhận hiệu quả thực chứng trên mụn nhẹ–vừa.
 
 ## 4. Cách dùng theo pH, Tần suất & Phối hợp chuẩn (`++ HỢP` / `X TRÁNH`)
 - **Cách dùng**: Các acid lưu da (`BHA, AHA, PHA, LHA`) thoa trên **da khô ráo** tại bước treatment buổi tối (`Stage 2.4`), tần suất **1–3 tối/tuần** (không lạm dụng hằng ngày với người mới). `Azelaic Acid` thoa lớp mỏng trên da khô (có thể bôi sau serum dịu 1–2 tuần đầu nếu hơi châm chích nhẹ).
@@ -278,8 +295,8 @@ AHA hòa tan trong nước, cắt đứt liên kết giữa các tế bào sừn
 - **`X TRÁNH` cùng buổi**: Không chồng **2 acid mạnh rời rạc** cùng tối (`AHA + BHA` nồng độ cao); tách đêm với `Retinol / Retinal`, `Spicule (Vi kim)`, `Benzoyl Peroxide (BPO)` và `Copper Peptide (GHK-Cu)`.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
-- **Dị ứng Aspirin / Salicylate**: Bắt buộc khóa cứng cả **`#7 BHA (Salicylic Acid)`** lẫn **`#13 LHA (Capryloyl Salicylic Acid)`**.
-- **Cấm dùng** mọi acid tẩy tế bào chết khi hàng rào da đang vỡ đỏ rát (`#1`); bắt buộc chống nắng phổ rộng mỗi sáng khi sử dụng AHA/BHA để ngăn bỏng nắng và thâm ngược.
+- **Dị ứng Aspirin / Salicylate**: Bắt buộc khóa cứng cả **`BHA (Salicylic Acid)`** lẫn **`LHA (Capryloyl Salicylic Acid)`**.
+- **Cấm dùng** mọi acid tẩy tế bào chết khi da đang **Đỏ, dễ kích ứng** do vỡ hàng rào bảo vệ; bắt buộc chống nắng phổ rộng mỗi sáng khi sử dụng AHA/BHA để ngăn bỏng nắng và thâm ngược.
 
 ---
 
@@ -289,29 +306,29 @@ AHA hòa tan trong nước, cắt đứt liên kết giữa các tế bào sừn
 - **Nguồn kiểm chứng chính**: Al-Niaimi F (JCAD 2017); Enescu CD (JCD 2022); Lin FH (JID 2005); Ong RR (DDTR 2024); Kimball AB (BJD 2010); Davinelli S (Nutrients 2018); Leis K (2022); Zilles JC (2022); Saeedi M (2019); Shariff R (IJCS 2022); Klein PA (JDD 2024); Arrowitz C (JID 2019); Passeron T (2025); Sextius P (2024); Sarkar R (IJD 2025); Dilokthornsakul W (2019) [PMID:29104718 | PMID:34559950 | PMID:16185284 | PMID:38722460 | PMID:19845667 | PMID:29690549 | PMID:35950117 | PMID:35960194 | PMID:30537675 | PMID:34958693 | PMID:39496126 | PMID:30825454 | PMID:40586974 | PMID:38560773 | PMID:39444151 | PMID:30895708]
 
 ## 1. So sánh Vitamin C L-AA nguyên chất vs Dẫn xuất dịu & Hiệp đồng Ferulic Acid
-- **`#15 L-Ascorbic Acid (L-AA 10% – 20%, pH < 3.5)`**: Dạng hoạt tính trực tiếp có bằng chứng lâm sàng mạnh nhất về trung hòa gốc tự do, **tăng tổng hợp–ổn định sợi collagen**, ức chế tạo melanin và **tái tạo Vitamin E** (Al-Niaimi & Chiang, *JCAD* 2017 — `PMID:29104718`). Kinh điển hơn, nghiên cứu của **Lin FH et al. (*J Invest Dermatol* 2005 — `PMID:16185284`)** chứng minh thêm **`#18 Ferulic Acid`** vào công thức `15% L-AA + 1% Vitamin E` giúp ổn định hóa học và **nhân đôi quang bảo vệ từ 4 lần lên ~8 lần** trước tia UV khi dùng buổi sáng dưới KCN.
+- **`L-Ascorbic Acid (L-AA 10% – 20%, pH < 3.5)`**: Dạng hoạt tính trực tiếp có bằng chứng lâm sàng mạnh nhất về trung hòa gốc tự do, **tăng tổng hợp–ổn định sợi collagen** (*Lão hoá, nếp nhăn*), ức chế tạo melanin (*Thâm, sạm* & *Da xỉn màu*) và **tái tạo Vitamin E** (Al-Niaimi & Chiang, *JCAD* 2017 — `PMID:29104718`). Kinh điển hơn, nghiên cứu của **Lin FH et al. (*J Invest Dermatol* 2005 — `PMID:16185284`)** chứng minh thêm **`Ferulic Acid`** vào công thức `15% L-AA + 1% Vitamin E` giúp ổn định hóa học và **nhân đôi quang bảo vệ từ 4 lần lên ~8 lần** trước tia UV khi dùng buổi sáng dưới KCN.
 - **Nhược điểm & Dẫn xuất dịu**: Theo tổng quan của **Enescu CD et al. (*JCD* 2022 — `PMID:34559950`)**, thách thức lớn nhất của L-AA là kém bền và dễ châm chích da nhạy cảm — dẫn đến các dẫn xuất pH trung tính êm hơn:
   - `SAP (Sodium Ascorbyl Phosphate)` / `MAP` / `AA2G`: Rất êm cho da nhạy cảm và da mụn (`SAP` hỗ trợ kháng khuẩn nhẹ).
   - `EAA (3-O-Ethyl Ascorbic Acid)`: Bền hơn L-AA, tan được cả nước lẫn dầu, làm sáng rõ.
   - `THD Ascorbate`: Tan trong dầu, thấm sâu siêu êm — lý tưởng cho **da khô chống lão hóa**.
 
 ## 2. So sánh Niacinamide 2–5% vs 10–20%, Hiệp đồng NAG & Chống oxy hóa – Đường hóa
-- **`#14 Niacinamide`**: Tổng quan của **Ong & Goh (*Drug Deliv Transl Res* 2024 — `PMID:38722460`)** củng cố chứng cứ cao của Niacinamide cho vá hàng rào (tăng ceramide nội sinh), mờ thâm sáng da và hỗ trợ mụn:
+- **`Niacinamide (Vitamin B3)`**: Tổng quan của **Ong & Goh (*Drug Deliv Transl Res* 2024 — `PMID:38722460`)** củng cố chứng cứ cao của Niacinamide cho vá hàng rào (tăng ceramide nội sinh), *Thâm, sạm / Da xỉn màu*, *Bóng dầu / Lỗ chân lông* và hỗ trợ *Mụn*:
   - **Ngưỡng "vàng" `2% – 5%`**: Đủ phát huy toàn bộ lợi ích lâm sàng mà gần như không kích ứng.
-  - **Nồng độ cao `10% – 20%`**: Chỉ hợp **da dầu khỏe** muốn kiềm dầu mạnh/thu gọn LCL; bôi lên da khô, nhạy cảm hoặc đang có thâm đỏ PIE dễ gây đỏ bừng (*niacin flush*), châm chích hoặc nổi mụn li ti.
-- **Hiệp đồng `Niacinamide + #22 NAG (N-Acetyl Glucosamine 2–5%)`**: Thử nghiệm ngẫu nhiên mù đôi của **Kimball AB et al. (*Br J Dermatol* 2010 — `PMID:19845667`)** khẳng định bộ đôi này làm đều màu và giảm tăng sắc tố vượt trội với độ êm rất cao.
-- **Chống oxy hóa & chống đường hóa êm dịu** *(cho người không chịu được L-AA)*: `#20 Idebenone / CoQ10 (Ubiquinone)`, `Ergothioneine`, **`#22 Astaxanthin`** (Davinelli et al., *Nutrients* 2018 — `PMID:29690549`) và **`Resveratrol`** (Leis et al., *Postepy Dermatol Alergol* 2022 — `PMID:35950117`) giúp bảo vệ collagen trước stress oxy hóa UVB và giảm xỉn vàng da.
+  - **Nồng độ cao `10% – 20%`**: Chỉ hợp **da dầu khỏe (*Bóng dầu / Lỗ chân lông*)**; bôi lên da khô, nhạy cảm (*Đỏ, dễ kích ứng*) hoặc đang có thâm đỏ PIE dễ gây đỏ bừng (*niacin flush*), châm chích hoặc nổi mụn li ti.
+- **Hiệp đồng `Niacinamide + NAG (N-Acetyl Glucosamine 2–5%)`**: Thử nghiệm ngẫu nhiên mù đôi của **Kimball AB et al. (*Br J Dermatol* 2010 — `PMID:19845667`)** khẳng định bộ đôi này làm đều màu và giảm tăng sắc tố vượt trội với độ êm rất cao.
+- **Chống oxy hóa & chống đường hóa êm dịu** *(cho người không chịu được L-AA muốn trị *Da xỉn màu*)*: `Idebenone / CoQ10 (Ubiquinone)`, `Ergothioneine`, **`Astaxanthin`** (Davinelli et al., *Nutrients* 2018 — `PMID:29690549`) và **`Resveratrol`** (Leis et al., *Postepy Dermatol Alergol* 2022 — `PMID:35950117`) giúp bảo vệ collagen trước stress oxy hóa UVB và giảm xỉn vàng da.
 
 ## 3. Cửa 2 — Nhóm Ức chế Men Tyrosinase trực tiếp (Chỉ chọn 1 chất để tránh trùng)
-- **`#17 Alpha-Arbutin (2%)`**: Siêu êm, phổ biến, phù hợp da nhạy cảm và người mới dưỡng sáng.
+- **`Alpha-Arbutin (2%)`**: Siêu êm, phổ biến, phù hợp da nhạy cảm và người mới dưỡng sáng (*Thâm, sạm / Da xỉn màu*).
 - **`Kojic Acid (≤1%)` & `Kojic Dipalmitate`**: Chất chuyển hóa từ nấm gắn trực tiếp vào trung tâm men tyrosinase, chống oxy hóa và kháng viêm (Zilles et al., *Exp Dermatol* 2022 — `PMID:35960194`; Saeedi et al., *Biomed Pharmacother* 2019 — `PMID:30537675`). Dẫn xuất `Kojic Dipalmitate` bền hóa học và ít gây viêm da tiếp xúc hơn Kojic Acid nguyên bản.
-- **Nhóm Resorcinol thế hệ mới**: `#19 SymWhite 377 (Phenylethyl Resorcinol 0.3–0.5%)`, `4-Butylresorcinol`, và **`4-Hexylresorcinol`** — thử nghiệm ngẫu nhiên mù đôi của **Shariff R et al. (*Int J Cosmet Sci* 2022 — `PMID:34958693`)** chứng minh phối hợp `4-Hexylresorcinol + Niacinamide` cải thiện rõ đốm sắc tố; nên patch test trước với da nhạy cảm.
-- **`#23 Thiamidol (Isobutylamido Thiazolyl Resorcinol 0.1% – 0.2%)`**: Được sàng lọc đặc hiệu trên tyrosinase người. Tổng quan hệ thống 14 nghiên cứu lâm sàng của **Klein PA et al. (*JDD* 2024 — `PMID:39496126`)** xác nhận `Thiamidol` (2–4 lần/ngày, 12–24 tuần) cải thiện có ý nghĩa thống kê nám mảng và PIH; thử nghiệm mù đôi chia nửa mặt của **Arrowitz C et al. (*JID* 2019 — `PMID:30825454`)** ghi nhận **79%** người dùng Thiamidol giảm điểm mMASI so với **61%** bên Hydroquinone và **0%** bị nặng thêm.
+- **Nhóm Resorcinol thế hệ mới**: `SymWhite 377 (Phenylethyl Resorcinol 0.3–0.5%)`, `4-Butylresorcinol`, và **`4-Hexylresorcinol`** — thử nghiệm ngẫu nhiên mù đôi của **Shariff R et al. (*Int J Cosmet Sci* 2022 — `PMID:34958693`)** chứng minh phối hợp `4-Hexylresorcinol + Niacinamide` cải thiện rõ đốm sắc tố; nên patch test trước với da nhạy cảm.
+- **`Thiamidol (Isobutylamido Thiazolyl Resorcinol 0.1% – 0.2%)`**: Được sàng lọc đặc hiệu trên tyrosinase người. Tổng quan hệ thống 14 nghiên cứu lâm sàng của **Klein PA et al. (*JDD* 2024 — `PMID:39496126`)** xác nhận `Thiamidol` (2–4 lần/ngày, 12–24 tuần) cải thiện có ý nghĩa thống kê nám mảng và PIH; thử nghiệm mù đôi chia nửa mặt của **Arrowitz C et al. (*JID* 2019 — `PMID:30825454`)** ghi nhận **79%** người dùng Thiamidol giảm điểm mMASI so với **61%** bên Hydroquinone và **0%** bị nặng thêm.
 
 ## 4. Cửa 1 & 3 — Nhóm Đánh sắc tố Bổ trợ: Tranexamic Acid (TXA), Melasyl (2-MNG) & Glutathione
-- **`#16 Tranexamic Acid (TXA 2% – 5%)`**: Hoạt động tại Cửa 1 bằng cách chặn tín hiệu viêm/plasmin kích hoạt melanocyte — đánh tốt cả **thâm đỏ PIE**, **thâm đen PIH** lẫn **nám mảng** mà không gây bong tróc.
-- **`#24 Melasyl (2-Mercaptonicotinoyl Glycine / 2-MNG 0.5%)`**: Hoạt động tại Cửa 3 bằng cơ chế bắt giữ chọn lọc tiền chất melanin dư thừa trước khi chuyển thành đốm sạm trong khi vẫn bảo toàn tế bào melanocyte (Sextius P et al., *Pigment Cell Melanoma Res* 2024 — `PMID:38560773`). Thử nghiệm lâm sàng 3 tháng của **Passeron T et al. (*Dermatol Ther* 2025 — `PMID:40586974`)** xác nhận độ hiệu quả và dung nạp cao của `0.5% 2-MNG` trên nám mặt.
-- **`#21 Glutathione bôi ngoài (0.5% – 2%)`**: Hai tổng quan hệ thống của **Sarkar R et al. (*Int J Dermatol* 2025 — `PMID:39444151`)** và **Dilokthornsakul W et al. (*JCD* 2019 — `PMID:30895708`)** cho thấy Glutathione bôi ngoài an toàn, hỗ trợ chống oxy hóa và giảm nhẹ chỉ số melanin vùng phơi nắng, nhưng hiệu quả ở mức vừa phải và không duy trì vĩnh viễn nếu ngừng bôi.
+- **`Tranexamic Acid (TXA 2% – 5%)`**: Hoạt động tại Cửa 1 bằng cách chặn tín hiệu viêm/plasmin kích hoạt melanocyte — đánh tốt cả **thâm đỏ PIE**, **thâm đen PIH** lẫn **nám mảng** (nhóm *Thâm, sạm*) mà không gây bong tróc.
+- **`Melasyl (2-Mercaptonicotinoyl Glycine / 2-MNG 0.5%)`**: Hoạt động tại Cửa 3 bằng cơ chế bắt giữ chọn lọc tiền chất melanin dư thừa trước khi chuyển thành đốm sạm trong khi vẫn bảo toàn tế bào melanocyte (Sextius P et al., *Pigment Cell Melanoma Res* 2024 — `PMID:38560773`). Thử nghiệm lâm sàng 3 tháng của **Passeron T et al. (*Dermatol Ther* 2025 — `PMID:40586974`)** xác nhận độ hiệu quả và dung nạp cao của `0.5% 2-MNG` trên nám mặt.
+- **`Glutathione bôi ngoài (0.5% – 2%)`**: Hai tổng quan hệ thống của **Sarkar R et al. (*Int J Dermatol* 2025 — `PMID:39444151`)** và **Dilokthornsakul W et al. (*JCD* 2019 — `PMID:30895708`)** cho thấy Glutathione bôi ngoài an toàn, hỗ trợ chống oxy hóa và giảm nhẹ chỉ số melanin vùng phơi nắng, nhưng hiệu quả ở mức vừa phải và không duy trì vĩnh viễn nếu ngừng bôi.
 
 ## 5. Phối hợp Đánh sắc tố đa cơ chế (`++ HỢP` và `X TRÁNH`)
 Thay vì đẩy 1 chất lên nồng độ cực cao dễ rát, da liễu hiện đại ghép **2–3 chất khác cửa chặn Melanin**:
@@ -319,7 +336,7 @@ Thay vì đẩy 1 chất lên nồng độ cực cao dễ rát, da liễu hiện
 - **`X TRÁNH` cùng buổi**: Không chồng đồng thời 2 chất ức chế Tyrosinase mạnh (`Arbutin + 377 + Thiamidol` trùng cơ chế). Không dùng `Vitamin C L-AA (pH thấp)` cùng buổi với `Benzoyl Peroxide (BPO)`, `HOCl` (oxy hóa làm mất tác dụng Vit C), `Copper Peptide (GHK-Cu)` (mất ổn định), hoặc `Acid mạnh / Retinoid` trên da nhạy cảm.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
-- **70% hiệu quả trị thâm nám nằm ở `#52 Kem chống nắng`** (đặc biệt chống UVA dài với nám mảng `#11`).
+- **70% hiệu quả trị *Thâm, sạm* nằm ở `Kem chống nắng`** (đặc biệt chống UVA dài với nám mảng).
 - Ngưng ngay serum `Vitamin C L-AA` khi dung dịch chuyển màu **nâu sẫm / nâu cánh gián** *(đã oxy hóa, mất tác dụng và dễ xỉn/kích ứng da; màu vàng rơm nhạt mới chớm vẫn dùng tạm được)*.
 - `Kojic Acid` nguyên bản chỉ nên dùng ở ngưỡng **≤ 1%** hoặc chuyển sang dẫn xuất `Kojic Dipalmitate` để giảm nguy cơ viêm da tiếp xúc.
 - **CHỐNG CHỈ ĐỊNH TUYỆT ĐỐI tiêm truyền tĩnh mạch `IV Glutathione`** làm trắng da vì thiếu bằng chứng an toàn dài hạn và có nguy cơ tác dụng phụ toàn thân nghiêm trọng (`PMID:39444151`).
@@ -332,31 +349,31 @@ Thay vì đẩy 1 chất lên nồng độ cực cao dễ rát, da liễu hiện
 - **Nguồn kiểm chứng chính**: Nukaly HY et al. (Front Med, 2026); Sousa P et al. (Carbohydr Polym, 2023); Abd Elazim NE et al. (Dermatitis, 2023); Baldwin H, Del Rosso J (JDD, 2024); Man MM et al. (Arch Dermatol, 1996) [PMID:41924746 | PMID:37839841 | PMID:37792331 | PMID:38834224 | PMID:9308554]
 
 ## 1. Tầng 1 — Nhóm Hút nước (Humectants): HA, Polyglutamic Acid, NMF/Urea & Beta-Glucan
-- **`#25 Hyaluronic Acid (HA đa phân tử)` & `Polyglutamic Acid (PGA)`**: Ngậm nước mạnh trên bề mặt giúp da căng mọng và xóa rãnh nhăn mảnh do thiếu ẩm; **luôn thoa trên nền da còn hơi ẩm** rồi phủ lớp khóa ẩm nhẹ để tránh cảm giác căng hút ngược trong phòng điều hòa khô.
-- **`#30 NMF (Amino Acids, Sodium PCA)` & `Urea (≤5%)`**: Bù yếu tố giữ ẩm nội bào, cực hợp da dầu thiếu nước và làm mềm vảy khô. *(Lưu ý: Khi hàng rào đang rát hở `#1`, chọn bản NMF/Amino KHÔNG chứa Urea để tránh cảm giác xót)*.
-- **`#29 Glycerin`, `Beta-Glucan`, `Allantoin`, `Bisabolol`, `Adenosine` & `#33 Dịch nhầy Ốc sên (Snail Mucin)`**: Làm dịu, hỗ trợ giảm nếp nhăn mảnh (`Adenosine`) và tạo bề mặt căng mọng Glass Skin. Tổng quan của **Sousa P et al. (*Carbohydr Polym* 2023 — `PMID:37839841`)** khẳng định `β-Glucan` từ yến mạch/nấm men là hoạt chất đa năng giúp cấp ẩm sâu, điều hòa phản ứng viêm tại chỗ và phục hồi hàng rào da nhạy cảm.
+- **`Hyaluronic Acid (HA đa phân tử)` & `Polyglutamic Acid (PGA)`**: Ngậm nước mạnh trên bề mặt giúp cải thiện *Thiếu nước, bong tróc* và xóa rãnh nhăn mảnh do thiếu ẩm; **luôn thoa trên nền da còn hơi ẩm** rồi phủ lớp khóa ẩm nhẹ để tránh cảm giác căng hút ngược trong phòng điều hòa khô.
+- **`NMF (Amino Acids, Sodium PCA)` & `Urea (≤5%)`**: Bù yếu tố giữ ẩm nội bào, cực hợp da dầu thiếu nước và làm mềm vảy khô. *(Lưu ý: Khi da đang *Đỏ, dễ kích ứng* do hàng rào rát hở, chọn bản NMF/Amino KHÔNG chứa Urea để tránh cảm giác xót)*.
+- **`Glycerin`, `Beta-Glucan`, `Allantoin`, `Bisabolol`, `Adenosine` & `Dịch nhầy Ốc sên (Snail Mucin)`**: Làm dịu, hỗ trợ giảm nếp nhăn mảnh (`Adenosine`) và tạo bề mặt căng mọng Glass Skin. Tổng quan của **Sousa P et al. (*Carbohydr Polym* 2023 — `PMID:37839841`)** khẳng định `β-Glucan` từ yến mạch/nấm men là hoạt chất đa năng giúp cấp ẩm sâu, điều hòa phản ứng viêm tại chỗ và phục hồi hàng rào da nhạy cảm.
 
 ## 2. Tầng 2 — Nhóm Vá vữa Hàng rào & Khóa ẩm: Ceramides 3:1:1, Vitamin B5, Ectoin & Squalane
-- **`#28 Ceramides` (ưu tiên tỷ lệ vàng `3:1:1` với Cholesterol & Axit béo tự do)**: Là xương sống vá "lớp vữa" lipid hàng rào da — nghiên cứu kinh điển của **Man MM et al. (*Arch Dermatol* 1996 — `PMID:9308554`)** và đồng thuận lâm sàng **Baldwin & Del Rosso (*JDD* 2024 — `PMID:38834224`)** chứng minh tỷ lệ lipid sinh lý giúp phục hồi TEWL nhanh hơn hẳn các chất khóa ẩm đơn lẻ.
-- **`#27 Vitamin B5 (Panthenol 2% – 10%)` & `#31 Ectoin (0.5% – 7%)`**: Tăng tốc lành thương, tạo lớp vỏ nước bảo vệ màng tế bào và cắt đỏ cực nhanh — là lớp đệm Sandwich lý tưởng trước/sau mọi treatment. Thử nghiệm ngẫu nhiên mù đôi của **Abd Elazim NE et al. (*Dermatitis* 2023 — `PMID:37792331`)** ghi nhận `Ectoin 7%` bảo vệ hàng rào và làm dịu tổn thương cấp tính tương đương chuẩn vàng `Dexpanthenol (Vitamin B5) 5%`.
-- **`#29 Squalane tinh khiết (chuỗi C30)`**: Mô phỏng lipid tự nhiên, nhẹ mặt và **an toàn 100% cho mụn nấm *Malassezia*** vì không thuộc chuỗi axit béo C11–C24.
-- **`#55 Dầu thực vật (Jojoba, Rosehip, Marula...)`**: Khóa ẩm sâu buổi tối cho **da khô thiếu dầu (`#2`)**; **CẤM lưu trên da mụn (`#4, #5, #6`) và da dầu thừa (`#7`)**.
+- **`Ceramides` (ưu tiên tỷ lệ vàng `3:1:1` với Cholesterol & Axit béo tự do)**: Là xương sống vá "lớp vữa" lipid cho nhóm *Đỏ, dễ kích ứng* và *Thiếu nước, bong tróc* — nghiên cứu kinh điển của **Man MM et al. (*Arch Dermatol* 1996 — `PMID:9308554`)** và đồng thuận lâm sàng **Baldwin & Del Rosso (*JDD* 2024 — `PMID:38834224`)** chứng minh tỷ lệ lipid sinh lý giúp phục hồi TEWL nhanh hơn hẳn các chất khóa ẩm đơn lẻ.
+- **`Vitamin B5 (Panthenol 2% – 10%)` & `Ectoin (0.5% – 7%)`**: Tăng tốc lành thương, tạo lớp vỏ nước bảo vệ màng tế bào và cắt đỏ cực nhanh — là lớp đệm Sandwich lý tưởng trước/sau mọi treatment. Thử nghiệm ngẫu nhiên mù đôi của **Abd Elazim NE et al. (*Dermatitis* 2023 — `PMID:37792331`)** ghi nhận `Ectoin 7%` bảo vệ hàng rào và làm dịu tổn thương cấp tính tương đương chuẩn vàng `Dexpanthenol (Vitamin B5) 5%`.
+- **`Squalane tinh khiết (chuỗi C30)`**: Mô phỏng lipid tự nhiên, nhẹ mặt và **an toàn 100% cho mụn nấm *Malassezia*** vì không thuộc chuỗi axit béo C11–C24.
+- **`Dầu thực vật (Jojoba, Rosehip, Marula...)`**: Khóa ẩm sâu buổi tối cho **da khô thiếu dầu (*Thiếu nước, bong tróc*)**; **CẤM lưu trên da *Mụn* (mụn ẩn, mụn viêm, mụn nấm) và da *Bóng dầu* thừa**.
 
 ## 3. Tầng 3 — Nhóm Tín hiệu Tái tạo: Signal Peptides, Copper Peptide (GHK-Cu), EGF & Collagen
 - **Phân tích gộp RCT về Peptides (Nukaly HY et al., *Front Med* 2026 — `PMID:41924746`)**: Tổng hợp các thử nghiệm ngẫu nhiên có đối chứng xác nhận nhóm peptide (đường bôi và đường uống) hỗ trợ cải thiện độ ẩm, độ đàn hồi, tổng hợp collagen và giảm nếp nhăn mảnh với hồ sơ an toàn cao.
 - **Phân biệt 2 nhánh Peptide chính**:
   - **Signal Peptides & EGF** *(Matrixyl 3000, Palmitoyl Tripeptide-1/5, Acetyl Hexapeptide-8)*: Truyền tín hiệu tổng hợp collagen và phục hồi bề mặt, cực êm dùng chung được với hầu hết hoạt chất.
   - **Carrier Peptide (`Copper Tripeptide-1 / GHK-Cu`)**: Lành thương và săn chắc mạnh nhưng **kỵ môi trường pH thấp (`< 4.0`)** của `Vitamin C L-AA`, `AHA/BHA mạnh` và cần né khi hàng rào da đang đỏ rát hở.
-- **`#32 Collagen Tái Tổ Hợp`**: Chủ yếu tạo màng giữ ẩm mượt và tăng độ căng bóng bề mặt, không tự xuyên sâu thay thế collagen trung bì như quảng cáo thổi phồng.
+- **`Collagen Tái Tổ Hợp`**: Chủ yếu tạo màng giữ ẩm mượt và tăng độ căng bóng bề mặt, không tự xuyên sâu thay thế collagen trung bì như quảng cáo thổi phồng.
 
 ## 4. Chọn kết cấu Dưỡng ẩm theo Loại da & Phối hợp chuẩn
-- **Da dầu / Hỗn hợp thiên dầu / Da mụn**: Chọn kết cấu `gel` hoặc `gel-cream` không gây bít tắc (*non-comedogenic*) chứa `HA + B5 + Niacinamide 2–5% + Ceramides nhẹ`; riêng **mụn nấm *Malassezia* (`#6`)** bắt buộc chọn bản `fa_safe = true` (ưu tiên `Squalane`, `Ectoin`, `Glycerin`).
-- **Da khô / Hỗn hợp thiên khô / Hàng rào tổn thương**: Chọn `lotion` hoặc `cream` đậm đặc hơn chứa `Ceramides 3:1:1 + Cholesterol + B5 + Ectoin + Beta-Glucan`.
+- **Da dầu / Hỗn hợp thiên dầu / Da mụn (*Bóng dầu & Mụn*)**: Chọn kết cấu `gel` hoặc `gel-cream` không gây bít tắc (*non-comedogenic*) chứa `HA + B5 + Niacinamide 2–5% + Ceramides nhẹ`; riêng **mụn nấm *Malassezia*** bắt buộc chọn bản `fa_safe = true` (ưu tiên `Squalane`, `Ectoin`, `Glycerin`).
+- **Da khô / Hỗn hợp thiên khô / Hàng rào tổn thương (*Thiếu nước, bong tróc & Đỏ, dễ kích ứng*)**: Chọn `lotion` hoặc `cream` đậm đặc hơn chứa `Ceramides 3:1:1 + Cholesterol + B5 + Ectoin + Beta-Glucan`.
 - **Phối hợp chuẩn**: Nhóm cấp ẩm/phục hồi ghép `++ HỢP` với gần như 100% hoạt chất đặc trị để tạo lớp đệm giảm kích ứng *(chỉ tách riêng `Copper Peptide` khỏi `L-AA`, `AHA/BHA` và `BPO`)*.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
 - Mọi chu kỳ dùng treatment đều cần duy trì ít nhất **1 bước cấp ẩm/phục hồi** hằng ngày để bảo toàn hàng rào bảo vệ.
-- Người có cơ địa **dị ứng mạt bụi nhà hoặc hải sản giáp xác** cần patch test kỹ hoặc tránh **`#33 Dịch nhầy Ốc sên (Snail Mucin)`** vì có nguy cơ phản ứng chéo; đồng thời không bôi ốc sên lên vùng da đang rát hở.
+- Người có cơ địa **dị ứng mạt bụi nhà hoặc hải sản giáp xác** cần patch test kỹ hoặc tránh **`Dịch nhầy Ốc sên (Snail Mucin)`** vì có nguy cơ phản ứng chéo; đồng thời không bôi ốc sên lên vùng da đang rát hở.
 
 ---
 
@@ -366,19 +383,19 @@ Thay vì đẩy 1 chất lên nồng độ cực cao dễ rát, da liễu hiện
 - **Nguồn kiểm chứng chính**: Reynolds RV et al. (AAD Acne Guideline, JAAD 2024); Chen YJ et al. (JCD, 2025); Gupta AK, Nicol K (JDD, 2004); Zhang E et al. (Cutis, 2026); Su Z et al. (JCD, 2025) [PMID:38300170 | PMID:40814742 | PMID:15303787 | PMID:42868293 | PMID:40682399]
 
 ## 1. Nhóm Diệt khuẩn, Kháng nấm & Chấm ổ viêm: BPO 2.5%, Lưu huỳnh (Sulfur) & Hydrocolloid
-- **`#40 Benzoyl Peroxide (BPO 2.5% ưu tiên)`**: Là **khuyến cáo mạnh (Strong Recommendation) của Hướng dẫn AAD 2024 (`PMID:38300170`)** — giải phóng oxy tiêu diệt trực tiếp vi khuẩn *C. acnes* mà **không gây kháng thuốc**. Nồng độ **`2.5%`** đạt hiệu quả tương đương `5–10%` nhưng ít khô rát hơn hẳn. *(Lưu ý: BPO làm bạc màu vải, khăn mặt và vỏ gối)*.
-- **`#39 Lưu huỳnh (Sulfur / Colloidal Sulfur 3% – 10%)`**: Hai tổng quan của **Chen YJ et al. (*JCD* 2025 — `PMID:40814742`)** và **Gupta & Nicol (*JDD* 2004 — `PMID:15303787`)** khẳng định Lưu huỳnh hội tụ đủ 3 cơ chế **kháng nấm, kháng khuẩn phổ rộng và tiêu sừng nhẹ**, hiệu quả thực chứng trên mụn trứng cá, viêm da tiết bã/mụn nấm *Malassezia* và Rosacea — là **hoạt chất OTC duy nhất trong kho có tác dụng kháng nấm *Malassezia* trực tiếp** và êm hơn BPO.
-- **`#41 Miếng dán Hydrocolloid (OTC)`**: Chỉ giữ nhánh miếng dán hút dịch mủ cho nốt mụn chín trắng/vừa vỡ để tạo môi trường ẩm lành thương và ngăn tay sờ gãi *(loại bỏ hoàn toàn kháng sinh bôi kê đơn)*.
+- **`Benzoyl Peroxide (BPO 2.5% ưu tiên)`**: Là **khuyến cáo mạnh (Strong Recommendation) của Hướng dẫn AAD 2024 (`PMID:38300170`)** cho nhóm **Mụn** (mụn viêm nhẹ–vừa) — giải phóng oxy tiêu diệt trực tiếp vi khuẩn *C. acnes* mà **không gây kháng thuốc**. Nồng độ **`2.5%`** đạt hiệu quả tương đương `5–10%` nhưng ít khô rát hơn hẳn. *(Lưu ý: BPO làm bạc màu vải, khăn mặt và vỏ gối)*.
+- **`Lưu huỳnh (Sulfur / Colloidal Sulfur 3% – 10%)`**: Hai tổng quan của **Chen YJ et al. (*JCD* 2025 — `PMID:40814742`)** và **Gupta & Nicol (*JDD* 2004 — `PMID:15303787`)** khẳng định Lưu huỳnh hội tụ đủ 3 cơ chế **kháng nấm, kháng khuẩn phổ rộng và tiêu sừng nhẹ**, hiệu quả thực chứng trên mụn trứng cá, viêm da tiết bã/mụn nấm *Malassezia* và Rosacea — là **hoạt chất OTC có tác dụng kháng nấm *Malassezia* trực tiếp** và êm hơn BPO.
+- **`Miếng dán Hydrocolloid (OTC)`**: Hút dịch mủ cho nốt mụn chín trắng/vừa vỡ để tạo môi trường ẩm lành thương và ngăn tay sờ gãi *(không dùng kháng sinh bôi kê đơn)*.
 
 ## 2. Nhóm Hỗ trợ Kháng khuẩn Dịu: Hypochlorous Acid (HOCl), IPPN, IPMP & Succinic Acid
-- **`#43 Hypochlorous Acid (HOCl 0.018%)`**: Xịt kháng khuẩn sinh lý êm như nước lọc, lý tưởng xịt ngay sau tập gym, đi nắng mồ hôi hoặc tháo khẩu trang (tại `Stage 2.1`). Tổng quan **Zhang E et al. (*Cutis* 2026 — `PMID:42868293`)** xác nhận `HOCl` bôi ngoài giúp **diệt *C. acnes*, phá vỡ màng sinh học biofilm và kháng viêm thông qua ức chế NF-κB** với độ êm dịu cao, không gây kháng kháng sinh.
-- **`#42 IPPN`, `IPMP (o-Cymen-5-ol)`, `Succinic Acid` & `4-Terpineol`**: Nhóm chấm giảm sưng mụn và kiểm soát bã nhờn dịu nhẹ, hầu như không gây bong tróc, phù hợp da nhạy cảm hoặc người không dung nạp BPO/Salicylic Acid.
+- **`Hypochlorous Acid (HOCl 0.018%)`**: Xịt kháng khuẩn sinh lý êm như nước lọc, lý tưởng xịt ngay sau tập gym, đi nắng mồ hôi hoặc tháo khẩu trang (tại bước da trần `Stage 2.1`). Tổng quan **Zhang E et al. (*Cutis* 2026 — `PMID:42868293`)** xác nhận `HOCl` bôi ngoài giúp **diệt *C. acnes*, phá vỡ màng sinh học biofilm và kháng viêm thông qua ức chế NF-κB** với độ êm dịu cao, không gây kháng kháng sinh.
+- **`IPPN`, `IPMP (o-Cymen-5-ol)`, `Succinic Acid` & `4-Terpineol`**: Nhóm chấm giảm sưng mụn và kiểm soát bã nhờn dịu nhẹ, hầu như không gây bong tróc, phù hợp da nhạy cảm (*Đỏ, dễ kích ứng*) hoặc người không dung nạp BPO/Salicylic Acid.
 
 ## 3. Nhóm Làm dịu Thảo dược & Kiềm dầu: Rau má (Cica), Trà xanh, Diếp cá, Zinc & Đất sét
-- **`#34 Rau má (Centella asiatica / Cica / TECA / Madecassoside)`**: Ức chế viêm NF-κB, hạ đỏ tức thì và giảm TEWL cho mụn viêm, thâm đỏ PIE và hàng rào tổn thương. Nghiên cứu lâm sàng tiến cứu trên 88 phụ nữ châu Á có làn da nhạy cảm của **Su Z et al. (*JCD* 2025 — `PMID:40682399`)** ghi nhận công thức phối hợp `Centella asiatica + Ceramide NP + Panthenol` cải thiện rõ các dấu hiệu nhạy cảm và dung nạp an toàn.
-- **`#35 Trà xanh (EGCG) / Keo ong / Ngải cứu / Cam thảo` & `#36 Diếp cá / Tràm trà`**: Diếp cá dùng toàn mặt rất êm cho da nhạy cảm; Tràm trà pha loãng chỉ chấm điểm nốt sưng *(cần patch test dị ứng tinh dầu trước)*.
-- **`#37 Kẽm (Zinc)`**: `Zinc PCA 1%` giúp kiềm dầu êm cho da dầu mụn; `Zinc Oxide / Zinc Sulfate` làm dịu và vá kích ứng trên vùng da hàng rào tổn thương `#1`.
-- **`#38 Đất sét khoáng (Kaolin / Bentonite)`**: Hấp thụ bã nhờn dư 1–2 lần/tuần vùng chữ T, **rửa ngay sau 5–10 phút khi đất sét còn hơi ẩm (trước khi khô nứt kít)**; tránh dùng cho da khô và tuyệt đối không đắp lên nốt mụn viêm đang vỡ.
+- **`Rau má (Centella asiatica / Cica / TECA / Madecassoside)`**: Ức chế viêm NF-κB, hạ đỏ tức thì và giảm TEWL cho *Mụn* viêm, thâm đỏ PIE (*Thâm, sạm*) và *Đỏ, dễ kích ứng* (hàng rào tổn thương). Nghiên cứu lâm sàng tiến cứu trên 88 phụ nữ châu Á có làn da nhạy cảm của **Su Z et al. (*JCD* 2025 — `PMID:40682399`)** ghi nhận công thức phối hợp `Centella asiatica + Ceramide NP + Panthenol` cải thiện rõ các dấu hiệu nhạy cảm và dung nạp an toàn.
+- **`Trà xanh (EGCG) / Keo ong / Ngải cứu / Cam thảo` & `Diếp cá / Tràm trà`**: Diếp cá dùng toàn mặt rất êm cho da nhạy cảm; Tràm trà pha loãng chỉ chấm điểm nốt sưng *(cần patch test dị ứng tinh dầu trước)*.
+- **`Kẽm (Zinc)`**: `Zinc PCA 1%` giúp kiềm dầu êm cho nhóm *Bóng dầu* & *Mụn*; `Zinc Oxide / Zinc Sulfate` làm dịu và vá kích ứng trên vùng da *Đỏ, dễ kích ứng* do vỡ hàng rào.
+- **`Đất sét khoáng (Kaolin / Bentonite)`**: Hấp thụ bã nhờn dư 1–2 lần/tuần vùng chữ T cho *Bóng dầu* và *Lỗ chân lông, mụn đầu đen*, **rửa ngay sau 5–10 phút khi đất sét còn hơi ẩm (trước khi khô nứt kít)**; tránh dùng cho da khô và tuyệt đối không đắp lên nốt mụn viêm đang vỡ.
 
 ## 4. Phối hợp chuẩn (`++ HỢP` / `X TRÁNH`) & Kỹ thuật Short-Contact
 - **Kỹ thuật Short-Contact cho da khô/nhạy cảm**: Với `BPO 2.5%` hoặc `Sulfur`, có thể bôi lớp mỏng lên vùng mụn rồi **rửa sạch sau 5–10 phút**, hoặc chấm gọn **sau lớp kem dưỡng ẩm** để giữ hiệu quả diệt khuẩn mà giảm tối đa khô rát.
@@ -400,11 +417,11 @@ Thay vì đẩy 1 chất lên nồng độ cực cao dễ rát, da liễu hiện
 - **Nguồn kiểm chứng chính**: Kim ST (Pharmaceutics, 2025); Haykal D, Wyles S (JDD, 2025); Liang X et al. (Mol Ther Nucleic Acids, 2020); Smale NE et al. (JAAD, 2026); Sukakul T, Svedman C (CAAR, 2025); Rodriguez I et al. (Cutis, 2024) [PMID:40871045 | PMID:39761139 | PMID:32380414 | PMID:42309282 | PMID:41134517 | PMID:39298780]
 
 ## 1. Công nghệ Biotech hiện đại: Lên men, Liposome, Bio-Spicule, PDRN, Exosome & NAD+
-1. **`#44 Lên men / Lợi khuẩn (Galactomyces, Pitera, Bifida, Lactobacillus)`**: Giúp bề mặt trong mượt kiểu Glass Skin (`Galactomyces`) và củng cố hàng rào vi sinh (`Bifida / Lactobacillus`). **CẤM TUYỆT ĐỐI** với **mụn nấm *Malassezia* (`#6`)** vì dịch lên men nấm men dễ kích bùng mụn nấm.
-2. **`#46 Công nghệ bọc Liposome`**: Lớp vỏ phospholipid bao bọc hoạt chất dễ kích ứng/khó thấm (`Retinol, Retinal, Azelaic, Vitamin C, PDRN, NAD+`) giúp phóng thích từ từ và giảm châm chích.
-3. **`#47 Bio-Spicule (Vi kim sinh học / Hydrolyzed Sponge / Reedle)`**: Gai khoáng vi mô từ bọt biển tạo vi kênh tạm thời vượt qua lớp sừng (tự đào thải sau 48–72 giờ) giúp tăng thấm dưỡng chất bọc liposome (Liang X et al., *Mol Ther Nucleic Acids* 2020 — `PMID:32380414`).
-4. **`#49 PDRN (Sodium DNA / Polydeoxyribonucleotide)`**: Các đoạn DNA ngắn kích hoạt thụ thể A2A hỗ trợ tăng tốc phục hồi mô, dịu nền đỏ PIE và cải thiện độ đàn hồi (Kim ST, *Pharmaceutics* 2025 — `PMID:40871045`). *(Kiểm tra dị ứng cá hồi hoặc chọn bản PDRN thuần chay)*.
-5. **`#51 Exosome` & `#48 NAD+ / NMN`**: Túi ngoại bào `Exosome` (30–150 nm) truyền tín hiệu hỗ trợ trẻ hóa và sắc tố nhưng bằng chứng chuẩn hóa và khung pháp lý còn nhiều thách thức (Haykal & Wyles, *JDD* 2025 — `PMID:39761139`); `NAD+/NMN` hỗ trợ năng lượng tế bào giảm vẻ xỉn mệt mỏi.
+1. **`Lên men / Lợi khuẩn (Galactomyces, Pitera, Bifida, Lactobacillus)`**: Giúp bề mặt trong mượt kiểu Glass Skin cho nhóm *Da xỉn màu* (`Galactomyces`) và củng cố hàng rào vi sinh (`Bifida / Lactobacillus`). **CẤM TUYỆT ĐỐI** với **mụn nấm *Malassezia*** vì dịch lên men nấm men dễ kích bùng mụn nấm.
+2. **`Công nghệ bọc Liposome`**: Lớp vỏ phospholipid bao bọc hoạt chất dễ kích ứng/khó thấm (`Retinol, Retinal, Azelaic, Vitamin C, PDRN, NAD+`) giúp phóng thích từ từ và giảm châm chích.
+3. **`Bio-Spicule (Vi kim sinh học / Hydrolyzed Sponge / Reedle)`**: Gai khoáng vi mô từ bọt biển tạo vi kênh tạm thời vượt qua lớp sừng (tự đào thải sau 48–72 giờ) giúp tăng thấm dưỡng chất bọc liposome (Liang X et al., *Mol Ther Nucleic Acids* 2020 — `PMID:32380414`).
+4. **`PDRN (Sodium DNA / Polydeoxyribonucleotide)`**: Các đoạn DNA ngắn kích hoạt thụ thể A2A hỗ trợ tăng tốc phục hồi mô, dịu nền đỏ PIE và cải thiện độ đàn hồi cho *Lão hoá, nếp nhăn* (Kim ST, *Pharmaceutics* 2025 — `PMID:40871045`). *(Kiểm tra dị ứng cá hồi hoặc chọn bản PDRN thuần chay)*.
+5. **`Exosome` & `NAD+ / NMN`**: Túi ngoại bào `Exosome` (30–150 nm) truyền tín hiệu hỗ trợ trẻ hóa và sắc tố nhưng bằng chứng chuẩn hóa và khung pháp lý còn nhiều thách thức (Haykal & Wyles, *JDD* 2025 — `PMID:39761139`); `NAD+/NMN` hỗ trợ năng lượng tế bào giảm vẻ *Da xỉn màu* mệt mỏi.
 
 ## 2. Giải mã Full INCI: Cồn khô bay hơi vs Cồn béo dưỡng ẩm (Whitelist chống báo oan)
 - **Cồn khô bay hơi (*Drying Alcohols* — cần lưu ý nếu đứng trong top 7–10 đầu bảng INCI)**: `Alcohol`, `Alcohol Denat.`, `SD Alcohol 40-B`, `Ethanol`, `Isopropyl Alcohol`. Ở nồng độ cao dễ hòa tan lipid hàng rào, làm khô căng và tăng rát khi đi cùng Retinoid/Acid.
@@ -425,11 +442,11 @@ Theo tổng hợp các dị nguyên cổ điển và mới nổi gây viêm da t
 - **Không gộp chung mọi Vitamin C**: `Pure L-AA` ưa pH `2.5–3.5` nên tách buổi với `Retinoid`, `BPO`, `HOCl`, `Copper Peptide`; các dẫn xuất pH trung tính (`SAP, MAP, AA2G, EAA, THD`) êm hơn nhiều, chỉ cần tránh oxy hóa trực tiếp với `BPO / HOCl`.
 
 ## 5. Phối hợp Biotech (`++ HỢP` / `X TRÁNH`) & Quy tắc dùng Bio-Spicule an toàn
-- **Quy tắc sống còn với `#47 Bio-Spicule`**: Chỉ dùng buổi tối trên **da khỏe** (`Stage 2.3`, 1–2 tối/tuần), ấn nhẹ đều tay không miết mạnh, và **CHỈ ghép cùng nhóm Phục hồi/Tái tạo** (`PDRN, Exosome, B5, Signal Peptides, HA`).
+- **Quy tắc sống còn với `Bio-Spicule`**: Chỉ dùng buổi tối trên **da khỏe** (`Stage 2.3`, 1–2 tối/tuần), ấn nhẹ đều tay không miết mạnh, và **CHỈ ghép cùng nhóm Phục hồi/Tái tạo** (`PDRN, Exosome, B5, Signal Peptides, HA`).
 - **`X TRÁNH` tuyệt đối**: Đêm dùng `Bio-Spicule` cấm ghép chung với `AHA/BHA mạnh`, `Retinol/Retinal`, `Vitamin C L-AA`, `BPO`, `Sulfur`, `Đất sét` hay `Peeling Gel`.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
-- **Cấm dùng `#47 Bio-Spicule`** trên hàng rào đang tổn thương (`#1`), mụn viêm/mủ (`#5`), mụn nấm (`#6`), thâm đỏ PIE (`#8`), và nám nông (`#11` — vi tổn thương dễ làm nám dội ngược).
+- **Cấm dùng `Bio-Spicule`** khi đang gặp *Đỏ, dễ kích ứng* (hàng rào tổn thương), *Mụn* viêm/mủ, mụn nấm *Malassezia*, thâm đỏ PIE, và nám nông (*Thâm, sạm* — vi tổn thương dễ làm nám dội ngược).
 - **Cảnh báo FDA về Exosome**: Cơ quan quản lý Thực phẩm & Dược phẩm Mỹ (**FDA**) **chưa phê duyệt bất kỳ sản phẩm Exosome nào** và đã cảnh báo tác dụng phụ nghiêm trọng khi sử dụng qua đường tiêm/thủ thuật — **tuyệt đối không tự tiêm hoặc lăn kim với Exosome tại nhà**.
 - Người dị ứng Aspirin/Salicylate cũng cần để ý `Benzyl Salicylate` & `Octisalate` trên bảng INCI; người dị ứng cá biển tránh PDRN chiết xuất cá hồi.
 
@@ -443,14 +460,14 @@ Theo tổng hợp các dị nguyên cổ điển và mới nổi gây viêm da t
 ## 1. 3 Quy luật gốc & Tầng 1–3 (Làm sạch, Da trần & Dẫn ẩm)
 Theo đồng thuận châu Á–Thái Bình Dương của **Goh CL et al. (*JCD* 2023 — `PMID:36409588`)** và tổng quan hệ nền dẫn truyền **Barnes TM et al. (*Pharmaceutics* 2021 — `PMID:34959294`)**, cấu trúc bào chế (`gel`, `lotion`, `cream`, `ointment`) quyết định trực tiếp độ thấm và độ dung nạp — tạo nên 3 quy luật gốc: *(1) Rửa trôi trước → Lưu trên da sau; (2) Mỏng nhất / pH thấp / Mở đường trước → Đặc nhất / Dầu / Khóa màng sau; (3) Da trần cho 4 bước đặc biệt & Chắn vùng mắt–môi trước treatment mạnh*:
 - **Tầng 1 (Làm sạch rửa trôi)**: `1.1` Tẩy trang (`LT01` Micellar / `LT02` Dầu hoặc Sáp tẩy trang) → `1.2` SRM (`LT03`) → `1.3` Tẩy TBC rửa (`LT04` Enzyme / `LT05` Gommage / `LT06` Peel rửa) → `1.4` Mặt nạ rửa (`LT16` Đất sét hoặc mặt nạ gel rửa).
-- **Tầng 2 (Chạm da trần khô sạch)**: `2.1` Xịt `HOCl 0.018% (#43)` (đợi khô 1–2 phút) → `2.2` Miếng dán mụn `Hydrocolloid (#41)` hoặc Miếng dán vi kim → `2.3` Vi kim `Spicule (#47)` (vỗ đè ngay serum phục hồi) → `2.4` Acid lưu da (`BHA/AHA/PHA/LHA`) hoặc `Toner Pad` (chờ 5 phút).
+- **Tầng 2 (Chạm da trần khô sạch)**: `2.1` Xịt `HOCl 0.018%` (đợi khô 1–2 phút) → `2.2` Miếng dán mụn `Hydrocolloid` hoặc Miếng dán vi kim → `2.3` Vi kim `Spicule` (vỗ đè ngay serum phục hồi) → `2.4` Acid lưu da (`BHA/AHA/PHA/LHA`) hoặc `Toner Pad` (chờ 5 phút).
 - **Tầng 3 (Cân bằng & Dẫn ẩm theo độ lỏng)**: `LT09` Xịt khoáng → `LT07` Watery Toner → `LT10` First Essence lên men → `Milky Toner` → Mặt nạ giấy (`Sheet Mask`).
 
 ## 2. Tầng 4–7 (Tinh chất, Chắn mắt–môi, Đặc trị, Khóa ẩm & Lá chắn UV)
 - **Tầng 4 (Tinh chất từ lỏng đến sệt)**: `4.1` Pure `Vitamin C (L-AA)` (chờ ráo 2 phút) → `4.2` `Essence → Ampoule → Serum gốc nước` (`HA, B5, B3, TXA, Cica, PDRN, Exosome, Peptide`) → `Serum nhũ tương (Emulsion-serum)`.
 - **Tầng 5 (Chắn mắt–môi & Đặc trị dạng gel/kem)**: `5.1` Kem mắt `LT18` & Dưỡng môi `LT19` bôi **TRƯỚC** → `5.2` Chấm mụn (`Spot Treatment`) và Treatment dạng gel/kem (`Retinol/Retinal, Azelaic, BPO, Sulfur`). *(Nếu kẹp ẩm Sandwich cho da nhạy cảm/khô: bôi Kem dưỡng `6.1` đệm trước 10 phút rồi mới bôi `Retinol/BPO`)*.
-- **Tầng 6 (Khóa ẩm từ mỏng đến dày)**: `Emulsion / Lotion` → `LT15` Kem/Gel dưỡng (`Gel-cream / Cream`) → `LT11-Oil` Dầu dưỡng (`#55`) → `Sleeping Mask` hoặc `Slugging` (chỉ đêm phục hồi).
-- **Tầng 7 (Lá chắn UV & Makeup)**: `LT17` Kem chống nắng (`#52`) — **luôn là bước skincare cuối cùng**, đủ lượng 2 ngón tay, chờ lớp dưỡng ráo 2–3 phút rồi mới thoa.
+- **Tầng 6 (Khóa ẩm từ mỏng đến dày)**: `Emulsion / Lotion` → `LT15` Kem/Gel dưỡng (`Gel-cream / Cream`) → `LT11-Oil` Dầu dưỡng (`Facial Oil`) → `Sleeping Mask` hoặc `Slugging` (chỉ đêm phục hồi).
+- **Tầng 7 (Lá chắn UV & Makeup)**: `LT17` Kem chống nắng — **luôn là bước skincare cuối cùng**, đủ lượng 2 ngón tay, chờ lớp dưỡng ráo 2–3 phút rồi mới thoa.
 
 ## 3. Quy tắc vị trí 4 loại Mặt nạ & Phân biệt Chấm mụn vs Dán mụn
 - **4 loại Mặt nạ**:
@@ -500,8 +517,8 @@ Theo đồng thuận châu Á–Thái Bình Dương của **Goh CL et al. (*JCD*
 Đồng thuận chuyên gia của **Goh CL, Wu Y et al. (*J Cosmet Dermatol* 2024 — `PMID:38853652`)** về mô hình chăm sóc toàn diện **CTMP (*Cleansing – Treatment – Moisturization – Photoprotection*)** nhấn mạnh rằng thiếu kiến thức lộ trình và nóng vội là rào cản lớn nhất khiến người dùng bỏ dở hoặc kích ứng. Quy tắc vàng là **không bao giờ mở cùng lúc 2 sản phẩm hoặc 2 hoạt chất mới trong cùng 1 tuần** *(cách nhau ít nhất 5–7 ngày/món để dễ truy tìm thủ phạm nếu kích ứng)*:
 1. **Đợt 1 (Tuần 1–2) — Ổn định Nền**: Chỉ dùng Làm sạch (`LT01/03`) + Phục hồi/Cấp ẩm (`LT15`) + Kem chống nắng (`LT17`). Đảm bảo nền da êm và không bí mụn.
 2. **Đợt 2 (Tuần 2–3) — Hoạt chất êm & chấm điểm**: Thêm 1 serum dịu (`B5 / HA / Rau má / Niacinamide ≤5% / Zinc PCA / TXA`) hoặc chấm mụn êm; theo dõi 7–10 ngày.
-3. **Đợt 3 (Tuần 3–5) — Hoạt chất Chủ lực #1**: Chọn 1 chất mục tiêu duy nhất (`LHA / BHA / Azelaic / Vitamin C / Thiamidol`), chạy tần suất nhập môn **1–2 lần/tuần** trong 2 tuần rồi mới tăng dần.
-4. **Đợt 4 (Tuần 5–8+) — Hoạt chất mạnh #2 / Công nghệ cao**: Chỉ mở khi Đợt 3 đã ổn định tối thiểu 3–4 tuần mới đưa `Retinol / Retinal`, `Bio-Spicule` hoặc Peel nông vào chu kỳ Skin Cycling ở mức **1 tối/tuần**.
+3. **Đợt 3 (Tuần 3–5) — Hoạt chất Chủ lực thứ nhất**: Chọn 1 chất mục tiêu duy nhất (`LHA / BHA / Azelaic / Vitamin C / Thiamidol`), chạy tần suất nhập môn **1–2 lần/tuần** trong 2 tuần rồi mới tăng dần.
+4. **Đợt 4 (Tuần 5–8+) — Hoạt chất mạnh thứ hai / Công nghệ cao**: Chỉ mở khi Đợt 3 đã ổn định tối thiểu 3–4 tuần mới đưa `Retinol / Retinal`, `Bio-Spicule` hoặc Peel nông vào chu kỳ Skin Cycling ở mức **1 tối/tuần**.
 
 ## 2. Cách Patch Test tại nhà (AAD) & Patch Test / ROAT chuyên khoa
 - **Patch Test tại nhà (khuyến cáo AAD)**: Thoa một lượng sản phẩm như bình thường lên vùng da nhỏ cỡ đồng xu ở **mặt trong cánh tay hoặc nếp khuỷu tay**, **2 lần/ngày liên tục trong 7–10 ngày** *(với sản phẩm rửa trôi như SRM, để trên da ~5 phút rồi rửa)*. Nếu không đỏ rát, không ngứa châm chích và không nổi sẩn nước thì mới đưa lên mặt ở tần suất thấp.
@@ -513,15 +530,15 @@ Theo đồng thuận châu Á–Thái Bình Dương của **Goh CL et al. (*JCD*
 - **Hiện tượng Retinization & Tiêu chí Đèn Giao Thông**: `Retinization` là giai đoạn thích nghi trong **2–6 tuần đầu** dùng Retinol/Retinal (hơi khô nhẹ, bong vảy mỏng quanh cánh mũi/miệng — xử lý bằng Sandwich, tuyệt đối không bóc vảy):
   - **🟢 Đèn Xanh (Được tăng tần suất)**: Da êm dịu, không đỏ rát quá 15 phút sau bôi, rửa mặt không xót qua **≥ 2–3 lần dùng liên tiếp**.
   - **🟡 Đèn Vàng (Giữ nguyên, chưa tăng)**: Hơi khô nhẹ cánh mũi hoặc đẩy mụn nhẹ đúng vùng bít tắc → tăng dưỡng phục hồi, giữ tần suất hiện tại thêm 2 tuần.
-  - **🔴 Đèn Đỏ (Hạ ngay / Dừng tạm)**: Đỏ bừng nóng rát, rửa nước/bôi kem dưỡng thấy xót, bong mảng đau, ngứa kéo dài → chuyển ngay sang chế độ **Phục hồi hàng rào (`#1`)**.
+  - **🔴 Đèn Đỏ (Hạ ngay / Dừng tạm)**: Đỏ bừng nóng rát, rửa nước/bôi kem dưỡng thấy xót, bong mảng đau, ngứa kéo dài → chuyển ngay sang chế độ **Phục hồi hàng rào (nhóm *Đỏ, dễ kích ứng*)**.
 
-## 4. Khung thời gian kỳ vọng chuẩn khoa học (28 ngày – 24 tuần)
+## 4. Khung thời gian kỳ vọng chuẩn khoa học (28 ngày – 24 tuần theo 8 vấn đề da)
 Chu kỳ thay mới tế bào biểu bì tự nhiên kéo dài **28–40 ngày**, nên đổi sản phẩm chỉ sau 1–2 tuần vì "chưa thấy tác dụng" là sai lầm vừa lãng phí vừa dễ làm quá tải hàng rào da:
-- **Phục hồi hàng rào / Cấp ẩm (`#1–#3`)**: Dịu rát sau **3–7 ngày**; ổn định chắc chắn lớp lipid sau **2–4 tuần**.
-- **Mụn viêm nhỏ & Dầu thừa (`#5, #7`)**: Nốt sưng đỏ gom cồi/xẹp trong **3–10 ngày** (`BPO / Sulfur / IPPN / Hydrocolloid`); kiềm dầu ổn định sau **4–6 tuần** (`Zinc PCA / Niacinamide`).
-- **Mụn ẩn / Mụn đầu đen (`#4`)**: Cần ít nhất **6–8 tuần** đều đặn *(có thể đẩy mụn nhẹ tuần 2–4)* mới đánh giá chính xác hiệu quả `BHA / LHA / PHA / Azelaic / Retinal`.
-- **Mờ thâm đỏ PIE & Thâm đen PIH (`#8, #9`)**: Thường cần **8–12 tuần** kết hợp chống nắng chặt chẽ mỗi ngày.
-- **Nám nông & Chống lão hóa (`#11, #15`)**: Tái tạo collagen và làm mờ melanin cần kiên trì **12–24 tuần** cùng `Retinoid + KCN UVA dài`.
+- **Đỏ, dễ kích ứng & Thiếu nước, bong tróc**: Cảm giác dịu rát, bớt căng khô cải thiện sau **3–7 ngày**; hàng rào lipid ổn định chắc chắn sau **2–4 tuần**.
+- **Mụn (mụn viêm nhỏ) & Bóng dầu**: Nốt sưng đỏ gom cồi/xẹp trong **3–10 ngày** (`BPO / Sulfur / IPPN / Hydrocolloid`); kiểm soát *Bóng dầu* ổn định sau **4–6 tuần** (`Zinc PCA / Niacinamide`).
+- **Mụn (mụn ẩn) & Lỗ chân lông, mụn đầu đen**: Cần ít nhất **6–8 tuần** đều đặn *(có thể đẩy mụn nhẹ tuần 2–4)* mới đánh giá chính xác hiệu quả `BHA / LHA / PHA / Azelaic / Retinal`.
+- **Thâm, sạm (PIE / PIH) & Da xỉn màu**: Thường cần **8–12 tuần** kết hợp chống nắng chặt chẽ mỗi ngày *(nám mảng cần **12–24 tuần** kiên trì với KCN UVA dài + ánh sáng nhìn thấy)*.
+- **Lão hoá, nếp nhăn**: Tái tạo collagen và làm mịn nếp nhăn mảnh cần **12–24 tuần** đều đặn cùng `Retinoid / Bakuchiol + Peptides + KCN UVA dài`.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
 - Tuyệt đối không nôn nóng tăng nồng độ hay bôi dày hơn định lượng chuẩn (**1 hạt đậu xanh** với Retinoid) vì không giúp da đẹp nhanh hơn mà chỉ làm vỡ hàng rào lipid.
@@ -582,7 +599,7 @@ Khi độ ẩm không khí tụt thấp (mùa đông miền Bắc hoặc ngồi 
 Khi lạm dụng Acid (`AHA/BHA`), chồng `Retinoid`, peel sâu hoặc dùng SRM pH kiềm mạnh khiến **rửa nước mát hay bôi kem dịu cũng xót rát, da đỏ căng bóng như nilon, bong tróc đau** → kích hoạt ngay phác đồ 3 bước tối giản:
 1. **Cắt sạch 100% treatment & tẩy da chết**: Tạm ngưng `Retinol/Retinal`, mọi `Acid (BHA/AHA/PHA/LHA/Azelaic)`, `Vitamin C L-AA`, `BPO/Sulfur`, `Bio-Spicule`, `Peeling Gel`, `Enzyme`, kể cả `Ốc sên / Galactomyces` khi da đang rát hở.
 2. **Làm sạch cực dịu hoặc chỉ rửa nước sáng**: Buổi sáng da khô/rát chỉ rửa nước mát sạch; da dầu dùng SRM không bọt pH `5.0–5.8` rửa nhanh 20 giây; buổi tối hạn chế chà bông mạnh, ưu tiên Micellar dịu.
-3. **Vá hàng rào bằng hoạt chất chuẩn sinh lý**: Theo **Baldwin & Del Rosso (*JDD* 2024 — `PMID:38834224`)** và **Man MM et al. (*Arch Dermatol* 1996 — `PMID:9308554`)**, phối hợp nhóm hút ẩm sinh lý **NMFs** (`Amino Acids, PCA, Urea ≤5% — bỏ Urea nếu đang rát hở`), `HA`, `B5`, `Rau má (Cica)`, `PDRN`, `HOCl 0.018%` cùng bộ lipid khóa màng **`Ceramides tỷ lệ 3:1:1 + Cholesterol + Axit béo`**, `Ectoin`, `Squalane / Beta-Glucan` giúp phục hồi TEWL nhanh nhất. *(Da dầu chọn gel mỏng; có mụn nấm giữ chặt FA-Safe, cấm dầu thực vật `#55`. 3–5 ngày đầu nếu bôi KCN cũng xót thì ưu tiên che chắn vật lý kín)*.
+3. **Vá hàng rào bằng hoạt chất chuẩn sinh lý**: Theo **Baldwin & Del Rosso (*JDD* 2024 — `PMID:38834224`)** và **Man MM et al. (*Arch Dermatol* 1996 — `PMID:9308554`)**, phối hợp nhóm hút ẩm sinh lý **NMFs** (`Amino Acids, PCA, Urea ≤5% — bỏ Urea nếu đang rát hở`), `HA`, `B5`, `Rau má (Cica)`, `PDRN`, `HOCl 0.018%` cùng bộ lipid khóa màng **`Ceramides tỷ lệ 3:1:1 + Cholesterol + Axit béo`**, `Ectoin`, `Squalane / Beta-Glucan` giúp phục hồi TEWL nhanh nhất. *(Da dầu chọn gel mỏng; có mụn nấm giữ chặt FA-Safe, cấm dầu thực vật. 3–5 ngày đầu nếu bôi KCN cũng xót thì ưu tiên che chắn vật lý kín)*.
 
 ## 3. 3 Dấu hiệu Hàng rào da đã khỏe lại để mở lại Treatment
 - **Nếu là Purging nhẹ đúng vùng mụn ẩn**: Không nặn, giữ tần suất thấp (1–2 tối/tuần), tăng `B5 / Ceramides / Rau má` và chống nắng kỹ.
@@ -618,7 +635,7 @@ Vón cục (**Pilling**) là tương tác vật lý–công thức (không phả
   *(Chẩn đoán xác định tại phòng khám da liễu dựa trên **patch testing**, **photopatch testing** và **ROAT** — `PMID:34045488`, `PMID:41134517`)*.
 
 ## 2. Xử lý chuẩn Y khoa khi Mụn vừa vỡ & Chọn đúng sản phẩm Chấm mụn vs Dán mụn
-- **Khi nốt mụn mủ vừa vỡ**: (1) Không dùng tay trần bóp cố cho ra hết dịch — dùng tăm bông sạch thấm nhẹ rồi rửa bằng nước muối sinh lý hoặc xịt **`HOCl 0.018%`**; (2) Dán ngay **`Miếng dán Hydrocolloid (#41)`** lên nền da khô sạch để hút nốt dịch, tạo môi trường ẩm lành thương nhanh và giảm rõ thâm/sẹo lõm; (3) Không bôi `BPO`, `Acid`, `Retinol`, `Spicule` hay `Vitamin C` lên vết thương hở.
+- **Khi nốt mụn mủ vừa vỡ**: (1) Không dùng tay trần bóp cố cho ra hết dịch — dùng tăm bông sạch thấm nhẹ rồi rửa bằng nước muối sinh lý hoặc xịt **`HOCl 0.018%`**; (2) Dán ngay **`Miếng dán Hydrocolloid`** lên nền da khô sạch để hút nốt dịch, tạo môi trường ẩm lành thương nhanh và giảm rõ thâm/sẹo lõm; (3) Không bôi `BPO`, `Acid`, `Retinol`, `Spicule` hay `Vitamin C` lên vết thương hở.
 - **Chọn đúng vũ khí theo từng trạng thái nốt mụn** (tích hợp khuyến cáo AAD 2024 — `PMID:38300170`):
   - **Mụn sưng đỏ mới nhú (chưa đầu mủ, da nhạy cảm)**: Chấm `IPPN / IPMP` hoặc `Rau má / Tràm trà pha loãng` *(không dán Hydrocolloid thường lên mụn bọc sâu chưa có đầu vì không hút được dịch)*.
   - **Mụn đầu trắng / mụn mủ có nhân viêm rõ**: Chấm mỏng **`BPO 2.5%`** *(diệt C. acnes không gây kháng thuốc; tách buổi Retinoid & Vit C L-AA; lưu ý bạc màu vải/vỏ gối)*.
@@ -649,7 +666,7 @@ Vón cục (**Pilling**) là tương tác vật lý–công thức (không phả
 ## 1. Ở nhà có cần KCN, Rửa mặt nước ấm & Ngồi điều hòa khô (Bôi HA đúng cách)
 - **Ở nhà / Văn phòng có cần bôi KCN**: Tia **UVA xuyên qua kính cửa sổ và mây** → nếu ngồi gần cửa sổ nhiều sáng tự nhiên, đi ăn trưa ngoài trời, hoặc đang dùng treatment (`Retinol, AHA/BHA, Vit C`) / trị thâm nám thì **bắt buộc bôi KCN phổ rộng buổi sáng** *(da mụn chọn bản SPF ≥ 30, non-comedogenic dạng gel/sữa mỏng)*.
 - **Nhiệt độ nước rửa mặt**: Không dùng nước quá nóng (rửa trôi lipid gây đỏ) hay nước đá lạnh (khó tan dầu); chuẩn nhất là **nước mát hoặc hơi ấm nhẹ (`~30–34°C`)** trong 20–45 giây.
-- **Ngồi điều hòa nhiều & Cách bôi HA (`#25`)**: Thử nghiệm trên 40 phụ nữ châu Á ở độ ẩm thấp `20% RH` trong 6 giờ của **Ishikawa J et al. (*Skin Res Technol* 2026 — `PMID:42960976`)** chứng minh môi trường máy lạnh tác động rất nhanh lên lớp sừng (đặc biệt nền TEWL cao/nhạy cảm) → luôn **bôi `HA` trên nền da còn hơi ẩm** rồi khóa ngay bằng gel/kem dưỡng để không bị căng khô.
+- **Ngồi điều hòa nhiều & Cách bôi HA (`Hyaluronic Acid`)**: Thử nghiệm trên 40 phụ nữ châu Á ở độ ẩm thấp `20% RH` trong 6 giờ của **Ishikawa J et al. (*Skin Res Technol* 2026 — `PMID:42960976`)** chứng minh môi trường máy lạnh tác động rất nhanh lên lớp sừng (đặc biệt nền TEWL cao/nhạy cảm) → luôn **bôi `HA` trên nền da còn hơi ẩm** rồi khóa ngay bằng gel/kem dưỡng để không bị căng khô.
 
 ## 2. Đeo khẩu trang (Maskne), Tập Gym & Vệ sinh Vỏ gối, Mũ bảo hiểm, Điện thoại
 - **Maskne (Mụn khẩu trang)**: Theo **Teo WL (*Int J Dermatol* 2021 — `PMID:33576511`)**, **Maskne** là thể *acne mechanica* do ma sát vải + vi khí hậu nóng ẩm gây loạn khuẩn; cần đổi khẩu trang sạch mỗi **4 giờ**, hạn chế trang điểm dày dưới khẩu trang, xịt **`HOCl 0.018%`** sau khi tháo, dán `Hydrocolloid` che nốt mụn và **không bôi dày `BPO / Retinoid / AHA-BHA` dưới khẩu trang kín** vì hiệu ứng bít kín (`occlusion`) gây kích ứng mạnh.
@@ -661,8 +678,8 @@ Vón cục (**Pilling**) là tương tác vật lý–công thức (không phả
 
 ## 3. Chăm sóc vùng Mắt, Môi, Cổ & Dày sừng nang lông (Keratosis Pilaris)
 - **Quầng thâm & Bọng mắt (`LT18`) — Phân biệt 4 nguyên nhân**: Tổng quan của **Sawant & Khan (*Dermatol Ther* 2020 — `PMID:32472659`)** ghi nhận các hoạt chất bôi phối hợp như `Caffeine`, `Alpha-Arbutin`, `Niacinamide`, `Azelaic`, `Lactic Acid`, `Retinol dịu` giúp cải thiện đáng kể quầng thâm mắt tùy cơ chế:
-  1. *Bọng mắt sưng sáng do ứ dịch*: Dùng **`#53 Caffeine (1–5%)`** + chườm mát nhẹ.
-  2. *Quầng thâm xanh tím mạch máu / da mỏng*: Dùng **`#54 Vitamin K / Haloxyl`**, `Peptides`, `Bakuchiol` (hoặc Retinal mắt rất thấp).
+  1. *Bọng mắt sưng sáng do ứ dịch*: Dùng **`Caffeine (1–5%)`** + chườm mát nhẹ.
+  2. *Quầng thâm xanh tím mạch máu / da mỏng*: Dùng **`Vitamin K / Haloxyl`**, `Peptides`, `Bakuchiol` (hoặc Retinal mắt rất thấp).
   3. *Quầng thâm nâu sắc tố*: Chống nắng kỹ quanh mắt + `Niacinamide / Vit C dịu / Alpha-Arbutin`.
   4. *Thâm do hốc mắt trũng sâu (cấu trúc xương)*: Mỹ phẩm chỉ làm mịn ẩm chứ không xóa được bóng đổ — cần tư vấn thẩm mỹ y khoa nếu muốn xử lý cấu trúc.
 - **Vùng cổ & Môi (`LT19`)**: Da cổ mỏng và ít tuyến dầu → **bắt buộc dưỡng ẩm và bôi KCN xuống cổ**, dùng Retinoid/Acid vùng cổ rất nhẹ hoặc cách ngày. Môi khóa ẩm tối bằng `Petrolatum / Ceramide / Shea Butter` và dùng son dưỡng có SPF khi ra nắng gắt.

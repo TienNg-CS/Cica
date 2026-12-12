@@ -12,14 +12,14 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/36409588/
 ## 1. 3 Quy luật gốc & Tầng 1–3 (Làm sạch, Da trần & Dẫn ẩm)
 Theo đồng thuận châu Á–Thái Bình Dương của **Goh CL et al. (*JCD* 2023 — `PMID:36409588`)** và tổng quan hệ nền dẫn truyền **Barnes TM et al. (*Pharmaceutics* 2021 — `PMID:34959294`)**, cấu trúc bào chế (`gel`, `lotion`, `cream`, `ointment`) quyết định trực tiếp độ thấm và độ dung nạp — tạo nên 3 quy luật gốc: *(1) Rửa trôi trước → Lưu trên da sau; (2) Mỏng nhất / pH thấp / Mở đường trước → Đặc nhất / Dầu / Khóa màng sau; (3) Da trần cho 4 bước đặc biệt & Chắn vùng mắt–môi trước treatment mạnh*:
 - **Tầng 1 (Làm sạch rửa trôi)**: `1.1` Tẩy trang (`LT01` Micellar / `LT02` Dầu hoặc Sáp tẩy trang) → `1.2` SRM (`LT03`) → `1.3` Tẩy TBC rửa (`LT04` Enzyme / `LT05` Gommage / `LT06` Peel rửa) → `1.4` Mặt nạ rửa (`LT16` Đất sét hoặc mặt nạ gel rửa).
-- **Tầng 2 (Chạm da trần khô sạch)**: `2.1` Xịt `HOCl 0.018% (#43)` (đợi khô 1–2 phút) → `2.2` Miếng dán mụn `Hydrocolloid (#41)` hoặc Miếng dán vi kim → `2.3` Vi kim `Spicule (#47)` (vỗ đè ngay serum phục hồi) → `2.4` Acid lưu da (`BHA/AHA/PHA/LHA`) hoặc `Toner Pad` (chờ 5 phút).
+- **Tầng 2 (Chạm da trần khô sạch)**: `2.1` Xịt `HOCl 0.018%` (đợi khô 1–2 phút) → `2.2` Miếng dán mụn `Hydrocolloid` hoặc Miếng dán vi kim → `2.3` Vi kim `Spicule` (vỗ đè ngay serum phục hồi) → `2.4` Acid lưu da (`BHA/AHA/PHA/LHA`) hoặc `Toner Pad` (chờ 5 phút).
 - **Tầng 3 (Cân bằng & Dẫn ẩm theo độ lỏng)**: `LT09` Xịt khoáng → `LT07` Watery Toner → `LT10` First Essence lên men → `Milky Toner` → Mặt nạ giấy (`Sheet Mask`).
 
 ## 2. Tầng 4–7 (Tinh chất, Chắn mắt–môi, Đặc trị, Khóa ẩm & Lá chắn UV)
 - **Tầng 4 (Tinh chất từ lỏng đến sệt)**: `4.1` Pure `Vitamin C (L-AA)` (chờ ráo 2 phút) → `4.2` `Essence → Ampoule → Serum gốc nước` (`HA, B5, B3, TXA, Cica, PDRN, Exosome, Peptide`) → `Serum nhũ tương (Emulsion-serum)`.
 - **Tầng 5 (Chắn mắt–môi & Đặc trị dạng gel/kem)**: `5.1` Kem mắt `LT18` & Dưỡng môi `LT19` bôi **TRƯỚC** → `5.2` Chấm mụn (`Spot Treatment`) và Treatment dạng gel/kem (`Retinol/Retinal, Azelaic, BPO, Sulfur`). *(Nếu kẹp ẩm Sandwich cho da nhạy cảm/khô: bôi Kem dưỡng `6.1` đệm trước 10 phút rồi mới bôi `Retinol/BPO`)*.
-- **Tầng 6 (Khóa ẩm từ mỏng đến dày)**: `Emulsion / Lotion` → `LT15` Kem/Gel dưỡng (`Gel-cream / Cream`) → `LT11-Oil` Dầu dưỡng (`#55`) → `Sleeping Mask` hoặc `Slugging` (chỉ đêm phục hồi).
-- **Tầng 7 (Lá chắn UV & Makeup)**: `LT17` Kem chống nắng (`#52`) — **luôn là bước skincare cuối cùng**, đủ lượng 2 ngón tay, chờ lớp dưỡng ráo 2–3 phút rồi mới thoa.
+- **Tầng 6 (Khóa ẩm từ mỏng đến dày)**: `Emulsion / Lotion` → `LT15` Kem/Gel dưỡng (`Gel-cream / Cream`) → `LT11-Oil` Dầu dưỡng (`Facial Oil`) → `Sleeping Mask` hoặc `Slugging` (chỉ đêm phục hồi).
+- **Tầng 7 (Lá chắn UV & Makeup)**: `LT17` Kem chống nắng — **luôn là bước skincare cuối cùng**, đủ lượng 2 ngón tay, chờ lớp dưỡng ráo 2–3 phút rồi mới thoa.
 
 ## 3. Quy tắc vị trí 4 loại Mặt nạ & Phân biệt Chấm mụn vs Dán mụn
 - **4 loại Mặt nạ**:

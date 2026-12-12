@@ -12,7 +12,7 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/35373155/
 ## 1. Ở nhà có cần KCN, Rửa mặt nước ấm & Ngồi điều hòa khô (Bôi HA đúng cách)
 - **Ở nhà / Văn phòng có cần bôi KCN**: Tia **UVA xuyên qua kính cửa sổ và mây** → nếu ngồi gần cửa sổ nhiều sáng tự nhiên, đi ăn trưa ngoài trời, hoặc đang dùng treatment (`Retinol, AHA/BHA, Vit C`) / trị thâm nám thì **bắt buộc bôi KCN phổ rộng buổi sáng** *(da mụn chọn bản SPF ≥ 30, non-comedogenic dạng gel/sữa mỏng)*.
 - **Nhiệt độ nước rửa mặt**: Không dùng nước quá nóng (rửa trôi lipid gây đỏ) hay nước đá lạnh (khó tan dầu); chuẩn nhất là **nước mát hoặc hơi ấm nhẹ (`~30–34°C`)** trong 20–45 giây.
-- **Ngồi điều hòa nhiều & Cách bôi HA (`#25`)**: Thử nghiệm trên 40 phụ nữ châu Á ở độ ẩm thấp `20% RH` trong 6 giờ của **Ishikawa J et al. (*Skin Res Technol* 2026 — `PMID:42960976`)** chứng minh môi trường máy lạnh tác động rất nhanh lên lớp sừng (đặc biệt nền TEWL cao/nhạy cảm) → luôn **bôi `HA` trên nền da còn hơi ẩm** rồi khóa ngay bằng gel/kem dưỡng để không bị căng khô.
+- **Ngồi điều hòa nhiều & Cách bôi HA (`Hyaluronic Acid`)**: Thử nghiệm trên 40 phụ nữ châu Á ở độ ẩm thấp `20% RH` trong 6 giờ của **Ishikawa J et al. (*Skin Res Technol* 2026 — `PMID:42960976`)** chứng minh môi trường máy lạnh tác động rất nhanh lên lớp sừng (đặc biệt nền TEWL cao/nhạy cảm) → luôn **bôi `HA` trên nền da còn hơi ẩm** rồi khóa ngay bằng gel/kem dưỡng để không bị căng khô.
 
 ## 2. Đeo khẩu trang (Maskne), Tập Gym & Vệ sinh Vỏ gối, Mũ bảo hiểm, Điện thoại
 - **Maskne (Mụn khẩu trang)**: Theo **Teo WL (*Int J Dermatol* 2021 — `PMID:33576511`)**, **Maskne** là thể *acne mechanica* do ma sát vải + vi khí hậu nóng ẩm gây loạn khuẩn; cần đổi khẩu trang sạch mỗi **4 giờ**, hạn chế trang điểm dày dưới khẩu trang, xịt **`HOCl 0.018%`** sau khi tháo, dán `Hydrocolloid` che nốt mụn và **không bôi dày `BPO / Retinoid / AHA-BHA` dưới khẩu trang kín** vì hiệu ứng bít kín (`occlusion`) gây kích ứng mạnh.
@@ -24,8 +24,8 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/35373155/
 
 ## 3. Chăm sóc vùng Mắt, Môi, Cổ & Dày sừng nang lông (Keratosis Pilaris)
 - **Quầng thâm & Bọng mắt (`LT18`) — Phân biệt 4 nguyên nhân**: Tổng quan của **Sawant & Khan (*Dermatol Ther* 2020 — `PMID:32472659`)** ghi nhận các hoạt chất bôi phối hợp như `Caffeine`, `Alpha-Arbutin`, `Niacinamide`, `Azelaic`, `Lactic Acid`, `Retinol dịu` giúp cải thiện đáng kể quầng thâm mắt tùy cơ chế:
-  1. *Bọng mắt sưng sáng do ứ dịch*: Dùng **`#53 Caffeine (1–5%)`** + chườm mát nhẹ.
-  2. *Quầng thâm xanh tím mạch máu / da mỏng*: Dùng **`#54 Vitamin K / Haloxyl`**, `Peptides`, `Bakuchiol` (hoặc Retinal mắt rất thấp).
+  1. *Bọng mắt sưng sáng do ứ dịch*: Dùng **`Caffeine (1–5%)`** + chườm mát nhẹ.
+  2. *Quầng thâm xanh tím mạch máu / da mỏng*: Dùng **`Vitamin K / Haloxyl`**, `Peptides`, `Bakuchiol` (hoặc Retinal mắt rất thấp).
   3. *Quầng thâm nâu sắc tố*: Chống nắng kỹ quanh mắt + `Niacinamide / Vit C dịu / Alpha-Arbutin`.
   4. *Thâm do hốc mắt trũng sâu (cấu trúc xương)*: Mỹ phẩm chỉ làm mịn ẩm chứ không xóa được bóng đổ — cần tư vấn thẩm mỹ y khoa nếu muốn xử lý cấu trúc.
 - **Vùng cổ & Môi (`LT19`)**: Da cổ mỏng và ít tuyến dầu → **bắt buộc dưỡng ẩm và bôi KCN xuống cổ**, dùng Retinoid/Acid vùng cổ rất nhẹ hoặc cách ngày. Môi khóa ẩm tối bằng `Petrolatum / Ceramide / Shea Butter` và dùng son dưỡng có SPF khi ra nắng gắt.
