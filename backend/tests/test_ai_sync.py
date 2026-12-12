@@ -32,3 +32,13 @@ def test_climate_changes_the_assistant_ranking_like_the_builder():
     assert _ai(GEL, humid)[0] > _ai(BALM, humid)[0]
     assert _ai(BALM, cold)[0] > _ai(BALM, humid)[0]
     assert any("nóng ẩm" in w for w in _ai(BALM, humid)[2])
+
+
+def test_the_assistant_analyses_every_catalog_product_like_the_builder():
+    # The assistant caches analyses; the cache must not drop what the analysis reads (name,
+    # category, texture), or patches, peeling gels, oils and sunscreens are missed in chat.
+    from app.ai.products_tool import _analyze_cached
+    from app.repository import load_seed
+
+    for p in load_seed():
+        assert _analyze_cached(p).actives == analyze(p).actives, p.id

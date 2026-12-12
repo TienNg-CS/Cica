@@ -144,17 +144,39 @@ EXTRA_INCI_ACTIVES: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
 ]
 
 
+# Entries above that became active classes (scoring/kb.py detects them on every product).
+INCI_LABEL_TO_CLASS: dict[str, ActiveClass] = {
+    "Idebenone / CoQ10": ActiveClass.coq10,
+    "Melasyl": ActiveClass.melasyl,
+    "Đất sét khoáng": ActiveClass.clay,
+    "Hydrocolloid / Dán mụn": ActiveClass.hydrocolloid,
+    "IPPN / IPMP": ActiveClass.ipmp,
+    "HOCl": ActiveClass.hocl,
+    "Bọc Liposome": ActiveClass.liposome,
+    "NAD+ & NMN": ActiveClass.nad_nmn,
+    "Peeling Gel": ActiveClass.peeling_gel,
+    "Vitamin K / Haloxyl": ActiveClass.vitamin_k,
+    "Dầu thực vật": ActiveClass.plant_oil,
+}
+
+
 @functools.lru_cache(maxsize=2048)
 def _analyze_signature(
     pid: str,
     ingredients: tuple[str, ...],
     actives: tuple[tuple[str, float | None], ...],
+    name: str = "",
+    category: str = "serum",
+    texture: str | None = None,
 ) -> tuple[dict[ActiveClass, float], bool, tuple[str, ...], bool, tuple[str, ...], tuple[str, ...], tuple[str, ...], dict[ActiveClass, tuple[str, ...]]]:
+    # Name, category and texture matter to the analysis too (patches and peeling gels are told by
+    # name, UV filters count in sunscreens, oils in oil products), so they are part of the key.
     dummy = Product(
         id=pid,
-        name=pid,
+        name=name or pid,
         brand="cached",
-        category=Category.serum,
+        category=Category(category),
+        texture=texture,
         ingredients=list(ingredients),
         actives=[],
     )
@@ -179,6 +201,9 @@ def _analyze_cached(p: Product) -> ProductAnalysis:
         p.id,
         tuple(p.ingredients),
         tuple((a.name.value, a.percent) for a in p.actives),
+        p.name,
+        p.category.value,
+        p.texture.value if p.texture else None,
     )
     return ProductAnalysis(
         product=p,
@@ -497,6 +522,9 @@ def parse_product_query(
         if has_cue(list(cues), folded) and cls not in pq.actives:
             pq.actives.append(cls)
     for label_txt, cues, inci_keys in EXTRA_INCI_ACTIVES:
+        # Now an active class of its own: matching the class is enough, don't also demand the cue words.
+        if INCI_LABEL_TO_CLASS.get(label_txt) in pq.actives:
+            continue
         if has_cue(list(cues), folded):
             entry = (label_txt, inci_keys)
             if entry not in pq.inci_terms:
