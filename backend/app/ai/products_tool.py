@@ -30,6 +30,7 @@ from ..scoring.analysis import ProductAnalysis
 from ..scoring.table import TABLE_ID_TO_CLASS
 from .knowledge import COMPARE_CUES, INTERACTION_CUES, detect_actives, has_cue
 from .ml_dupe_finder import get_dupe_index, is_dupe_query
+from .product_semantic import get_product_semantic_ranker
 from .solver import LT_TO_CATEGORY
 
 # ---------------------------------------------------------------------------
@@ -394,7 +395,11 @@ def _format_vnd(price: int | None) -> str:
     return f"{price:,}đ".replace(",", ".")
 
 
-def _load_all_products(session: Session) -> list[Product]:
+def _load_all_products(session: Session | None) -> list[Product]:
+    if session is None:
+        from .. import repository
+
+        return repository.load_seed()
     return [_to_model(r) for r in session.scalars(select(ProductRow)).all()]
 
 
@@ -815,12 +820,13 @@ def _match_specific_products(
 
 def handle_product_query(
     message: str,
-    session: Session,
+    session: Session | None,
     *,
     profile: Profile | None = None,
     has_barrier_damage: bool = False,
     has_fungal_acne: bool = False,
     lang: Lang = "vi",
+    http_client: Any = None,
 ) -> dict[str, Any]:
     """Main entry for Cách 1 (Search) + Cách 3 (Full-INCI Review / Compare) over live catalog DB."""
     all_products = _load_all_products(session)
@@ -1209,7 +1215,13 @@ def handle_product_query(
             ),
         }
 
-    ranked: list[tuple[int, dict[str, Any]]] = []
+    sem_scores = (
+        get_product_semantic_ranker().score_candidates(message, candidates, analyzed_all, client=http_client)
+        if len(candidates) > 1
+        else {}
+    )
+
+    ranked: list[tuple[int, int, dict[str, Any]]] = []
     for p, a in candidates:
         fit, reasons, warns = _score_product_fit(
             p,
@@ -1242,14 +1254,15 @@ def handle_product_query(
         if pq.raw_terms:
             hay = kb.fold_vietnamese(f"{p.name} {p.brand}")
             fit = min(100, fit + min(6, sum(3 for t in pq.raw_terms if t in hay)))
+        sem_boost = round(max(0.0, sem_scores.get(p.id, 0.0) - 0.30) * 28.0)
         card = to_product_card_dict(p, a, fit_score=fit, fit_reasons=reasons[:3], allergen_warnings=warns, lang=lang)
-        ranked.append((fit, card))
+        ranked.append((fit + sem_boost, fit, card))
 
-    ranked.sort(key=lambda kv: (-kv[0], kv[1]["price_vnd"] or 9_999_999))
+    ranked.sort(key=lambda kv: (-kv[0], -kv[1], kv[2]["price_vnd"] or 9_999_999))
     # Brand diversity: max 2 per brand when user didn't filter to a single brand
     top_cards: list[dict[str, Any]] = []
     brand_counts: dict[str, int] = {}
-    for _, card in ranked:
+    for _, _, card in ranked:
         b = card["brand"]
         if not pq.brands and brand_counts.get(b, 0) >= 2:
             continue

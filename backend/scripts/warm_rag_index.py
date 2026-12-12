@@ -14,6 +14,7 @@ BACKEND_DIR = Path(__file__).resolve().parents[1]
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from app.ai.product_semantic import PRODUCT_EMBED_CACHE_PATH, get_product_semantic_ranker  # noqa: E402
 from app.ai.rag_store import (  # noqa: E402
     CROSS_ENCODER_PROVIDERS,
     EMBED_CACHE_PATH,
@@ -22,6 +23,8 @@ from app.ai.rag_store import (  # noqa: E402
     resolve_rerank_provider,
 )
 from app.config import settings  # noqa: E402
+from app import repository  # noqa: E402
+from app.scoring import analyze  # noqa: E402
 
 
 def main() -> int:
@@ -39,6 +42,17 @@ def main() -> int:
             print(f"[OK] Dense index ready in {dt:.2f}s -> {EMBED_CACHE_PATH}")
         else:
             print(f"[WARN] Dense index build failed after {dt:.2f}s (check OPENROUTER_API_KEY / AI_EMBEDDING_MODEL).")
+
+        # Also pre-build the dedicated Product Semantic Ranker cache (SQL-first -> Dense re-rank)
+        seed_products = repository.load_seed()
+        analyzed_products = [(p, analyze(p)) for p in seed_products]
+        t_prod = time.perf_counter()
+        ok_prod = get_product_semantic_ranker().build_index(analyzed_products)
+        dt_prod = time.perf_counter() - t_prod
+        if ok_prod:
+            print(f"[OK] Product semantic index ready ({len(analyzed_products)} SKUs) in {dt_prod:.2f}s -> {PRODUCT_EMBED_CACHE_PATH}")
+        else:
+            print(f"[WARN] Product semantic index build failed after {dt_prod:.2f}s.")
     else:
         print("[SKIP] Set OPENROUTER_API_KEY and AI_EMBEDDING_MODEL in backend/.env to enable dense embeddings.")
 

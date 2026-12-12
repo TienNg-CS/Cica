@@ -1218,6 +1218,53 @@ def test_reranker_confidence_gate_rejects_low_confidence_chunks_and_crag_rescues
     assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_crag.citations)
 
 
+def test_product_semantic_ranker_builds_caches_and_reranks_sql_candidates(monkeypatch, tmp_path):
+    from app import repository
+    from app.ai import product_semantic
+    from app.ai.products_tool import handle_product_query
+    from app.scoring import analyze
+
+    monkeypatch.setattr(product_semantic, "PRODUCT_EMBED_CACHE_PATH", tmp_path / "prod_embed.json")
+    monkeypatch.setattr(product_semantic, "settings", dataclasses.replace(product_semantic.settings, openrouter_api_key="k"))
+    ranker = product_semantic.get_product_semantic_ranker()
+    ranker.reset_for_tests()
+
+    seed = repository.load_seed()
+    sunscreens = [p for p in seed if p.category.value == "sunscreen" and (p.price_vnd or 0) <= 400_000][:6]
+    assert len(sunscreens) >= 2
+    target_id = sunscreens[-1].id  # pick a lower-ranked sunscreen to boost via semantic similarity
+    analyzed_all = [(p, analyze(p)) for p in seed]
+
+    # Build mock embeddings: target_id gets [0.0, 1.0], all others get [1.0, 0.0]
+    def mock_embed(request: httpx.Request) -> httpx.Response:
+        batch = json.loads(request.content)["input"]
+        out = []
+        for idx, text in enumerate(batch):
+            if sunscreens[-1].name in text:
+                out.append({"index": idx, "embedding": [0.0, 1.0]})
+            elif "ráo mịn" in text.lower():
+                out.append({"index": idx, "embedding": [0.0, 1.0]})
+            else:
+                out.append({"index": idx, "embedding": [1.0, 0.0]})
+        return httpx.Response(200, json={"data": out})
+
+    http = httpx.Client(transport=httpx.MockTransport(mock_embed))
+    assert ranker.build_index(analyzed_all, client=http) is True
+    assert (tmp_path / "prod_embed.json").exists()
+
+    # Querying with a sensory description boosts target_id while strictly respecting max_price <= 400k
+    res = handle_product_query(
+        "Gợi ý kem chống nắng ráo mịn không bết dính dưới 400k",
+        session=None,
+        http_client=http,
+    )
+    assert res["products"]
+    assert all((p["price_vnd"] or 0) <= 400_000 for p in res["products"])
+    assert any(p["id"] == target_id for p in res["products"][:3])
+    ranker.reset_for_tests()
+
+
+
 
 
 
