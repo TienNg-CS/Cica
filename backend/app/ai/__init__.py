@@ -9,6 +9,7 @@ from .service import (
     ai_meta,
     handle_chat,
     handle_solve,
+    stream_chat_events,
 )
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "ai_meta",
     "handle_chat",
     "handle_solve",
+    "stream_chat_events",
 ]

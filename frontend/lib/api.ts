@@ -185,6 +185,86 @@ export const api = {
   aiMeta: () => request<AiMeta>("/ai/meta"),
   aiChat: (payload: AiChatRequest, signal?: AbortSignal) =>
     request<AiChatResponse>("/ai/chat", { method: "POST", body: JSON.stringify(payload), signal }),
+  aiChatStream: async (
+    payload: AiChatRequest,
+    handlers: {
+      onStatus?: (stage: string) => void;
+      onDelta?: (text: string) => void;
+    },
+    signal?: AbortSignal,
+  ): Promise<AiChatResponse> => {
+    const res = await fetch(`${API_URL}/ai/chat/stream`, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "content-type": "application/json",
+        accept: "text/event-stream",
+        "accept-language": getLang(),
+      },
+      body: JSON.stringify(payload),
+      signal,
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      throw new ApiError(res.status, body?.detail ?? body);
+    }
+    if (!res.body) {
+      return request<AiChatResponse>("/ai/chat", { method: "POST", body: JSON.stringify(payload), signal });
+    }
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = "";
+    let finalResponse: AiChatResponse | null = null;
+
+    const processBlock = (block: string) => {
+      let eventName = "message";
+      const dataLines: string[] = [];
+      for (const rawLine of block.split(/\r?\n/)) {
+        if (rawLine.startsWith("event:")) {
+          eventName = rawLine.slice(6).trim();
+        } else if (rawLine.startsWith("data:")) {
+          dataLines.push(rawLine.slice(5).trimStart());
+        }
+      }
+      if (dataLines.length === 0) return;
+      const rawData = dataLines.join("\n");
+      let parsed: Record<string, unknown>;
+      try {
+        parsed = JSON.parse(rawData) as Record<string, unknown>;
+      } catch {
+        return;
+      }
+      if (eventName === "status" && typeof parsed.stage === "string") {
+        handlers.onStatus?.(parsed.stage);
+      } else if (eventName === "delta" && typeof parsed.text === "string") {
+        handlers.onDelta?.(parsed.text);
+      } else if (eventName === "done") {
+        finalResponse = parsed as unknown as AiChatResponse;
+      }
+    };
+
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        let sepIdx = buffer.indexOf("\n\n");
+        while (sepIdx !== -1) {
+          const block = buffer.slice(0, sepIdx);
+          buffer = buffer.slice(sepIdx + 2);
+          if (block.trim()) processBlock(block);
+          sepIdx = buffer.indexOf("\n\n");
+        }
+      }
+      if (buffer.trim()) processBlock(buffer);
+    } finally {
+      reader.releaseLock();
+    }
+    if (!finalResponse) {
+      throw new ApiError(502, "Incomplete stream response");
+    }
+    return finalResponse;
+  },
   aiSolve: (payload: AiSolveRequest, signal?: AbortSignal) =>
     request<AiSolveResponse>("/ai/solve", { method: "POST", body: JSON.stringify(payload), signal }),
 

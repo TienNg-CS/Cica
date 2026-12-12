@@ -798,6 +798,107 @@ def test_auto_bilingual_language_detection_in_chat(client):
     assert service.detect_message_lang("Niacinamide", fallback="vi") == "vi"
 
 
+def test_citations_include_excerpt_and_pubmed_links(client):
+    body = client.post("/ai/chat", json={"message": "Phân biệt đẩy mụn Purging với kích ứng Breakout?"}).json()
+    assert body["intent"] == "knowledge_qa"
+    assert len(body["citations"]) >= 1
+    first = body["citations"][0]
+    assert first["excerpt"], "Expected non-empty original excerpt on citation"
+    assert len(first["pubmed_ids"]) >= 1, "Expected PubMed IDs extracted from KB section/frontmatter"
+    assert any(u.startswith("https://pubmed.ncbi.nlm.nih.gov/") for u in first["source_urls"])
+
+
+def test_ai_chat_stream_emits_status_delta_and_done_sse(client):
+    resp = client.post("/ai/chat/stream", json={"message": "Phân biệt đẩy mụn Purging với kích ứng Breakout?"})
+    assert resp.status_code == 200
+    assert "text/event-stream" in resp.headers["content-type"]
+    raw = resp.text
+    assert "event: status\n" in raw
+    assert "event: delta\n" in raw
+    assert "event: done\n" in raw
+    done_block = raw.split("event: done\n", 1)[1]
+    data_line = next(ln for ln in done_block.splitlines() if ln.startswith("data: "))
+    payload = json.loads(data_line[len("data: "):])
+    assert payload["intent"] == "knowledge_qa"
+    assert len(payload["citations"]) >= 1
+    assert payload["citations"][0]["excerpt"]
+
+
+def test_knowledge_qa_personalizes_using_skin_quiz_profile(monkeypatch):
+    from app.models import ActiveClass, AllergenGroup, Concern, Experience, Profile, Sensitivity, SkinType
+
+    profile = Profile(
+        skin_type=SkinType.dry,
+        sensitivity=Sensitivity.high,
+        concerns=[Concern.redness, Concern.dehydration],
+        experience=Experience.beginner,
+        avoid_fragrance=True,
+        allergens=[AllergenGroup.essential_oil],
+        avoid_actives=[ActiveClass.retinoid],
+    )
+    # 1. Offline mode: appends a factual personalized warning when asking about an avoided active
+    res_off = handle_chat(
+        AiChatRequest(message="Retinol là gì?", profile=profile),
+        session=None,
+        lang="vi",
+    )
+    assert res_off.intent == "active_qa"
+    assert "Da khô" in res_off.reply and "Rất nhạy cảm" in res_off.reply and "retinoid" in res_off.reply.lower()
+
+    # 2. Online LLM mode: injects USER SKIN PROFILE block into the OpenRouter prompt
+    _with_key(monkeypatch, ai_embedding_model="")
+    seen_prompts = []
+
+    def mock_llm(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen_prompts.append(body["messages"][-1]["content"])
+        return _chat_reply("Với làn da khô và rất nhạy cảm, bạn nên ưu tiên phục hồi hàng rào da [KB-TRBL-01#s1].")
+
+    res_llm = handle_chat(
+        AiChatRequest(message="Phân biệt đẩy mụn Purging với kích ứng Breakout?", profile=profile),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(mock_llm)),
+    )
+    assert res_llm.llm_used is True
+    assert any("USER SKIN PROFILE (Skin Quiz):" in p and "Da khô" in p for p in seen_prompts)
+
+
+def test_multiturn_rewrite_carries_over_non_active_topic_and_uses_llm_when_enabled(monkeypatch):
+    history = [
+        ChatTurn(role="user", text="Đẩy mụn purging thường kéo dài bao lâu?"),
+        ChatTurn(role="assistant", text="Đẩy mụn thường kéo dài 4-6 tuần ở vùng hay nổi mụn."),
+    ]
+    # 1. Offline deterministic carry-over resolves short follow-up about the prior topic
+    res_off = handle_chat(
+        AiChatRequest(message="Còn nếu bị nặng hơn thì có nên ngưng không?", history=history),
+        session=None,
+    )
+    assert res_off.intent == "knowledge_qa"
+    assert res_off.refusal is False
+    assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_off.citations)
+
+    # 2. Online LLM rewrite rewrites the follow-up before RAG search
+    _with_key(monkeypatch, ai_embedding_model="")
+    call_idx = {"n": 0}
+
+    def mock_rewrite_then_answer(request: httpx.Request) -> httpx.Response:
+        call_idx["n"] += 1
+        if call_idx["n"] == 1:
+            return _chat_reply("Phân biệt đẩy mụn purging với kích ứng breakout khi nào nên ngưng")
+        return _chat_reply("Nếu mụn viêm lan rộng bất thường thì đó là dấu hiệu kích ứng, cần ngưng ngay [KB-TRBL-01#s1].")
+
+    res_llm = handle_chat(
+        AiChatRequest(message="Còn nếu bị nặng hơn thì có nên ngưng không?", history=history),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(mock_rewrite_then_answer)),
+    )
+    assert res_llm.llm_used is True
+    assert call_idx["n"] == 2
+    assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_llm.citations)
+
+
+
+
 
 
 def test_openrouter_cross_encoder_rerank(monkeypatch):
