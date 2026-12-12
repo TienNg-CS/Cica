@@ -369,8 +369,8 @@ export function AiClient({
         id: Date.now() + 1,
         role: "assistant",
         text: t(
-          `Mình đã lưu hồ sơ làn da của bạn (**${summaryText}**). Khi bạn tìm hoặc nhờ gợi ý sản phẩm từ kho **${catalogCount} sản phẩm**, mình sẽ lọc theo loại da và dị ứng này. Câu hỏi kiến thức (hoạt chất, thứ tự thoa, xử lý kích ứng) vẫn trả lời theo tài liệu chung, nên bạn cứ kể thêm tình trạng da khi hỏi nhé. Bạn muốn hỏi gì trước?`,
-          `Saved your skin profile (**${summaryText}**). When you search for or ask me to suggest products from our **${catalogCount}-product catalog**, I'll filter by this skin type and your allergies. Knowledge questions (actives, layering order, irritation) are answered from the general guides, so mention your skin when you ask. What would you like to ask first?`,
+          `Mình đã lưu hồ sơ làn da của bạn (**${summaryText}**). Từ giờ cả phần **tìm/review ${catalogCount} sản phẩm** lẫn **giải đáp kiến thức hoạt chất & xử lý sự cố** đều sẽ được mình tự động cá nhân hóa theo loại da, độ nhạy cảm và chất cần tránh của bạn. Bạn muốn hỏi gì trước?`,
+          `Saved your skin profile (**${summaryText}**). From now on, both **searching/auditing our ${catalogCount}-product catalog** and **skincare knowledge & troubleshooting answers** will be automatically personalized to your skin type, sensitivity, and allergens. What would you like to ask first?`,
         ),
         inlinePrompt: {
           question: "",
