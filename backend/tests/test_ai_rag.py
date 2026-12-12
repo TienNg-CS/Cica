@@ -1027,6 +1027,102 @@ def test_routine_doctor_audits_current_routine_and_handles_empty(client):
     assert r_ok["inline_prompt"] is not None
 
 
+def test_native_react_tool_calling_and_true_openrouter_streaming(monkeypatch):
+    from app.ai import react_agent
+
+    _with_key(monkeypatch, ai_embedding_model="")
+    for mod in (service, react_agent):
+        monkeypatch.setattr(mod, "settings", dataclasses.replace(mod.settings, openrouter_api_key="k", ai_embedding_model=""))
+
+    # 1. Native ReAct loop via handle_chat: LLM calls 2 tools, then synthesizes final grounded reply
+    react_step = {"n": 0}
+
+    def mock_react_http(request: httpx.Request) -> httpx.Response:
+        react_step["n"] += 1
+        payload = json.loads(request.content)
+        assert "tools" in payload and len(payload["tools"]) >= 4
+        if react_step["n"] == 1:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [
+                                    {
+                                        "id": "call_1",
+                                        "type": "function",
+                                        "function": {
+                                            "name": "check_active_interaction",
+                                            "arguments": json.dumps({"active_names": ["Retinol", "BHA"]}),
+                                        },
+                                    },
+                                    {
+                                        "id": "call_2",
+                                        "type": "function",
+                                        "function": {
+                                            "name": "search_pubmed_rag",
+                                            "arguments": json.dumps({"query": "phục hồi hàng rào da bị bong rát"}),
+                                        },
+                                    },
+                                ],
+                            }
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "Retinol + BHA dễ gây kích ứng [PAIR-55x55]; bạn nên tạm ngưng và phục hồi hàng rào da [KB-TRBL-01#s1].",
+                        }
+                    }
+                ]
+            },
+        )
+
+    res = handle_chat(
+        AiChatRequest(message="Da mình đang bong rát khi dùng Retinol, dùng thêm BHA được không và gợi ý 1 kem dưỡng phục hồi dưới 350k?"),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(mock_react_http)),
+    )
+    assert res.intent == "multi_tool_agent"
+    assert res.llm_used is True
+    assert set(res.tools_used) >= {"interaction_matrix", "pubmed_rag"}
+    assert len(res.interactions) >= 1
+    assert len(res.citations) >= 1
+
+    # 2. True OpenRouter stream=true SSE token streaming for chitchat
+    def mock_stream_http(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        assert payload.get("stream") is True
+        sse_body = (
+            'data: {"choices":[{"delta":{"content":"Chào "}}]}\n\n'
+            'data: {"choices":[{"delta":{"content":"bạn nha!"}}]}\n\n'
+            "data: [DONE]\n\n"
+        ).encode("utf-8")
+        return httpx.Response(200, content=sse_body, headers={"content-type": "text/event-stream"})
+
+    events = list(
+        service.stream_chat_events(
+            AiChatRequest(message="Chào Cica"),
+            session=None,
+            http_client=httpx.Client(transport=httpx.MockTransport(mock_stream_http)),
+        )
+    )
+    joined = "".join(events)
+    assert "event: delta\n" in joined
+    assert "Chào " in joined and "bạn nha!" in joined
+    assert "event: done\n" in joined
+
+
+
 
 
 

@@ -47,7 +47,8 @@ from .knowledge import (
     lookup_interactions,
     lookup_top_active_relations,
 )
-from .rag_store import HybridRagStore, cross_encoder_rerank, get_rag_store, resolve_rerank_provider
+from .rag_store import CROSS_ENCODER_PROVIDERS, HybridRagStore, cross_encoder_rerank, get_rag_store, resolve_rerank_provider
+from .react_agent import run_react_agent
 from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
 from .solver import (
     KnowledgeBase,
@@ -425,6 +426,70 @@ def _openrouter_chat(
     except Exception as exc:
         log.warning("OpenRouter chat call skipped: %s", exc)
         return None
+    finally:
+        if client is None:
+            http.close()
+
+
+def _openrouter_chat_stream(
+    messages: list[dict[str, Any]],
+    *,
+    max_tokens: int = 900,
+    temperature: float = 0.15,
+    timeout: float = 30.0,
+    client: httpx.Client | None = None,
+) -> Iterator[str]:
+    """Stream raw text deltas directly from OpenRouter (`stream: true`)."""
+    if not settings.openrouter_api_key:
+        return
+    body: dict[str, Any] = {
+        "model": settings.ai_chat_model,
+        "messages": messages,
+        "max_tokens": max_tokens,
+        "temperature": temperature,
+        "stream": True,
+        "reasoning": {"effort": "none", "exclude": True},
+    }
+    headers = {
+        "Authorization": f"Bearer {settings.openrouter_api_key}",
+        "HTTP-Referer": settings.frontend_url,
+        "X-Title": "SkinRoutine AI Stream",
+    }
+    http = client or httpx.Client(timeout=timeout)
+    try:
+        with http.stream("POST", OPENROUTER_URL, json=body, headers=headers, timeout=timeout) as resp:
+            if resp.status_code != 200:
+                log.warning("OpenRouter stream returned HTTP %s", resp.status_code)
+                return
+            in_think = False
+            for raw_line in resp.iter_lines():
+                line = raw_line.strip()
+                if not line or not line.startswith("data:"):
+                    continue
+                payload_str = line[5:].strip()
+                if payload_str == "[DONE]":
+                    break
+                try:
+                    chunk = json.loads(payload_str)
+                except Exception:
+                    continue
+                delta = ((chunk.get("choices") or [{}])[0]).get("delta") or {}
+                token = delta.get("content")
+                if not isinstance(token, str) or not token:
+                    continue
+                if "<think>" in token.lower():
+                    in_think = True
+                    token = token.split("<think>", 1)[0]
+                if in_think:
+                    if "</think>" in token.lower():
+                        in_think = False
+                        token = token.split("</think>", 1)[1]
+                    else:
+                        continue
+                if token:
+                    yield token
+    except Exception as exc:
+        log.warning("OpenRouter stream skipped: %s", exc)
     finally:
         if client is None:
             http.close()
@@ -1866,20 +1931,130 @@ def stream_chat_events(
     http_client: httpx.Client | None = None,
     chunk_delay_s: float = 0.015,
 ) -> Iterator[str]:
-    """Stream Server-Sent Events for /ai/chat/stream while preserving 100% grounding & safety guards."""
+    """Stream Server-Sent Events for /ai/chat/stream with live ReAct tool status and OpenRouter stream=true."""
     eff_lang: Lang = detect_message_lang(request.message, fallback=lang) if auto_lang else lang
+    eff_kb = kb or load_kb()
+    eff_rag = rag or get_rag_store()
     yield _sse_event("status", {"stage": "searching", "lang": eff_lang})
+
+    mentioned_raw = detect_actives(request.message)
+    mentioned_now, _ = _resolve_followup_context(request.message, request.history, mentioned_raw, eff_kb)
+    compound_tools = _detect_compound_tools(request.message, mentioned_now)
+    user_history_text = " ".join(t.text for t in request.history if t.role == "user")
+    combined_text = f"{user_history_text} {request.message}".strip()
+    stop_code, _ = detect_medical_stop(combined_text)
+
+    if (
+        not stop_code
+        and compound_tools
+        and not asks_about_ingestion(request.message)
+        and not _is_routine_doctor_query(request.message)
+        and settings.openrouter_api_key
+        and _llm_budget.take(settings.ai_chat_llm_per_day)
+    ):
+        eff_routine, eff_profile = _load_effective_routine_and_profile(request, session, user_id)
+        tool_events: list[str] = []
+        agent_res = run_react_agent(
+            request.message,
+            session=session,
+            kb=eff_kb,
+            rag=eff_rag,
+            profile=eff_profile,
+            routine=eff_routine,
+            profile_context=format_profile_context(eff_profile, eff_lang),
+            history_turns=[(t.role, t.text) for t in request.history],
+            lang=eff_lang,
+            http_client=http_client,
+            on_tool_call=lambda tool_name: tool_events.append(tool_name),
+        )
+        for tn in tool_events:
+            yield _sse_event("status", {"stage": "tool_call", "tool": tn, "lang": eff_lang})
+        if agent_res is not None and agent_res.state.tools_used:
+            yield _sse_event("status", {"stage": "generating", "lang": eff_lang})
+            streamed_reply = ""
+            if agent_res.reply:
+                streamed_reply = _sanitize_llm_output(agent_res.reply) or ""
+                if streamed_reply:
+                    toks = re.findall(r"\S+\s*", streamed_reply)
+                    for i in range(0, len(toks), 3):
+                        piece = "".join(toks[i : i + 3])
+                        if piece:
+                            yield _sse_event("delta", {"text": piece})
+                            if chunk_delay_s > 0:
+                                time.sleep(chunk_delay_s)
+            else:
+                chunks: list[str] = []
+                for tok in _openrouter_chat_stream(agent_res.messages, client=http_client):
+                    chunks.append(tok)
+                    yield _sse_event("delta", {"text": tok})
+                streamed_reply = _sanitize_llm_output("".join(chunks)) or ""
+
+            if streamed_reply and agent_res.state.allowed_citations:
+                streamed_reply = _keep_known_citations(streamed_reply, agent_res.state.allowed_citations) or ""
+            if streamed_reply:
+                cites_out = [_build_citation(h) for h in agent_res.state.rag_hits]
+                inters_out = [InteractionFactOut(**f) for f in agent_res.state.interactions]
+                prods_out = [AiProductCardOut(**c) for c in agent_res.state.products]
+                resp = AiChatResponse(
+                    intent="multi_tool_agent",
+                    reply=streamed_reply,
+                    interactions=inters_out,
+                    citations=cites_out,
+                    products=prods_out,
+                    builder_handoff_url="/builder" if prods_out else None,
+                    tools_used=agent_res.state.tools_used,
+                    llm_used=True,
+                )
+                resp.inline_prompt = _build_smart_followups(
+                    resp,
+                    user_message=request.message,
+                    mentioned_actives=mentioned_now,
+                    kb=eff_kb,
+                    lang=eff_lang,
+                    profile=eff_profile,
+                )
+                yield _sse_event("done", resp.model_dump())
+                return
+
+    signals_now = extract_profile_signals(request.message)
+    if (
+        not stop_code
+        and classify_intent(request.message, mentioned_now, signals_now) == "chitchat"
+        and settings.openrouter_api_key
+        and _llm_budget.take(settings.ai_chat_llm_per_day)
+    ):
+        yield _sse_event("status", {"stage": "generating", "lang": eff_lang})
+        cat_cnt = _catalog_count(session)
+        sys_chat = (
+            "Bạn tên là **Cica** — trợ lý AI tư vấn skincare thân thiện, ngắn gọn (1–2 câu). "
+            f"Chỉ khi được hỏi khả năng mới tóm tắt hỗ trợ 55 hoạt chất, {cat_cnt} sản phẩm Full INCI và Skin Quiz. Trả lời bằng tiếng Việt."
+            if eff_lang == "vi"
+            else "You are **Cica**, a warm, concise AI skincare assistant (1-2 sentences). Answer in English."
+        )
+        msgs = [{"role": "system", "content": sys_chat}]
+        for t in request.history[-4:]:
+            msgs.append({"role": t.role, "content": t.text[:180]})
+        msgs.append({"role": "user", "content": request.message})
+        acc: list[str] = []
+        for tok in _openrouter_chat_stream(msgs, max_tokens=260, temperature=0.7, timeout=12.0, client=http_client):
+            acc.append(tok)
+            yield _sse_event("delta", {"text": tok})
+        cleaned = _sanitize_llm_output("".join(acc))
+        if cleaned:
+            yield _sse_event("done", AiChatResponse(intent="chitchat", reply=cleaned, llm_used=True).model_dump())
+            return
+
     response = handle_chat(
         request,
         session,
         lang=eff_lang,
         auto_lang=False,
         user_id=user_id,
-        kb=kb,
-        rag=rag,
+        kb=eff_kb,
+        rag=eff_rag,
         http_client=http_client,
     )
-    # Stream the verified reply in smooth word-group deltas so invalid citations are never flashed.
+    yield _sse_event("status", {"stage": "generating", "lang": eff_lang})
     tokens = re.findall(r"\S+\s*", response.reply)
     step = 4 if len(tokens) > 40 else 2
     for i in range(0, len(tokens), step):
@@ -2113,9 +2288,48 @@ def _handle_chat_inner(
             llm_used=bool(direct),
         )
 
-    # 2A-bis. Multi-Tool Agent Orchestrator (runs 2-3 verified tools in parallel for compound queries)
+    # 2A-bis. Multi-Tool Agent Orchestrator (Native OpenRouter ReAct loop first, deterministic parallel fallback)
     compound_tools = _detect_compound_tools(request.message, mentioned_now)
     if compound_tools and not asks_about_ingestion(request.message):
+        profile_ctx_agent = format_profile_context(request.profile, lang)
+        if settings.openrouter_api_key and _llm_budget.take(settings.ai_chat_llm_per_day):
+            agent_res = run_react_agent(
+                request.message,
+                session=session,
+                kb=kb,
+                rag=rag,
+                profile=request.profile,
+                routine=request.routine,
+                profile_context=profile_ctx_agent,
+                history_turns=[(t.role, t.text) for t in request.history],
+                lang=lang,
+                http_client=http_client,
+            )
+            if agent_res is not None and agent_res.state.tools_used:
+                react_reply = _sanitize_llm_output(agent_res.reply) if agent_res.reply else None
+                if react_reply and agent_res.state.allowed_citations:
+                    react_reply = _keep_known_citations(react_reply, agent_res.state.allowed_citations) or None
+                if react_reply and agent_res.state.products and agent_res.state.product_grounded_facts and session is not None:
+                    if not _product_answer_is_grounded(
+                        react_reply,
+                        agent_res.state.product_grounded_facts,
+                        request.message,
+                        list(session.scalars(select(ProductRow.brand).distinct())),
+                    ):
+                        react_reply = None
+                if react_reply:
+                    prods_react = [AiProductCardOut(**c) for c in agent_res.state.products]
+                    return AiChatResponse(
+                        intent="multi_tool_agent",
+                        reply=react_reply,
+                        interactions=[InteractionFactOut(**f) for f in agent_res.state.interactions],
+                        citations=[_build_citation(h) for h in agent_res.state.rag_hits],
+                        products=prods_react,
+                        builder_handoff_url="/builder" if prods_react else None,
+                        tools_used=agent_res.state.tools_used,
+                        llm_used=True,
+                    )
+
         tools_ran: list[str] = []
         fact_blocks: list[str] = []
         offline_sections: list[str] = []
@@ -2124,7 +2338,6 @@ def _handle_chat_inner(
         citations_out: list[CitationOut] = []
         products_out: list[AiProductCardOut] = []
         prod_grounded_facts = ""
-        profile_ctx_agent = format_profile_context(request.profile, lang)
 
         # Tool 1: 55x55 Interaction Matrix
         if "interaction_matrix" in compound_tools and len(mentioned_now) >= 2:
