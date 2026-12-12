@@ -1,7 +1,8 @@
 "use client";
 
-// "Sign in with Google" button using Google Identity Services.
-// The OAuth client ID comes from the backend (GET /auth/config → GOOGLE_CLIENT_ID), so it is set in one place.
+// "Sign in with Google" button using Google Identity Services, with the "or" divider above it.
+// The OAuth client ID comes from the backend (GET /auth/config → GOOGLE_CLIENT_ID), so it is set in one place;
+// without one, nothing is shown.
 
 import { useEffect, useRef, useState } from "react";
 
@@ -100,25 +101,40 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
     };
   }, [clientId, lang]);
 
-  if (clientId === undefined) return null;
+  // Not set up on this server (no GOOGLE_CLIENT_ID): show nothing rather than a button that cannot work.
+  if (!clientId) return null;
 
-  if (!clientId || failed) {
+  const divider = (
+    <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
+      <span className="h-px flex-1 bg-border" />
+      {t("hoặc", "or")}
+      <span className="h-px flex-1 bg-border" />
+    </div>
+  );
+
+  if (failed) {
     return (
-      <div className="grid gap-1.5">
-        <Button type="button" variant="outline" size="lg" className="h-10 w-full" disabled>
-          <GoogleMark />
-          {t("Tiếp tục với Google", "Continue with Google")}
-        </Button>
-        <p className="text-center text-xs text-muted-foreground">
-          {failed
-            ? t("Không tải được dịch vụ đăng nhập của Google.", "Could not load Google sign-in.")
-            : t("Đăng nhập Google chưa được cấu hình (cần GOOGLE_CLIENT_ID ở backend).", "Google sign-in is not configured (set GOOGLE_CLIENT_ID on the backend).")}
-        </p>
-      </div>
+      <>
+        {divider}
+        <div className="grid gap-1.5">
+          <Button type="button" variant="outline" size="lg" className="h-10 w-full" disabled>
+            <GoogleMark />
+            {t("Tiếp tục với Google", "Continue with Google")}
+          </Button>
+          <p className="text-center text-xs text-muted-foreground">
+            {t("Không tải được dịch vụ đăng nhập của Google.", "Could not load Google sign-in.")}
+          </p>
+        </div>
+      </>
     );
   }
 
-  return <div ref={ref} className="flex min-h-10 justify-center" />;
+  return (
+    <>
+      {divider}
+      <div ref={ref} className="flex min-h-10 justify-center" />
+    </>
+  );
 }
 
 export function GoogleMark() {
