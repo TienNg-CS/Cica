@@ -281,6 +281,7 @@ PRODUCT_AUDIT_EXPLICIT_CUES = [
     "goi y kem duong", "goi y toner", "goi y tay trang", "goi y san pham", "de xuat san pham",
     "tim sua rua mat", "tim srm", "tim kem chong nang", "tim kcn", "tim serum",
     "tim kem duong", "tim toner", "tim tay trang", "tim san pham", "tim chai",
+    "tim xit", "tim mieng dan", "kho san pham",
     "goi y son duong", "goi y duong moi", "tim son duong", "tim duong moi", "goi y duong mi",
     "recommend cleanser", "recommend sunscreen", "recommend serum", "recommend moisturizer",
     "recommend lip balm", "find lip balm",
@@ -322,6 +323,7 @@ PRODUCT_SEARCH_BLOCKERS = [
     "cach", "thu tu", "bao lau", "co can", "co nen", "truoc hay sau", "nen lam gi", "the nao",
     "lam sao", "co hai khong", "tot hay xau", "chi so", "bao nhieu lop", "khi nao", "luc nao",
     "bao nhieu la du", "may lan", "bao nhieu lan", "thoa lai", "boi lai", "2 ngon tay", "vi sao",
+    "dau hieu", "de biet", "doc bang thanh phan", "can tranh",
     "routine", "chu trinh", "skin cycling", "len lich",
     "why", "what is", "how to", "how long", "how much", "difference", "before or after",
 ]
@@ -859,6 +861,11 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     has_edu_cue = has_cue(EDUCATIONAL_QA_CUES, folded)
     has_audit_cue = has_cue(PRODUCT_AUDIT_EXPLICIT_CUES, folded)
     has_product_cue = has_cue(PRODUCT_HANDOFF_CUES, folded)
+    # General INCI reading education ('Đọc bảng thành phần cần tránh chất kích ứng nào?') is knowledge_qa,
+    # NOT a branded product audit, when no specific product/brand is named.
+    if has_audit_cue and has_cue(["doc bang thanh phan", "nhom chat de kich ung"], folded):
+        has_audit_cue = False
+        has_product_cue = False
 
     # 1. Two+ actives + interaction cue -> Pairwise interaction check
     if len(mentioned_actives) >= 2 and has_interaction_cue:
@@ -868,12 +875,16 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     if has_audit_cue or (has_product_cue and not has_explicit_routine) or is_product_search(text, signals):
         return "product_handoff"
 
-    # 3. Two+ actives + comparison cue (and NOT asking for full routine) -> Active comparison Q&A
-    if len(mentioned_actives) >= 2 and has_compare_cue and not has_explicit_routine:
+    # 3. Two+ actives + comparison cue (and NOT asking for full routine or PAO/storage) -> Active comparison Q&A
+    is_storage_pao = has_cue(["pao", "bao quan", "han su dung", "bien chat"], folded)
+    if len(mentioned_actives) >= 2 and has_compare_cue and not has_explicit_routine and not is_storage_pao:
         return "compare_qa"
 
-    # 'Skin cycling là gì' asks what something is, even though it names a routine technique.
-    asks_meaning = re.search(r"\bla (gi|sao)\W*$", folded) is not None
+    # 'Skin cycling là gì' / 'Nhịp Skin Cycling 4 đêm hoạt động thế nào' asks how a concept works.
+    asks_meaning = (
+        re.search(r"\bla (gi|sao)\W*$", folded) is not None
+        or ("skin cycling" in folded and has_cue(["hoat dong", "the nao", "may dem", "may toi", "la gi"], folded) and not has_cue(["len lich", "len routine", "tu van"], folded))
+    )
     if asks_meaning and "routine" not in folded and "chu trinh" not in folded:
         has_explicit_routine = False
 
