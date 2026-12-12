@@ -1,6 +1,6 @@
-# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (19 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)
+# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (20 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)
 
-> **Phiên bản biên soạn chuẩn hóa**: `2026-12-12` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `19` • **Tổng số mục (Chunks RAG)**: `103` • **Tài liệu tham khảo duy nhất (References)**: `117`
+> **Phiên bản biên soạn chuẩn hóa**: `2026-12-12` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `20` • **Tổng số mục (Chunks RAG)**: `109` • **Tài liệu tham khảo duy nhất (References)**: `126`
 > **Phạm vi an toàn**: Kiến thức giáo dục & chăm sóc da mỹ phẩm không kê đơn (OTC). Không thay thế chẩn đoán hay kê đơn của bác sĩ da liễu.
 
 ## Bản đồ 8 Vấn đề da chính thức trên Web
@@ -16,7 +16,7 @@
 | 7 | `redness` | **Đỏ, dễ kích ứng** | Da nhạy cảm bẩm sinh (IFSI), vỡ hàng rào mắc phải, viêm da tiếp xúc; cờ đỏ Rosacea/corticoid |
 | 8 | `oiliness` | **Bóng dầu** | Tuyến bã nhờn hoạt động mạnh, phân biệt da dầu thật vs thiếu nước, chọn kết cấu kiềm dầu |
 
-## Mục lục 19 Chương Chuẩn hóa
+## Mục lục 20 Chương Chuẩn hóa
 
 1. **`KB-SCI-01`** (*science_mechanisms*) — Sinh học làn da: Cấu trúc 3 tầng, Hàng rào bảo vệ (TEWL), Acid Mantle, Hệ vi sinh & Cơ chế Lão hóa (Photoaging, Glycation)
 2. **`KB-SCI-02`** (*science_mechanisms*) — Khoa học Làm sạch (Double Cleansing, Nhũ hóa, pH 5.5) & Kem chống nắng toàn tập (Màng lọc UV, SPF/PA/PPD, Visible Light, Lượng 2 ngón tay)
@@ -37,6 +37,7 @@
 17. **`KB-TRBL-02`** (*troubleshooting_playbooks*) — Xử lý Dị ứng mỹ phẩm 72 giờ, Sự cố Mụn vỡ & Chấm mụn, Sẹo rỗ/Tam giác nguy hiểm, Hạn PAO & Bảo quản chống Oxy hóa
 18. **`KB-LIFE-01`** (*lifestyle_and_vn_context*) — Bối cảnh & Lối sống Việt Nam (Ăn uống, Thiếu ngủ, Maskne, Gym, Điều hòa), Vùng Mắt/Môi/Cổ, Viêm nang lông KP, Độ tuổi & 10 Lầm tưởng Skincare
 19. **`KB-RTN-04`** (*routine_frameworks*) — Hướng dẫn Cách sử dụng chuẩn 19 Loại sản phẩm (LT01–LT19): Thao tác, Định lượng, Nền da khô/ẩm & An toàn Mắt–Mi–Môi
+20. **`KB-LIFE-02`** (*lifestyle_and_vn_context*) — Giải mã Nhãn mác & Thuật ngữ Marketing trên vỏ chai (Non-comedogenic, Hypoallergenic, Paraben-free, Clean Beauty) & Bảo vệ da trước Bụi mịn PM2.5, Ánh sáng xanh màn hình, Đi bơi hồ Clo / Đi biển
 
 ---
 
@@ -763,6 +764,44 @@ Thử nghiệm đối chứng VISIA trên 20 người của **Chen W et al. (*J 
 
 ---
 
+# Chương 20 [KB-LIFE-02]: Giải mã Nhãn mác & Thuật ngữ Marketing trên vỏ chai (Non-comedogenic, Hypoallergenic, Paraben-free, Clean Beauty) & Bảo vệ da trước Bụi mịn PM2.5, Ánh sáng xanh màn hình, Đi bơi hồ Clo / Đi biển
+
+- **Nhóm (`doc_type`)**: `lifestyle_and_vn_context`
+- **Nguồn kiểm chứng chính**: Boozalis E, Patel S (J Dermatolog Treat, 2018); Liszewski W et al. (JAAD, 2022); Ćirin D et al. (Toxicol Ind Health, 2024); Gu X et al. (Ecotoxicol Environ Saf, 2024); Chao L et al. (Sci Total Environ, 2023); Ceresnie MS, Lim HW et al. (Photochem Photobiol Sci, 2023); Charoenpipatsin N et al. (CCID, 2025); Paciência I et al. (IJERPH, 2021); Kanikowska A et al. (AAEM, 2018) [PMID:29671667 | PMID:34144080 | PMID:38575135 | PMID:38718731 | PMID:37716690 | PMID:36245016 | PMID:39867977 | PMID:33466624 | PMID:30586974]
+
+## 1. Giải mã nhãn `Non-comedogenic`, `Oil-free`, `Hypoallergenic` & `Dermatologist-tested`
+Tổng quan hệ thống của **Boozalis & Patel (*J Dermatolog Treat* 2018 — `PMID:29671667`)** khẳng định các cụm từ mặt trước vỏ chai như **`non-comedogenic`**, **`oil-free`**, **`hypoallergenic`** hay **`fragrance-free`** **không có định nghĩa pháp lý bắt buộc hay tiêu chuẩn kiểm định thống nhất toàn cầu** — vì vậy chỉ mang tính tham khảo ban đầu, không thay thế việc đọc bảng Full INCI:
+- **`Non-comedogenic` (không gây bít tắc) & `Oil-free` (không chứa dầu)**: Sản phẩm được thiết kế giảm nguy cơ sinh nhân mụn cho nhóm *Mụn* và *Bóng dầu*, nhưng khả năng bít tắc phụ thuộc vào **tổng thể công thức và cơ địa từng người**; sản phẩm `oil-free` vẫn có thể chứa bơ thực vật, silicone dày hoặc esters gây bí trên da quá dầu hoặc mụn nấm *Malassezia*.
+- **`Hypoallergenic` (ít gây dị ứng)**: Không có nghĩa là "0% dị ứng". Khảo sát của **Ćirin D et al. (*Toxicol Ind Health* 2024 — `PMID:38575135`)** ghi nhận tới **56.7%** sản phẩm làm sạch dán nhãn *"hypoallergenic"* vẫn chứa các dị nguyên tiếp xúc phổ biến như nhóm `alkyl glucosides (coco-glucoside)` — người thuộc nhóm *Đỏ, dễ kích ứng* vẫn cần soi Full INCI và Patch Test trước khi dùng toàn mặt.
+- **`Dermatologist-tested` & `Medical-grade` (Dược mỹ phẩm)**: Thường chỉ phản ánh sản phẩm từng được bác sĩ đánh giá dung nạp trên nhóm nhỏ người thử nghiệm hoặc phân phối qua phòng khám, chứ không phải thuốc kê đơn được FDA duyệt như dược phẩm.
+
+## 2. Giải oan `Paraben-free`, `Clean Beauty` & Mỹ phẩm "Thiên nhiên 100%"
+- **Sự thật về `Paraben-free` & `Sulfate-free`**: Tổng quan trên *JAAD* của **Liszewski W et al. (*JAAD* 2022 — `PMID:34144080`)** và **Boozalis & Patel (`PMID:29671667`)** chỉ rõ bằng chứng gây hại của **Parabens** ở ngưỡng quy định mỹ phẩm là rất hạn chế và an toàn với người không bị dị ứng tiếp xúc trực tiếp với paraben. Ngược lại, trào lưu tẩy chay paraben vô tình đẩy nhiều hãng chuyển sang chất bảo quản thay thế dễ gây dị ứng mạnh hơn nhiều — dẫn tới **làn sóng tăng vọt viêm da tiếp xúc dị ứng do `Isothiazolinones (MI / MCI)`** (`PMID:34144080`).
+- **Bẫy `"Clean Beauty"` & `"Thiên nhiên 100%" (Natural / Organic)`**: Không có quy chuẩn pháp lý chung định nghĩa thế nào là mỹ phẩm "sạch". Các sản phẩm gắn mác "thiên nhiên" thường chứa **tinh dầu thơm, nhựa thơm và chiết xuất thực vật chưa chuẩn hóa** — vốn lại là nhóm dễ gây viêm da tiếp xúc dị ứng hơn trên người có cơ địa chàm hoặc *Đỏ, dễ kích ứng* (`PMID:29671667`).
+
+## 3. Bụi mịn `PM2.5` & Ô nhiễm không khí đô thị Việt Nam
+Tại các đô thị lớn có mật độ giao thông cao, **bụi mịn (`PM2.5 / PM10`)**, hydrocacbon thơm đa vòng (`PAHs`) và hợp chất bay hơi (`VOCs`) bám trực tiếp lên bề mặt da:
+- **Cơ chế tổn thương**: Hai tổng quan của **Gu X et al. (*Ecotoxicol Environ Saf* 2024 — `PMID:38718731`)** và **Chao L et al. (*Sci Total Environ* 2023 — `PMID:37716690`)** khẳng định ô nhiễm không khí kích hoạt đồng thời **stress oxy hóa, suy yếu hàng rào bảo vệ da, loạn khuẩn hệ vi sinh (*dysbiosis*) và phản ứng viêm** — làm nặng thêm *Mụn*, *Da xỉn màu*, *Lão hoá, nếp nhăn* và các bệnh viêm da.
+- **Chiến lược chống ô nhiễm thực tế (3 bước)**: (1) **Ban ngày** lót 1 lớp **chống oxy hóa** (`Vitamin C + Ferulic`, `Niacinamide 2–5%`, `Idebenone / Resveratrol`) bên dưới KCN phổ rộng để trung hòa gốc tự do; (2) **Buổi tối** làm sạch kép (**Double Cleansing**) thật kỹ ngay khi về nhà để gỡ sạch bụi mịn trộn bã nhờn oxy hóa; (3) Duy trì hàng rào khỏe (`Ceramides 3:1:1`, `Ectoin`, `B5`) để ngăn hạt bụi kích viêm.
+
+## 4. Ánh sáng xanh từ Màn hình điện thoại/máy tính (`Blue Light`) vs Ánh sáng Mặt trời
+Rất nhiều quảng cáo khuyên phải mua kem chống ánh sáng xanh riêng khi ngồi làm việc máy tính — nhưng bằng chứng khoa học thực tế lại phân tách cực rõ:
+- **Ánh sáng xanh từ màn hình điện tử (*Screen Blue Light*)**: Tổng quan hệ thống theo khung đánh giá nguy cơ **OHAT** của **Ceresnie MS, Lim HW et al. (*Photochem Photobiol Sci* 2023 — `PMID:36245016`)** kết luận **không xác định được** ánh sáng xanh từ màn hình điện tử là mối nguy gây tăng sắc tố, đỏ da, nặng nám hay quang lão hóa. Mới nhất, nghiên cứu đo liều thực tế trên điện thoại, máy tính bảng và máy tính của **Charoenpipatsin N et al. (*CCID* 2025 — `PMID:39867977`)** cũng khẳng định **cường độ bức xạ và tổng liều ánh sáng xanh từ màn hình hằng ngày rất nhỏ, hầu như không đủ gây hại da người**.
+- **Đừng nhầm với Ánh sáng nhìn thấy từ Mặt trời (*Solar Visible Light*)**: Nguồn ánh sáng xanh/nhìn thấy có năng lượng cực mạnh thực sự làm đậm **nám mảng & thâm đen PIH** (*Thâm, sạm*) đến từ **ánh nắng mặt trời ngoài trời** (cần chắn bằng **KCN có màu chứa `Iron Oxides`**), chứ không phải màn hình laptop! Ngồi máy tính chỉ cần giảm độ sáng/bật chế độ ban đêm (*Night Shift*) để bảo vệ mắt và giấc ngủ.
+
+## 5. Bảo vệ da khi Đi bơi hồ Clo & Đi biển (Nước mặn + UV cường độ cao)
+- **Tác động của nước hồ bơi chứa Clo**: Nghiên cứu đối chứng trên 58 vận động viên của **Paciência I et al. (*IJERPH* 2021 — `PMID:33466624`)** chứng minh một buổi bơi 2 giờ trong hồ Clo làm **tăng vọt chỉ số mất nước qua biểu bì (`TEWL`, `p < 0.001`)** và suy yếu hàng rào da rõ rệt hơn vận động trên cạn; đồng thời các phụ phẩm khử trùng (`chloramines`) dễ gây kích ứng da, mắt và niêm mạc (Kanikowska A et al., *AAEM* 2018 — `PMID:30586974`).
+- **Quy trình 3 bước bảo vệ da khi đi bơi / đi biển**:
+  1. **Trước khi xuống nước (15–20 phút)**: Thoa lớp **kem dưỡng hàng rào mỏng** (hoặc `Petrolatum/Silicone` dịu nhẹ cho da khô/nhạy cảm) làm màng chắn giảm thấm Clo; nếu bơi ngoài trời/đi biển bắt buộc dùng **KCN kháng nước (`Water Resistant 40` hoặc `80 phút`)** và bôi lại đúng mốc sau khi lên bờ lau khô.
+  2. **Ngay sau khi lên bờ**: **Tắm tráng ngay bằng nước ngọt sạch** kết hợp sữa rửa mặt/sữa tắm dịu `pH 5.5` để rửa trôi hết Clo, muối biển và KCN kháng nước (tránh để Clo khô lại trên da).
+  3. **Phục hồi tối hôm đó**: Ưu tiên **đêm phục hồi thuần** (`HA + B5 + Ceramides 3:1:1 + Ectoin + Rau má`), **tạm nghỉ `Retinoid / Acid mạnh / Peel`** trong tối đi bơi nắng gắt để tránh đỏ rát vỡ hàng rào.
+
+## Lưu ý an toàn & Cờ đỏ y khoa
+- Không bao giờ chỉ dựa vào chữ `"Hypoallergenic"`, `"Natural"` hay `"Clean Beauty"` trên mặt trước vỏ chai để bỏ qua bước đọc bảng Full INCI và Patch Test nếu bạn có tiền sử dị ứng mỹ phẩm (`PMID:29671667`, `PMID:38575135`).
+- Nếu sau đi bơi hồ Clo hoặc đi biển xuất hiện **mảng đỏ rát phồng rộp do cháy nắng nặng**, nổi mề đay diện rộng hoặc phát ban viêm da cơ địa bùng phát → tạm ngưng mọi hoạt chất treatment và đi khám bác sĩ da liễu để xử trí kịp thời.
+
+---
+
 # PHỤ LỤC: BẢNG TÀI LIỆU THAM KHẢO (REFERENCES)
 
 | Mã | Loại nguồn | Trích dẫn & ID | Chương áp dụng | URL |
@@ -884,6 +923,15 @@ Thử nghiệm đối chứng VISIA trên 20 người của **Chen W et al. (*J 
 | **R115** | PubMed (Peer-Reviewed) | [C21g] Collet E, Jeudy G, Dalac S — European Journal of Dermatology (2013) / PMID:23568570 / DOI:10.1684/ejd.2013.1932 — [C21g] Cheilitis, perioral dermatitis and contact allergy. (`PMID:23568570 • DOI:10.1684/ejd.2013.1932`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/23568570/ |
 | **R116** | PubMed (Peer-Reviewed) | [C21h] Blagec T, Crnarić I, Homolak D, Pondeljak N — Acta Clinica Croatica (2023 Nov) / PMID:39310697 / DOI:10.20471/acc.2023.62.03.3 — [C21h] Association Between Allergic Reactions and Lip Inflammatory Lesions (Cheilitis). (`PMID:39310697 • DOI:10.20471/acc.2023.62.03.3`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/39310697/ |
 | **R117** | PubMed (Peer-Reviewed) | [C21i] Gabard B, Ademola J — Dermatology (2001) / PMID:11701980 — [C21i] Lip sun protection factor of a lipstick sunscreen. (`PMID:11701980`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/11701980/ |
+| **R118** | PubMed (Peer-Reviewed) | [C22a] Boozalis E, Patel S — The Journal of Dermatological Treatment (2018 Dec) / PMID:29671667 / DOI:10.1080/09546634.2018.1467540 — [C22a] Clinical utility of marketing terms used for over-the-counter dermatologic products. (`PMID:29671667 • DOI:10.1080/09546634.2018.1467540`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/29671667/ |
+| **R119** | PubMed (Peer-Reviewed) | [C22b] Liszewski W, Zaidi AJ, Fournier E, Scheman A — Journal of the American Academy of Dermatology (2022 Nov) / PMID:34144080 / DOI:10.1016/j.jaad.2021.06.840 — [C22b] Review of aluminum, paraben, and sulfate product disclaimers on personal care products. (`PMID:34144080 • DOI:10.1016/j.jaad.2021.06.840`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/34144080/ |
+| **R120** | PubMed (Peer-Reviewed) | [C22c] Ćirin D, Milutinov J, Krstonošić V — Toxicology and Industrial Health (2024 Jun) / PMID:38575135 / DOI:10.1177/07482337241245152 — [C22c] Occurrence of alkyl glucosides in rinse-off cosmetics marketed as hypoallergenic or for sensitive skin. (`PMID:38575135 • DOI:10.1177/07482337241245152`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/38575135/ |
+| **R121** | PubMed (Peer-Reviewed) | [C22d] Gu X, Li Z, Su J — Ecotoxicology and Environmental Safety (2024 Jun 15) / PMID:38718731 / DOI:10.1016/j.ecoenv.2024.116429 — [C22d] Air pollution and skin diseases: A comprehensive evaluation of the associated mechanism. (`PMID:38718731 • DOI:10.1016/j.ecoenv.2024.116429`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/38718731/ |
+| **R122** | PubMed (Peer-Reviewed) | [C22e] Chao L, Feng B, Liang H, Zhao X — The Science of the Total Environment (2023 Dec 20) / PMID:37716690 / DOI:10.1016/j.scitotenv.2023.167111 — [C22e] Particulate matter and inflammatory skin diseases: From epidemiological and mechanistic studies. (`PMID:37716690 • DOI:10.1016/j.scitotenv.2023.167111`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/37716690/ |
+| **R123** | PubMed (Peer-Reviewed) | [C22f] Ceresnie MS, Patel J, Lim HW, Kohli I — Photochemical & Photobiological Sciences (2023 Feb) / PMID:36245016 / DOI:10.1007/s43630-022-00318-9 — [C22f] The cutaneous effects of blue light from electronic devices: a systematic review with health hazard identification. (`PMID:36245016 • DOI:10.1007/s43630-022-00318-9`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/36245016/ |
+| **R124** | PubMed (Peer-Reviewed) | [C22g] Charoenpipatsin N, Yothachai P, Nuntawisuttiwong N, Wongpraparut O — Clinical, Cosmetic and Investigational Dermatology (2025) / PMID:39867977 / DOI:10.2147/CCID.S490977 — [C22g] Dosimetry Assessment of Potential Hazard from Visible Light, Especially Blue Light, Emitted by Screen of Devices in Daily Use. (`PMID:39867977 • DOI:10.2147/CCID.S490977`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/39867977/ |
+| **R125** | PubMed (Peer-Reviewed) | [C22h] Paciência I, Rodolfo A, Leão L, Silva D — International Journal of Environmental Research and Public Health (2021 Jan 14) / PMID:33466624 / DOI:10.3390/ijerph18020653 — [C22h] Effects of Exercise on the Skin Epithelial Barrier of Young Elite Athletes-Swimming Comparatively to Non-Water Sports Training Session. (`PMID:33466624 • DOI:10.3390/ijerph18020653`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/33466624/ |
+| **R126** | PubMed (Peer-Reviewed) | [C22i] Kanikowska A, Napiórkowska-Baran K, Graczyk M, Kucharski MA — Annals of Agricultural and Environmental Medicine (2018 Dec 20) / PMID:30586974 / DOI:10.26444/aaem/79810 — [C22i] Influence of chlorinated water on the development of allergic diseases - An overview. (`PMID:30586974 • DOI:10.26444/aaem/79810`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/30586974/ |
 
 ---
 
