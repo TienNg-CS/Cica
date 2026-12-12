@@ -24,7 +24,7 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/38772426/
 
 ## 4. Ánh sáng nhìn thấy (Visible Light), Lượng 2 ngón tay & Xử lý cay mắt / vệt trắng
 - **KCN có màu (*Tinted Sunscreens*) cho nám & PIH**: Nghiên cứu **Lyons et al. (*JAAD* 2021 — `PMID:32335182`)** chứng minh KCN thường (kể cả `ZnO/TiO2` hạt nano trong suốt) **không đủ chắn ánh sáng nhìn thấy (*Visible Light / HEV*)** — tác nhân làm đậm nám và PIH ở da châu Á; chỉ **KCN có màu chứa Iron Oxides** và `TiO2` sắc tố mới bảo vệ hiệu quả dải ánh sáng này.
-- **Lượng bôi chuẩn & Tần suất dặm lại (`AAD`)**: Chuẩn lab là **`2 mg/cm²` ≈ 2 đốt ngón tay (~1–1.2 ml)** cho mặt và thêm 1 ngón cho cổ (bôi thiếu một nửa làm SPF thực tế sụt xuống gần căn bậc hai!). Hoạt động ngoài trời/đổ mồ hôi/bơi bắt buộc **bôi lại mỗi 2 giờ**; ngồi văn phòng kín xa cửa sổ thoa đủ sáng và dặm trước khi ra nắng trưa.
+- **Lượng bôi chuẩn & Tần suất dặm lại (`AAD`)**: Chuẩn lab là **`2 mg/cm²` ≈ 2 đốt ngón tay (~1–1.2 ml)** cho mặt và thêm 1 ngón cho cổ (bôi thiếu một nửa làm SPF thực tế sụt xuống gần căn bậc hai!). Thoa ở bước **cuối cùng buổi sáng (`Tầng 7`)** sau khi kem dưỡng đã ráo 2–3 phút, chia 2 lớp mỏng vỗ/tán đều theo chiều lỗ chân lông và chờ **10–15 phút** cho `#52 Màng lọc UV` cố định trước khi ra nắng hoặc trang điểm; hoạt động ngoài trời/đổ mồ hôi/bơi bắt buộc **bôi lại mỗi 2 giờ**, và tối nhớ làm sạch kép (`Double Cleansing`).
 - **Khắc phục lỗi thường gặp**: *Cay mắt* → dùng KCN vật lý/sáp quanh hốc mắt; *Vệt trắng* → chia lượng 2 ngón tay thành 2 lớp mỏng cách nhau 1–2 phút; *Dặm trên makeup* → thấm dầu nhẹ rồi dặm KCN lỏng bằng mút cushion sạch hoặc `sunstick` lướt 4 lượt/vùng.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa

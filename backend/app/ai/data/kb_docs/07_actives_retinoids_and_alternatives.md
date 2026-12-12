@@ -22,6 +22,14 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/36220974/
 - Tổng quan bào chế **Milosheska & Roškar (*Adv Ther* 2022 — `PMID:36220974`)** chỉ rõ 3 nhược điểm cố hữu của Retinoids là *dễ oxy hóa, khó kiểm soát độ thấm và dễ gây bong đỏ (Retinization)*; do đó **công nghệ bọc nano / `Liposome`** giúp phóng thích hoạt chất từ từ, giảm châm chích và tăng khả năng duy trì lâu dài.
 - Với da khô hoặc nhạy cảm, luôn thoa trên nền da **đã khô ráo hoàn toàn** và áp dụng kỹ thuật **đệm ẩm Sandwich** *(Lớp dưỡng mỏng B5/Ceramide → 1 hạt đậu Retinol/Retinal → Lớp kem khóa ẩm)* trong 4 tuần đầu, tránh thoa sát khóe mũi, khóe miệng và mí mắt.
 
+## 3B. Cách sử dụng từng Retinoids (Retinol, Retinal, Bakuchiol & An toàn thuốc Rx)
+- **`#1 Retinol (0.1% – 1.0%)` & `#2 Retinal (0.02% – 0.1%)`**:
+  - *Thời điểm & Nền da*: **Chỉ dùng buổi tối** (`Tầng 5.2`) vì UV và oxy dễ phân hủy hoạt chất (`PMID:36220974`); rửa mặt dịu nhẹ rồi **đợi 10–15 phút cho da khô ráo hoàn toàn** (da ẩm đẩy thấm đột ngột dễ bỏng rát).
+  - *Định lượng & Thao tác*: Đúng **1 hạt đậu xanh** cho toàn mặt, chấm 5 điểm (trán, 2 má, mũi, cằm) tán mỏng đều, tránh vùng quanh mắt, khóe mũi và khóe miệng. Người mới/da khô dùng **đệm Sandwich** (lớp dưỡng mỏng `B5/Ceramide` → Retinol/Retinal → khóa ẩm).
+  - *Tần suất làm quen*: Tuần 1–2 dùng **1–2 tối/tuần** → Tuần 3–4 tăng **2–3 tối/tuần** theo tiêu chí Đèn Xanh; duy trì **3–4 tối/tuần** (đánh giá kết quả collagen/mụn sau **12–24 tuần**).
+- **`#3 Bakuchiol (0.5% – 1%)`**: Dùng được **cả Sáng & Tối** (`1–2 lần/ngày`, `PMID:29947134`) ở bước serum/kem (`Tầng 4.2` hoặc `5`) trên nền da sạch ẩm hoặc khô ráo; thoa êm được xuống vùng cổ và **dọc xương hốc mắt** (tránh sát mi), không cần giai đoạn tách thưa gắt như Retinol nhưng vẫn tạm ngưng nếu hàng rào đang rát vỡ.
+- **`#4 Adapalene`, `#5 Tretinoin`, `#6 Tazarotene` (Thuốc kê đơn Rx — hướng dẫn an toàn khi ĐÃ được bác sĩ kê)**: AI **không tự kê** 3 thuốc này. Nếu bạn đang dùng theo đơn bác sĩ da liễu (`AAD 2024`, `PMID:38300170`), nguyên tắc chuẩn gồm: chỉ bôi **buổi tối**, thoa lớp mỏng **1 hạt đậu xanh đều toàn vùng dễ mụn** *(không chấm cục bộ từng nốt)* trên **da khô ráo 15–20 phút**; khởi đầu **2–3 tối/tuần** hoặc kẹp Sandwich / rửa trôi ngắn (*Short-Contact* với Tazarotene/da dễ rát) theo chỉ định bác sĩ, và bắt buộc chống nắng phổ rộng mỗi sáng.
+
 ## 4. Phối hợp chuẩn với Retinoids (`++ HỢP` và `X TRÁNH` cùng buổi)
 - **`++ HỢP` cực mạnh**: `Ceramides (3:1:1)`, `Vitamin B5 (Panthenol)`, `Ectoin`, `Hyaluronic Acid`, `Niacinamide (2–5%)`, `Signal Peptides` — giúp tăng tốc vá hàng rào, giảm rõ rệt hiện tượng bong tróc Retinization và nâng độ dung nạp.
 - **`X TRÁNH` dùng cùng buổi tối**:

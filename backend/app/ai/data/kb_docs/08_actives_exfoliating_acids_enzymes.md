@@ -4,8 +4,8 @@ doc_type: actives_and_layering
 title: Họ Acid Tẩy tế bào chết & Tiêu sừng: So sánh BHA, LHA, AHA (Glycolic/Lactic/Mandelic), PHA, Enzyme & Azelaic Acid
 tags: [bha, salicylic acid, lha, capryloyl salicylic, aha, glycolic, lactic, mandelic, pha, gluconolactone, azelaic acid, pad, enzyme, papain, peeling gel, so sanh aha bha pha, tay te bao chet, tieu sung, ph, di ung aspirin]
 source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed/Cochrane)
-source: Feng X et al. (CCID, 2024); Tang SC, Yang JH (Molecules, 2018); Liu H et al. (Cochrane Database Syst Rev, 2020)
-source_id: PMID:39464747 | PMID:29642579 | PMID:32356369
+source: Feng X et al. (CCID, 2024); Tang SC, Yang JH (Molecules, 2018); Liu H et al. (Cochrane Database Syst Rev, 2020); Jarząbek-Perz S et al. (JCD, 2023); Oresajo C et al. (JCD, 2008); PMID:35796684
+source_id: PMID:39464747 | PMID:29642579 | PMID:32356369 | PMID:37335807 | PMID:19146601 | PMID:35796684
 source_url: https://pubmed.ncbi.nlm.nih.gov/39464747/
 ---
 
@@ -30,6 +30,13 @@ AHA hòa tan trong nước, cắt đứt liên kết giữa các tế bào sừn
 - **Cách dùng**: Các acid lưu da (`BHA, AHA, PHA, LHA`) thoa trên **da khô ráo** tại bước treatment buổi tối (`Stage 2.4`), tần suất **1–3 tối/tuần** (không lạm dụng hằng ngày với người mới). `Azelaic Acid` thoa lớp mỏng trên da khô (có thể bôi sau serum dịu 1–2 tuần đầu nếu hơi châm chích nhẹ).
 - **`++ HỢP`**: Ghép ngay cùng buổi với `Hyaluronic Acid`, `Vitamin B5`, `Ceramides`, `Ectoin`, `Rau má (Cica)` để vá màng ẩm sau khi acid thấm; `Azelaic Acid` ghép cực mượt với `Tranexamic Acid (TXA)`, `Niacinamide (2–5%)` và `Rau má`.
 - **`X TRÁNH` cùng buổi**: Không chồng **2 acid mạnh rời rạc** cùng tối (`AHA + BHA` nồng độ cao); tách đêm với `Retinol / Retinal`, `Spicule (Vi kim)`, `Benzoyl Peroxide (BPO)` và `Copper Peptide (GHK-Cu)`.
+
+## 4B. Cách sử dụng chi tiết từng hoạt chất Acid & Tiêu sừng (`#7–#13, #45, #50`)
+- **`#7 BHA (Salicylic Acid 0.5–2%)` & `#13 LHA (0.3–0.5%, pH ~5.5)`**: BHA lưu da (`toner/serum/pad`) thoa **2–4 giọt buổi tối trên da khô ráo** (`Tầng 2.4`), chờ **5–10 phút** rồi cấp ẩm — **1–3 tối/tuần** (da hỗn hợp chỉ thoa vùng chữ T); dạng sữa rửa mặt BHA để **30–60 giây** rồi xả sạch. `LHA` êm hơn rõ rệt (`PMID:19146601`), phù hợp dùng **3–5 tối/tuần** cho da dầu nhạy cảm.
+- **`#8 AHA Glycolic (5–10%)`, `#11 Lactic (5–10%)`, `#12 Mandelic (5–15%)`**: Chỉ dùng **buổi tối** trên **da khô ráo** (không thoa ngay sau xông hơi ẩm), tránh mí mắt/khóe mũi (`PMID:29642579`). *Glycolic 5–10%* dùng **1–2 tối/tuần** (nếu dạng peel rửa 15–30% chỉ lưu **5–10 phút** rồi rửa mát, tối đa 1 lần/1–2 tuần); *Lactic* 2–3 tối/tuần giúp mịn ẩm; *Mandelic* phân tử lớn nhất ít gây PIH (`PMID:35796684`), chạy **2–4 tối/tuần** cho da mụn nhạy cảm châu Á.
+- **`#9 PHA (Gluconolactone / Lactobionic Acid 2–14%)`**: Vừa giảm pH bề mặt và tiết bã vừa giữ ẩm, giảm TEWL (`PMID:37335807`); nồng độ **2–5%** dùng được **Sáng & Tối**, **8–14%** dùng **3–5 tối/tuần** sau bước làm sạch.
+- **`#10 Azelaic Acid (≤10–20% / PAD)`**: Khác acid khác ở chỗ `≤10%` dùng được **Sáng & Tối**, thoa **1 hạt đậu lớp mỏng toàn vùng** trên **da khô ráo** (`PMID:39464747`) — 1–2 tuần đầu có thể bôi **sau serum dịu/kem ẩm** để hết ngứa châm chích nhẹ rồi mới tăng 1–2 lần/ngày.
+- **`#45 Enzyme` & `#50 Peeling Gel`**: *Bột Enzyme* pha nước ấm 30–35°C tạo bọt massage 30–60s (1–3 lần/tuần); *Peeling Gel* bôi trên **tay khô – mặt khô hoàn toàn**, massage nhẹ 30–45s rồi rửa sạch (≤1 lần/tuần).
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
 - **Dị ứng Aspirin / Salicylate**: Bắt buộc khóa cứng cả **`BHA (Salicylic Acid)`** lẫn **`LHA (Capryloyl Salicylic Acid)`**.

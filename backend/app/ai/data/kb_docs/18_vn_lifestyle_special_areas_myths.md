@@ -4,8 +4,8 @@ doc_type: lifestyle_and_vn_context
 title: Bối cảnh & Lối sống Việt Nam (Ăn uống, Thiếu ngủ, Maskne, Gym, Điều hòa), Vùng Mắt/Môi/Cổ, Viêm nang lông KP, Độ tuổi & 10 Lầm tưởng Skincare
 tags: [dieu hoa, may lanh, o nha, kem chong nang, tap gym, khau trang, maskne, rua mat nuoc am, ha hut am nguoc, sua bo, whey, do ngot, high-gi, tra sua, thuc khuya, thieu ngu, stress, cortisol, vo goi, mu bao hiem, dien thoai, vung mat, quang tham, bong mat, caffeine, vitamin k, duong moi, vung co, keratosis pilaris, day sung nang long, da ga, day thi, nam gioi, lam tuong, kem danh rang, chanh, baking soda, kem tron, corticoid]
 source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed/AAD)
-source: Meixiong J et al. (JAAD Int, 2022); Juhl CR et al. (Nutrients, 2018); Oyetakin-White P et al. (CED, 2015); Lyu F et al. (IJD, 2023); Teo WL (IJD, 2021); Ishikawa J et al. (SRT, 2026); Sawant O, Khan T (Dermatol Ther, 2020); Dampa E (Cureus, 2025)
-source_id: PMID:35373155 | PMID:30096883 | PMID:25266053 | PMID:36759891 | PMID:33576511 | PMID:42960976 | PMID:32472659 | PMID:41631232
+source: Meixiong J et al. (JAAD Int, 2022); Juhl CR et al. (Nutrients, 2018); Oyetakin-White P et al. (CED, 2015); Lyu F et al. (IJD, 2023); Teo WL (IJD, 2021); Ishikawa J et al. (SRT, 2026); Sawant O, Khan T (Dermatol Ther, 2020); Ahmadraji F, Shatalebi MA (Adv Biomed Res, 2015); Dampa E (Cureus, 2025)
+source_id: PMID:35373155 | PMID:30096883 | PMID:25266053 | PMID:36759891 | PMID:33576511 | PMID:42960976 | PMID:32472659 | PMID:25625116 | PMID:41631232
 source_url: https://pubmed.ncbi.nlm.nih.gov/35373155/
 ---
 
@@ -24,8 +24,8 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/35373155/
 
 ## 4. Chăm sóc vùng Mắt, Môi, Cổ & Dày sừng nang lông (Keratosis Pilaris)
 - **Quầng thâm & Bọng mắt (`LT18`) — Phân biệt 4 nguyên nhân**: Tổng quan của **Sawant & Khan (*Dermatol Ther* 2020 — `PMID:32472659`)** ghi nhận các hoạt chất bôi phối hợp như `Caffeine`, `Alpha-Arbutin`, `Niacinamide`, `Azelaic`, `Lactic Acid`, `Retinol dịu` giúp cải thiện đáng kể quầng thâm mắt tùy cơ chế:
-  1. *Bọng mắt sưng sáng do ứ dịch*: Dùng **`Caffeine (1–5%)`** + chườm mát nhẹ.
-  2. *Quầng thâm xanh tím mạch máu / da mỏng*: Dùng **`Vitamin K / Haloxyl`**, `Peptides`, `Bakuchiol` (hoặc Retinal mắt rất thấp).
+  1. *Bọng mắt sưng sáng do ứ dịch (`#53 Caffeine 1–5%`)*: Dùng **buổi sáng (và tối nếu cần)** bằng serum/đầu bi lăn để mát tủ lạnh — lấy lượng **1 hạt gạo mỗi bên mắt**, dùng **ngón áp út** lăn/vỗ nhẹ theo chiều từ trong ra ngoài dọc xương hốc mắt (**cách bờ mi 0.5–1 cm**) **TRƯỚC** kem dưỡng và KCN (`PMID:32472659`).
+  2. *Quầng thâm xanh tím mạch máu / da mỏng (`#54 Vitamin K / Haloxyl`)*: Thoa **Sáng & Tối** lượng **1 hạt gạo mỗi bên** ở bước `Tầng 5.1` (**TRƯỚC** khi bôi Retinol/Acid toàn mặt để chặn hoạt chất mạnh lan vào vùng mắt) (`PMID:25625116`), kết hợp KCN quanh mắt và kính râm ban ngày; đánh giá cải thiện sau **4–12 tuần**.
   3. *Quầng thâm nâu sắc tố*: Chống nắng kỹ quanh mắt + `Niacinamide / Vit C dịu / Alpha-Arbutin`.
   4. *Thâm do hốc mắt trũng sâu (cấu trúc xương)*: Mỹ phẩm chỉ làm mịn ẩm chứ không xóa được bóng đổ — cần tư vấn thẩm mỹ y khoa nếu muốn xử lý cấu trúc.
 - **Vùng cổ & Môi (`LT19`)**: Da cổ mỏng và ít tuyến dầu → **bắt buộc dưỡng ẩm và bôi KCN xuống cổ**, dùng Retinoid/Acid vùng cổ rất nhẹ hoặc cách ngày. Môi khóa ẩm tối bằng `Petrolatum / Ceramide / Shea Butter` và dùng son dưỡng có SPF khi ra nắng gắt.
