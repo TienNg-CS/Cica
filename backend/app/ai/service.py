@@ -101,6 +101,10 @@ class AiProductCardOut(BaseModel):
     fit_reasons: list[str] = Field(default_factory=list)
     inci_count: int = 0
     step_lt: str | None = None
+    dupe_similarity: int | None = None
+    dupe_of: str | None = None
+    shared_ingredients: list[str] = Field(default_factory=list)
+    price_savings_vnd: int | None = None
 
 
 class RoutineStepOut(BaseModel):
@@ -2077,6 +2081,7 @@ def _handle_chat_inner(
             intent="product_handoff",
             builder_handoff_url="/builder",
             products=cards_out,
+            tools_used=["ml_dupe_finder", "product_catalog"] if prod_res.get("mode") == "ml_dupe_finder" else [],
             reply=polished_prod or prod_res.get("fallback_reply") or T(
                 "Bạn mở thẳng **Routine builder** hoặc trang **Sản phẩm** để kiểm tra Full INCI và lọc sản phẩm phù hợp nhất nhé!",
                 "Open the **Routine builder** or **Products** catalog to check Full INCI and browse verified products!",

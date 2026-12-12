@@ -290,6 +290,7 @@ PRODUCT_AUDIT_EXPLICIT_CUES = [
 
 PRODUCT_HANDOFF_CUES = [
     *PRODUCT_AUDIT_EXPLICIT_CUES,
+    "dupe", "ban dupe",
     "cerave", "paula's choice", "paulas choice", "paula", "la roche", "laroche", "lrp",
     "obagi", "the ordinary", "bioderma", "klairs", "cosrx", "anessa", "skin1004",
     "eucerin", "cocoon", "svr", "martiderm", "zo skin", "garnier", "loreal",
