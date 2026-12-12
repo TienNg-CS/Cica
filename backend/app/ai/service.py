@@ -10,11 +10,13 @@ Architecture guarantees:
 
 from __future__ import annotations
 
+import json
 import logging
 import re
 import threading
 import time
 from collections import deque
+from collections.abc import Iterator
 from typing import Any, Literal
 
 import httpx
@@ -158,6 +160,9 @@ class CitationOut(BaseModel):
     section: str
     doc_type: str
     score: float
+    excerpt: str = ""
+    pubmed_ids: list[str] = Field(default_factory=list)
+    source_urls: list[str] = Field(default_factory=list)
 
 
 class AiChatRequest(BaseModel):
@@ -767,18 +772,12 @@ def _active_answer(
             section="Hồ sơ hoạt chất",
             doc_type="actives_and_layering",
             score=1.0,
+            excerpt=_trim_excerpt(
+                f"{inf['name']} ({inf['group']}) • {inf['ring']}. {inf['note']}"
+            ),
         )
         for inf in infos
-    ] + [
-        CitationOut(
-            doc_id=h["doc_id"],
-            title=h["title"],
-            section=h["section"],
-            doc_type=h["doc_type"],
-            score=h["rrf_score"],
-        )
-        for h in kb_hits
-    ]
+    ] + [_build_citation(h, score=h["rrf_score"]) for h in kb_hits]
     return AiChatResponse(
         intent="active_qa",
         reply=polished or offline_reply,
@@ -821,18 +820,12 @@ def _compare_answer(
             section="So sánh hoạt chất",
             doc_type="actives_and_layering",
             score=1.0,
+            excerpt=_trim_excerpt(
+                f"{inf['name']} ({inf['group']}) • {inf['ring']}. {inf['note']}"
+            ),
         )
         for inf in infos
-    ] + [
-        CitationOut(
-            doc_id=h["doc_id"],
-            title=h["title"],
-            section=h["section"],
-            doc_type=h["doc_type"],
-            score=h["rrf_score"],
-        )
-        for h in kb_hits
-    ]
+    ] + [_build_citation(h, score=h["rrf_score"]) for h in kb_hits]
     offline_cmp = "\n\n".join(cmp_lines + inter_lines)
     return AiChatResponse(
         intent="compare_qa",
@@ -857,6 +850,56 @@ def _plain_section(content: str) -> str:
     return "\n".join(out).strip()
 
 
+_PMID_RE = re.compile(r"\bPMID\s*[:#-]?\s*(\d{6,9})\b", re.IGNORECASE)
+_URL_RE = re.compile(r"https?://[^\s)\]>\"']+")
+
+
+def _trim_excerpt(text: str, limit: int = 460) -> str:
+    cleaned = re.sub(r"\n{3,}", "\n\n", text.strip())
+    if len(cleaned) <= limit:
+        return cleaned
+    cut = cleaned[:limit].rsplit(" ", 1)[0].rstrip(" ,;:-")
+    return f"{cut}…"
+
+
+def _extract_pubmed_and_urls(h: dict[str, Any]) -> tuple[list[str], list[str]]:
+    body_text = str(h.get("body") or h.get("content") or "")
+    source_id = str(h.get("source_id") or "")
+    source_url = str(h.get("source_url") or "")
+    pmids: list[str] = []
+    for src in (body_text, source_id):
+        for pmid in _PMID_RE.findall(src):
+            if pmid not in pmids:
+                pmids.append(pmid)
+            if len(pmids) >= 5:
+                break
+        if len(pmids) >= 5:
+            break
+    urls: list[str] = [f"https://pubmed.ncbi.nlm.nih.gov/{pmid}/" for pmid in pmids]
+    for raw_url in (source_url, *_URL_RE.findall(body_text)):
+        u = raw_url.strip().rstrip(".,;)")
+        if u.startswith(("http://", "https://")) and u not in urls:
+            urls.append(u)
+        if len(urls) >= 6:
+            break
+    return pmids, urls
+
+
+def _build_citation(h: dict[str, Any], *, score: float | None = None) -> CitationOut:
+    pmids, urls = _extract_pubmed_and_urls(h)
+    raw_body = _plain_section(str(h.get("body") or h.get("content") or ""))
+    return CitationOut(
+        doc_id=h["doc_id"],
+        title=h["title"],
+        section=h["section"],
+        doc_type=h["doc_type"],
+        score=score if score is not None else h.get("rerank_score", h["rrf_score"]),
+        excerpt=_trim_excerpt(raw_body),
+        pubmed_ids=pmids,
+        source_urls=urls,
+    )
+
+
 def _knowledge_answer(
     message: str,
     hits: list[dict[str, Any]],
@@ -879,16 +922,7 @@ def _knowledge_answer(
     doc_blocks = [f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in reranked]
     allowed = {h["doc_id"] for h in reranked}
     polished = polish("\n\n---\n\n".join(doc_blocks), allowed)
-    citations = [
-        CitationOut(
-            doc_id=h["doc_id"],
-            title=h["title"],
-            section=h["section"],
-            doc_type=h["doc_type"],
-            score=h.get("rerank_score", h["rrf_score"]),
-        )
-        for h in reranked
-    ]
+    citations = [_build_citation(h) for h in reranked]
     # Without a model the answer is the best-matching section itself, quoted with its source.
     top = reranked[0]
     cite_tags = " ".join(f"[{h['doc_id']}]" for h in reranked[:2])
@@ -1216,6 +1250,45 @@ def handle_chat(
     eff_lang: Lang = detect_message_lang(request.message, fallback=lang) if auto_lang else lang
     with use_lang(eff_lang):
         return _handle_chat_inner(request, session, lang=eff_lang, kb=kb, rag=rag, http_client=http_client)
+
+
+def _sse_event(event: str, payload: dict[str, Any]) -> str:
+    return f"event: {event}\ndata: {json.dumps(payload, ensure_ascii=False)}\n\n"
+
+
+def stream_chat_events(
+    request: AiChatRequest,
+    session: Session,
+    *,
+    lang: Lang = "vi",
+    auto_lang: bool = True,
+    kb: KnowledgeBase | None = None,
+    rag: HybridRagStore | None = None,
+    http_client: httpx.Client | None = None,
+    chunk_delay_s: float = 0.015,
+) -> Iterator[str]:
+    """Stream Server-Sent Events for /ai/chat/stream while preserving 100% grounding & safety guards."""
+    eff_lang: Lang = detect_message_lang(request.message, fallback=lang) if auto_lang else lang
+    yield _sse_event("status", {"stage": "searching", "lang": eff_lang})
+    response = handle_chat(
+        request,
+        session,
+        lang=eff_lang,
+        auto_lang=False,
+        kb=kb,
+        rag=rag,
+        http_client=http_client,
+    )
+    # Stream the verified reply in smooth word-group deltas so invalid citations are never flashed.
+    tokens = re.findall(r"\S+\s*", response.reply)
+    step = 4 if len(tokens) > 40 else 2
+    for i in range(0, len(tokens), step):
+        piece = "".join(tokens[i : i + step])
+        if piece:
+            yield _sse_event("delta", {"text": piece})
+            if chunk_delay_s > 0:
+                time.sleep(chunk_delay_s)
+    yield _sse_event("done", response.model_dump())
 
 
 def _handle_chat_inner(

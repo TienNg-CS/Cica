@@ -437,6 +437,9 @@ export interface AiCitation {
   section: string;
   doc_type: string;
   score: number;
+  excerpt?: string;
+  pubmed_ids?: string[];
+  source_urls?: string[];
 }
 
 export interface AiFrameLink {
@@ -500,6 +503,10 @@ export interface AiSolveResponse {
 export interface AiMeta {
   ai_llm_enabled: boolean;
   ai_embedding_enabled: boolean;
+  ai_embedding_model?: string;
+  dense_index_ready?: boolean;
+  ai_rerank_enabled?: boolean;
+  ai_rerank_provider?: string;
   ai_routine_builder_enabled?: boolean;
   kb_chunks_count: number;
   catalog_count?: number | null;

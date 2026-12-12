@@ -280,6 +280,8 @@ class KnowledgeChunk:
     ngram_tf: dict[str, float] = field(default_factory=dict)
     ngram_norm: float = 0.0
     questions: list[str] = field(default_factory=list)  # search only, never shown
+    source_id: str = ""
+    source_url: str = ""
 
 
 def _tokenize(text: str) -> list[str]:
@@ -443,6 +445,8 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
             doc_type = fm.get("doc_type", "general")
             title = fm.get("title", path.stem)
             tags = fm.get("tags", [])
+            source_id = str(fm.get("source_id", "") or "")
+            source_url = str(fm.get("source_url", "") or "")
 
             sections: list[tuple[str, str]] = []
             cur_heading = "Tổng quan"
@@ -501,6 +505,8 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
                             if heading_part.lower() in sec_title.lower()
                             for q in qs
                         ],
+                        source_id=source_id,
+                        source_url=source_url,
                     )
                 )
 
@@ -877,6 +883,8 @@ class HybridRagStore:
                         "content": c.full_context,
                         "rrf_score": round(rrf_scores[idx], 5),
                         "bm25": round(bm25[idx], 3),
+                        "source_id": c.source_id,
+                        "source_url": c.source_url,
                     }
                 )
 

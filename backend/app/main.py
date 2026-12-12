@@ -2,6 +2,7 @@ import logging
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from . import account, ai, ai_chats, auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
@@ -527,6 +528,23 @@ def ai_chat(
 ) -> ai.AiChatResponse:
     """Conversational skincare advisor backed by 7-layer Hybrid RAG + OR-Tools CP-SAT."""
     return ai.handle_chat(request, session, lang=get_lang(), auto_lang=True)
+
+
+@app.post("/ai/chat/stream")
+def ai_chat_stream(
+    request: ai.AiChatRequest,
+    session: Session = Depends(get_session),
+) -> StreamingResponse:
+    """Server-Sent Events streaming endpoint for AI chat (status -> delta -> done)."""
+    return StreamingResponse(
+        ai.stream_chat_events(request, session, lang=get_lang(), auto_lang=True),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
 
 
 @app.post("/ai/solve", response_model=ai.AiSolveResponse)
