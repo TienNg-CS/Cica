@@ -1,7 +1,8 @@
 "use client";
 
 // Top bar of the landing page: logo, section links, language, "Contact" and "Get started".
-// Transparent over the hero, frosted once the page scrolls.
+// Transparent over the hero, frosted once the page scrolls, and white on clear glass while a dark
+// band (data-nav="dark", the leaves) is under it.
 
 import { MenuIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
@@ -17,10 +18,10 @@ import { BlurLetters, EASE_OUT } from "./anim";
 import { StartButton } from "./StartButton";
 
 export const SECTIONS: { id: string; label: Text }[] = [
-  { id: "ai", label: { vi: "Trợ lý AI", en: "AI guidance" } },
-  { id: "philosophy", label: { vi: "Triết lý", en: "Philosophy" } },
   { id: "features", label: { vi: "Tính năng", en: "Features" } },
-  { id: "skin", label: { vi: "Làn da của bạn", en: "Your skin" } },
+  { id: "skin", label: { vi: "Hồ sơ da", en: "Skin report" } },
+  { id: "philosophy", label: { vi: "Triết lý", en: "Philosophy" } },
+  { id: "ai", label: { vi: "Trợ lý AI", en: "AI guidance" } },
 ];
 
 /** Smooth-scrolls to a section, keeping the URL hash in step. */
@@ -35,7 +36,7 @@ export function useSectionLink() {
   };
 }
 
-export function LandingLogo({ animate = false }: { animate?: boolean }) {
+export function LandingLogo({ animate = false, light = false }: { animate?: boolean; light?: boolean }) {
   return (
     <span className="inline-flex items-center gap-2">
       <m.img
@@ -43,7 +44,7 @@ export function LandingLogo({ animate = false }: { animate?: boolean }) {
         alt=""
         width={32}
         height={32}
-        className="size-8"
+        className={cn("size-8 transition-[filter] duration-500", light && "brightness-0 invert")}
         initial={animate ? { opacity: 0, rotate: -90, scale: 0.6 } : false}
         animate={{ opacity: 1, rotate: 0, scale: 1 }}
         transition={{ duration: 0.9, ease: EASE_OUT }}
@@ -61,13 +62,27 @@ export function LandingNav() {
   const { t, pick } = useI18n();
   const toSection = useSectionLink();
   const [scrolled, setScrolled] = useState(false);
+  const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      // a dark band under the middle of the bar
+      let under = false;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-nav=dark]")) {
+        const r = el.getBoundingClientRect();
+        if (r.top <= 36 && r.bottom >= 36) under = true;
+      }
+      setDark(under);
+    };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
   }, []);
 
   const fade = (i: number) => ({
@@ -79,8 +94,12 @@ export function LandingNav() {
   return (
     <header
       className={cn(
-        "fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,backdrop-filter] duration-500",
-        scrolled ? "bg-(--l-bg)/80 shadow-[0_1px_0_rgba(20,35,27,0.06)] backdrop-blur-xl" : "bg-transparent",
+        "fixed inset-x-0 top-0 z-50 transition-[background-color,box-shadow,backdrop-filter,color] duration-500",
+        dark
+          ? "bg-transparent text-white"
+          : scrolled
+            ? "bg-(--l-bg)/80 shadow-[0_1px_0_rgba(20,35,27,0.06)] backdrop-blur-xl"
+            : "bg-transparent",
       )}
     >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-5 sm:px-8 lg:h-[72px]">
@@ -90,7 +109,7 @@ export function LandingNav() {
           className="rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-(--l-green)/40"
           aria-label={t("Cica, về đầu trang", "Cica, back to top")}
         >
-          <LandingLogo animate />
+          <LandingLogo animate light={dark} />
         </a>
 
         <nav aria-label={t("Các phần của trang", "Page sections")} className="mx-auto hidden items-center gap-1 lg:flex">
@@ -99,7 +118,7 @@ export function LandingNav() {
               key={s.id}
               href={`#${s.id}`}
               onClick={(e: MouseEvent<HTMLAnchorElement>) => toSection(e, s.id)}
-              className="relative rounded-full px-3.5 py-2 text-sm font-medium text-(--l-ink) outline-none after:absolute after:inset-x-3.5 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:ring-3 focus-visible:ring-(--l-green)/40"
+              className="relative rounded-full px-3.5 py-2 text-sm font-medium outline-none after:absolute after:inset-x-3.5 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:ring-3 focus-visible:ring-(--l-green)/40"
               {...fade(i)}
             >
               {pick(s.label)}
@@ -109,18 +128,27 @@ export function LandingNav() {
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
           <m.div {...fade(4)} className="hidden sm:block">
-            <LanguageSwitch className="border-(--l-ink)/10 bg-white/70" />
+            <LanguageSwitch
+              className={
+                dark
+                  ? "border-white/25 bg-white/10 backdrop-blur-sm [&_button[aria-pressed=false]]:text-white/75 [&>svg]:text-white/75"
+                  : "border-(--l-ink)/10 bg-white/70"
+              }
+            />
           </m.div>
           <m.a
             href="#contact"
             onClick={(e: MouseEvent<HTMLAnchorElement>) => toSection(e, "contact")}
-            className="hidden h-10 items-center rounded-full border border-(--l-ink)/80 px-4 text-sm font-semibold transition-colors duration-300 outline-none hover:bg-(--l-ink) hover:text-(--l-bg) focus-visible:ring-3 focus-visible:ring-(--l-green)/40 md:inline-flex"
+            className={cn(
+              "hidden h-10 items-center rounded-full border px-4 text-sm font-semibold transition-colors duration-300 outline-none focus-visible:ring-3 focus-visible:ring-(--l-green)/40 md:inline-flex",
+              dark ? "border-white/80 hover:bg-white hover:text-(--l-ink)" : "border-(--l-ink)/80 hover:bg-(--l-ink) hover:text-(--l-bg)",
+            )}
             {...fade(5)}
           >
             {t("Liên hệ", "Contact")}
           </m.a>
           <m.div {...fade(6)} className="hidden md:block">
-            <StartButton tone="dark" className="h-10">
+            <StartButton tone={dark ? "lime" : "dark"} className="h-10">
               {t("Bắt đầu", "Get started")}
             </StartButton>
           </m.div>
@@ -129,7 +157,10 @@ export function LandingNav() {
             <SheetTrigger asChild>
               <button
                 type="button"
-                className="grid size-10 place-items-center rounded-full border border-(--l-ink)/15 bg-white/70 outline-none focus-visible:ring-3 focus-visible:ring-(--l-green)/40 lg:hidden"
+                className={cn(
+                  "grid size-10 place-items-center rounded-full border outline-none focus-visible:ring-3 focus-visible:ring-(--l-green)/40 lg:hidden",
+                  dark ? "border-white/30 bg-white/10 text-white" : "border-(--l-ink)/15 bg-white/70",
+                )}
                 aria-label={t("Mở menu", "Open menu")}
               >
                 <MenuIcon className="size-5" />

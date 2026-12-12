@@ -249,6 +249,9 @@
   --l-mint-soft: #e7f4ed;
   --l-gold: #d2bd88;
   --l-faint: #c9d0cb;
+  /* pale lime and the display serif of the sections after the hero (taken from the reference) */
+  --l-lime: #e1ffaf;
+  --l-serif: "Fraunces", ui-serif, Georgia, serif;
   color-scheme: light;
   background: var(--l-bg);
   color: var(--l-ink);
@@ -256,26 +259,9 @@
 
 /* Soft edges so the video blends into the page and the feet fade out like the reference. */
 .landing-video-mask {
-  /* Only the bottom fades out (the clip's own background is white and drawn with multiply). */
-  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 82%, transparent 99%);
-  mask-image: linear-gradient(to bottom, #000 0, #000 82%, transparent 99%);
+  /* No fade: the clip's own bottom fade is undone and its background is white, drawn with
+     multiply, so the neck stays clear down to the clip's edge. */
 }
-
-/* Feeling chips drifting around the philosophy paragraph. */
-@keyframes landing-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(var(--rot, 0deg)); }
-  50% { transform: translate3d(0, -9px, 0) rotate(calc(var(--rot, 0deg) + 2deg)); }
-}
-.landing-drift { animation: landing-drift 6s ease-in-out infinite; }
-
-/* Two endless rows of skin concerns. The content is doubled, so -50% loops seamlessly. */
-@keyframes landing-marquee {
-  from { transform: translate3d(0, 0, 0); }
-  to { transform: translate3d(-50%, 0, 0); }
-}
-.landing-marquee { animation: landing-marquee 38s linear infinite; }
-.landing-marquee-reverse { animation-direction: reverse; }
-.landing-marquee-row:hover .landing-marquee { animation-play-state: paused; }
 
 /* Cica bobbing in the closing band. */
 @keyframes landing-bob {
@@ -284,6 +270,19 @@
 }
 .landing-bob { animation: landing-bob 4.6s ease-in-out infinite; }
 
+/* The line sweeping over a product label in the "AI label reading" card. */
+@keyframes landing-scan {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(100%); }
+}
+.landing-scanline { animation: landing-scan 2.6s ease-in-out infinite; }
+
+/* Blinking caret after the "Scanning: ..." label. */
+@keyframes landing-caret {
+  50% { opacity: 0; }
+}
+.landing-caret { animation: landing-caret 1s steps(1) infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .landing-drift, .landing-marquee, .landing-bob { animation: none; }
+  .landing-bob, .landing-scanline, .landing-caret { animation: none; }
 }

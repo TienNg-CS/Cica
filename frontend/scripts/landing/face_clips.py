@@ -9,9 +9,10 @@ the skin), so nothing smears. Only the English label text is taken out (a few th
 page writes its own label there in Vietnamese or English, following the recorded box positions.
 
 Writes into public/landing/:
-    face-intro.mp4 / .webp  frames 0..N-1 once: clean face, scan, boxes appear one by one
-    face-loop.mp4 / .webp   the settled part back and forth (all boxes present), looped
-    face-hero-track.json    per-frame box rectangles (0..1 of the frame), used for the labels
+    face-hero.mp4          the whole hero moment forward then backward (loops without a jump):
+                           clean face, scan, boxes appear one by one, then all of it in reverse
+    face-hero.webp         its first frame (poster); face-hero-still.webp a settled frame
+    face-hero-track.json   per-frame box rectangles (0..1 of the frame), used for the labels
 
 The crop, timing and white point below fit that one recording (1390x786, hero after a reload at
 2.0 s). Needs ffmpeg on PATH and: pip install numpy opencv-python-headless pillow
@@ -28,12 +29,16 @@ from PIL import Image
 OUT = Path(__file__).resolve().parents[2] / "public" / "landing"
 
 T0, T1 = 2.0, 6.6
-CX, CY, CW, CH = 360, 54, 640, 732
-PAD_TOP = 68  # -> 640 x 800 (4:5)
+CX, CY, CW, CH = 360, 54, 640, 696  # source rows 54..750
+PAD_TOP = 104  # -> 640 x 800 (4:5)
 FW, FH = CW, CH + PAD_TOP
 OW, OH = 768, 960
-LOOP_FROM = 64  # first settled frame used by the loop
 WHITE_POINT = 251.0
+STILL = 100  # settled frame for the reduced-motion poster
+SETTLED = 84  # a frame with all three boxes closed, where box tracking starts
+# The reference page fades the bottom of its photo into white with a linear gradient: fully
+# visible above source row FADE_TOP, gone at FADE_END (measured from the darkest hair per row).
+FADE_TOP, FADE_END, FADE_WHITE = 570.0, 798.0, 252.0
 NAMES = ["oil", "lines", "pores"]  # forehead, eye, cheek
 
 
@@ -95,8 +100,11 @@ def label_mask(rgb, box):
 
 
 def hair_top(rgb):
+    """First row of the hair mass. The reference's menu text slides in over the top rows in the
+    first frames; its strokes are thin, so an opening removes them and only the hair is left."""
     lum = rgb.astype(np.int16).mean(2)
-    d = lum[:, 200:560] < 150
+    d = (lum[:, 120:600] < 150).astype(np.uint8)
+    d = cv2.morphologyEx(d, cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
     r = np.nonzero(d.sum(1) > 3)[0]
     return int(r.min()) if len(r) else 0
 
@@ -115,9 +123,21 @@ def flatten_background(f):
     return f + (255 - f) * w[..., None]
 
 
+def unfade(f):
+    """Undo the reference's bottom fade: seen = a*photo + (1-a)*white, so photo = (seen - (1-a)*white) / a.
+    Noise grows as 1/a, so the boosted detail is softened a little where a is small."""
+    y = np.arange(CH, dtype=np.float32) + CY
+    a = np.clip(1 - (y - FADE_TOP) / (FADE_END - FADE_TOP), 0.2, 1)[:, None, None]
+    out = (f - (1 - a) * FADE_WHITE) / a
+    smooth = cv2.bilateralFilter(np.clip(out, 0, 255).astype(np.float32), 5, 18, 3)
+    k = np.clip((1 / a - 1.4) / 2.5, 0, 0.7)
+    return np.clip(out * (1 - k) + smooth * k, 0, 255)
+
+
 def prepare(rgb):
-    """Nav residue and headline glyphs to white, white point to 255, edges eased to white."""
-    f = rgb.astype(np.float32)
+    """Bottom fade undone, nav residue and headline glyphs to white, white point to 255, edges
+    eased to white."""
+    f = unfade(rgb.astype(np.float32))
     top = max(hair_top(rgb) - 4, 0)
     ramp = np.clip((np.arange(CH) - (top - 3)) / 3.0, 0, 1)[:, None, None]
     f = f * ramp + 255 * (1 - ramp)
@@ -140,16 +160,16 @@ def main():
 
     # 1) closed boxes per frame -> three tracks by nearest neighbour from a settled reference frame
     det = [complete_boxes(f) for f in frames]
-    ref = sorted(det[LOOP_FROM + 20], key=lambda b: b[1])
+    ref = sorted(det[SETTLED], key=lambda b: b[1])
     assert len(ref) == 3, ref
     rest = sorted(ref[1:], key=lambda b: b[0])
     ref = [ref[0], rest[1], rest[0]]  # forehead, eye, cheek
     tracks = [[None] * n for _ in range(3)]
     for k in range(3):
-        tracks[k][LOOP_FROM + 20] = ref[k]
+        tracks[k][SETTLED] = ref[k]
     for direction in (1, -1):
         prev = list(ref)
-        rng = range(LOOP_FROM + 21, n) if direction == 1 else range(LOOP_FROM + 19, -1, -1)
+        rng = range(SETTLED + 1, n) if direction == 1 else range(SETTLED - 1, -1, -1)
         for i in rng:
             for k in range(3):
                 best, bd = None, 1e9
@@ -190,7 +210,7 @@ def main():
                 ink[k, i] = label_mask(frames[i], tracks[k][i]).sum()
     labels = []
     for k in range(3):
-        full = np.median(ink[k, LOOP_FROM:])
+        full = np.median(ink[k, SETTLED - 20:])
         on = [i for i in range(n) if ink[k, i] > 0.12 * full]
         start = on[0] if on else first_closed[k]
         done = next((i for i in range(start, n) if ink[k, i] > 0.85 * full), start + 8)
@@ -231,13 +251,11 @@ def main():
         enc.stdin.close()
         enc.wait()
 
-    intro = list(range(n))
-    loop = list(range(n - 2, LOOP_FROM - 1, -1)) + list(range(LOOP_FROM + 1, n))
-    encode("face-intro.mp4", intro, 60)
-    encode("face-loop.mp4", loop, 60)
-    poster = 100
-    Image.fromarray(get(0)).save(OUT / "face-intro.webp", quality=86, method=6)
-    Image.fromarray(get(poster)).save(OUT / "face-loop.webp", quality=86, method=6)
+    # the whole head movement, forward then back, so the loop never jumps
+    order = list(range(n)) + list(range(n - 2, 0, -1))
+    encode("face-hero.mp4", order, 60)
+    Image.fromarray(get(0)).save(OUT / "face-hero.webp", quality=86, method=6)
+    Image.fromarray(get(STILL)).save(OUT / "face-hero-still.webp", quality=86, method=6)
 
     def norm(b):
         if b is None:
@@ -248,14 +266,13 @@ def main():
     track = {
         "fps": 30,
         "aspect": [FW, FH],
-        "intro": n,
-        "loop": loop,
-        "poster": poster,
+        "order": order,
+        "still": STILL,
         "labels": labels,
         "boxes": [[norm(tracks[k][i]) for k in range(3)] for i in range(n)],
     }
     (OUT / "face-hero-track.json").write_text(json.dumps(track, separators=(",", ":")))
-    print("intro", len(intro), "loop", len(loop))
+    print("clip frames", len(order))
 
 
 if __name__ == "__main__":

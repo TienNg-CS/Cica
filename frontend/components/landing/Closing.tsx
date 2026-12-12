@@ -164,6 +164,35 @@ export function Closing() {
           </nav>
           <p className="text-sm text-(--l-muted)">© {new Date().getFullYear()} Cica</p>
           <p className="text-xs leading-relaxed text-(--l-muted) md:col-span-3">{meta?.disclaimer ?? pick(FALLBACK_DISCLAIMER)}</p>
+          <p className="text-xs text-(--l-muted) md:col-span-3">
+            {t("Ảnh lá monstera: ", "Monstera leaf photo: ")}
+            <a
+              href="https://commons.wikimedia.org/wiki/File:Fruit_Salad_Plant_(Monstera_deliciosa)_2.jpg"
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2 hover:text-(--l-green)"
+            >
+              Mokkie
+            </a>
+            {", "}
+            <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-(--l-green)">
+              CC BY-SA 3.0
+            </a>
+            {t(", qua Wikimedia Commons, đã chỉnh màu và thêm giọt nước. Ảnh lá rau má: ", ", via Wikimedia Commons, recoloured with water drops added. Centella leaf photo: ")}
+            <a
+              href="https://commons.wikimedia.org/wiki/File:Leaves_of_Centella_Asiatica_against_the_sky.jpg"
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-2 hover:text-(--l-green)"
+            >
+              Rejin Narayanan
+            </a>
+            {", "}
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-(--l-green)">
+              CC BY-SA 4.0
+            </a>
+            {t(", qua Wikimedia Commons, đã cắt khung.", ", via Wikimedia Commons, cropped.")}
+          </p>
         </div>
       </footer>
     </>
