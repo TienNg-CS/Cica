@@ -8,7 +8,7 @@ import { PageLoading } from "@/components/AuthGate";
 import { Aurora } from "@/components/fx/Aurora";
 import { AnimatePresence, m, SPRING } from "@/components/motion";
 import { Disclaimer } from "@/components/SiteChrome";
-import { useProfileSections } from "@/components/SkinProfileForm";
+import { type ProfileSectionId, useProfileSections } from "@/components/SkinProfileForm";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -32,6 +32,9 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
   // One question at a time; the last step is a summary. `dir` says which way the slide goes.
   const [[step, dir], setStep] = useState<[number, number]>([0, 1]);
   const [answered, setAnswered] = useState<Set<number>>(() => new Set(initialProfile ? [0, 1, 2, 3, 4, 5] : []));
+  // No saved profile yet: the defaults are only placeholders, so one-choice questions start with nothing picked.
+  const [firstQuiz, setFirstQuiz] = useState(!initialProfile);
+  const [picked, setPicked] = useState<Set<ProfileSectionId>>(() => new Set());
   const lastPointer = useRef(0);
   const advanceTimer = useRef<number | undefined>(undefined);
   const headingRef = useRef<HTMLHeadingElement>(null);
@@ -40,6 +43,8 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
   const onProfile = (next: Profile) => {
     setProfile(next);
     setAnswered((a) => new Set(a).add(step));
+    const id = sections[step]?.id;
+    if (id) setPicked((p) => new Set(p).add(id));
     // A tap or click on a one-choice question moves on by itself; arrow keys only change the answer.
     const section = sections[step];
     if (section?.single && Date.now() - lastPointer.current < 800) {
@@ -47,9 +52,12 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
       advanceTimer.current = window.setTimeout(() => goTo(step + 1), AUTO_ADVANCE_MS);
     }
   };
-  const sections = useProfileSections(profile, onProfile, "lg");
+  const sections = useProfileSections(profile, onProfile, "lg", (id) => firstQuiz && !picked.has(id));
   const total = sections.length;
   const reviewing = total > 0 && step >= total;
+  const mustPick = firstQuiz && !reviewing && Boolean(sections[step]?.single) && !picked.has(sections[step].id);
+  // One-choice questions a first quiz skipped (through the pills); the summary sends the person back to them.
+  const unanswered = firstQuiz ? sections.flatMap((s, i) => (s.single && !picked.has(s.id) ? [i] : [])) : [];
 
   const goTo = (next: number) => {
     window.clearTimeout(advanceTimer.current);
@@ -72,13 +80,19 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
   useEffect(() => {
     if (initialProfile) return;
     const saved = loadProfile();
-    if (saved) setProfile({ ...DEFAULT_PROFILE, ...saved });
+    if (saved) {
+      setProfile({ ...DEFAULT_PROFILE, ...saved });
+      setFirstQuiz(false);
+    }
     if (!signedIn) return;
     let cancelled = false;
     api
       .getState()
       .then((state) => {
-        if (!cancelled && state.profile) setProfile({ ...DEFAULT_PROFILE, ...state.profile });
+        if (!cancelled && state.profile) {
+          setProfile({ ...DEFAULT_PROFILE, ...state.profile });
+          setFirstQuiz(false);
+        }
       })
       .catch(() => undefined);
     return () => {
@@ -105,7 +119,10 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
   // Enter (or the main button) goes to the next question; on the summary it saves.
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    if (reviewing) void save();
+    if (reviewing) {
+      if (unanswered.length) goTo(unanswered[0]);
+      else void save();
+    } else if (mustPick) return;
     else {
       setAnswered((a) => new Set(a).add(step));
       goTo(step + 1);
@@ -212,7 +229,11 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
                           <span className="num grid size-7 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{i + 1}</span>
                           <span className="grid min-w-0 flex-1 gap-0.5">
                             <span className="text-xs text-muted-foreground">{s.title}</span>
-                            <span className="truncate font-medium">{s.summary}</span>
+                            {unanswered.includes(i) ? (
+                              <span className="truncate font-medium text-warning">{t("Chưa trả lời", "Not answered")}</span>
+                            ) : (
+                              <span className="truncate font-medium">{s.summary}</span>
+                            )}
                           </span>
                           <PencilIcon className="mt-1 size-3.5 shrink-0 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
                         </button>
@@ -233,9 +254,14 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
             <ArrowLeftIcon />
             {t("Quay lại", "Back")}
           </Button>
-          <Button type="submit" size="lg" className="h-11 px-6" disabled={saving} data-testid="quiz-next">
+          <Button type="submit" size="lg" className="h-11 px-6" disabled={saving || mustPick} data-testid="quiz-next">
             {saving && <Loader2Icon className="animate-spin" />}
-            {reviewing ? (
+            {reviewing && unanswered.length > 0 ? (
+              <>
+                {t(`Trả lời câu ${unanswered[0] + 1}`, `Answer question ${unanswered[0] + 1}`)}
+                <ArrowRightIcon />
+              </>
+            ) : reviewing ? (
               <>
                 <ClipboardCheckIcon />
                 {t("Lưu và mở Routine builder", "Save and open the Routine builder")}
