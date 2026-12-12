@@ -923,7 +923,7 @@ def _resolve_followup_context(
     if not (is_followup or wants_pair_from_prev):
         return mentioned_now, message
 
-    prior_user_msgs = [t.text for t in reversed(history) if t.role == "user"][:2]
+    prior_user_msgs = [t.text for t in reversed(history) if t.role == "user"][:4]
     prior_actives: list[int] = []
     for ptxt in prior_user_msgs:
         # An active the person said they cannot use ('không dùng được retinol') is not paired.
@@ -2027,28 +2027,52 @@ def stream_chat_events(
         not stop_code
         and compound_tools
         and not asks_about_ingestion(request.message)
-        and not _is_routine_doctor_query(request.message)
         and settings.openrouter_api_key
         and _llm_budget.take(settings.ai_chat_llm_per_day)
     ):
+        import queue as _queue
+
         tried_react = True
         eff_routine, eff_profile = _load_effective_routine_and_profile(request, session, user_id)
-        tool_events: list[str] = []
-        agent_res = run_react_agent(
-            request.message,
-            session=session,
-            kb=eff_kb,
-            rag=eff_rag,
-            profile=eff_profile,
-            routine=eff_routine,
-            profile_context=format_profile_context(eff_profile, eff_lang),
-            history_turns=[(t.role, t.text) for t in request.history],
-            lang=eff_lang,
-            http_client=http_client,
-            on_tool_call=lambda tool_name: tool_events.append(tool_name),
-        )
-        for tn in tool_events:
-            yield _sse_event("status", {"stage": "tool_call", "tool": tn, "lang": eff_lang})
+        signals_stream = extract_profile_signals(combined_text)
+        eff_barrier_s = request.has_barrier_damage or bool(signals_stream.get("has_barrier_damage"))
+        eff_fungal_s = request.has_fungal_acne or bool(signals_stream.get("has_fungal_acne"))
+        ev_queue: _queue.Queue[tuple[str, Any]] = _queue.Queue()
+
+        def _run_worker() -> None:
+            try:
+                res_inner = run_react_agent(
+                    request.message,
+                    session=session,
+                    kb=eff_kb,
+                    rag=eff_rag,
+                    profile=eff_profile,
+                    routine=eff_routine,
+                    profile_context=format_profile_context(eff_profile, eff_lang),
+                    history_turns=[(t.role, t.text) for t in request.history],
+                    lang=eff_lang,
+                    http_client=http_client,
+                    on_tool_call=lambda tool_name: ev_queue.put(("tool", tool_name)),
+                    user_id=user_id,
+                    has_barrier_damage=eff_barrier_s,
+                    has_fungal_acne=eff_fungal_s,
+                )
+                ev_queue.put(("done", res_inner))
+            except Exception as exc:
+                log.warning("ReAct streaming worker failed: %s", exc)
+                ev_queue.put(("done", None))
+
+        worker = threading.Thread(target=_run_worker, daemon=True)
+        worker.start()
+        agent_res = None
+        while True:
+            kind, payload = ev_queue.get()
+            if kind == "tool":
+                yield _sse_event("status", {"stage": "tool_call", "tool": payload, "lang": eff_lang})
+            else:
+                agent_res = payload
+                break
+        worker.join(timeout=1.0)
         if agent_res is not None and agent_res.state.tools_used:
             yield _sse_event("status", {"stage": "generating", "lang": eff_lang})
             streamed_reply = ""
@@ -2168,8 +2192,13 @@ _AGENT_SHOP_CLAUSE_RE = re.compile(
 
 def _detect_compound_tools(message: str, mentioned_now: list[int]) -> list[str]:
     """Detect when a single user message requires >= 2 distinct tools in parallel."""
+    from .ml_dupe_finder import is_dupe_query
+
     folded = fold_vietnamese(message)
     tools: list[str] = []
+
+    if _is_routine_doctor_query(message):
+        tools.append("routine_doctor")
 
     wants_interaction = len(mentioned_now) >= 2 and has_cue(INTERACTION_CUES, folded)
     if wants_interaction:
@@ -2182,7 +2211,7 @@ def _detect_compound_tools(message: str, mentioned_now: list[int]) -> list[str]:
     has_shop_verb = any(v in folded for v in _AGENT_SHOP_VERBS)
     has_prod_noun = any(n in folded for n in _AGENT_PRODUCT_NOUNS)
     has_budget = bool(re.search(r"\b\d+\s*(?:k|tr|trieu|nghin|ngan)\b|\b(?:duoi|under|tam|khoang)\s+\d", folded))
-    wants_product = has_shop_verb and (has_prod_noun or has_budget)
+    wants_product = (has_shop_verb and (has_prod_noun or has_budget)) or is_dupe_query(folded)
     if wants_product:
         tools.append("product_catalog")
 
@@ -2190,7 +2219,20 @@ def _detect_compound_tools(message: str, mentioned_now: list[int]) -> list[str]:
 
 
 def _extract_product_subquery(message: str) -> str:
-    """Isolate the shopping clause of a compound query so unrelated actives don't pollute product search."""
+    """Isolate the shopping/dupe clause of a compound query so unrelated actives don't pollute product search."""
+    from .ml_dupe_finder import is_dupe_query
+
+    folded = fold_vietnamese(message)
+    if is_dupe_query(folded):
+        # Split off trailing interaction/knowledge clause ('... và cho biết BHA dùng chung với ...')
+        head = re.split(
+            r"\b(?:và\s+cho\s+biết|va\s+cho\s+biet|và\s+hỏi|va\s+hoi|và\s+dùng\s+chung|va\s+dung\s+chung|and\s+(?:tell|can|check))\b",
+            message,
+            maxsplit=1,
+            flags=re.IGNORECASE,
+        )[0].strip(" ,.;:?")
+        if len(head) >= 8:
+            return head
     m = _AGENT_SHOP_CLAUSE_RE.search(message)
     if m and len(m.group(1).strip()) >= 8:
         return m.group(1).strip()
@@ -2305,8 +2347,9 @@ def _handle_chat_inner(
             ),
         )
 
-    # 2-bis. Routine Doctor -> Audit user's current AM/PM routine via deterministic scoring engine
-    if _is_routine_doctor_query(request.message):
+    # 2-bis. Routine Doctor -> Audit user's current AM/PM routine (only when NOT a compound multi-tool query)
+    compound_tools = _detect_compound_tools(request.message, mentioned_now)
+    if _is_routine_doctor_query(request.message) and not compound_tools:
         return _handle_routine_doctor(
             request,
             session,
@@ -2371,10 +2414,16 @@ def _handle_chat_inner(
         )
 
     # 2A-bis. Multi-Tool Agent Orchestrator (Native OpenRouter ReAct loop first, deterministic parallel fallback)
-    compound_tools = _detect_compound_tools(request.message, mentioned_now)
     if compound_tools and not asks_about_ingestion(request.message):
         eff_routine_a, eff_profile_a = _load_effective_routine_and_profile(request, session, user_id)
         profile_ctx_agent = format_profile_context(eff_profile_a, lang)
+        signals_hist_all = extract_profile_signals(combined_text) if request.history else signals_now
+        eff_barrier_agent = request.has_barrier_damage or bool(
+            signals_now.get("has_barrier_damage") or signals_hist_all.get("has_barrier_damage")
+        )
+        eff_fungal_agent = request.has_fungal_acne or bool(
+            signals_now.get("has_fungal_acne") or signals_hist_all.get("has_fungal_acne")
+        )
         if allow_react and settings.openrouter_api_key and _llm_budget.take(settings.ai_chat_llm_per_day):
             agent_res = run_react_agent(
                 request.message,
@@ -2387,6 +2436,9 @@ def _handle_chat_inner(
                 history_turns=[(t.role, t.text) for t in request.history],
                 lang=lang,
                 http_client=http_client,
+                user_id=user_id,
+                has_barrier_damage=eff_barrier_agent,
+                has_fungal_acne=eff_fungal_agent,
             )
             if agent_res is not None and agent_res.state.tools_used:
                 react_reply = _sanitize_llm_output(agent_res.reply) if agent_res.reply else None
@@ -2421,6 +2473,19 @@ def _handle_chat_inner(
         citations_out: list[CitationOut] = []
         products_out: list[AiProductCardOut] = []
         prod_grounded_facts = ""
+
+        # Tool 0: Routine Doctor (when compound query combines routine audit + shopping/dupe/interaction)
+        if "routine_doctor" in compound_tools:
+            doc_resp = _handle_routine_doctor(
+                request,
+                session,
+                user_id=user_id,
+                lang=lang,
+                http_client=None,
+            )
+            tools_ran.append("routine_doctor")
+            fact_blocks.append(f"### TOOL 0 — ROUTINE DOCTOR AUDIT\n{doc_resp.reply}")
+            offline_sections.append(doc_resp.reply)
 
         # Tool 1: 55x55 Interaction Matrix
         if "interaction_matrix" in compound_tools and len(mentioned_now) >= 2:
@@ -2477,6 +2542,7 @@ def _handle_chat_inner(
                 prod_subq,
                 session,
                 profile=eff_profile_a,
+                user_id=user_id,
                 has_barrier_damage=eff_barrier_a,
                 has_fungal_acne=eff_fungal_a,
                 lang=lang,
@@ -2484,6 +2550,8 @@ def _handle_chat_inner(
             )
             cards_a = [AiProductCardOut(**c) for c in prod_res_a.get("products", [])]
             if cards_a:
+                if prod_res_a.get("mode") == "ml_dupe_finder":
+                    tools_ran.append("ml_dupe_finder")
                 tools_ran.append("product_catalog")
                 products_out = cards_a
                 prod_grounded_facts = prod_res_a.get("grounded_facts", "")
@@ -2539,14 +2607,20 @@ def _handle_chat_inner(
         signals_hist = extract_profile_signals(combined_text) if request.history else signals_now
         eff_barrier = request.has_barrier_damage or bool(signals_now.get("has_barrier_damage") or signals_hist.get("has_barrier_damage"))
         eff_fungal = request.has_fungal_acne or bool(signals_now.get("has_fungal_acne") or signals_hist.get("has_fungal_acne"))
-        effective_prod_query = (
-            rag_query if offer_accepted is not None and offer_accepted[0] == "product_handoff"
-            else (product_followup_query or request.message)
-        )
+        if offer_accepted is not None and offer_accepted[0] == "product_handoff":
+            effective_prod_query = rag_query
+        elif product_followup_query:
+            effective_prod_query = product_followup_query
+        elif not mentioned_raw and mentioned_now:
+            carried_names = " ".join(re.sub(r"^#\d+\s+", "", kb.names[a]) for a in mentioned_now[:2])
+            effective_prod_query = f"{carried_names} {request.message}".strip()
+        else:
+            effective_prod_query = request.message
         prod_res = handle_product_query(
             effective_prod_query,
             session,
             profile=request.profile,
+            user_id=user_id,
             has_barrier_damage=eff_barrier,
             has_fungal_acne=eff_fungal,
             lang=lang,
@@ -2677,9 +2751,13 @@ def _handle_chat_inner(
 
     # 4 & 5. Single-active & Knowledge Q&A: Rewrite -> Metadata Filter (doc_type) -> Hybrid Search -> Rerank -> Grounded + Citations
     if intent in ("active_qa", "knowledge_qa"):
+        folded_msg_q = fold_vietnamese(request.message)
         is_scalp_only = bool(
-            re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội)\b", request.message.lower())
-            and not re.search(r"\b(?:da\s+mặt|kcn|kem\s+chống\s+nắng|serum|retinol|bha|aha)\b", request.message.lower())
+            (
+                re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội)\b", request.message.lower())
+                or re.search(r"\b(?:dau\s+goi|tri\s+gau|nam\s+da\s+dau|rung\s+toc|toc\s+bet|shampoo|dandruff|scalp)\b", folded_msg_q)
+            )
+            and not re.search(r"\b(?:da\s+mat|kcn|kem\s+chong\s+nang|serum|retinol|bha|aha)\b", folded_msg_q)
         )
         if is_scalp_only:
             return AiChatResponse(

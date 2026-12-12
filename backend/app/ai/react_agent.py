@@ -160,6 +160,9 @@ def _execute_tool(
     routine: Routine | None,
     lang: Lang,
     http_client: httpx.Client | None,
+    user_id: int | None = None,
+    has_barrier_damage: bool = False,
+    has_fungal_acne: bool = False,
 ) -> str:
     if name == "search_pubmed_rag":
         query = str(args.get("query") or "").strip()
@@ -193,7 +196,9 @@ def _execute_tool(
                         "doc_id": h["doc_id"],
                         "title": h["title"],
                         "section": h["section"],
-                        "content": str(h.get("body") or h["content"])[:750],
+                        "source_id": str(h.get("source_id") or ""),
+                        "content": str(h.get("body") or h["content"])[:2200],
+                        "safety": str(h.get("parent_safety") or "")[:900],
                     }
                     for h in hits
                 ],
@@ -224,7 +229,16 @@ def _execute_tool(
         q = str(args.get("query") or args.get("product_query") or "").strip()
         if name == "find_ml_dupes" and "dupe" not in q.lower():
             q = f"dupe {q}"
-        prod_res = handle_product_query(q, session, profile=profile, lang=lang, http_client=http_client)
+        prod_res = handle_product_query(
+            q,
+            session,
+            profile=profile,
+            user_id=user_id,
+            has_barrier_damage=has_barrier_damage,
+            has_fungal_acne=has_fungal_acne,
+            lang=lang,
+            http_client=http_client,
+        )
         cards = prod_res.get("products", [])
         if not cards:
             return json.dumps({"found": 0, "message": "No matching products found in catalog."})
@@ -253,9 +267,13 @@ def _execute_tool(
         if routine is None or (not routine.am and not routine.pm):
             return json.dumps({"found": False, "message": "User has no saved AM/PM routine yet."})
         all_ids = list(dict.fromkeys([*routine.am, *routine.pm]))
-        catalog_map = repository.get_products(session, all_ids) if session is not None else {
-            p.id: p for p in repository.load_seed() if p.id in all_ids
-        }
+        catalog_map = {}
+        if session is not None:
+            catalog_map.update(repository.get_products(session, all_ids))
+            if user_id is not None:
+                catalog_map.update(user_products.get_for(session, user_id, all_ids))
+        else:
+            catalog_map = {p.id: p for p in repository.load_seed() if p.id in all_ids}
         clean_am = [pid for pid in routine.am if pid in catalog_map]
         clean_pm = [pid for pid in routine.pm if pid in catalog_map]
         if not clean_am and not clean_pm:
@@ -291,6 +309,9 @@ def run_react_agent(
     http_client: httpx.Client | None = None,
     max_iters: int = 3,
     on_tool_call: Callable[[str], None] | None = None,
+    user_id: int | None = None,
+    has_barrier_damage: bool = False,
+    has_fungal_acne: bool = False,
 ) -> AgentRunResult | None:
     """Execute a native OpenRouter ReAct tool-calling loop. Returns None if API is unavailable or no tools used."""
     if not settings.openrouter_api_key:
@@ -379,6 +400,9 @@ def run_react_agent(
                     routine=routine,
                     lang=lang,
                     http_client=http,
+                    user_id=user_id,
+                    has_barrier_damage=has_barrier_damage,
+                    has_fungal_acne=has_fungal_acne,
                 )
                 messages.append(
                     {
