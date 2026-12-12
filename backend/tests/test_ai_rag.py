@@ -130,6 +130,7 @@ def test_chat_answers_without_the_model_once_the_budget_is_spent(monkeypatch):
 
 @pytest.fixture
 def store(monkeypatch, tmp_path):
+    rag_store.clear_rag_caches()
     monkeypatch.setattr(rag_store, "EMBED_CACHE_PATH", tmp_path / "cache.json")
     return HybridRagStore(load_kb())
 
@@ -738,8 +739,8 @@ def test_jina_cross_encoder_rerank_and_cooldown_fallback(monkeypatch):
         return httpx.Response(500)
 
     http_fail = httpx.Client(transport=httpx.MockTransport(mock_jina_fail))
-    fb1, p1 = rag_store.cross_encoder_rerank("test query", hits, top_n=2, client=http_fail)
-    fb2, p2 = rag_store.cross_encoder_rerank("test query", hits, top_n=2, client=http_fail)
+    fb1, p1 = rag_store.cross_encoder_rerank("test query fail", hits, top_n=2, client=http_fail)
+    fb2, p2 = rag_store.cross_encoder_rerank("test query fail", hits, top_n=2, client=http_fail)
     assert p1 is None and p2 is None
     assert [h["doc_id"] for h in fb1] == ["KB-A#s1", "KB-B#s1"]
     assert len(calls) == 1
@@ -1120,6 +1121,102 @@ def test_native_react_tool_calling_and_true_openrouter_streaming(monkeypatch):
     assert "event: delta\n" in joined
     assert "Chào " in joined and "bạn nha!" in joined
     assert "event: done\n" in joined
+
+
+def test_query_embedding_and_rerank_caches_avoid_redundant_http_calls(monkeypatch, store, tmp_path):
+    rag_store.clear_rag_caches()
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="cohere-cache-key", ai_rerank_provider="auto")
+
+    embed_calls = 0
+
+    def embed_mock(request: httpx.Request) -> httpx.Response:
+        nonlocal embed_calls
+        embed_calls += 1
+        batch = json.loads(request.content)["input"]
+        return httpx.Response(200, json={"data": [{"index": i, "embedding": [1.0, float(i % 4)]} for i in range(len(batch))]})
+
+    http_emb = httpx.Client(transport=httpx.MockTransport(embed_mock))
+    assert store.build_dense_index(client=http_emb) is True
+    after_build = embed_calls
+
+    # First query embeds via HTTP; second identical query hits _query_embed_cache (0 extra HTTP calls)
+    store.search("Phân biệt purging với breakout?", client=http_emb)
+    store.search("  phân biệt purging với breakout? ", client=http_emb)
+    assert embed_calls == after_build + 1
+    assert rag_store.rag_cache_stats()["embed_cache_hits"] >= 1
+
+    # Rerank cache + noise filter: second identical rerank call makes 0 extra HTTP calls
+    rerank_calls = 0
+    hits = [
+        {"doc_id": "KB-A#s1", "title": "A", "section": "S1", "body": "Doc A", "content": "Doc A", "doc_type": "d", "rrf_score": 0.04},
+        {"doc_id": "KB-B#s1", "title": "B", "section": "S2", "body": "Doc B", "content": "Doc B", "doc_type": "d", "rrf_score": 0.03},
+        {"doc_id": "KB-C#s1", "title": "C", "section": "S3", "body": "Doc C", "content": "Doc C", "doc_type": "d", "rrf_score": 0.02},
+    ]
+
+    def rerank_mock(request: httpx.Request) -> httpx.Response:
+        nonlocal rerank_calls
+        rerank_calls += 1
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {"index": 1, "relevance_score": 0.92},
+                    {"index": 0, "relevance_score": 0.45},
+                    {"index": 2, "relevance_score": 0.03},  # trailing noise below 0.08
+                ]
+            },
+        )
+
+    http_rr = httpx.Client(transport=httpx.MockTransport(rerank_mock))
+    r1, p1 = rag_store.cross_encoder_rerank("purging vs breakout", hits, top_n=3, client=http_rr)
+    r2, p2 = rag_store.cross_encoder_rerank("purging vs breakout", hits, top_n=3, client=http_rr)
+    assert p1 == "cohere" and p2 == "cohere"
+    assert rerank_calls == 1
+    assert [h["doc_id"] for h in r1] == ["KB-B#s1", "KB-A#s1"]  # KB-C trimmed by noise floor
+    assert r1 == r2
+    assert rag_store.rag_cache_stats()["rerank_cache_hits"] >= 1
+
+
+def test_reranker_confidence_gate_rejects_low_confidence_chunks_and_crag_rescues(monkeypatch):
+    rag_store.clear_rag_caches()
+    rag_store.reset_rerank_cooldown()
+
+    # 1. Reranker Confidence Gate: low top-1 score (0.04 < 0.15) -> polite refusal instead of hallucination
+    _with_key(monkeypatch, ai_embedding_model="", cohere_api_key="cohere-gate", ai_rerank_provider="cohere")
+
+    def low_conf_mock(request: httpx.Request) -> httpx.Response:
+        if "cohere.com" in str(request.url):
+            return httpx.Response(200, json={"results": [{"index": 0, "relevance_score": 0.04}]})
+        return _chat_reply("Should not be called")
+
+    res_low = handle_chat(
+        AiChatRequest(message="Phân biệt đẩy mụn Purging với kích ứng Breakout?"),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(low_conf_mock)),
+    )
+    assert res_low.refusal is True and res_low.citations == []
+
+    # 2. Corrective RAG (CRAG) Pass 2: colloquial phrasing rescued via dermatology reformulation
+    rag_store.clear_rag_caches()
+    _with_key(monkeypatch, ai_embedding_model="", cohere_api_key="", ai_rerank_provider="off")
+    step = {"n": 0}
+
+    def crag_mock(request: httpx.Request) -> httpx.Response:
+        step["n"] += 1
+        if step["n"] == 1:
+            return _chat_reply("Phân biệt đẩy mụn purging với kích ứng breakout")
+        return _chat_reply("Đây là dấu hiệu cần phân biệt giữa đẩy mụn và kích ứng [KB-TRBL-01#s1].")
+
+    res_crag = handle_chat(
+        AiChatRequest(message="Xài đồ mới mặt cứ nổi hột li ti hoài sao kì vậy?"),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(crag_mock)),
+    )
+    assert res_crag.refusal is False
+    assert "crag_recovery" in res_crag.tools_used
+    assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_crag.citations)
+
 
 
 

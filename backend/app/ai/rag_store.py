@@ -21,7 +21,7 @@ import math
 import re
 import threading
 import time
-from collections import Counter
+from collections import Counter, OrderedDict
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -781,9 +781,15 @@ class HybridRagStore:
         if use_dense and settings.openrouter_api_key and settings.ai_embedding_model:
             corpus_vecs = self._ensure_dense_index(client=client)
             if corpus_vecs is not None:
-                q_vecs = self._fetch_embeddings([query], client=client, timeout=8.0)
-                if q_vecs and len(q_vecs) == 1:
-                    qv = q_vecs[0]
+                norm_q = re.sub(r"\s+", " ", query.strip().lower())
+                cache_key = (settings.ai_embedding_model, norm_q)
+                qv = _query_embed_cache.get(cache_key)
+                if qv is None:
+                    q_vecs = self._fetch_embeddings([query], client=client, timeout=8.0)
+                    if q_vecs and len(q_vecs) == 1:
+                        qv = q_vecs[0]
+                        _query_embed_cache.set(cache_key, qv)
+                if qv is not None:
                     dense_sims = [_cosine_dense(qv, dv) for dv in corpus_vecs]
 
         # Sections that list sources ('Bằng chứng lâm sàng & Nguồn trích dẫn (PubMed)') answer a question
@@ -917,7 +923,108 @@ DEFAULT_COHERE_RERANK_MODEL = "rerank-multilingual-v3.0"
 DEFAULT_JINA_RERANK_MODEL = "jina-reranker-v2-base-multilingual"
 DEFAULT_OPENROUTER_RERANK_MODEL = "cohere/rerank-4-fast"
 RERANK_RETRY_AFTER_S = 300.0
+RERANK_MIN_CONFIDENCE = 0.15
+RERANK_NOISE_FLOOR = 0.08
 CROSS_ENCODER_PROVIDERS = ("openrouter", "cohere", "jina")
+
+
+class _TTLCache:
+    """Thread-safe bounded LRU cache with TTL for query embeddings and cross-encoder reranks."""
+
+    def __init__(self, maxsize: int = 256, ttl_s: float = 900.0) -> None:
+        self._maxsize = maxsize
+        self._ttl_s = ttl_s
+        self._data: OrderedDict[Any, tuple[float, Any]] = OrderedDict()
+        self._lock = threading.Lock()
+        self.hits = 0
+        self.misses = 0
+
+    def get(self, key: Any) -> Any:
+        now = time.monotonic()
+        with self._lock:
+            entry = self._data.get(key)
+            if entry is None:
+                self.misses += 1
+                return None
+            ts, val = entry
+            if now - ts > self._ttl_s:
+                del self._data[key]
+                self.misses += 1
+                return None
+            self._data.move_to_end(key)
+            self.hits += 1
+            return val
+
+    def set(self, key: Any, value: Any) -> None:
+        now = time.monotonic()
+        with self._lock:
+            self._data[key] = (now, value)
+            self._data.move_to_end(key)
+            while len(self._data) > self._maxsize:
+                self._data.popitem(last=False)
+
+    def clear(self) -> None:
+        with self._lock:
+            self._data.clear()
+            self.hits = 0
+            self.misses = 0
+
+    def size(self) -> int:
+        with self._lock:
+            return len(self._data)
+
+
+_query_embed_cache = _TTLCache(maxsize=256, ttl_s=900.0)
+_rerank_cache = _TTLCache(maxsize=256, ttl_s=900.0)
+
+
+def clear_rag_caches() -> None:
+    """Clear query embedding and rerank caches (useful in tests or after corpus updates)."""
+    _query_embed_cache.clear()
+    _rerank_cache.clear()
+
+
+def rag_cache_stats() -> dict[str, int]:
+    return {
+        "embed_cache_size": _query_embed_cache.size(),
+        "embed_cache_hits": _query_embed_cache.hits,
+        "embed_cache_misses": _query_embed_cache.misses,
+        "rerank_cache_size": _rerank_cache.size(),
+        "rerank_cache_hits": _rerank_cache.hits,
+        "rerank_cache_misses": _rerank_cache.misses,
+    }
+
+
+def passes_rerank_confidence(
+    hits: list[dict[str, Any]],
+    *,
+    min_score: float = RERANK_MIN_CONFIDENCE,
+) -> bool:
+    """Reranker Confidence Gate: returns False only when a cross-encoder ran and top-1 scored below min_score."""
+    if not hits:
+        return False
+    top_score = hits[0].get("rerank_score")
+    if top_score is None:
+        return True
+    return float(top_score) >= min_score
+
+
+def filter_rerank_noise(
+    hits: list[dict[str, Any]],
+    *,
+    noise_floor: float = RERANK_NOISE_FLOOR,
+) -> list[dict[str, Any]]:
+    """Trim low-relevance trailing chunks when top-1 cross-encoder score is already high."""
+    if len(hits) <= 1:
+        return hits
+    top_score = hits[0].get("rerank_score")
+    if top_score is None or float(top_score) < 0.50:
+        return hits
+    kept = [hits[0]] + [
+        h for h in hits[1:]
+        if h.get("rerank_score") is None or float(h["rerank_score"]) >= noise_floor
+    ]
+    return kept
 
 _rerank_failed_at: dict[str, float] = {}
 
@@ -987,6 +1094,22 @@ def cross_encoder_rerank(
         api_key = settings.openrouter_api_key
         model = settings.ai_rerank_model or DEFAULT_OPENROUTER_RERANK_MODEL
 
+    norm_q = re.sub(r"\s+", " ", query.strip().lower())
+    doc_sig = tuple(h.get("doc_id", "") for h in hits)
+    rc_key = (provider, model, norm_q, doc_sig, min(top_n, len(hits)))
+    cached_order = _rerank_cache.get(rc_key)
+    if cached_order is not None:
+        by_id = {h.get("doc_id"): h for h in hits}
+        rebuilt: list[dict[str, Any]] = []
+        for did, rscore in cached_order:
+            if did in by_id:
+                hc = dict(by_id[did])
+                if rscore is not None:
+                    hc["rerank_score"] = rscore
+                rebuilt.append(hc)
+        if rebuilt:
+            return filter_rerank_noise(rebuilt[:top_n]), provider
+
     documents = [
         f"{h.get('title', '')} — {h.get('section', '')}\n{h.get('body', h.get('content', ''))[:1200]}"
         for h in hits
@@ -1035,7 +1158,9 @@ def cross_encoder_rerank(
                 break
             if i not in seen_idx:
                 chosen.append(dict(h))
-        return chosen[:top_n], provider
+        final_hits = chosen[:top_n]
+        _rerank_cache.set(rc_key, [(h.get("doc_id", ""), h.get("rerank_score")) for h in final_hits])
+        return filter_rerank_noise(final_hits), provider
     except Exception as exc:
         log.warning("%s rerank unavailable, falling back to RRF order: %s", provider, exc)
         _rerank_failed_at[provider] = time.monotonic()
