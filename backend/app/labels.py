@@ -106,6 +106,22 @@ ACTIVE = Labels({
     ActiveClass.uv_filter: ("Màng lọc UV", "UV filters"),
     ActiveClass.vitamin_k: ("Vitamin K / Haloxyl", "Vitamin K / Haloxyl"),
     ActiveClass.plant_oil: ("Dầu thực vật", "Plant oils"),
+    ActiveClass.ferulic: ("Ferulic acid + Vitamin E", "Ferulic acid + vitamin E"),
+    ActiveClass.symwhite: ("SymWhite 377", "SymWhite 377"),
+    ActiveClass.nag_astaxanthin: ("NAG / Astaxanthin", "NAG / astaxanthin"),
+    ActiveClass.squalane: ("Squalane", "Squalane"),
+    ActiveClass.urea_nmf: ("NMF / Urea", "NMF / urea"),
+    ActiveClass.ectoin: ("Ectoin", "Ectoin"),
+    ActiveClass.collagen: ("Collagen", "Collagen"),
+    ActiveClass.snail: ("Dịch ốc sên (Snail)", "Snail mucin"),
+    ActiveClass.propolis_green_tea: ("Keo ong / Trà xanh", "Propolis / green tea"),
+    ActiveClass.tea_tree_heartleaf: ("Tràm trà / Diếp cá", "Tea tree / heartleaf"),
+    ActiveClass.ferment: ("Lên men / Lợi khuẩn", "Ferments / probiotics"),
+    ActiveClass.enzyme: ("Enzyme sinh học", "Enzymes"),
+    ActiveClass.spicule: ("Spicule (Vi kim)", "Spicules (micro-needles)"),
+    ActiveClass.pdrn: ("PDRN (Cá hồi)", "PDRN (salmon DNA)"),
+    ActiveClass.exosome: ("Exosome", "Exosomes"),
+    ActiveClass.caffeine: ("Caffeine", "Caffeine"),
 })
 
 ALLERGEN = Labels({
