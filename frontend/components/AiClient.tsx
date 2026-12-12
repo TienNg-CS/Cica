@@ -925,27 +925,35 @@ export function AiClient({
                         </div>
                       )}
 
-                      {m.inlinePrompt && (
-                        <div className="flex flex-wrap gap-1.5 pt-0.5">
-                          {m.inlinePrompt.options.map((opt) => (
-                            <Button
-                              key={opt.label}
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="bg-card hover:border-primary/50 hover:bg-accent/40"
-                              disabled={thinking}
-                              onClick={() => {
-                                if (opt.value === "__OPEN_SKIN_QUIZ__") {
-                                  setQuizOpen(true);
-                                } else {
-                                  void send(opt.value);
-                                }
-                              }}
-                            >
-                              {opt.label}
-                            </Button>
-                          ))}
+                      {m.inlinePrompt && m.inlinePrompt.options.length > 0 && (
+                        <div className="grid gap-1.5 pt-0.5">
+                          {m.inlinePrompt.question && (
+                            <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                              <SparklesIcon className="size-3 text-primary" />
+                              <span>{m.inlinePrompt.question}</span>
+                            </p>
+                          )}
+                          <div className="flex flex-wrap gap-1.5">
+                            {m.inlinePrompt.options.map((opt) => (
+                              <Button
+                                key={opt.label}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-auto rounded-full bg-card px-3 py-1 text-xs hover:border-primary/50 hover:bg-accent/40"
+                                disabled={thinking}
+                                onClick={() => {
+                                  if (opt.value === "__OPEN_SKIN_QUIZ__") {
+                                    setQuizOpen(true);
+                                  } else {
+                                    void send(opt.value);
+                                  }
+                                }}
+                              >
+                                {opt.label}
+                              </Button>
+                            ))}
+                          </div>
                         </div>
                       )}
 
