@@ -43,6 +43,7 @@ from .knowledge import (
     lookup_active_info,
     lookup_interactions,
     lookup_top_active_relations,
+    public_active_name,
 )
 from .rag_store import HybridRagStore, get_rag_store
 from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
@@ -141,6 +142,32 @@ class RoutineCardOut(BaseModel):
 class FrameLinkOut(BaseModel):
     id: str
     builder_path: str
+
+
+# Plain words for the interaction table's relation codes ('X TRÁNH', '! TÁCH', '++ HỢP', 'OK').
+_RELATION_WORDS: dict[str, tuple[str, str]] = {
+    "X": ("tránh dùng chung", "avoid using together"),
+    "!": ("nên dùng tách buổi", "use at different times"),
+    "++": ("rất hợp khi dùng chung", "work well together"),
+}
+
+
+def _relation_words(relation: str) -> str:
+    for mark, (vi, en) in _RELATION_WORDS.items():
+        if relation.startswith(mark):
+            return T(vi, en)
+    return T("dùng chung được", "fine to use together")
+
+
+def _public_fact(fact: dict[str, Any]) -> dict[str, Any]:
+    """An interaction row as people see it: no solver ids ('#1 Retinol') or table codes ('X - TRÁNH CHUNG')."""
+    words = _relation_words(fact["relation"])
+    return {
+        **fact,
+        "active_a": public_active_name(fact["active_a"]),
+        "active_b": public_active_name(fact["active_b"]),
+        "level": words[:1].upper() + words[1:],
+    }
 
 
 class InteractionFactOut(BaseModel):
@@ -1139,23 +1166,26 @@ def handle_chat(
         ]
         grounded_text = "\n\n".join(fact_lines)
         polished = polish(grounded_text, {"PAIR-55x55", "MATRIX-55x55"})
+        shown = [_public_fact(f) for f in facts]
         citations = [
             CitationOut(
                 doc_id="MATRIX-55x55",
                 title="Ma trận tương khắc & tương sinh 55 hoạt chất",
-                section=f"{facts[0]['active_a']} × {facts[0]['active_b']}",
+                section=f"{shown[0]['active_a']} × {shown[0]['active_b']}",
                 doc_type="actives_and_layering",
                 score=1.0,
             )
         ]
+        # Without model wording, a one-line verdict per pair; the cards below carry the why and how,
+        # so the reply does not repeat them (or show the table's internal codes).
+        verdicts = "\n".join(f"- **{f['active_a']} + {f['active_b']}**: {_relation_words(f['relation'])}." for f in shown)
         return AiChatResponse(
             intent="interaction_qa",
-            reply=polished or (
-                f"Kết quả kiểm tra tương tác hoạt chất chuẩn khoa học:\n\n{grounded_text}"
-                if lang == "vi"
-                else f"Verified active interaction check:\n\n{grounded_text}"
+            reply=polished or T(
+                f"Kết quả tra bảng tương tác hoạt chất:\n\n{verdicts}\n\nCơ chế và cách dùng đúng nằm ở thẻ bên dưới.",
+                f"From the active interaction table:\n\n{verdicts}\n\nThe cards below explain why and how to use them.",
             ),
-            interactions=[InteractionFactOut(**f) for f in facts],
+            interactions=[InteractionFactOut(**f) for f in shown],
             citations=citations,
             llm_used=bool(polished),
         )
