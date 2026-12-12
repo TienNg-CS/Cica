@@ -24,6 +24,7 @@ import {
   Trash2Icon,
   UserCheckIcon,
   XIcon,
+  ZapIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -325,6 +326,7 @@ export function AiClient({
         citations: res.citations,
         products: res.products,
         inlinePrompt: res.inline_prompt,
+        toolsUsed: res.tools_used,
       };
       const nextMessages = [...afterUser, assistantMsg];
       setMessages(nextMessages);
@@ -876,6 +878,28 @@ export function AiClient({
                               : "max-w-full rounded-tl-md border bg-card text-card-foreground shadow-2xs",
                         )}
                       >
+                        {m.role === "assistant" && m.toolsUsed && m.toolsUsed.length >= 2 && (
+                          <div className="mb-2 flex flex-wrap items-center gap-1.5 border-b border-border/60 pb-2 text-[11px]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/12 px-2 py-0.5 font-semibold text-primary">
+                              <ZapIcon className="size-3" />
+                              <span>{t("Multi-Tool Agent", "Multi-Tool Agent")}</span>
+                            </span>
+                            {m.toolsUsed.map((tool) => (
+                              <span
+                                key={tool}
+                                className="rounded-full border border-border/80 bg-muted/50 px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
+                              >
+                                {tool === "interaction_matrix"
+                                  ? t("Tương khắc 55×55", "55×55 Matrix")
+                                  : tool === "pubmed_rag"
+                                    ? "PubMed RAG"
+                                    : tool === "product_catalog"
+                                      ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
+                                      : tool}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         {m.hardStop && (
                           <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-danger">
                             <AlertTriangleIcon className="size-4" />
