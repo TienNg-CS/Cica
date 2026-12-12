@@ -98,6 +98,7 @@ ACTIVE_DEFS: list[ActiveDef] = [
     ActiveDef(" clay", A.clay, 0),
     ActiveDef("isopropyl methylphenol", A.ipmp, 0),
     ActiveDef("isopropylmethylphenol", A.ipmp, 0),
+    ActiveDef("o-cymen-5-ol", A.ipmp, 0),
     ActiveDef("hypochlorous acid", A.hocl, 0),
     ActiveDef("nicotinamide mononucleotide", A.nad_nmn, 0),
     ActiveDef("nicotinamide adenine dinucleotide", A.nad_nmn, 0),
