@@ -465,6 +465,7 @@ export function AiClient({
     justReplied,
   });
   const activeMascotSlot = selectActiveMascotSlot(isDesktopLg);
+  const isUserTyping = input.trim().length > 0;
 
   const controlsPanel = (
     <div className="flex h-full flex-col gap-3">
@@ -647,7 +648,7 @@ export function AiClient({
   return (
     <div className="grid h-[calc(100dvh-9.5rem)] min-h-[36rem] gap-4 lg:grid-cols-[18.5rem_1fr]">
       <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto pr-0.5 lg:flex" aria-label={t("Điều khiển trợ lý AI", "AI controls")}>
-        {activeMascotSlot === "sidebar" && <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} variant="sidebar" />}
+        {activeMascotSlot === "sidebar" && <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} isTyping={isUserTyping} variant="sidebar" />}
         <div className="flex flex-1 flex-col">{controlsPanel}</div>
       </aside>
 
@@ -707,7 +708,7 @@ export function AiClient({
 
         {activeMascotSlot === "compact" && (
           <div className="border-b px-4 py-2 lg:hidden">
-            <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} variant="compact" />
+            <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} isTyping={isUserTyping} variant="compact" />
           </div>
         )}
 

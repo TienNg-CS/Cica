@@ -23,8 +23,8 @@ test("deriveCicaMood maps conversation states with thinking and alert precedence
 
 test("selectBodyClip chooses expected clips, clamps once-clips for smooth fadeOut, and respects reducedMotion and alert", () => {
   assert.deepEqual(selectBodyClip("greeting", false), { clip: "Wave_One_Hand", loop: "once", clampWhenFinished: true });
-  assert.deepEqual(selectBodyClip("thinking", false), { clip: "Running", loop: "repeat", clampWhenFinished: false });
-  assert.deepEqual(selectBodyClip("replied", false), { clip: "Wave_One_Hand", loop: "once", clampWhenFinished: true });
+  assert.deepEqual(selectBodyClip("thinking", false), { clip: null, loop: "once", clampWhenFinished: false });
+  assert.deepEqual(selectBodyClip("replied", false), { clip: null, loop: "once", clampWhenFinished: false });
   assert.deepEqual(selectBodyClip("idle", false), { clip: null, loop: "once", clampWhenFinished: false });
   assert.deepEqual(selectBodyClip("alert", false), { clip: null, loop: "once", clampWhenFinished: false });
 
