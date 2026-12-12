@@ -47,7 +47,15 @@ from .knowledge import (
     lookup_interactions,
     lookup_top_active_relations,
 )
-from .rag_store import CROSS_ENCODER_PROVIDERS, HybridRagStore, cross_encoder_rerank, get_rag_store, resolve_rerank_provider
+from .rag_store import (
+    CROSS_ENCODER_PROVIDERS,
+    HybridRagStore,
+    cross_encoder_rerank,
+    get_rag_store,
+    passes_rerank_confidence,
+    rag_cache_stats,
+    resolve_rerank_provider,
+)
 from .react_agent import run_react_agent
 from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
 from .solver import (
@@ -241,6 +249,7 @@ class AiMetaResponse(BaseModel):
     dense_index_ready: bool = False
     ai_rerank_enabled: bool = False
     ai_rerank_provider: str = "off"
+    rag_cache: dict[str, int] = Field(default_factory=dict)
     ai_routine_builder_enabled: bool = False
     kb_chunks_count: int
     catalog_count: int | None = None
@@ -1116,6 +1125,49 @@ def _build_citation(h: dict[str, Any], *, score: float | None = None) -> Citatio
     )
 
 
+_CRAG_SOFT_SKIN_CUES = (
+    "da", "mat", "mun", "xai", "boi", "thoa", "kem", "serum", "rua", "noi", "hot",
+    "do", "rat", "ngua", "bong", "kho", "dau", "tham", "nam", "lo chan long", "chong nang",
+    "my pham", "skincare", "skin", "face", "bump", "red", "dry", "oily", "itch", "burn", "peel",
+)
+
+
+def _has_soft_skincare_hint(message: str) -> bool:
+    folded = fold_vietnamese(message)
+    return any(re.search(rf"(?<![a-z0-9]){re.escape(c)}(?![a-z0-9])", folded) for c in _CRAG_SOFT_SKIN_CUES)
+
+
+def _crag_reformulate_query(
+    message: str,
+    *,
+    llm_ok: Any,
+    client: httpx.Client | None = None,
+) -> str | None:
+    """Corrective RAG (CRAG) pass-2 reformulator: translates colloquial skincare phrasing into clinical terms,
+    or returns None ('OUT_OF_SCOPE') for non-skincare questions so off-topic refusals remain strict."""
+    can_call = llm_ok() if callable(llm_ok) else bool(llm_ok)
+    if not can_call:
+        return None
+    out = _openrouter_chat(
+        "You are a Corrective RAG query reformulator for a Vietnamese facial skincare knowledge base. "
+        "If the user's question is about facial skincare, cosmetics, skin concerns, or skincare actives, "
+        "rewrite it into ONE concise Vietnamese dermatology search query (max 15 words). "
+        "If it is NOT about facial skincare (e.g. weather, finance, food/drinks, hair/scalp, politics), "
+        "return ONLY the exact token OUT_OF_SCOPE.",
+        f"User question: {message}",
+        max_tokens=45,
+        temperature=0.0,
+        timeout=6.0,
+        client=client,
+    )
+    if not out:
+        return None
+    cleaned = out.strip().strip('"').strip("'")
+    if not cleaned or "OUT_OF_SCOPE" in cleaned.upper():
+        return None
+    return cleaned
+
+
 def _knowledge_answer(
     message: str,
     hits: list[dict[str, Any]],
@@ -1123,18 +1175,24 @@ def _knowledge_answer(
     llm_ok: Any,
     http_client: httpx.Client | None,
     lang: Lang = "vi",
+    *,
+    pre_reranked: bool = False,
+    tools_used: list[str] | None = None,
 ) -> AiChatResponse:
-    provider = resolve_rerank_provider()
-    if provider in ("cohere", "jina", "openrouter") and len(hits) > 1:
-        reranked, _ = cross_encoder_rerank(message, hits, top_n=3, client=http_client)
-    elif (
-        provider == "llm"
-        and len(hits) > 3
-        and (llm_ok() if callable(llm_ok) else bool(llm_ok))
-    ):
-        reranked = _llm_rerank_hits(message, hits, top_n=3, client=http_client)
-    else:
+    if pre_reranked:
         reranked = hits[:3]
+    else:
+        provider = resolve_rerank_provider()
+        if provider in CROSS_ENCODER_PROVIDERS and len(hits) > 1:
+            reranked, _ = cross_encoder_rerank(message, hits, top_n=3, client=http_client)
+        elif (
+            provider == "llm"
+            and len(hits) > 3
+            and (llm_ok() if callable(llm_ok) else bool(llm_ok))
+        ):
+            reranked = _llm_rerank_hits(message, hits, top_n=3, client=http_client)
+        else:
+            reranked = hits[:3]
     doc_blocks = [f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in reranked]
     allowed = {h["doc_id"] for h in reranked}
     polished = polish("\n\n---\n\n".join(doc_blocks), allowed)
@@ -1153,6 +1211,7 @@ def _knowledge_answer(
         intent="knowledge_qa",
         reply=polished or offline_answer,
         citations=citations,
+        tools_used=list(tools_used or []),
         llm_used=bool(polished),
     )
 
@@ -1245,6 +1304,7 @@ def ai_meta(
         dense_index_ready=dense_ready,
         ai_rerank_enabled=rerank_provider != "off",
         ai_rerank_provider=rerank_provider,
+        rag_cache=rag_cache_stats(),
         ai_routine_builder_enabled=bool(settings.ai_routine_builder_enabled),
         kb_chunks_count=len(rag.chunks),
         catalog_count=_catalog_count(session),
@@ -2617,10 +2677,28 @@ def _handle_chat_inner(
         )
         resolved_query_holder[0] = rewritten
         doc_types = infer_doc_types(rewritten, intent, mentioned_now)
-        cand_k = 12 if resolve_rerank_provider() in ("cohere", "jina", "openrouter") else 8
+        rerank_prov = resolve_rerank_provider()
+        cand_k = 12 if rerank_prov in CROSS_ENCODER_PROVIDERS else 8
         search_res = rag.search(rewritten, top_k=cand_k, doc_types=doc_types, use_dense=_use_dense(), client=http_client)
         hits = search_res["hits"] if search_res["sufficient_evidence"] else []
         oral = asks_about_ingestion(request.message)
+        crag_used = False
+        pre_reranked = False
+        rerank_rejected = False
+
+        # Corrective RAG (CRAG) Pass 2A: low-recall colloquial skincare phrasing recovery
+        # Guarded by soft skincare hint so clearly off-topic queries (e.g. gold prices, weather) spend 0 LLM budget.
+        if not hits and not oral and not mentioned_now and len(request.message.split()) >= 3 and _has_soft_skincare_hint(request.message):
+            crag_q = _crag_reformulate_query(request.message, llm_ok=llm_ok, client=http_client)
+            if crag_q and crag_q.lower() != rewritten.lower():
+                search_res2 = rag.search(crag_q, top_k=cand_k, doc_types=None, use_dense=_use_dense(), client=http_client)
+                if search_res2["sufficient_evidence"] and search_res2["hits"]:
+                    search_res = search_res2
+                    hits = search_res2["hits"]
+                    rewritten = crag_q
+                    resolved_query_holder[0] = crag_q
+                    crag_used = True
+
         if oral:
             # Only a passage about diet that names the food or drink asked about: a general note on
             # sugar and milk is no answer to 'Uống nước chanh có đẹp da không'.
@@ -2630,6 +2708,30 @@ def _handle_chat_inner(
                 if is_diet_passage(f"{h.get('section', '')}\n{h.get('body', h['content'])}")
                 and (not food or any(f in fold_vietnamese(h.get("body", h["content"])) for f in food))
             ]
+
+        # Reranker Confidence Gate + CRAG Pass 2B (unfiltered full-corpus rescue or anti-hallucination reject)
+        if hits and not oral and rerank_prov in CROSS_ENCODER_PROVIDERS and len(hits) > 1:
+            rr_hits, used_prov = cross_encoder_rerank(rewritten, hits, top_n=3, client=http_client)
+            if used_prov is not None:
+                if passes_rerank_confidence(rr_hits):
+                    hits = rr_hits
+                    pre_reranked = True
+                else:
+                    # Low reranker confidence: try unfiltered full-corpus rescue once before rejecting
+                    rescued = False
+                    if search_res.get("filter_applied"):
+                        full_res = rag.search(rewritten, top_k=cand_k, doc_types=None, use_dense=_use_dense(), client=http_client)
+                        if full_res["sufficient_evidence"] and len(full_res["hits"]) > 1:
+                            rr_full, used_full = cross_encoder_rerank(rewritten, full_res["hits"], top_n=3, client=http_client)
+                            if used_full is not None and passes_rerank_confidence(rr_full):
+                                hits = rr_full
+                                pre_reranked = True
+                                crag_used = True
+                                rescued = True
+                    if not rescued:
+                        hits = []
+                        rerank_rejected = True
+
         # Documents lead only when the message says more than the active's name.
         docs_lead = (
             bool(hits)
@@ -2650,7 +2752,18 @@ def _handle_chat_inner(
             return _with_profile_note(_active_answer(mentioned_now, kb, polish, extra_hits=hits, lang=lang))
 
         if hits:
-            return _with_profile_note(_knowledge_answer(rewritten, hits, polish, llm_ok, http_client, lang))
+            return _with_profile_note(
+                _knowledge_answer(
+                    rewritten,
+                    hits,
+                    polish,
+                    llm_ok,
+                    http_client,
+                    lang,
+                    pre_reranked=pre_reranked,
+                    tools_used=["crag_recovery", "pubmed_rag"] if crag_used else [],
+                )
+            )
 
         if oral:
             return AiChatResponse(
@@ -2665,8 +2778,8 @@ def _handle_chat_inner(
             )
 
         # A question that names a skin type or goal, with nothing in the documents about it,
-        # is better served by a routine frame than by a refusal.
-        if not any(k in signals_now for k in ("skin_type", "goals")):
+        # is better served by a routine frame than by a refusal (unless reranker explicitly rejected low-confidence chunks).
+        if rerank_rejected or not any(k in signals_now for k in ("skin_type", "goals")):
             return AiChatResponse(
                 intent="knowledge_qa",
                 refusal=True,

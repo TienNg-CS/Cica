@@ -963,9 +963,11 @@ export function AiClient({
                                       ? "ML Dupe Finder"
                                       : tool === "routine_doctor"
                                         ? "Routine Doctor"
-                                        : tool === "product_catalog"
-                                          ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
-                                          : tool}
+                                        : tool === "crag_recovery"
+                                          ? "Corrective RAG"
+                                          : tool === "product_catalog"
+                                            ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
+                                            : tool}
                               </span>
                             ))}
                           </div>
