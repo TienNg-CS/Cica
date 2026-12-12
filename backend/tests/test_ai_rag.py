@@ -1083,6 +1083,7 @@ def test_openrouter_cross_encoder_rerank(monkeypatch):
         ("Cách dùng Exosome và NAD+ NMN", "KB-ACT-06"),
         ("Cách sử dụng Caffeine và Vitamin K cho vùng mắt", "KB-LIFE-01"),
         ("Bao lâu phải bôi lại màng lọc UV kem chống nắng 2 ngón tay", "KB-SCI-02"),
+        ("Da vừa bị mụn vừa thâm vừa nhạy cảm bong tróc thì ưu tiên xử lý vấn đề nào trước", "KB-DIAG-02"),
     ],
 )
 def test_per_active_usage_guides_retrieve_expected_chapter(query, expected_doc):
