@@ -1957,6 +1957,7 @@ def handle_chat(
     lang: Lang = "vi",
     auto_lang: bool = False,
     user_id: int | None = None,
+    allow_react: bool = True,
     kb: KnowledgeBase | None = None,
     rag: HybridRagStore | None = None,
     http_client: httpx.Client | None = None,
@@ -1965,7 +1966,14 @@ def handle_chat(
     with use_lang(eff_lang):
         eff_kb = kb or load_kb()
         resp = _handle_chat_inner(
-            request, session, lang=eff_lang, user_id=user_id, kb=eff_kb, rag=rag, http_client=http_client
+            request,
+            session,
+            lang=eff_lang,
+            user_id=user_id,
+            allow_react=allow_react,
+            kb=eff_kb,
+            rag=rag,
+            http_client=http_client,
         )
         if resp.inline_prompt is None and not resp.hard_stop and not resp.refusal:
             mentioned = detect_actives(request.message)
@@ -2009,6 +2017,7 @@ def stream_chat_events(
     combined_text = f"{user_history_text} {request.message}".strip()
     stop_code, _ = detect_medical_stop(combined_text)
 
+    tried_react = False
     if (
         not stop_code
         and compound_tools
@@ -2017,6 +2026,7 @@ def stream_chat_events(
         and settings.openrouter_api_key
         and _llm_budget.take(settings.ai_chat_llm_per_day)
     ):
+        tried_react = True
         eff_routine, eff_profile = _load_effective_routine_and_profile(request, session, user_id)
         tool_events: list[str] = []
         agent_res = run_react_agent(
@@ -2115,6 +2125,7 @@ def stream_chat_events(
         lang=eff_lang,
         auto_lang=False,
         user_id=user_id,
+        allow_react=not tried_react,
         kb=eff_kb,
         rag=eff_rag,
         http_client=http_client,
@@ -2224,6 +2235,7 @@ def _handle_chat_inner(
     *,
     lang: Lang = "vi",
     user_id: int | None = None,
+    allow_react: bool = True,
     kb: KnowledgeBase | None = None,
     rag: HybridRagStore | None = None,
     http_client: httpx.Client | None = None,
@@ -2356,15 +2368,16 @@ def _handle_chat_inner(
     # 2A-bis. Multi-Tool Agent Orchestrator (Native OpenRouter ReAct loop first, deterministic parallel fallback)
     compound_tools = _detect_compound_tools(request.message, mentioned_now)
     if compound_tools and not asks_about_ingestion(request.message):
-        profile_ctx_agent = format_profile_context(request.profile, lang)
-        if settings.openrouter_api_key and _llm_budget.take(settings.ai_chat_llm_per_day):
+        eff_routine_a, eff_profile_a = _load_effective_routine_and_profile(request, session, user_id)
+        profile_ctx_agent = format_profile_context(eff_profile_a, lang)
+        if allow_react and settings.openrouter_api_key and _llm_budget.take(settings.ai_chat_llm_per_day):
             agent_res = run_react_agent(
                 request.message,
                 session=session,
                 kb=kb,
                 rag=rag,
-                profile=request.profile,
-                routine=request.routine,
+                profile=eff_profile_a,
+                routine=eff_routine_a,
                 profile_context=profile_ctx_agent,
                 history_turns=[(t.role, t.text) for t in request.history],
                 lang=lang,
@@ -2458,10 +2471,11 @@ def _handle_chat_inner(
             prod_res_a = handle_product_query(
                 prod_subq,
                 session,
-                profile=request.profile,
+                profile=eff_profile_a,
                 has_barrier_damage=eff_barrier_a,
                 has_fungal_acne=eff_fungal_a,
                 lang=lang,
+                http_client=http_client,
             )
             cards_a = [AiProductCardOut(**c) for c in prod_res_a.get("products", [])]
             if cards_a:
@@ -2531,6 +2545,7 @@ def _handle_chat_inner(
             has_barrier_damage=eff_barrier,
             has_fungal_acne=eff_fungal,
             lang=lang,
+            http_client=http_client,
         )
         cards_out = [AiProductCardOut(**c) for c in prod_res.get("products", [])]
         polished_prod: str | None = None
