@@ -547,6 +547,24 @@ def ai_chat_stream(
     )
 
 
+@app.post("/ai/feedback", response_model=ai.AiFeedbackResponse)
+def ai_feedback(
+    request: ai.AiFeedbackRequest,
+    user: UserRow | None = Depends(auth.optional_user),
+    session: Session = Depends(get_session),
+) -> ai.AiFeedbackResponse:
+    """Save or update human-in-the-loop thumbs up/down feedback on an AI reply."""
+    return ai.record_feedback(request, session, user_id=user.id if user else None)
+
+
+@app.get("/ai/feedback/summary", response_model=ai.AiFeedbackSummaryResponse)
+def ai_feedback_summary(
+    session: Session = Depends(get_session),
+) -> ai.AiFeedbackSummaryResponse:
+    """Aggregate human feedback counts and satisfaction rate."""
+    return ai.get_feedback_summary(session)
+
+
 @app.post("/ai/solve", response_model=ai.AiSolveResponse)
 def ai_solve(
     request: ai.AiSolveRequest,

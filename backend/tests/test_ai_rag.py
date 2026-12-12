@@ -897,6 +897,54 @@ def test_multiturn_rewrite_carries_over_non_active_topic_and_uses_llm_when_enabl
     assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_llm.citations)
 
 
+def test_ai_feedback_endpoints_record_update_and_summarize(client):
+    r1 = client.post(
+        "/ai/feedback",
+        json={
+            "rating": 1,
+            "message_id": "msg-101",
+            "user_message": "Niacinamide là gì?",
+            "assistant_reply": "Niacinamide là Vitamin B3 [ACT-14].",
+        },
+    )
+    assert r1.status_code == 200
+    assert r1.json()["rating"] == 1
+
+    # Submitting a thumbs-down + reason for another message
+    r2 = client.post(
+        "/ai/feedback",
+        json={
+            "rating": -1,
+            "message_id": "msg-102",
+            "user_message": "Test",
+            "assistant_reply": "Reply",
+            "reason": "missing_source",
+        },
+    )
+    assert r2.status_code == 200
+    assert r2.json()["reason"] == "missing_source"
+
+    # Updating msg-102 reason upserts instead of duplicating
+    r2_upd = client.post(
+        "/ai/feedback",
+        json={
+            "rating": -1,
+            "message_id": "msg-102",
+            "reason": "inaccurate",
+        },
+    )
+    assert r2_upd.status_code == 200
+    assert r2_upd.json()["id"] == r2.json()["id"]
+    assert r2_upd.json()["reason"] == "inaccurate"
+
+    summary = client.get("/ai/feedback/summary").json()
+    assert summary["total"] >= 2
+    assert summary["thumbs_up"] >= 1
+    assert summary["thumbs_down"] >= 1
+    assert summary["reasons"].get("inaccurate", 0) >= 1
+
+
+
 
 
 

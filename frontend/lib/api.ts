@@ -5,6 +5,8 @@ import type {
   AiChatResponse,
   AiChatStoredMessage,
   AiChatSummary,
+  AiFeedbackRequest,
+  AiFeedbackResponse,
   AiMeta,
   AiSolveRequest,
   AiSolveResponse,
@@ -267,6 +269,8 @@ export const api = {
   },
   aiSolve: (payload: AiSolveRequest, signal?: AbortSignal) =>
     request<AiSolveResponse>("/ai/solve", { method: "POST", body: JSON.stringify(payload), signal }),
+  aiFeedback: (payload: AiFeedbackRequest) =>
+    request<AiFeedbackResponse>("/ai/feedback", { method: "POST", body: JSON.stringify(payload) }),
 
   aiChats: () => request<AiChatSummary[]>("/me/ai-chats"),
   aiChatDetail: (id: string, signal?: AbortSignal) =>
