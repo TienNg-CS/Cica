@@ -1281,6 +1281,21 @@ def handle_chat(
 
     # 4 & 5. Single-active & Knowledge Q&A: Rewrite -> Metadata Filter (doc_type) -> Hybrid Search -> Rerank -> Grounded + Citations
     if intent in ("active_qa", "knowledge_qa"):
+        is_scalp_only = bool(
+            re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội)\b", request.message.lower())
+            and not re.search(r"\b(?:da\s+mặt|kcn|kem\s+chống\s+nắng|serum|retinol|bha|aha)\b", request.message.lower())
+        )
+        if is_scalp_only:
+            return AiChatResponse(
+                intent="knowledge_qa",
+                refusal=True,
+                reply=T(
+                    "Kho kiến thức của mình hiện chỉ tập trung vào **chăm sóc da mặt** và chưa có tài liệu đối chiếu về **da đầu / trị gàu / tóc**. "
+                    "Với tình trạng gàu hoặc nấm da đầu, bạn nên tham khảo bác sĩ da liễu để được chọn hoạt chất gội phù hợp nhé!",
+                    "My knowledge base focuses on **facial skincare** and does not cover **scalp, dandruff, or hair care**. "
+                    "Please consult a dermatologist for scalp dandruff or fungal scalp treatment.",
+                ),
+            )
         rewritten = _rewrite_query_for_rag(request.message, rag_query, request.history, llm_ok=llm_ok, client=http_client)
         resolved_query_holder[0] = rewritten
         doc_types = infer_doc_types(rewritten, intent, mentioned_now)

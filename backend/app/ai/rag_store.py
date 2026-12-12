@@ -822,7 +822,8 @@ class HybridRagStore:
 
         # Out-of-corpus gate: the question must use skincare vocabulary AND match the documents,
         # or read like one of the everyday questions a section answers.
-        folded_q = fold_vietnamese(query)
+        # Guard 'da đầu' (scalp) so it never folds into 'da dau' (oily facial skin).
+        folded_q = fold_vietnamese(re.sub(r"\bda\s+đầu\b", "scalp", query.lower()))
         has_domain_evidence = any(_cue_in(term, folded_q) for term in self.domain_terms)
         # Dense similarity alone is not evidence: embeddings of unrelated sentences can still score
         # high, so it counts only for a question that uses skincare vocabulary. A question worded
