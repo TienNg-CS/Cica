@@ -13,6 +13,7 @@ export default async function AiPage() {
     <AiClient
       initialAiMeta={aiMeta}
       initialProfile={normalizeProfile(state?.profile ?? null)}
+      initialRoutine={state?.routine ?? null}
       initialChats={initialChats}
     />
   );

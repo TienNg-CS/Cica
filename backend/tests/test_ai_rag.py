@@ -1002,6 +1002,32 @@ def test_ml_dupe_finder_computes_tfidf_similarity_and_savings(client):
     assert 0 <= top["fit_score"] <= 100
 
 
+def test_routine_doctor_audits_current_routine_and_handles_empty(client):
+    from app import repository
+
+    # 1. Empty routine -> friendly prompt to add products in Routine Builder
+    r_empty = client.post("/ai/chat", json={"message": "Khám routine hiện tại của mình"}).json()
+    assert r_empty["intent"] == "routine_doctor"
+    assert r_empty["builder_handoff_url"] == "/builder"
+
+    # 2. Populated routine -> scores 0-100 via real deterministic scoring engine
+    seed = repository.load_seed()
+    cleanser = next(p.id for p in seed if p.category.value == "cleanser")
+    moisturizer = next(p.id for p in seed if p.category.value == "moisturizer")
+    r_ok = client.post(
+        "/ai/chat",
+        json={
+            "message": "Khám routine hiện tại của mình",
+            "routine": {"am": [cleanser, moisturizer], "pm": [cleanser, moisturizer], "pm_days": {}},
+        },
+    ).json()
+    assert r_ok["intent"] == "routine_doctor"
+    assert "routine_doctor" in r_ok["tools_used"]
+    assert "/100" in r_ok["reply"]
+    assert r_ok["inline_prompt"] is not None
+
+
+
 
 
 
