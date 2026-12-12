@@ -25,8 +25,15 @@ export const CONFLICT_CODES = new Set([
   "vitc_acid",
   "bpo_vitc",
   "bpo_acid",
+  "sulfur_drying",
   "duplicate_active",
 ]);
+
+/** True for a conflict between two products. The backend reads every pair from the AI advisor's
+ * interaction matrix: well-known pairs keep the codes above, all others are `conflict_<a>_<b>`. */
+export function isConflictCode(code: string): boolean {
+  return CONFLICT_CODES.has(code) || code.startsWith("conflict_");
+}
 
 export function daysFor(routine: Routine, id: string): number[] {
   return routine.pm_days?.[id] ?? ALL_DAYS;
@@ -119,7 +126,7 @@ export function conflictsFor(issues: Issue[], id: string, session: "am" | "pm"):
       // An allergy applies wherever the product is used.
       (i.code === "allergen" ||
         (i.session === session &&
-          (CONFLICT_CODES.has(i.code) || i.code === "retinoid_am" || i.code === "irritation_overload"))),
+          (isConflictCode(i.code) || i.code === "retinoid_am" || i.code === "irritation_overload"))),
   );
 }
 

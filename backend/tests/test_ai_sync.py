@@ -59,3 +59,34 @@ def test_every_active_of_the_55_table_is_known_to_the_builder():
     missing = [i for i in ids if i not in ACTIVE_ID_TO_CLASS]
     assert missing == [], missing
     assert all(ACTIVE_ID_TO_CLASS[i] == SOLVER_ID_TO_ACTIVE_CLASS[i] for i in ids)
+
+
+def test_the_builder_flags_every_pair_the_interaction_matrix_flags():
+    # One source for conflicts: every "X" / "!" pair of the AI advisor's 55x55 matrix is a builder
+    # conflict between two leave-on products in one session, with the matching severity.
+    from app.models import Routine
+    from app.scoring import rules, score
+
+    def serum(pid, cls):
+        return make_product(pid, "serum", ["Aqua", "Glycerin"], actives=[{"name": cls.value, "percent": 5}])
+
+    base = {p.id: p for p in (
+        make_product("cl", "cleanser", ["Aqua", "Cocamidopropyl Betaine"]),
+        make_product("mo", "moisturizer", ["Aqua", "Glycerin", "Ceramide NP"]),
+    )}
+    checked = 0
+    for key, (level, _row) in rules.class_levels().items():
+        if level == rules.LEVEL_GOOD:
+            continue
+        classes = sorted(key, key=lambda c: c.value) * (2 if len(key) == 1 else 1)
+        a, b = serum("a", classes[0]), serum("b", classes[1])
+        if analyze(a).rinse_off or analyze(b).rinse_off:
+            continue  # wash-off steps (peeling gels) are judged by the irritation criterion instead
+        result = score(Profile(skin_type="normal"), Routine(pm=["cl", "a", "b", "mo"]), {**base, "a": a, "b": b})
+        found = [i for i in result.issues if set(i.product_ids or []) >= {"a", "b"} and i.session == "pm"
+                 and (i.code in rules.LEGACY_CODES or i.code.startswith("conflict_") or i.code == "duplicate_active")]
+        assert found, (level, sorted(c.value for c in key))
+        expected = rules.LEVEL_SEVERITY[level]
+        assert any(i.severity == expected for i in found), (level, sorted(c.value for c in key), found)
+        checked += 1
+    assert checked >= 70

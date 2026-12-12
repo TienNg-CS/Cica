@@ -16,6 +16,7 @@ from typing import Any
 
 from ortools.sat.python import cp_model
 
+from ..scoring.table import TABLE_ID_TO_CLASS
 from ..models import ActiveClass, Category, Concern, Experience, FrameStep, Makeup, Profile, RoutineFrame, Sensitivity, SkinType, Weather
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
@@ -172,63 +173,7 @@ LT_TO_CATEGORY: dict[str, Category] = {
     "LT19": Category.moisturizer,
 }
 
-ACTIVE_ID_TO_CLASS: dict[int, ActiveClass] = {
-    1: ActiveClass.retinoid,
-    2: ActiveClass.retinoid,
-    7: ActiveClass.bha,
-    8: ActiveClass.aha,
-    9: ActiveClass.pha,
-    10: ActiveClass.azelaic_acid,
-    11: ActiveClass.aha,
-    12: ActiveClass.aha,
-    13: ActiveClass.bha,
-    14: ActiveClass.niacinamide,
-    15: ActiveClass.vitamin_c,
-    16: ActiveClass.tranexamic_acid,
-    17: ActiveClass.arbutin,
-    25: ActiveClass.hyaluronic_acid,
-    26: ActiveClass.peptide,
-    27: ActiveClass.panthenol,
-    28: ActiveClass.ceramide,
-    34: ActiveClass.centella,
-    37: ActiveClass.zinc,
-    40: ActiveClass.benzoyl_peroxide,
-    20: ActiveClass.coq10,
-    24: ActiveClass.melasyl,
-    38: ActiveClass.clay,
-    41: ActiveClass.hydrocolloid,
-    42: ActiveClass.ipmp,
-    43: ActiveClass.hocl,
-    46: ActiveClass.liposome,
-    48: ActiveClass.nad_nmn,
-    50: ActiveClass.peeling_gel,
-    52: ActiveClass.uv_filter,
-    54: ActiveClass.vitamin_k,
-    55: ActiveClass.plant_oil,
-    18: ActiveClass.ferulic,
-    19: ActiveClass.symwhite,
-    22: ActiveClass.nag_astaxanthin,
-    29: ActiveClass.squalane,
-    30: ActiveClass.urea_nmf,
-    31: ActiveClass.ectoin,
-    32: ActiveClass.collagen,
-    33: ActiveClass.snail,
-    35: ActiveClass.propolis_green_tea,
-    36: ActiveClass.tea_tree_heartleaf,
-    44: ActiveClass.ferment,
-    45: ActiveClass.enzyme,
-    47: ActiveClass.spicule,
-    49: ActiveClass.pdrn,
-    51: ActiveClass.exosome,
-    53: ActiveClass.caffeine,
-    3: ActiveClass.bakuchiol,
-    4: ActiveClass.retinoid,
-    5: ActiveClass.retinoid,
-    6: ActiveClass.retinoid,
-    21: ActiveClass.glutathione,
-    23: ActiveClass.thiamidol,
-    39: ActiveClass.sulfur,
-}
+ACTIVE_ID_TO_CLASS: dict[int, ActiveClass] = TABLE_ID_TO_CLASS
 
 # Every solver active that belongs to a class a person can put on their avoid list.
 AVOID_CLASS_TO_IDS: dict[ActiveClass, set[int]] = {

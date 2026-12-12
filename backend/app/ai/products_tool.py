@@ -27,6 +27,7 @@ from ..repository import _to_model
 from ..scoring import allergens, analyze, kb
 from ..scoring.allergens import Avoid
 from ..scoring.analysis import ProductAnalysis
+from ..scoring.table import TABLE_ID_TO_CLASS
 from .knowledge import COMPARE_CUES, INTERACTION_CUES, detect_actives, has_cue
 from .solver import LT_TO_CATEGORY
 
@@ -57,63 +58,8 @@ TEXTURE_CUES: list[tuple[Texture, tuple[str, ...]]] = [
 ]
 
 # Map 55-active solver IDs -> backend ActiveClass enum
-SOLVER_ID_TO_ACTIVE_CLASS: dict[int, ActiveClass] = {
-    1: ActiveClass.retinoid,
-    2: ActiveClass.retinoid,
-    3: ActiveClass.bakuchiol,
-    4: ActiveClass.retinoid,
-    5: ActiveClass.retinoid,
-    6: ActiveClass.retinoid,
-    7: ActiveClass.bha,
-    8: ActiveClass.aha,
-    9: ActiveClass.pha,
-    10: ActiveClass.azelaic_acid,
-    11: ActiveClass.aha,
-    12: ActiveClass.aha,
-    13: ActiveClass.bha,
-    14: ActiveClass.niacinamide,
-    15: ActiveClass.vitamin_c,
-    16: ActiveClass.tranexamic_acid,
-    17: ActiveClass.arbutin,
-    21: ActiveClass.glutathione,
-    23: ActiveClass.thiamidol,
-    25: ActiveClass.hyaluronic_acid,
-    26: ActiveClass.peptide,
-    27: ActiveClass.panthenol,
-    28: ActiveClass.ceramide,
-    34: ActiveClass.centella,
-    37: ActiveClass.zinc,
-    39: ActiveClass.sulfur,
-    40: ActiveClass.benzoyl_peroxide,
-    20: ActiveClass.coq10,
-    24: ActiveClass.melasyl,
-    38: ActiveClass.clay,
-    41: ActiveClass.hydrocolloid,
-    42: ActiveClass.ipmp,
-    43: ActiveClass.hocl,
-    46: ActiveClass.liposome,
-    48: ActiveClass.nad_nmn,
-    50: ActiveClass.peeling_gel,
-    52: ActiveClass.uv_filter,
-    54: ActiveClass.vitamin_k,
-    55: ActiveClass.plant_oil,
-    18: ActiveClass.ferulic,
-    19: ActiveClass.symwhite,
-    22: ActiveClass.nag_astaxanthin,
-    29: ActiveClass.squalane,
-    30: ActiveClass.urea_nmf,
-    31: ActiveClass.ectoin,
-    32: ActiveClass.collagen,
-    33: ActiveClass.snail,
-    35: ActiveClass.propolis_green_tea,
-    36: ActiveClass.tea_tree_heartleaf,
-    44: ActiveClass.ferment,
-    45: ActiveClass.enzyme,
-    47: ActiveClass.spicule,
-    49: ActiveClass.pdrn,
-    51: ActiveClass.exosome,
-    53: ActiveClass.caffeine,
-}
+# The one mapping of the 55-active table (scoring/table.py), shared with the scorer and the solver.
+SOLVER_ID_TO_ACTIVE_CLASS: dict[int, ActiveClass] = TABLE_ID_TO_CLASS
 
 # Extra ActiveClass cues not represented in the 55-active solver CSV (e.g. Kojic Acid)
 EXTRA_ACTIVE_CLASS_CUES: list[tuple[ActiveClass, tuple[str, ...]]] = [
