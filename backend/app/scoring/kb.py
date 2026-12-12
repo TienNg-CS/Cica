@@ -106,6 +106,12 @@ STRONG_ACTIVES: set[A] = {A.retinoid, A.aha, A.bha, A.vitamin_c, A.benzoyl_perox
 # An AHA product at this strength or more is an at-home peel: once or twice a week, not nightly.
 PEEL_AHA_PERCENT = 20
 
+# Products named as a peel are peels when they carry an acid or a retinoid in a working amount,
+# even without a stated strength ("The AHA BHA PHA LHA 35 Peel", "Peeling Solution"). Not the
+# Korean "peeling gels" (cellulose gommage that rolls off), peel-off masks, daily pads or shots.
+PEEL_NAME = re.compile(r"peel")
+NOT_A_PEEL_NAME = re.compile(r"peeling gel|peeling jelly|peel-off|peel off|peeling pad|daily peel|peel shot|micro-peel|peeling booster")
+
 # Actives that make skin more sensitive to sunlight.
 PHOTOSENSITIZING: set[A] = {A.retinoid, A.aha, A.bha}
 
