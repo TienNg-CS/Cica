@@ -10,11 +10,11 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/40871045/
 ---
 
 ## 1. Công nghệ Biotech hiện đại: Lên men, Liposome, Bio-Spicule, PDRN, Exosome & NAD+
-1. **`#44 Lên men / Lợi khuẩn (Galactomyces, Pitera, Bifida, Lactobacillus)`**: Giúp bề mặt trong mượt kiểu Glass Skin (`Galactomyces`) và củng cố hàng rào vi sinh (`Bifida / Lactobacillus`). **CẤM TUYỆT ĐỐI** với **mụn nấm *Malassezia* (`#6`)** vì dịch lên men nấm men dễ kích bùng mụn nấm.
-2. **`#46 Công nghệ bọc Liposome`**: Lớp vỏ phospholipid bao bọc hoạt chất dễ kích ứng/khó thấm (`Retinol, Retinal, Azelaic, Vitamin C, PDRN, NAD+`) giúp phóng thích từ từ và giảm châm chích.
-3. **`#47 Bio-Spicule (Vi kim sinh học / Hydrolyzed Sponge / Reedle)`**: Gai khoáng vi mô từ bọt biển tạo vi kênh tạm thời vượt qua lớp sừng (tự đào thải sau 48–72 giờ) giúp tăng thấm dưỡng chất bọc liposome (Liang X et al., *Mol Ther Nucleic Acids* 2020 — `PMID:32380414`).
-4. **`#49 PDRN (Sodium DNA / Polydeoxyribonucleotide)`**: Các đoạn DNA ngắn kích hoạt thụ thể A2A hỗ trợ tăng tốc phục hồi mô, dịu nền đỏ PIE và cải thiện độ đàn hồi (Kim ST, *Pharmaceutics* 2025 — `PMID:40871045`). *(Kiểm tra dị ứng cá hồi hoặc chọn bản PDRN thuần chay)*.
-5. **`#51 Exosome` & `#48 NAD+ / NMN`**: Túi ngoại bào `Exosome` (30–150 nm) truyền tín hiệu hỗ trợ trẻ hóa và sắc tố nhưng bằng chứng chuẩn hóa và khung pháp lý còn nhiều thách thức (Haykal & Wyles, *JDD* 2025 — `PMID:39761139`); `NAD+/NMN` hỗ trợ năng lượng tế bào giảm vẻ xỉn mệt mỏi.
+1. **`Lên men / Lợi khuẩn (Galactomyces, Pitera, Bifida, Lactobacillus)`**: Giúp bề mặt trong mượt kiểu Glass Skin cho nhóm *Da xỉn màu* (`Galactomyces`) và củng cố hàng rào vi sinh (`Bifida / Lactobacillus`). **CẤM TUYỆT ĐỐI** với **mụn nấm *Malassezia*** vì dịch lên men nấm men dễ kích bùng mụn nấm.
+2. **`Công nghệ bọc Liposome`**: Lớp vỏ phospholipid bao bọc hoạt chất dễ kích ứng/khó thấm (`Retinol, Retinal, Azelaic, Vitamin C, PDRN, NAD+`) giúp phóng thích từ từ và giảm châm chích.
+3. **`Bio-Spicule (Vi kim sinh học / Hydrolyzed Sponge / Reedle)`**: Gai khoáng vi mô từ bọt biển tạo vi kênh tạm thời vượt qua lớp sừng (tự đào thải sau 48–72 giờ) giúp tăng thấm dưỡng chất bọc liposome (Liang X et al., *Mol Ther Nucleic Acids* 2020 — `PMID:32380414`).
+4. **`PDRN (Sodium DNA / Polydeoxyribonucleotide)`**: Các đoạn DNA ngắn kích hoạt thụ thể A2A hỗ trợ tăng tốc phục hồi mô, dịu nền đỏ PIE và cải thiện độ đàn hồi cho *Lão hoá, nếp nhăn* (Kim ST, *Pharmaceutics* 2025 — `PMID:40871045`). *(Kiểm tra dị ứng cá hồi hoặc chọn bản PDRN thuần chay)*.
+5. **`Exosome` & `NAD+ / NMN`**: Túi ngoại bào `Exosome` (30–150 nm) truyền tín hiệu hỗ trợ trẻ hóa và sắc tố nhưng bằng chứng chuẩn hóa và khung pháp lý còn nhiều thách thức (Haykal & Wyles, *JDD* 2025 — `PMID:39761139`); `NAD+/NMN` hỗ trợ năng lượng tế bào giảm vẻ *Da xỉn màu* mệt mỏi.
 
 ## 2. Giải mã Full INCI: Cồn khô bay hơi vs Cồn béo dưỡng ẩm (Whitelist chống báo oan)
 - **Cồn khô bay hơi (*Drying Alcohols* — cần lưu ý nếu đứng trong top 7–10 đầu bảng INCI)**: `Alcohol`, `Alcohol Denat.`, `SD Alcohol 40-B`, `Ethanol`, `Isopropyl Alcohol`. Ở nồng độ cao dễ hòa tan lipid hàng rào, làm khô căng và tăng rát khi đi cùng Retinoid/Acid.
@@ -35,10 +35,10 @@ Theo tổng hợp các dị nguyên cổ điển và mới nổi gây viêm da t
 - **Không gộp chung mọi Vitamin C**: `Pure L-AA` ưa pH `2.5–3.5` nên tách buổi với `Retinoid`, `BPO`, `HOCl`, `Copper Peptide`; các dẫn xuất pH trung tính (`SAP, MAP, AA2G, EAA, THD`) êm hơn nhiều, chỉ cần tránh oxy hóa trực tiếp với `BPO / HOCl`.
 
 ## 5. Phối hợp Biotech (`++ HỢP` / `X TRÁNH`) & Quy tắc dùng Bio-Spicule an toàn
-- **Quy tắc sống còn với `#47 Bio-Spicule`**: Chỉ dùng buổi tối trên **da khỏe** (`Stage 2.3`, 1–2 tối/tuần), ấn nhẹ đều tay không miết mạnh, và **CHỈ ghép cùng nhóm Phục hồi/Tái tạo** (`PDRN, Exosome, B5, Signal Peptides, HA`).
+- **Quy tắc sống còn với `Bio-Spicule`**: Chỉ dùng buổi tối trên **da khỏe** (`Stage 2.3`, 1–2 tối/tuần), ấn nhẹ đều tay không miết mạnh, và **CHỈ ghép cùng nhóm Phục hồi/Tái tạo** (`PDRN, Exosome, B5, Signal Peptides, HA`).
 - **`X TRÁNH` tuyệt đối**: Đêm dùng `Bio-Spicule` cấm ghép chung với `AHA/BHA mạnh`, `Retinol/Retinal`, `Vitamin C L-AA`, `BPO`, `Sulfur`, `Đất sét` hay `Peeling Gel`.
 
 ## Lưu ý an toàn & Cờ đỏ y khoa
-- **Cấm dùng `#47 Bio-Spicule`** trên hàng rào đang tổn thương (`#1`), mụn viêm/mủ (`#5`), mụn nấm (`#6`), thâm đỏ PIE (`#8`), và nám nông (`#11` — vi tổn thương dễ làm nám dội ngược).
+- **Cấm dùng `Bio-Spicule`** khi đang gặp *Đỏ, dễ kích ứng* (hàng rào tổn thương), *Mụn* viêm/mủ, mụn nấm *Malassezia*, thâm đỏ PIE, và nám nông (*Thâm, sạm* — vi tổn thương dễ làm nám dội ngược).
 - **Cảnh báo FDA về Exosome**: Cơ quan quản lý Thực phẩm & Dược phẩm Mỹ (**FDA**) **chưa phê duyệt bất kỳ sản phẩm Exosome nào** và đã cảnh báo tác dụng phụ nghiêm trọng khi sử dụng qua đường tiêm/thủ thuật — **tuyệt đối không tự tiêm hoặc lăn kim với Exosome tại nhà**.
 - Người dị ứng Aspirin/Salicylate cũng cần để ý `Benzyl Salicylate` & `Octisalate` trên bảng INCI; người dị ứng cá biển tránh PDRN chiết xuất cá hồi.

@@ -20,7 +20,7 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/30421329/
   *(Chẩn đoán xác định tại phòng khám da liễu dựa trên **patch testing**, **photopatch testing** và **ROAT** — `PMID:34045488`, `PMID:41134517`)*.
 
 ## 2. Xử lý chuẩn Y khoa khi Mụn vừa vỡ & Chọn đúng sản phẩm Chấm mụn vs Dán mụn
-- **Khi nốt mụn mủ vừa vỡ**: (1) Không dùng tay trần bóp cố cho ra hết dịch — dùng tăm bông sạch thấm nhẹ rồi rửa bằng nước muối sinh lý hoặc xịt **`HOCl 0.018%`**; (2) Dán ngay **`Miếng dán Hydrocolloid (#41)`** lên nền da khô sạch để hút nốt dịch, tạo môi trường ẩm lành thương nhanh và giảm rõ thâm/sẹo lõm; (3) Không bôi `BPO`, `Acid`, `Retinol`, `Spicule` hay `Vitamin C` lên vết thương hở.
+- **Khi nốt mụn mủ vừa vỡ**: (1) Không dùng tay trần bóp cố cho ra hết dịch — dùng tăm bông sạch thấm nhẹ rồi rửa bằng nước muối sinh lý hoặc xịt **`HOCl 0.018%`**; (2) Dán ngay **`Miếng dán Hydrocolloid`** lên nền da khô sạch để hút nốt dịch, tạo môi trường ẩm lành thương nhanh và giảm rõ thâm/sẹo lõm; (3) Không bôi `BPO`, `Acid`, `Retinol`, `Spicule` hay `Vitamin C` lên vết thương hở.
 - **Chọn đúng vũ khí theo từng trạng thái nốt mụn** (tích hợp khuyến cáo AAD 2024 — `PMID:38300170`):
   - **Mụn sưng đỏ mới nhú (chưa đầu mủ, da nhạy cảm)**: Chấm `IPPN / IPMP` hoặc `Rau má / Tràm trà pha loãng` *(không dán Hydrocolloid thường lên mụn bọc sâu chưa có đầu vì không hút được dịch)*.
   - **Mụn đầu trắng / mụn mủ có nhân viêm rõ**: Chấm mỏng **`BPO 2.5%`** *(diệt C. acnes không gây kháng thuốc; tách buổi Retinoid & Vit C L-AA; lưu ý bạc màu vải/vỏ gối)*.

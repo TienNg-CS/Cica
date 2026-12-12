@@ -37,6 +37,39 @@ CRAWL_LOG_CSV = DATA_DIR / "crawl_log.csv"
 OUT_XLSX = DATA_DIR / "kb_sources_catalog.xlsx"
 OUT_HANDBOOK = DATA_DIR / "master_skincare_handbook.md"
 
+# Mapping each canonical chapter to the 8 official Web Concerns (models.Concern)
+WEB_8_CONCERNS: list[tuple[str, str, str]] = [
+    ("acne", "Mụn", "Mụn ẩn/đầu trắng, mụn viêm mức 1–2, mụn nấm Malassezia (FA-Safe); cờ đỏ mụn bọc/nang mức 3"),
+    ("pores", "Lỗ chân lông, mụn đầu đen", "Lỗ chân lông to do dầu thừa/lão hóa, mụn đầu đen hở miệng, phân biệt sợi bã nhờn sinh lý"),
+    ("dark_spots", "Thâm, sạm", "Thâm đỏ PIE, thâm đen/nâu PIH, tàn nhang, nám nông/nám mảng (cờ đỏ nám chân sâu/Bớt Hori)"),
+    ("dullness", "Da xỉn màu", "Da kém rạng rỡ, xỉn vàng do oxy hóa/đường hóa (Glycation), dày sừng bề mặt"),
+    ("dehydration", "Thiếu nước, bong tróc", "Da khô thiếu dầu, da thiếu nước tiết dầu bù (TEWL), bong vảy hanh khô/điều hòa"),
+    ("aging", "Lão hoá, nếp nhăn", "Quang lão hóa (Photoaging/UVA/MMPs), suy giảm collagen sau tuổi 25, nếp nhăn mảnh"),
+    ("redness", "Đỏ, dễ kích ứng", "Da nhạy cảm bẩm sinh (IFSI), vỡ hàng rào mắc phải, viêm da tiếp xúc; cờ đỏ Rosacea/corticoid"),
+    ("oiliness", "Bóng dầu", "Tuyến bã nhờn hoạt động mạnh, phân biệt da dầu thật vs thiếu nước, chọn kết cấu kiềm dầu"),
+]
+
+CHAPTER_WEB_CONCERNS: dict[str, str] = {
+    "KB-SCI-01": "dehydration, redness, aging, dullness",
+    "KB-SCI-02": "oiliness, pores, dark_spots, aging, redness",
+    "KB-SCI-03": "acne, pores, oiliness",
+    "KB-SCI-04": "dark_spots, dullness, redness",
+    "KB-DIAG-01": "oiliness, dehydration, redness",
+    "KB-DIAG-02": "acne, pores, dark_spots, dullness, dehydration, aging, redness, oiliness",
+    "KB-ACT-01": "aging, acne, pores, dark_spots",
+    "KB-ACT-02": "acne, pores, dark_spots, dullness, oiliness",
+    "KB-ACT-03": "dark_spots, dullness, aging, oiliness",
+    "KB-ACT-04": "dehydration, redness, aging",
+    "KB-ACT-05": "acne, oiliness, pores, redness",
+    "KB-ACT-06": "aging, dullness, redness, dehydration",
+    "KB-RTN-01": "acne, oiliness, dehydration, redness, dark_spots",
+    "KB-RTN-02": "acne, pores, dark_spots, dullness, dehydration, aging, redness, oiliness",
+    "KB-RTN-03": "dehydration, oiliness, redness, dark_spots",
+    "KB-TRBL-01": "acne, redness, dehydration, oiliness",
+    "KB-TRBL-02": "acne, redness, dark_spots, dullness",
+    "KB-LIFE-01": "acne, oiliness, dehydration, dark_spots, dullness, aging, redness",
+}
+
 # Canonical 18-chapter provenance fallback descriptions
 CURATED_PROVENANCE: dict[str, tuple[str, str]] = {
     "KB-SCI-01": ("Biên soạn kiểm chứng học thuật (Curated + PubMed/PMC)", "Cấu trúc 3 tầng da, TEWL, Acid Mantle, Microbiome & Cơ chế Lão hóa"),
@@ -333,6 +366,7 @@ def build_excel_and_handbook() -> tuple[int, int, int, int]:
         "STT",
         "doc_id",
         "Nhóm (doc_type)",
+        "8 Vấn đề da liên quan (Web Concerns)",
         "Chủ đề / Tiêu đề",
         "Loại nguồn",
         "Nguồn tham khảo / Căn cứ",
@@ -394,6 +428,7 @@ def build_excel_and_handbook() -> tuple[int, int, int, int]:
             str(doc_stt),
             doc_id,
             doc_type,
+            CHAPTER_WEB_CONCERNS.get(doc_id, "—"),
             title,
             source_kind,
             source_ref,
@@ -518,7 +553,7 @@ def build_excel_and_handbook() -> tuple[int, int, int, int]:
     write_xlsx(
         OUT_XLSX,
         [
-            ("Danh Muc 18 Chuong KB", doc_rows, [6, 13, 24, 42, 28, 44, 34, 34, 11, 14, 46, 75, 36, 14]),
+            ("Danh Muc 18 Chuong KB", doc_rows, [6, 13, 24, 34, 42, 28, 44, 34, 34, 11, 14, 46, 75, 36, 14]),
             ("Chi Tiet Chunks RAG", chunk_rows, [6, 16, 13, 24, 36, 36, 13, 24, 72, 48]),
             ("Tai Lieu Tham Khao (Refs)", ref_rows, [9, 26, 50, 28, 42, 52, 24, 42, 38]),
             ("Nhat Ky Cao Nguon (Crawl Log)", crawl_rows, [6, 14, 34, 24, 32, 44, 58, 36, 22]),
@@ -527,10 +562,16 @@ def build_excel_and_handbook() -> tuple[int, int, int, int]:
 
     # Generate Single Master Skincare Handbook (.md) stitched from the 18 canonical chapters + References
     hb_lines: list[str] = [
-        "# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (18 CHƯƠNG CANONICAL RAG)",
+        "# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (18 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)",
         "",
-        f"> **Phiên bản biên soạn chuẩn hóa**: `{today}` • **Số chương**: `{doc_stt}` • **Tổng số mục (Chunks RAG)**: `{chunk_stt}` • **Tài liệu tham khảo duy nhất (References)**: `{len(ref_order)}`",
+        f"> **Phiên bản biên soạn chuẩn hóa**: `{today}` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `{doc_stt}` • **Tổng số mục (Chunks RAG)**: `{chunk_stt}` • **Tài liệu tham khảo duy nhất (References)**: `{len(ref_order)}`",
         "> **Phạm vi an toàn**: Kiến thức giáo dục & chăm sóc da mỹ phẩm không kê đơn (OTC). Không thay thế chẩn đoán hay kê đơn của bác sĩ da liễu.",
+        "",
+        "## Bản đồ 8 Vấn đề da chính thức trên Web",
+        "",
+        "| STT | Mã Web (`Concern`) | Tên hiển thị | Phạm vi nhánh lâm sàng & Cờ đỏ |",
+        "|---|---|---|---|",
+        *[f"| {i} | `{code}` | **{label}** | {desc} |" for i, (code, label, desc) in enumerate(WEB_8_CONCERNS, 1)],
         "",
         "## Mục lục 18 Chương Chuẩn hóa",
         "",
