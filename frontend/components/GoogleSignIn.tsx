@@ -52,6 +52,7 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const [clientId, setClientId] = useState<string | null | undefined>(undefined);
   const [failed, setFailed] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
 
   // Keep the latest callbacks without re-initialising Google on every render.
   const handlers = useRef({ onSuccess, onError, loginWithGoogle });
@@ -63,7 +64,11 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
     api
       .authConfig()
       .then((c) => setClientId(c.google_client_id))
-      .catch(() => setClientId(null));
+      // Not the same as "not configured": the backend could not be reached at all.
+      .catch(() => {
+        setUnreachable(true);
+        setClientId(null);
+      });
   }, []);
 
   useEffect(() => {
@@ -103,16 +108,22 @@ export function GoogleSignIn({ onSuccess, onError }: Props) {
   if (clientId === undefined) return null;
 
   if (!clientId || failed) {
+    const note = failed
+      ? t("Không tải được dịch vụ đăng nhập của Google.", "Could not load Google sign-in.")
+      : unreachable
+        ? t(
+            "Không kết nối được máy chủ (backend). Kiểm tra backend đang chạy ở cổng 8000.",
+            "Could not reach the server (backend). Check that the backend is running on port 8000.",
+          )
+        : t("Đăng nhập Google chưa được cấu hình (cần GOOGLE_CLIENT_ID ở backend).", "Google sign-in is not configured (set GOOGLE_CLIENT_ID on the backend).");
     return (
       <div className="grid gap-1.5">
         <Button type="button" variant="outline" size="lg" className="h-10 w-full" disabled>
           <GoogleMark />
           {t("Tiếp tục với Google", "Continue with Google")}
         </Button>
-        <p className="text-center text-xs text-muted-foreground">
-          {failed
-            ? t("Không tải được dịch vụ đăng nhập của Google.", "Could not load Google sign-in.")
-            : t("Đăng nhập Google chưa được cấu hình (cần GOOGLE_CLIENT_ID ở backend).", "Google sign-in is not configured (set GOOGLE_CLIENT_ID on the backend).")}
+        <p className="text-center text-xs text-muted-foreground" data-testid="google-signin-note">
+          {note}
         </p>
       </div>
     );
