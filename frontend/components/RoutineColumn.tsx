@@ -44,7 +44,8 @@ interface Props {
 
 // The basic steps suggested while a session is empty.
 const STARTER_STEPS: Record<Session, string[]> = {
-  am: ["cleanser", "moisturizer", "sunscreen"],
+  // Morning essentials; a moisturizer is optional in the morning.
+  am: ["cleanser", "sunscreen"],
   pm: ["makeup_remover", "cleanser", "serum", "moisturizer"],
 };
 

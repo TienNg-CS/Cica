@@ -586,13 +586,8 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
              T("Buổi sáng chưa có kem chống nắng, bước quan trọng nhất để bảo vệ da và ngừa thâm.",
                "No morning sunscreen, the most important step to protect skin and prevent dark spots."), "am")
 
-    if Category.moisturizer not in am_cats:
-        if profile.skin_type == SkinType.oily and profile.weather == Weather.hot_humid:
-            miss(5, "info", "missing_moisturizer",
-                 T("Buổi sáng chưa có kem dưỡng. Da dầu có thể bỏ bước này nếu kem chống nắng đủ ẩm.",
-                   "No morning moisturizer. Oily skin can skip it if the sunscreen is hydrating enough."), "am")
-        else:
-            miss(10, "warning", "missing_moisturizer", T("Buổi sáng chưa có kem dưỡng ẩm.", "No morning moisturizer."), "am")
+    # A morning moisturizer is optional: cleanser and sunscreen are the morning essentials (many
+    # sunscreens moisturize too). The evening moisturizer is still checked below.
 
     if am and not am_cats & cleansing:
         miss(5, "info", "missing_cleanser",
