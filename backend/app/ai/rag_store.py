@@ -904,8 +904,10 @@ def _is_reference_section(section: str) -> bool:
 
 COHERE_RERANK_URL = "https://api.cohere.com/v2/rerank"
 JINA_RERANK_URL = "https://api.jina.ai/v1/rerank"
+OPENROUTER_RERANK_URL = "https://openrouter.ai/api/v1/rerank"
 DEFAULT_COHERE_RERANK_MODEL = "rerank-multilingual-v3.0"
 DEFAULT_JINA_RERANK_MODEL = "jina-reranker-v2-base-multilingual"
+DEFAULT_OPENROUTER_RERANK_MODEL = "cohere/rerank-5-fast"
 RERANK_RETRY_AFTER_S = 300.0
 
 _rerank_failed_at: dict[str, float] = {}
@@ -917,7 +919,7 @@ def reset_rerank_cooldown() -> None:
 
 
 def resolve_rerank_provider() -> str:
-    """Active reranker backend: 'cohere' | 'jina' | 'llm' | 'off'."""
+    """Active reranker backend: 'cohere' | 'jina' | 'openrouter' | 'llm' | 'off'."""
     pref = (settings.ai_rerank_provider or "auto").strip().lower()
     if pref == "off":
         return "off"
@@ -925,15 +927,17 @@ def resolve_rerank_provider() -> str:
         return "cohere" if settings.cohere_api_key else "off"
     if pref == "jina":
         return "jina" if settings.jina_api_key else "off"
+    if pref == "openrouter":
+        return "openrouter" if settings.openrouter_api_key else "off"
     if pref == "llm":
         return "llm" if (settings.openrouter_api_key and settings.ai_rerank_enabled) else "off"
-    # auto: prefer real multilingual cross-encoder APIs first, then optional LLM reranker
+    # auto: prefer dedicated cross-encoder keys, then OpenRouter Rerank when enabled
     if settings.cohere_api_key:
         return "cohere"
     if settings.jina_api_key:
         return "jina"
     if settings.ai_rerank_enabled and settings.openrouter_api_key:
-        return "llm"
+        return "openrouter"
     return "off"
 
 
@@ -956,7 +960,7 @@ def cross_encoder_rerank(
     when no cross-encoder key is configured, during cooldown, or on any upstream error.
     """
     provider = resolve_rerank_provider()
-    if provider not in ("cohere", "jina") or len(hits) <= 1:
+    if provider not in ("cohere", "jina", "openrouter") or len(hits) <= 1:
         return hits[:top_n], None
     if _rerank_cooling_down(provider):
         return hits[:top_n], None
@@ -965,10 +969,14 @@ def cross_encoder_rerank(
         url = COHERE_RERANK_URL
         api_key = settings.cohere_api_key
         model = settings.ai_rerank_model or DEFAULT_COHERE_RERANK_MODEL
-    else:
+    elif provider == "jina":
         url = JINA_RERANK_URL
         api_key = settings.jina_api_key
         model = settings.ai_rerank_model or DEFAULT_JINA_RERANK_MODEL
+    else:
+        url = OPENROUTER_RERANK_URL
+        api_key = settings.openrouter_api_key
+        model = settings.ai_rerank_model or DEFAULT_OPENROUTER_RERANK_MODEL
 
     documents = [
         f"{h.get('title', '')} — {h.get('section', '')}\n{h.get('body', h.get('content', ''))[:1200]}"
