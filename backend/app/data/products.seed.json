@@ -1912,14 +1912,20 @@
       "size": "125ml",
       "skin_types": [],
       "ingredients": [
-        "Aqua",
-        "Cetyl Alcohol",
-        "Propylene Glycol"
+        "Deionized Water",
+        "Sodium Lauryl Sulfate",
+        "Cetearyl Alcohol",
+        "Propylene Glycol",
+        "Tocopherol",
+        "Bisabolol",
+        "Glycyrrhiza Glabra Rhizome Extract",
+        "Aloe Barbadensis Extract",
+        "Potassium Sorbate"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": null,
-      "shopee_url": "https://shopee.vn/search?keyword=Adaphil%20Gentle%20Skin%20Cleanser",
+      "verified": true,
+      "source_url": "https://nhathuocviet.com/san-pham/sua-rua-mat-va-toan-than-adaphil-gentle-skin-cleanser.html",
+      "shopee_url": "https://shopee.vn/S%E1%BB%AFa-r%E1%BB%ADa-m%E1%BA%B7t-v%C3%A0-to%C3%A0n-th%C3%A2n-Adaphil-Gentle-Skin-Cleanser-gi%C3%BAp-l%C3%A0m-s%E1%BA%A1ch-v%C3%A0-d%C6%B0%E1%BB%A1ng-da-i.1785923018.53617956980",
       "image_url": "/products/gamma-chemicals-adaphil-gentle-skin-cleanser.webp"
     },
     {
@@ -3459,7 +3465,7 @@
     },
     {
       "id": "goodndoc-daily-perfect-suncream-spf-50-pa",
-      "name": "Daily Perfect Suncream SPF 50+ PA++++",
+      "name": "Daily Perfect Suncream SPF 50+ PA+++",
       "brand": "GoodnDoc",
       "category": "sunscreen",
       "texture": "cream",
@@ -3470,13 +3476,48 @@
         "combination"
       ],
       "ingredients": [
-        "Aqua",
+        "Melaleuca Alternifolia (Tea Tree) Leaf Extract",
+        "Glycerin",
+        "Butylene Glycol",
+        "Ethylhexyl Methoxycinnamate",
+        "Titanium Dioxide",
+        "Aluminum Hydroxide",
+        "Triethoxycaprylylsilane",
+        "Bis-Ethylhexyloxyphenol Methoxyphenyl Triazine",
+        "Isoamyl p-Methoxycinnamate",
+        "Glyceryl Stearate",
+        "PEG-100 Stearate",
+        "Cyclopentasiloxane",
+        "Cyclohexasiloxane",
+        "Dimethicone/Vinyl Dimethicone Crosspolymer",
+        "Niacinamide",
+        "1,2-Hexanediol",
         "Zinc Oxide",
-        "Titanium Dioxide"
+        "Polysorbate 60",
+        "Polyacrylate-13",
+        "Polyisobutene",
+        "Polysorbate 20",
+        "Cetearyl Alcohol",
+        "Stearic Acid",
+        "Dimethicone",
+        "Sorbitan Stearate",
+        "Magnesium Aluminum Silicate",
+        "Arginine",
+        "Allantoin",
+        "Xanthan Gum",
+        "Adenosine",
+        "Dipotassium Glycyrrhizate",
+        "Aloe Barbadensis Leaf Extract",
+        "Houttuynia Cordata Extract",
+        "Sodium Hyaluronate",
+        "Scutellaria Baicalensis Root Extract",
+        "Camellia Sinensis Leaf Extract",
+        "Pentylene Glycol",
+        "Caprylyl Glycol"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": null,
+      "verified": true,
+      "source_url": "https://goodndoc.vn/goodndoc-sun-daily-perfect-cream-spf-50pa",
       "shopee_url": "https://shopee.vn/Kem-ch%E1%BB%91ng-n%E1%BA%AFng-d%C6%B0%E1%BB%A1ng-s%C3%A1ng-da-ng%E1%BB%ABa-l%C3%A3o-h%C3%B3a-3-in-1-Goodndoc-Daily-Perfect-Suncream-SPF-50-PA-50ml.-(ch%C3%ADnh-h%C3%A3ng)-i.431137560.10900083360",
       "image_url": "/products/goodndoc-daily-perfect-suncream-spf-50-pa.webp"
     },
@@ -7544,18 +7585,25 @@
     },
     {
       "id": "drceutics-niacinamide-10-zinc-pca-serum",
-      "name": "Niacinamide 10% + Zinc PCA Serum",
+      "name": "Basic Niacinamide 8% + Zinc PCA Serum",
       "brand": "DrCeutics",
       "category": "serum",
       "texture": "liquid",
       "price_vnd": 195000,
-      "size": "30-100ml",
+      "size": "30g",
       "skin_types": [],
       "ingredients": [
-        "Aqua",
+        "Water",
         "Niacinamide",
+        "Acetyl Glucosamine",
+        "Butylene Glycol",
+        "Wasabia Japonica Leaf Extract",
+        "Allium Sativum (Garlic) Bulb Extract",
         "Zinc PCA",
-        "Sodium Hyaluronate"
+        "1,2-Hexanediol",
+        "Xanthan Gum",
+        "Phenoxyethanol",
+        "Ethylhexylglycerin"
       ],
       "actives": [
         {
@@ -7563,19 +7611,19 @@
           "percent": 10.0
         }
       ],
-      "verified": false,
-      "source_url": null,
-      "shopee_url": "https://shopee.vn/Serum-DrCeutics-B3-Niacinamide-gi%E1%BA%A3m-th%C3%A2m-s%C3%A1ng-da-h%E1%BB%97-tr%E1%BB%A3-ki%E1%BB%81m-d%E1%BA%A7u-30ml-100ml-i.776074609.12393645005",
+      "verified": true,
+      "source_url": "https://incidecoder.com/products/drceutics-basic-niacinamide-8",
+      "shopee_url": "https://shopee.vn/-D%C6%B0%E1%BB%A3c-S%C4%A9-Ti%E1%BA%BFn-DRCEUTICS-Tinh-Ch%E1%BA%A5t-Niacinamide-Basic-8-DrCeutics-Cho-Da-D%E1%BA%A7u-M%E1%BB%A5n-(30g)-i.833789340.21631107428",
       "image_url": "/products/drceutics-niacinamide-10-zinc-pca-serum.webp"
     },
     {
       "id": "hada-labo-perfect-white-tranexamic-acid-arbutin-essence",
-      "name": "Perfect White Tranexamic Acid / Arbutin Essence",
+      "name": "Perfect White Tranexamic Acid Serum",
       "brand": "Hada Labo",
       "category": "essence",
       "texture": "liquid",
       "price_vnd": 160000,
-      "size": "30g",
+      "size": "30ml",
       "skin_types": [],
       "ingredients": [
         "Water",
@@ -7583,9 +7631,9 @@
         "Dipropylene Glycol",
         "Pentylene Glycol",
         "Tranexamic Acid",
-        "Sodium Hyaluronate (Ha)",
-        "Hydrolyzed Hyaluronic Acid (Nano Ha)",
-        "Coix Lacryma-Jobi Ma-Yuen (Job'S Tears) Seed Extract",
+        "Sodium Hyaluronate",
+        "Hydrolyzed Hyaluronic Acid",
+        "Coix Lacryma-Jobi Ma-Yuen Seed Extract",
         "Saccharomyces/Coix Lacryma-Jobi Ma-Yuen Seed Ferment Filtrate",
         "Ectoin",
         "Magnesium Ascorbyl Phosphate",
@@ -7596,8 +7644,8 @@
         "Arginine",
         "Betaine",
         "Glycine",
-        "Pca",
-        "Lysine Hcl",
+        "PCA",
+        "Lysine HCl",
         "Proline",
         "Threonine",
         "Butylene Glycol",
@@ -7612,9 +7660,9 @@
         "Sodium Metabisulfite"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://incidecoder.com/products/rohto-mentholatum-hada-labo-perfect-white-tranexamic-acid-serum",
-      "shopee_url": "https://shopee.vn/search?keyword=Hada%20Labo%20Perfect%20White%20Tranexamic%20Acid%20Essence",
+      "shopee_url": "https://shopee.vn/Serum-d%C6%B0%E1%BB%A1ng-tr%E1%BA%AFng-da-t%E1%BB%91i-%C6%B0u-Hada-Labo-Perfect-White-Tranexamic-Acid-Serum-30ml-i.95753434.20176191412",
       "image_url": "/products/hada-labo-perfect-white-tranexamic-acid-arbutin-essence.webp"
     },
     {
@@ -7657,7 +7705,7 @@
     },
     {
       "id": "gamma-chemicals-gel-ban-thuong-aha-azelaic-acid",
-      "name": "Gel (Bản Thường — AHA + Azelaic Acid)",
+      "name": "Megaduo Gel (Bản Thường — AHA + Azelaic Acid)",
       "brand": "Gamma Chemicals",
       "category": "treatment",
       "texture": "gel",
@@ -7665,14 +7713,19 @@
       "size": "15g",
       "skin_types": [],
       "ingredients": [
-        "Aqua",
+        "Deionized Water",
+        "Carbomer",
+        "Squalane",
+        "Glycolic Acid",
+        "Sodium Hydroxide",
         "Azelaic Acid",
-        "Glycolic Acid"
+        "EDTA",
+        "Potassium Sorbate"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": null,
-      "shopee_url": "https://shopee.vn/Megaduo-Gel-Plus-Gamma-15g-30g-Gel-Gi%E1%BA%A3m-M%E1%BB%A5n-%E1%BA%A8n-Th%C3%A2m-%C4%90%E1%BA%A7u-%C4%90en-Cho-Da-D%E1%BA%A7u-M%E1%BB%A5n-Dr-Th%C3%AAm-i.18363975.5451541710",
+      "verified": true,
+      "source_url": "https://incidecoder.com/products/gamma-chemicals-megaduo",
+      "shopee_url": "https://shopee.vn/Gel-Gi%E1%BA%A3m-M%E1%BB%A5n-%E1%BA%A8n-V%C3%A0-Th%C3%A2m-Gamma-Megaduo-Gel-15g-B%E1%BA%A3n-th%C6%B0%E1%BB%9Dng-AHA-i.167114296.12691462539",
       "image_url": "/products/gamma-chemicals-gel-ban-thuong-aha-azelaic-acid.webp"
     },
     {
@@ -7928,35 +7981,7 @@
     },
     {
       "id": "galderma-2-5-gel-benzoyl-peroxide-phap",
-      "name": "2.5% Gel (Benzoyl Peroxide Pháp)",
-      "brand": "Galderma",
-      "category": "treatment",
-      "texture": "gel",
-      "price_vnd": 130000,
-      "size": "15g",
-      "skin_types": [],
-      "ingredients": [
-        "Benzoyl Peroxide (2.5%)",
-        "Carbomer",
-        "Disodium EDTA",
-        "Diethylhexyl Sodium Sulfosuccinate",
-        "Silica",
-        "Propylene Glycol"
-      ],
-      "actives": [
-        {
-          "name": "benzoyl_peroxide",
-          "percent": 2.5
-        }
-      ],
-      "verified": false,
-      "source_url": "https://skinsort.com/products/galderma/cutacnyl-2-5-gel",
-      "shopee_url": "https://shopee.vn/search?keyword=Cutacnyl%202.5%25%20Gel",
-      "image_url": "/products/galderma-2-5-gel-benzoyl-peroxide-phap.webp"
-    },
-    {
-      "id": "galderma-5-gel-benzoyl-peroxide-phap",
-      "name": "5% Gel (Benzoyl Peroxide Pháp)",
+      "name": "Cutacnyl 2.5% Gel (Benzoyl Peroxide Pháp)",
       "brand": "Galderma",
       "category": "treatment",
       "texture": "gel",
@@ -7966,14 +7991,48 @@
       "ingredients": [
         "Benzoyl Peroxide",
         "Carbomer",
-        "Diethylhexyl Sodium Sulfosuccinate",
-        "Water",
-        "Glycerin",
-        "Poloxamer 182",
-        "Propylene Glycol",
+        "Disodium EDTA",
+        "Docusate Sodium",
         "Silica",
+        "Propylene Glycol",
+        "Poloxamer 182",
         "Sodium Hydroxide",
-        "Disodium EDTA"
+        "Glycerin",
+        "Methacrylic Acid Copolymer",
+        "Purified Water"
+      ],
+      "actives": [
+        {
+          "name": "benzoyl_peroxide",
+          "percent": 2.5
+        }
+      ],
+      "verified": true,
+      "source_url": "https://agence-prd.ansm.sante.fr/php/ecodex/rcp/R0293765.htm",
+      "shopee_url": "https://shopee.vn/search?keyword=Cutacnyl%202.5%25%20Gel",
+      "image_url": "/products/galderma-2-5-gel-benzoyl-peroxide-phap.webp"
+    },
+    {
+      "id": "galderma-5-gel-benzoyl-peroxide-phap",
+      "name": "Cutacnyl 5% Gel (Benzoyl Peroxide Pháp)",
+      "brand": "Galderma",
+      "category": "treatment",
+      "texture": "gel",
+      "price_vnd": 130000,
+      "size": "40g",
+      "skin_types": [],
+      "ingredients": [
+        "Benzoyl Peroxide",
+        "Carbomer",
+        "Disodium EDTA",
+        "Docusate Sodium",
+        "Silica",
+        "Propylene Glycol",
+        "Poloxamer 182",
+        "Sodium Hydroxide",
+        "Glycerin",
+        "Methacrylic Acid Copolymer",
+        "Purified Water"
       ],
       "actives": [
         {
@@ -7981,8 +8040,8 @@
           "percent": 5.0
         }
       ],
-      "verified": false,
-      "source_url": "https://skinsort.com/products/galderma/cutacnyl-5-cream",
+      "verified": true,
+      "source_url": "https://agence-prd.ansm.sante.fr/php/ecodex/rcp/R0293847.htm",
       "shopee_url": "https://shopee.vn/search?keyword=Cutacnyl%205%25%20Gel",
       "image_url": "/products/galderma-5-gel-benzoyl-peroxide-phap.webp"
     },
@@ -11391,13 +11450,17 @@
       "skin_types": [],
       "ingredients": [
         "Aqua",
+        "Mannitol",
         "Tranexamic Acid",
         "Niacinamide",
-        "Alpha-Arbutin"
+        "Magnesium Ascorbyl Phosphate",
+        "Arbutin",
+        "Sodium Chloride",
+        "Sodium Hydroxide"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": null,
+      "verified": true,
+      "source_url": "https://fusionmeso.com/products/f-melaclear/",
       "shopee_url": "https://shopee.vn/search?keyword=Fusion%20Meso%20F-Melaclear%20Serum",
       "image_url": "/products/fusion-meso-f-melaclear-serum.webp"
     },
@@ -11944,26 +12007,6 @@
       "source_url": "https://incidecoder.com/products/ekseption-hyaluronic-b5-mixlab-serum",
       "shopee_url": "https://shopee.vn/Serum-Ekseption-Hyaluronic-B5-Mixlab-HA-5-B5-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-ph%E1%BB%A5c-h%E1%BB%93i-da-75ml-i.672181644.18617489489",
       "image_url": "/products/ekseption-hyaluronic-b5-mixlab-serum.webp"
-    },
-    {
-      "id": "ekseption-hyaluronic-cica-mixlab-serum",
-      "name": "Hyaluronic Cica Mixlab Serum",
-      "brand": "Ekseption",
-      "category": "serum",
-      "texture": "liquid",
-      "price_vnd": 750000,
-      "size": "70ml",
-      "skin_types": [],
-      "ingredients": [
-        "Aqua",
-        "Centella Asiatica Extract",
-        "Sodium Hyaluronate"
-      ],
-      "actives": [],
-      "verified": false,
-      "source_url": null,
-      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-Ekseption-Hyaluronic-PHA-Mixlab-Serum-gi%E1%BA%A3m-n%E1%BA%BFp-nh%C4%83n-v%C3%A0-c%E1%BA%A3i-thi%E1%BB%87n-%C4%91%E1%BB%99-%C4%91%C3%A0n-h%E1%BB%93i-cho-da-75ml-i.298937334.29525837588",
-      "image_url": "/products/ekseption-hyaluronic-cica-mixlab-serum.webp"
     },
     {
       "id": "ekseption-hyaluronic-niacinamide-mixlab-serum",
@@ -12729,10 +12772,10 @@
       "category": "moisturizer",
       "texture": "gel",
       "price_vnd": 118000,
-      "size": null,
+      "size": "10g",
       "skin_types": [],
       "ingredients": [
-        "Mucopolysaccharide Polysulfate (0.3%)",
+        "Mucopolysaccharide Polysulfate",
         "Purified Water",
         "Isopropyl Alcohol",
         "Polyacrylic Acid",
@@ -12740,8 +12783,8 @@
         "Sodium Hydroxide"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://www.chemist-4-u.com/hirudoid-gel-50g-brand-may-vary",
+      "verified": true,
+      "source_url": "https://www.pharmamarket.eu/en/hirudoid-gel-50-g.html",
       "shopee_url": "https://shopee.vn/Kem-L%C3%A0m-M%E1%BB%9D-S%E1%BA%B9o-Hirudoid-Th%C3%A1i-Lan-10g-i.258727634.19960943181",
       "image_url": "/products/hirudoid-gel-cream.webp"
     },
@@ -12752,7 +12795,7 @@
       "category": "moisturizer",
       "texture": "gel",
       "price_vnd": 118000,
-      "size": null,
+      "size": "10g",
       "skin_types": [],
       "ingredients": [
         "Allium Cepa (Onion) Bulb Extract",
@@ -12766,9 +12809,9 @@
         "Fragrance"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://www.mims.com/philippines/drug/info/contractubex-gel?type=full",
-      "shopee_url": "https://shopee.vn/Gel-l%C3%A0m-m%E1%BB%9D-s%E1%BA%B9o-v%C3%A0-th%C3%A2m-Contractubex-10g-S%E1%BA%B9o-Contracext-i.107039268.41484019958",
+      "shopee_url": "https://shopee.vn/Kem-L%C3%A0m-M%E1%BB%9D-S%E1%BA%B9o-Contractubex-10g-20g-30g-50g-L%C3%A0m-M%E1%BB%9D-V%E1%BA%BFt-Th%C3%A2m-N%C3%A1m-V%E1%BA%BFt-S%E1%BA%B9o-Tr%C3%AAn-Da-M%E1%BB%81m-M%E1%BB%8Bn-Da-Gi%E1%BA%A3m-S%E1%BA%B9o-L%E1%BB%93i-i.726885071.28870824048",
       "image_url": "/products/contractubex-contractubex-gel.webp"
     },
     {
@@ -13170,21 +13213,43 @@
       "category": "moisturizer",
       "texture": "gel",
       "price_vnd": 250000,
-      "size": null,
+      "size": "1kg",
       "skin_types": [],
       "ingredients": [
         "Diatomaceous Earth",
         "Glucose",
+        "Calcium Sulfate",
         "Algin",
         "Tetrasodium Pyrophosphate",
         "Magnesium Oxide",
+        "Artemisia Capillaris Powder",
         "Cellulose Gum",
+        "Chlorella Vulgaris Powder",
+        "Theobroma Cacao (Cocoa) Fruit Powder",
+        "Artemisia Princeps Leaf Extract",
+        "Houttuynia Cordata Powder",
+        "Solanum Melongena (Eggplant) Fruit Extract",
+        "Centella Asiatica Extract",
+        "Camellia Sinensis Leaf",
+        "Camellia Sinensis Leaf Powder",
+        "Camellia Sinensis Leaf Extract",
+        "Portulaca Oleracea Extract",
+        "Opuntia Coccinellifera Flower Extract",
+        "Aloe Barbadensis Leaf Juice Powder",
+        "Pinus Densiflora Leaf Extract",
+        "Camellia Japonica Leaf Extract",
+        "Paeonia Lactiflora Extract",
+        "Glycyrrhiza Glabra (Licorice) Root Powder",
+        "Allantoin",
+        "Betaine",
+        "Kaolin",
+        "Maltodextrin",
         "Dehydroacetic Acid"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://ksisters.sg/products/lindsay-modeling-mask-cup-pack?srsltid=AY6E96236RHZlmpwFm4NY6YSdTzqrO_VBoTqQ2IEmzQ5p7XdcgnEj9xI",
-      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-n%E1%BA%A1-th%E1%BA%A1ch-d%E1%BA%BBo-H%C3%A0n-Qu%E1%BB%91c-LINDSAY-Modelling-Mask-Cup-Pack-i.554005.21495563988",
+      "verified": true,
+      "source_url": "https://incidecoder.com/products/lindsay-soothing-herbal-modeling-mask",
+      "shopee_url": "https://shopee.vn/-Lindsay-Premium-Cool-Tea-Tree-Modeling-Mask-Powder-1kg-T%C3%BAi-d%C3%A2y-k%C3%A9o-Ch%C4%83m-s%C3%B3c-l%E1%BB%97-ch%C3%A2n-l%C3%B4ng-G%C3%B3i-l%C3%A0m-d%E1%BB%8Bu-i.1873962293.53264821355",
       "image_url": "/products/lindsay-bot-mat-na-deo-spa-han-quoc-lindsay-modeling-mask.webp"
     },
     {
@@ -15843,19 +15908,20 @@
       "category": "treatment",
       "texture": null,
       "price_vnd": 72000,
-      "size": null,
+      "size": "12 miếng",
       "skin_types": [],
       "ingredients": [
-        "Methylcellulose",
-        "Glyceryl Rosinate",
-        "Hydrogenated Styrene/Isoprene Copolymer",
-        "Paraffinum Liquidum",
-        "Polyurethane-1"
+        "Cellulose Gum",
+        "Methylbutene/Methylstyrene/Piperylene Copolymer",
+        "Styrene/Isoprene Copolymer",
+        "Mineral Oil",
+        "Polysorbate 80",
+        "Salicylic Acid"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://incidecoder.com/products/derma-angel-acne-patch",
-      "shopee_url": "https://shopee.vn/Mi%E1%BA%BFng-D%C3%A1n-M%E1%BB%A5n-Derma-Angel-Vui-Nh%E1%BB%99n-Acne-Beauty-Patch-Hologram-12-Mi%E1%BA%BFng-Guardian-Vi%E1%BB%87t-Nam-i.152872415.41875172734",
+      "verified": true,
+      "source_url": "https://skinsort.com/products/derma-angel/acne-patch-plus-with-salicylic-acid-night",
+      "shopee_url": "https://shopee.vn/Combo-D%C3%A1n-M%E1%BB%A5n-Day-Plus-(Salicylic-Acid)-Night-Derma-Angel-12-Mi%E1%BA%BFng-x-2-i.747237580.25508071373",
       "image_url": "/products/derma-angel-mieng-dan-mun-derma-angel-ban-ngay-ban-dem-salicylic.webp"
     },
     {
@@ -16247,17 +16313,22 @@
       "brand": "Cocoon",
       "category": "moisturizer",
       "texture": "balm",
-      "price_vnd": 65000,
-      "size": null,
+      "price_vnd": 74000,
+      "size": "5g",
       "skin_types": [],
       "ingredients": [
-        "Coffea Arabica Seed Powder",
+        "Butyrospermum Parkii Butter",
         "Macadamia Integrifolia Seed Oil",
-        "Butyrospermum Parkii Butter"
+        "Coffea Arabica Seed Powder",
+        "Carthamus Tinctorius Seed Oil",
+        "Synthetic Wax",
+        "C10-18 Triglycerides",
+        "Tocopheryl Acetate",
+        "Menthyl Lactate"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": null,
+      "verified": true,
+      "source_url": "https://cocoonvietnam.com/san-pham/ca-phe-dak-lak-lam-sach-da-chet-moi-5g",
       "shopee_url": "https://shopee.vn/product/175753395/5261821960",
       "image_url": "/products/cocoon-tay-da-chet-moi-ca-phe-dak-lak.webp"
     },
@@ -16926,26 +16997,6 @@
       "source_url": "https://incidecoder.com/products/round-lab-1025-dokdo-cleansing-oil-2",
       "shopee_url": "https://shopee.vn/Round-Lab-D%E1%BA%A7u-T%E1%BA%A9y-Trang-1025-Dokdo-Cleansing-Oil-200ml-l%C3%A0m-s%E1%BA%A1ch-l%E1%BB%9Bp-trang-%C4%91i%E1%BB%83m-v%C3%A0-b%E1%BB%A5i-m%E1%BB%8Bn-i.1200966914.24716809743",
       "image_url": "/products/round-lab-1025-dokdo-cleansing-oil.webp"
-    },
-    {
-      "id": "cocoon-sap-tay-trang-hoa-hong-rose-cleansing-balm",
-      "name": "Sáp Tẩy Trang Hoa Hồng (Rose Cleansing Balm)",
-      "brand": "Cocoon",
-      "category": "makeup_remover",
-      "texture": "balm",
-      "price_vnd": 235000,
-      "size": null,
-      "skin_types": [],
-      "ingredients": [
-        "Caprylic/Capric Triglyceride",
-        "Butyrospermum Parkii Butter",
-        "Rosa Damascena Flower Oil"
-      ],
-      "actives": [],
-      "verified": false,
-      "source_url": null,
-      "shopee_url": "https://shopee.vn/Bigsize-N%C6%B0%E1%BB%9Bc-t%E1%BA%A9y-trang-hoa-h%E1%BB%93ng-Cocoon-t%E1%BA%A9y-s%E1%BA%A1ch-makeup-c%E1%BA%A5p-%E1%BA%A9m-500ml-i.175753395.23043197283",
-      "image_url": "/products/cocoon-sap-tay-trang-hoa-hong-rose-cleansing-balm.webp"
     },
     {
       "id": "cocoon-dau-tay-trang-hoa-hong-rose-cleansing-oil",
@@ -19810,7 +19861,7 @@
     },
     {
       "id": "pierre-fabre-5-gel-benzoyl-peroxide-5-phap",
-      "name": "5 Gel (Benzoyl Peroxide 5% Pháp)",
+      "name": "Eclaran 5 Gel (Benzoyl Peroxide 5% Pháp)",
       "brand": "Pierre Fabre",
       "category": "treatment",
       "texture": "gel",
@@ -19819,7 +19870,11 @@
       "skin_types": [],
       "ingredients": [
         "Benzoyl Peroxide",
-        "Aqua"
+        "PEG-40 Hydrogenated Castor Oil",
+        "Dimethicone",
+        "Carbomer",
+        "Sodium Hydroxide",
+        "Purified Water"
       ],
       "actives": [
         {
@@ -19827,14 +19882,14 @@
           "percent": 5.0
         }
       ],
-      "verified": false,
-      "source_url": null,
+      "verified": true,
+      "source_url": "https://www.has-sante.fr/jcms/pprd_2984784/fr/eclaran-peroxyde-de-benzoyle",
       "shopee_url": "https://shopee.vn/search?keyword=Eclaran%205%20Gel",
       "image_url": "/products/pierre-fabre-5-gel-benzoyl-peroxide-5-phap.webp"
     },
     {
       "id": "pierre-fabre-10-gel-benzoyl-peroxide-10-phap",
-      "name": "10 Gel (Benzoyl Peroxide 10% Pháp)",
+      "name": "Eclaran 10 Gel (Benzoyl Peroxide 10% Pháp)",
       "brand": "Pierre Fabre",
       "category": "treatment",
       "texture": "gel",
@@ -19843,7 +19898,11 @@
       "skin_types": [],
       "ingredients": [
         "Benzoyl Peroxide",
-        "Aqua"
+        "PEG-40 Hydrogenated Castor Oil",
+        "Dimethicone",
+        "Carbomer",
+        "Sodium Hydroxide",
+        "Purified Water"
       ],
       "actives": [
         {
@@ -19851,8 +19910,8 @@
           "percent": 10.0
         }
       ],
-      "verified": false,
-      "source_url": null,
+      "verified": true,
+      "source_url": "https://agence-prd.ansm.sante.fr/php/ecodex/rcp/R0315120.htm",
       "shopee_url": "https://shopee.vn/search?keyword=Eclaran%2010%20Gel",
       "image_url": "/products/pierre-fabre-10-gel-benzoyl-peroxide-10-phap.webp"
     },
@@ -20991,17 +21050,29 @@
       "category": "serum",
       "texture": "liquid",
       "price_vnd": 320000,
-      "size": "7ống",
+      "size": "7x1.3ml",
       "skin_types": [],
       "ingredients": [
         "Aqua",
+        "Glycerin",
+        "Hydroxyethylpiperazine Ethane Sulfonic Acid",
         "Sodium Hyaluronate",
-        "Panthenol"
+        "Dipeptide Diaminobutyroyl Benzylamide Diacetate",
+        "Secale Cereale Seed Extract",
+        "Sodium Acetylated Hyaluronate",
+        "Ascorbyl Glucoside",
+        "Calcium Pantothenate",
+        "Hydroxypropyl Guar",
+        "PEG-60 Hydrogenated Castor Oil",
+        "Pentylene Glycol",
+        "Xanthan Gum",
+        "Chlorphenesin",
+        "Phenoxyethanol"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": null,
-      "shopee_url": "https://shopee.vn/B%E1%BB%99-Serum-C%E1%BA%A5p-%E1%BA%A8m-S%C3%A1ng-Da-30ml-7.5ml-v%C3%A0-kem-d%C6%B0%E1%BB%A1ng-15ml-si%C3%AAu-c%E1%BA%A5p-%E1%BA%A9m-gi%E1%BA%A3m-n%E1%BA%BFp-nh%C4%83n-L'Oreal-Paris-Revitalift-Hyaluronic-Acid-i.37251933.12394788046",
+      "verified": true,
+      "source_url": "https://incidecoder.com/products/loreal-revitalift-triple-power-lzr-1-9-pure-hyaluronic-acid",
+      "shopee_url": "https://shopee.vn/search?keyword=L%27Oreal%20Revitalift%207%20Day%20Replumping%20Ampoules",
       "image_url": "/products/l-oreal-paris-revitalift-hyaluronic-acid-7-day-replumping-ampoules.webp"
     },
     {
@@ -21454,7 +21525,24 @@
         "Niacinamide",
         "Butylene Glycol",
         "1,2-Hexanediol",
-        "Zinc PCA"
+        "Zinc PCA",
+        "Olea Europaea (Olive) Fruit Extract",
+        "Centella Asiatica Extract",
+        "Portulaca Oleracea Extract",
+        "Chamomilla Recutita (Matricaria) Flower Extract",
+        "Salvia Officinalis (Sage) Leaf Extract",
+        "Rosmarinus Officinalis (Rosemary) Leaf Extract",
+        "Salix Alba (Willow) Bark Extract",
+        "Melaleuca Alternifolia (Tea Tree) Extract",
+        "Tremella Fuciformis (Mushroom) Extract",
+        "Nelumbo Nucifera Flower Extract",
+        "Hamamelis Virginiana (Witch Hazel) Water",
+        "Glycerin",
+        "Sodium Hyaluronate",
+        "Caprylyl Glycol",
+        "Allantoin",
+        "Disodium EDTA",
+        "Ethylhexylglycerin"
       ],
       "actives": [
         {
@@ -21462,8 +21550,8 @@
           "percent": 20.0
         }
       ],
-      "verified": false,
-      "source_url": "https://hasaki.vn/san-pham/serum-derladie-niacinamide-20-giam-mun-mo-tham-do-30ml-114713.html?srsltid=AY6E962K_ZdOXRjdl_uIKdJCaiGPbkEPW04hH9TddnSfpk-m_Ncrc9FF",
+      "verified": true,
+      "source_url": "https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=0be5f72e-f80e-6cfa-e063-6394a90a3fc3&audience=consumer",
       "shopee_url": "https://shopee.vn/Serum-Derladie-Niacinamide-20-ZinC-1-Gi%E1%BA%A3m-M%E1%BB%A5n-M%E1%BB%9D-Th%C3%A2m-%C4%90%E1%BB%8F-30ml-i.408960220.25566357876",
       "image_url": "/products/derladie-laboratory-niacinamide-20-zinc-ampoule.webp"
     },
@@ -21477,11 +21565,27 @@
       "size": "50ml",
       "skin_types": [],
       "ingredients": [
-        "Aqua",
+        "Water",
         "Panthenol",
         "Niacinamide",
+        "Glycerin",
+        "Alcohol Denat.",
+        "Hyaluronic Acid",
+        "Centella Asiatica Extract",
+        "Butylene Glycol",
+        "1,2-Hexanediol",
+        "PEG-60 Hydrogenated Castor Oil",
         "Sodium Hyaluronate",
-        "Centella Asiatica Extract"
+        "Hydrolyzed Collagen",
+        "Aloe Barbadensis Leaf Extract",
+        "Camellia Sinensis Leaf Extract",
+        "Allantoin",
+        "Carbomer",
+        "Triethanolamine",
+        "Ethylhexylglycerin",
+        "Fragrance",
+        "Adenosine",
+        "Disodium EDTA"
       ],
       "actives": [
         {
@@ -21493,9 +21597,9 @@
           "percent": 10.0
         }
       ],
-      "verified": false,
-      "source_url": null,
-      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-Ph%E1%BB%A5c-H%E1%BB%93i-D%C6%B0%E1%BB%A1ng-Tr%E1%BA%AFng-Da-Pretty-Skin-B5-Hydra-B5-Max-Serum-Repairing-Whitening-Hydra-PDRN-Prettyskin-50ml-i.598813572.18876540787",
+      "verified": true,
+      "source_url": "https://www.yesstyle.com/en/pretty-skin-hydra-b5-max-serum-50ml/info.html/pid.1124636773",
+      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-Ph%E1%BB%A5c-H%E1%BB%93i-D%C6%B0%E1%BB%A1ng-S%C3%A1ng-Da-Hydra-B5-Max-Serum-Multi-Hydra-B5-Max-Serum-(50ml-chai)-i.737621633.23683914431",
       "image_url": "/products/prettyskin-hydra-b5-max-serum-ampoule.webp"
     },
     {
@@ -22343,7 +22447,7 @@
     },
     {
       "id": "dermafirm-rx-cica-exo-exosome-ampoule",
-      "name": "Rx Cica Exo Exosome Ampoule",
+      "name": "RX Bio Exosome Ampoule Power Pep",
       "brand": "Dermafirm",
       "category": "serum",
       "texture": "liquid",
@@ -22352,19 +22456,57 @@
       "skin_types": [],
       "ingredients": [
         "Water",
-        "Centella Asiatica Leaf Extract",
         "Glycerin",
-        "Butylene Glycol",
+        "Niacinamide",
+        "Dipropylene Glycol",
+        "Propanediol",
+        "Hydrolyzed Collagen",
+        "Caprylyl Glycol",
+        "Polyglyceryl-10 Laurate",
+        "Sodium Polyacryloyldimethyl Taurate",
+        "Diethoxyethyl Succinate",
+        "Allantoin",
         "Panthenol",
-        "Betaine",
-        "Ceramide NP",
-        "Palmitoyl Tripeptide-1",
-        "1,2-Hexanediol"
+        "1,2-Hexanediol",
+        "Ethylhexylglycerin",
+        "Glyceryl Acrylate/Acrylic Acid Copolymer",
+        "Xanthan Gum",
+        "Adenosine",
+        "Disodium EDTA",
+        "PVM/MA Copolymer",
+        "Centella Asiatica Leaf Extract",
+        "Butylene Glycol",
+        "Acetyl Hexapeptide-8",
+        "Tripeptide-1",
+        "Acetyl Octapeptide-3",
+        "Acetyl Tetrapeptide-5",
+        "Dipeptide-2",
+        "Copper Tripeptide-1",
+        "Glycine",
+        "Serine",
+        "Arginine",
+        "Carnosine",
+        "Sodium DNA",
+        "Glutathione",
+        "Aspartic Acid",
+        "Glutamic Acid",
+        "Leucine",
+        "Alanine",
+        "Lysine",
+        "Proline",
+        "Phenylalanine",
+        "Threonine",
+        "Valine",
+        "Isoleucine",
+        "Tyrosine",
+        "Histidine",
+        "Methionine",
+        "Cysteine"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://dermafirmshop.com/collections/elysee?page=2",
-      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-Dermafirm-BIO-EXOSOME-AMPOULE-SULFUR-AC-Gi%E1%BA%A3m-Vi%C3%AAn-M%E1%BB%A5n-S%E1%BA%B9o-T%C3%A1i-T%E1%BA%A1o-Da-Ki%E1%BB%83m-So%C3%A1t-D%E1%BA%A7u-M%E1%BB%A5n-50ml-i.107072185.42864714901",
+      "verified": true,
+      "source_url": "https://incidecoder.com/products/dermafirm-rx-bio-exosome-ampoule-power-pep",
+      "shopee_url": "https://shopee.vn/-H%C3%A0ng-Ch%C3%ADnh-H%C3%A3ng-Tinh-Ch%E1%BA%A5t-Tr%E1%BA%BB-H%C3%B3a-Nh%C4%83n-%C4%90a-T%E1%BA%A7ng-dermafirm-Bio-Exosome-Ampoule-Power-Pep-50ml-i.33595046.50812517482",
       "image_url": "/products/dermafirm-rx-cica-exo-exosome-ampoule.webp"
     },
     {
@@ -22680,29 +22822,6 @@
       "source_url": "https://incidecoder.com/products/genabelle-pdrn-rejuvenating-toner",
       "shopee_url": "https://shopee.vn/Genabelle-PDRN-Rejuvenating-Toner-300ml-i.762459559.25972039084",
       "image_url": "/products/genabelle-pdrn-rejuvenating-toner.webp"
-    },
-    {
-      "id": "kyunglab-exosome-therapy-ampoule",
-      "name": "Exosome Therapy Ampoule",
-      "brand": "KyungLab",
-      "category": "serum",
-      "texture": "liquid",
-      "price_vnd": 485000,
-      "size": "30ml",
-      "skin_types": [],
-      "ingredients": [
-        "Sodium Hyaluronate(1%) (87%)",
-        "Glycerin",
-        "Butylene Glycol",
-        "Panthenol",
-        "Guaiazulene (10000Ppm)",
-        "Betaine"
-      ],
-      "actives": [],
-      "verified": false,
-      "source_url": "https://inkeedecoder.com/products/kyunglab-ha-b5",
-      "shopee_url": "https://shopee.vn/Serum-ch%E1%BB%91ng-l%C3%A3o-ho%C3%A1-KyungLab-PDRN-Therapy-Ampoule-h%E1%BB%97-tr%E1%BB%A3-l%C3%A0m-d%E1%BB%8Bu-v%C3%A0-ph%E1%BB%A5c-h%E1%BB%93i-da-50ml-i.1098868538.54752750458",
-      "image_url": "/products/kyunglab-exosome-therapy-ampoule.webp"
     },
     {
       "id": "kyunglab-pdrn-therapy-ampoule",
@@ -23549,17 +23668,64 @@
       "category": "eye_cream",
       "texture": "cream",
       "price_vnd": 1200000,
-      "size": "10ml",
+      "size": "2x10ml",
       "skin_types": [],
       "ingredients": [
         "Aqua",
-        "Tranexamic Acid",
-        "Phytonadione",
-        "Epigallocatechin Gallate"
+        "C12-15 Alkyl Benzoate",
+        "Squalane",
+        "Titanium Dioxide",
+        "Glycerin",
+        "Caprylic/Capric Triglyceride",
+        "Hydrogenated Polydecene",
+        "Isohexadecane",
+        "Propanediol",
+        "Magnesium Stearate",
+        "Silica",
+        "PEG-30 Dipolyhydroxystearate",
+        "Isododecane",
+        "Dodecane",
+        "Tocopheryl Acetate",
+        "Butylene Glycol",
+        "Propylene Carbonate",
+        "Ammonium Acryloyldimethyltaurate/VP Copolymer",
+        "Bisabolol",
+        "Echinacea Angustifolia Extract",
+        "Diglucosyl Gallic Acid",
+        "Chlorhexidine Digluconate",
+        "N-Hydroxysuccinimide",
+        "Chrysin",
+        "Acetyl Tetrapeptide-5",
+        "Epigallocatechin Gallatyl Glucoside",
+        "Palmitoyl Tripeptide-1",
+        "Palmitoyl Tetrapeptide-7",
+        "Citric Acid",
+        "Biotin",
+        "Tocopherol",
+        "Phenylpropanol",
+        "Magnesium Sulfate",
+        "Disteardimonium Hectorite",
+        "Polyhydroxystearic Acid",
+        "1,2-Hexanediol",
+        "Disodium EDTA",
+        "Ethylhexylglycerin",
+        "Steareth-20",
+        "Disodium Stearoyl Glutamate",
+        "Sodium Hydroxide",
+        "Benzyl Alcohol",
+        "Propyl Gallate",
+        "Aluminum Hydroxide",
+        "Sodium Citrate",
+        "Phenoxyethanol",
+        "Dehydroacetic Acid",
+        "Potassium Sorbate",
+        "CI 77492",
+        "CI 77491",
+        "CI 77499"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": null,
+      "verified": true,
+      "source_url": "https://www.martiderm.com/int-en/products/eye-correct",
       "shopee_url": "https://shopee.vn/Kem-d%C6%B0%E1%BB%A1ng-m%E1%BA%AFt-ng%C3%A0y-%C4%91%C3%AAm-gi%E1%BA%A3m-b%E1%BB%8Dng-m%E1%BA%AFt-qu%E1%BA%A7ng-th%C3%A2m-MartiDerm-Platinum-Eye-Correct-(2-x-10ml)-i.8279106.19062380542",
       "image_url": "/products/martiderm-platinum-eye-correct-bo-doi-2-tuyp-ngay-dem.webp"
     },
@@ -24384,27 +24550,6 @@
       "source_url": "https://incidecoder.com/products/good-molecules-yerba-mate-wake-up-eye-gel",
       "shopee_url": "https://shopee.vn/KEM-D%C6%AF%E1%BB%A0NG-DA-L%C3%80M-S%C3%81NG-DA-V%C3%99NG-M%E1%BA%AET-GOOD-MOLECULES-YERBA-MATE-WAKE-UP-EYE-GEL-15ML-CH%C3%8DNH-H%C3%83NG-10319-i.15016235.16206574103",
       "image_url": "/products/good-molecules-yerba-mate-wake-up-eye-gel.webp"
-    },
-    {
-      "id": "cocoon-kem-mat-ca-phe-dak-lak-cocoon",
-      "name": "Kem Mắt Cà Phê Đắk Lắk Cocoon",
-      "brand": "Cocoon",
-      "category": "eye_cream",
-      "texture": "cream",
-      "price_vnd": 188000,
-      "size": "15ml",
-      "skin_types": [],
-      "ingredients": [
-        "Aqua",
-        "Caffeine",
-        "Coffea Arabica Seed Extract",
-        "Acetyl Hexapeptide-8"
-      ],
-      "actives": [],
-      "verified": false,
-      "source_url": null,
-      "shopee_url": "https://shopee.vn/T%E1%BA%A9y-da-ch%E1%BA%BFt-m%E1%BA%B7t-c%C3%A0-ph%C3%AA-%C4%90%E1%BA%AFk-L%E1%BA%AFk-Cocoon-cho-l%C3%A0n-da-m%E1%BB%81m-m%E1%BA%A1i-r%E1%BA%A1ng-r%E1%BB%A1-150ml-i.175753395.6067666440",
-      "image_url": "/products/cocoon-kem-mat-ca-phe-dak-lak-cocoon.webp"
     },
     {
       "id": "sana-eye-cream-mam-dau-nanh-nhat-ban",
@@ -25407,21 +25552,34 @@
     },
     {
       "id": "bio-essence-bio-water-vitamin-b5-sensitive-skin-mist",
-      "name": "Bio-Water Vitamin B5 Sensitive Skin Mist",
+      "name": "Bio-Water Vitamin B5 Gel (Sensitive pH)",
       "brand": "Bio-essence",
-      "category": "toner",
-      "texture": "liquid",
+      "category": "serum",
+      "texture": "gel",
       "price_vnd": 180000,
-      "size": "100ml",
+      "size": "30ml",
       "skin_types": [],
       "ingredients": [
-        "Aqua",
+        "Water",
         "Panthenol",
-        "Niacinamide"
+        "Niacinamide",
+        "Glycerin",
+        "Sodium Hyaluronate",
+        "Hyaluronic Acid",
+        "Glyceryl Polyacrylate",
+        "PEG-7 Glyceryl Cocoate",
+        "Ceramide NP",
+        "Euglena Gracilis Extract",
+        "Tocopherol",
+        "Biosaccharide Gum-1",
+        "Triethanolamine",
+        "Disodium EDTA",
+        "Phenoxyethanol",
+        "Chlorphenesin"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": null,
+      "verified": true,
+      "source_url": "https://incidecoder.com/products/bioscience-bio-water-vitamin-b5-gel",
       "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-Bio-Essence-Bio-Water-Vitamin-B5-Gel-Sensitive-pH-Skin-30ml-i.428627.23741826682",
       "image_url": "/products/bio-essence-bio-water-vitamin-b5-sensitive-skin-mist.webp"
     },
