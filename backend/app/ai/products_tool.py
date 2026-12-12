@@ -270,7 +270,8 @@ class ParsedProductQuery:
 
 # Masks are filed under other categories (mostly moisturizer); they are recommended only when asked for.
 MASK_CUES = ["mat na", "mask", "masque", "sheet mask", "sleeping mask", "clay mask", "wash off pack"]
-_MASK_NAME = re.compile(r"\b(?:mask|masque|mat na|pack|mieng dan|clear kit|medical dressing)\b")
+# "mask" also inside one word ("ActiveMask", "SleepingMask"); the rest only as whole words.
+_MASK_NAME = re.compile(r"mask|\b(?:masque|mat na|pack|mieng dan|clear kit|medical dressing)\b")
 
 
 # Lip balms/scrubs (stored under moisturizer) and lash serums (stored under eye_cream) should only appear when asked for.
