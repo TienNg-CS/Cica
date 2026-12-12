@@ -1795,9 +1795,14 @@ _ROUTINE_DOCTOR_CUES = (
 )
 
 
+_ROUTINE_DOCTOR_RE = re.compile(
+    r"\b(?:audit|check|review|grade|diagnose|fix)\s+(?:my\s+)?(?:current\s+)?routine\b"
+)
+
+
 def _is_routine_doctor_query(message: str) -> bool:
     folded = fold_vietnamese(message)
-    return any(cue in folded for cue in _ROUTINE_DOCTOR_CUES)
+    return any(cue in folded for cue in _ROUTINE_DOCTOR_CUES) or bool(_ROUTINE_DOCTOR_RE.search(folded))
 
 
 def _load_effective_routine_and_profile(
@@ -2685,6 +2690,28 @@ def _handle_chat_inner(
                     "Với tình trạng gàu hoặc nấm da đầu, bạn nên tham khảo bác sĩ da liễu để được chọn hoạt chất gội phù hợp nhé!",
                     "My knowledge base focuses on **facial skincare** and does not cover **scalp, dandruff, or hair care**. "
                     "Please consult a dermatologist for scalp dandruff or fungal scalp treatment.",
+                ),
+            )
+        folded_msg_qa = fold_vietnamese(request.message)
+        is_weather_forecast = bool(
+            re.search(
+                r"\b(?:du bao thoi tiet|thoi tiet\b.*\b(?:mua|nhiet do|ngay mai|hom nay)|(?:ngay mai|hom nay)\s+co\s+mua)\b",
+                folded_msg_qa,
+            )
+            and not re.search(
+                r"\b(?:da|skincare|kem|serum|chong nang|kcn|duong am|mun|retinol|bha|aha|routine)\b",
+                folded_msg_qa,
+            )
+        )
+        if is_weather_forecast:
+            return AiChatResponse(
+                intent="knowledge_qa",
+                refusal=True,
+                reply=T(
+                    "Xin lỗi bạn, câu hỏi dự báo thời tiết này nằm ngoài phạm vi **kho kiến thức chăm sóc da chuẩn khoa học** của hệ thống. "
+                    "Nếu bạn muốn hỏi cách **chăm sóc da theo thời tiết nóng ẩm / hanh khô / ngồi điều hòa**, cứ nhắn mình nhé!",
+                    "I don't have live weather forecast data — my knowledge base covers **evidence-based facial skincare**. "
+                    "Feel free to ask how to adjust skincare for humid, cold/dry, or AC-office climates!",
                 ),
             )
         rewritten = _rewrite_query_for_rag(

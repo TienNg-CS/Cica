@@ -127,7 +127,7 @@ ACTIVE_ALIASES: list[tuple[str, int]] = [
 ]
 
 PREGNANCY_PATTERNS = [
-    r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b", r"\bmang bau\b",
+    r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b", r"\bmang bau\b", r"\bco em be\b",
     r"\bco thai\b(?!\s+do\b)",  # not 'có thái độ'
     r"\bbau (?:duoc )?\d+ (?:thang|tuan)\b", r"\bsap sinh\b",
     r"\bcho con bu\b", r"\bem be.*bu\b", r"\bpregnant\b", r"\bpregnancy\b",
