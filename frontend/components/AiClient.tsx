@@ -41,6 +41,7 @@ import { useAuth } from "@/lib/auth";
 import { deriveCicaMood, selectActiveMascotSlot } from "@/lib/cicaState";
 import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
+import { useNow } from "@/lib/useNow";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { loadProfile, saveProfile } from "@/lib/storage";
 import type {
@@ -106,10 +107,13 @@ function relationBadgeStyle(rel: string): string {
   return "border-border text-muted-foreground";
 }
 
-function formatChatTime(iso: string, locale: string, t: (vi: string, en: string) => string): string {
-  const ts = new Date(iso).getTime();
-  if (Number.isNaN(ts)) return "";
-  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+// "6 phút trước" depends on the browser's clock, so it is only shown once the page runs in the
+// browser (now is null while rendering on the server), or React reports a hydration mismatch.
+function formatChatTime(iso: string, now: Date | null, locale: string, t: (vi: string, en: string) => string): string {
+  // Timestamps without a zone are UTC (older backends on SQLite sent them that way).
+  const ts = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`).getTime();
+  if (Number.isNaN(ts) || !now) return "";
+  const diffSec = Math.max(0, Math.floor((now.getTime() - ts) / 1000));
   if (diffSec < 60) return t("Vừa xong", "Just now");
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return t(`${diffMin} phút trước`, `${diffMin}m ago`);
@@ -147,6 +151,7 @@ export function AiClient({
   const [waveNonce, setWaveNonce] = useState(0);
   const [isDesktopLg, setIsDesktopLg] = useState<boolean | null>(null);
   const { t, pick, locale } = useI18n();
+  const now = useNow();
   const { label } = useMeta();
   const { status } = useAuth();
   const signedIn = status === "signed-in";
@@ -601,7 +606,7 @@ export function AiClient({
                         <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                           <span className="num">{t(`${chat.message_count} tin`, `${chat.message_count} msgs`)}</span>
                           <span aria-hidden="true">·</span>
-                          <span>{formatChatTime(chat.updated_at, locale, t)}</span>
+                          <span>{formatChatTime(chat.updated_at, now, locale, t)}</span>
                         </p>
                       </button>
                       {isLoading ? (

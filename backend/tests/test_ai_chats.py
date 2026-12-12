@@ -51,3 +51,16 @@ def test_ai_chats_crud_and_isolation(client):
 
     assert client.delete(f"/me/ai-chats/{chat_id}", headers=bearer(alice)).status_code == 204
     assert client.get("/me/ai-chats", headers=bearer(alice)).json() == []
+
+
+def test_chat_times_carry_their_time_zone(client):
+    # SQLite drops the zone; without it a browser in Vietnam reads UTC as local time (7 hours off).
+    from datetime import datetime, timedelta, timezone
+
+    token = signup(client, "tz@example.com")
+    client.post("/me/ai-chats", json={"messages": [{"id": 1, "role": "user", "text": "Chào"}]}, headers=bearer(token))
+    listed = client.get("/me/ai-chats", headers=bearer(token)).json()[0]
+    for key in ("created_at", "updated_at"):
+        when = datetime.fromisoformat(listed[key].replace("Z", "+00:00"))
+        assert when.tzinfo is not None
+        assert abs(datetime.now(timezone.utc) - when) < timedelta(minutes=5)
