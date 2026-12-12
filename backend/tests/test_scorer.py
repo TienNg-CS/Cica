@@ -339,3 +339,12 @@ def test_strong_peels_are_limited_to_a_night_or_two(catalog):
     morning = Routine(am=["cleanser", "peel", "moisturizer", "sunscreen"], pm=["cleanser", "moisturizer"])
     fix = next(i for i in score(profile, morning, items).issues if i.code == "peel_frequency").fix
     assert fix.move_to_pm == ["peel"]
+
+
+def test_a_morning_moisturizer_is_optional(catalog):
+    routine = Routine(am=["cleanser", "sunscreen"], pm=["cleanser", "moisturizer"])
+    for skin in ("oily", "dry", "combination", "normal"):
+        for weather in ("hot_humid", "ac_office", "cold_dry"):
+            result = score(Profile(skin_type=skin, weather=weather), routine, catalog)
+            assert not any(i.code == "missing_moisturizer" and i.session == "am" for i in result.issues), (skin, weather)
+            assert criterion(result, "completeness").score == 100
