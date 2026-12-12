@@ -2,10 +2,10 @@
 doc_id: KB-DIAG-02
 doc_type: diagnosis_rubrics
 title: Bản đồ 8 Vấn đề da chuẩn trên hệ thống, Cây nhận diện Mụn & Sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
-tags: [8 van de da, 8 moi lo, mun, acne, lo chan long, mun dau den, pores, tham sam, dark spots, da xin mau, dullness, thieu nuoc bong troc, dehydration, lao hoa nep nhan, aging, do de kich ung, redness, bong dau, oiliness, nhan dien mun, phan biet mun, soi ba nhon, mun an, mun viem, mun boc, mun nang, mun nam, malassezia, phan biet tham nam, diascopy, an ngon tay, pie, pih, nam nong, nam chan sau, bot hori, tan nhang, co do y khoa, rosacea, mang thai, corticoid, bac si da lieu]
+tags: [8 van de da, 8 moi lo, trieu chung, mun, acne, lo chan long, lo chan long to, hinh giot nuoc, mun dau den, pores, tham sam, dark spots, da xin mau, dullness, xin vang, thieu nuoc bong troc, dehydration, lao hoa nep nhan, aging, nep nhan dong, nep nhan tinh, nep nhan thieu am, do de kich ung, redness, bong dau, oiliness, nhan dien mun, phan biet mun, soi ba nhon, mun an, mun viem, mun boc, mun nang, mun nam, malassezia, phan biet tham nam, diascopy, an ngon tay, pie, pih, nam nong, nam chan sau, bot hori, tan nhang, co do y khoa, rosacea, mang thai, corticoid, bac si da lieu]
 source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed/AAD)
-source: Reynolds RV et al. (AAD Acne Guideline, JAAD 2024); Tan MG et al. (J Dermatolog Treat 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024)
-source_id: PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138
+source: Reynolds RV et al. (JAAD 2024); Tan MG et al. (JDT 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024); Lee SJ et al. (Dermatol Surg 2016); Parvar SY et al. (JCD 2023); Wang Z et al. (JCD 2026); Ahn B et al. (JCD 2019); Coban I et al. (JCD 2025); Peng JH, Peng HP (JCD 2023)
+source_id: PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138 | PMID:26918966 | PMID:36440737 | PMID:42152519 | PMID:30697896 | PMID:40304112 | PMID:36994554
 source_url: https://pubmed.ncbi.nlm.nih.gov/34525885/
 ---
 
@@ -38,7 +38,21 @@ Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn �
   3. **Nám nông / Nám mảng**: Mảng màu nâu nhạt/vàng nâu đối xứng hai bên gò má, trán hoặc nhân trung, viền tương đối rõ — KCN UVA dài + nhóm ức chế tyrosinase/TXA hỗ trợ làm mờ nhẹ và chặn đậm thêm.
   4. **Nám chân sâu / Bớt Hori**: Đốm tròn to màu **xám xanh / nâu xám tro** nằm sâu ở trung bì gò má — **mỹ phẩm bôi ngoài gần như không xóa được**, cần bác sĩ da liễu kết hợp laser chuyên biệt.
 
-## 4. Phân biệt Bệnh lý da dễ nhầm (nhóm Đỏ, dễ kích ứng) & Ranh giới gặp Bác sĩ Da liễu
+## 4. Triệu chứng nhận diện Lỗ chân lông to, Da xỉn màu & Phân loại Nếp nhăn Lão hoá
+- **2 dạng Lỗ chân lông to (`pores`)**: Theo tổng quan của **Lee SJ et al. (*Dermatol Surg* 2016 — `PMID:26918966`)** và **Parvar SY et al. (*JCD* 2023 — `PMID:36440737`, 19 thử nghiệm/591 ca)**, lỗ chân lông to xuất phát từ 3 cơ chế chính *(tiết bã nhờn cao, suy giảm đàn hồi quanh miệng nang lông, và thể tích nang lông lớn)* với 2 hình thái dễ tự soi tại nhà:
+  1. *LCL hình tròn mở rộng (do dầu thừa & bít tắc)*: Tập trung ở chữ T/má trong, hay bóng dầu kèm đầu đen → người trẻ ưu tiên **kiềm dầu & tiêu sừng** (`BHA/LHA`, `Niacinamide`, `Zinc PCA`, `Đất sét`).
+  2. *LCL kéo dài hình giọt nước / chảy xệ (do suy giảm collagen & UV)*: Rõ ở 2 bên má sát cánh mũi, khi kéo nhẹ da lên trên thì LCL thu gọn lại → cần kết hợp **trẻ hóa tăng đàn hồi** (`Retinol/Retinal`, `Peptides`, `KCN UVA cao`) cùng kiểm soát dầu (`PMID:36440737`).
+- **3 kiểu triệu chứng Da xỉn màu (`dullness`)**: Nghiên cứu trên làn da châu Á của **Wang Z et al. (*JCD* 2026 — `PMID:42152519`)** và **Ahn B et al. (*JCD* 2019 — `PMID:30697896`)** chỉ rõ da xỉn màu do giảm độ phản sáng bề mặt và tích tụ sắc tố/đường hóa:
+  1. *Xỉn sần, thô ráp thiếu mịn*: Do chu kỳ bong sừng chậm khiến tế bào chết tích tụ tán xạ ánh sáng → cần tẩy TBC dịu (`Lactic / Mandelic / PHA / Enzyme`).
+  2. *Xỉn vàng / mệt mỏi (`sallow skin`)*: Da ngả vàng nâu xám do oxy hóa, đường hóa (*Glycation*) và tích tụ *lipofuscin* (`PMID:42152519`) → cần chống oxy hóa sáng (`Vitamin C + Ferulic`, `Niacinamide`, `TXA`, `Idebenone / Astaxanthin`).
+  3. *Xỉn xám kèm căng rít*: Do lớp sừng thiếu nước làm mất độ căng bóng phản sáng → ưu tiên bù ẩm (`HA + B5 + NMF + Ceramides`).
+- **Phân biệt 4 dấu hiệu Nếp nhăn & Lão hoá (`aging`)**: Dựa trên phân loại nguyên nhân của **Peng & Peng (*JCD* 2023 — `PMID:36994554`)** và nghiên cứu nếp nhăn động ở người trẻ 18–24 tuổi của **Coban I et al. (*JCD* 2025 — `PMID:40304112`)**:
+  1. *Nếp nhăn mảnh do thiếu ẩm / teo mỏng sớm*: Li ti quanh mắt–má, **mờ đi rõ rệt ngay sau khi thoa HA + kem dưỡng ẩm**.
+  2. *Nếp nhăn động (*Dynamic wrinkles*)*: Chỉ hiện rõ khi cười, nheo mắt, nhíu mày — xuất hiện từ tuổi 20 và là tiền đề hình thành nếp nhăn tĩnh về sau (`PMID:40304112`).
+  3. *Nếp nhăn tĩnh (*Static wrinkles*)*: Hằn thành rãnh thấy rõ **ngay cả khi khuôn mặt thả lỏng hoàn toàn** (mỹ phẩm OTC như `Retinol/Retinal`, `Peptides`, `KCN` giúp làm mịn hỗ trợ nhưng không xóa sạch hoàn toàn rãnh sâu).
+  4. *Nếp nhăn do chùng nhão (*Laxity*) & nếp nhăn tư thế ngủ (*Sleep wrinkles*)*: Chùng cơ mặt/rãnh mũi má sâu (thuộc phạm vi thủ thuật thẩm mỹ y khoa nếu muốn cải thiện cấu trúc).
+
+## 5. Phân biệt Bệnh lý da dễ nhầm (nhóm Đỏ, dễ kích ứng) & Ranh giới gặp Bác sĩ Da liễu
 Nhiều bệnh lý da liễu có biểu hiện giống mụn hoặc đỏ rát khiến người dùng tự bôi acid/retinol làm bệnh nặng hơn:
 - **Trứng cá đỏ (*Rosacea*)**: Đỏ bừng dai dẳng hai bên má–mũi kèm giãn mạch máu li ti, đôi khi có sẩn mủ nhỏ nhưng **không có nhân mụn đầu đen/đầu trắng**; dễ bùng đỏ khi ăn cay, uống rượu, gặp nhiệt nóng.
 - **Viêm da quanh miệng (*Perioral Dermatitis*)**: Cụm sẩn đỏ li ti quanh khóe miệng, cánh mũi, chừa viền da lành sát bờ môi — hay gặp sau bôi kem chứa corticoid hoặc kem đánh răng chứa fluor/SLS đậm đặc.
