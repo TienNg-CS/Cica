@@ -122,12 +122,12 @@ const ZERO_EXPRESSION: CicaExpressionWeights = {
 
 export function selectFacialExpression(input: CicaExpressionInput): CicaExpressionWeights {
   if (input.mood === "alert") {
-    return { ...ZERO_EXPRESSION, MouthClose: 0.92, BrowConcern: 0.85 };
+    return { ...ZERO_EXPRESSION, MouthClose: 1, BrowConcern: 0.85 };
   }
   if (input.mood === "thinking") {
-    return { ...ZERO_EXPRESSION, MouthClose: 0.45, MouthO: 0.35, BrowThink: 0.85 };
+    return { ...ZERO_EXPRESSION, MouthClose: 0.45, MouthO: 0.45, BrowThink: 0.85 };
   }
-  if (input.isWaving || input.mood === "greeting" || input.mood === "replied") {
+  if (input.isWaving || input.mood === "replied") {
     return {
       ...ZERO_EXPRESSION,
       EyeSmile: input.mood === "replied" ? 0.85 : 0.72,
@@ -136,7 +136,7 @@ export function selectFacialExpression(input: CicaExpressionInput): CicaExpressi
     };
   }
   if (input.isTyping) {
-    return { ...ZERO_EXPRESSION, MouthClose: 0.75, EyeWide: 0.35 };
+    return { ...ZERO_EXPRESSION, MouthClose: 1, EyeWide: 0.35 };
   }
-  return { ...ZERO_EXPRESSION, MouthClose: 0.9, MouthSmile: 0.25 };
+  return { ...ZERO_EXPRESSION, MouthClose: 1 };
 }
