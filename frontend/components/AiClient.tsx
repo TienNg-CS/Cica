@@ -5,7 +5,9 @@ import {
   ArrowRightIcon,
   BookOpenIcon,
   CheckIcon,
+  ChevronDownIcon,
   ClipboardListIcon,
+  ExternalLinkIcon,
   FlaskConicalIcon,
   HistoryIcon,
   Loader2Icon,
@@ -17,6 +19,8 @@ import {
   ShoppingBagIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
+  ThumbsDownIcon,
+  ThumbsUpIcon,
   Trash2Icon,
   UserCheckIcon,
   XIcon,
@@ -41,11 +45,14 @@ import { useAuth } from "@/lib/auth";
 import { deriveCicaMood, selectActiveMascotSlot } from "@/lib/cicaState";
 import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
+import { useNow } from "@/lib/useNow";
 import { parseInline } from "@/lib/inlineMarkdown";
 import { loadProfile, saveProfile } from "@/lib/storage";
 import type {
   AiChatStoredMessage,
   AiChatSummary,
+  AiCitation,
+  AiFeedbackReason,
   AiMeta,
   Profile,
 } from "@/lib/types";
@@ -106,10 +113,13 @@ function relationBadgeStyle(rel: string): string {
   return "border-border text-muted-foreground";
 }
 
-function formatChatTime(iso: string, locale: string, t: (vi: string, en: string) => string): string {
-  const ts = new Date(iso).getTime();
-  if (Number.isNaN(ts)) return "";
-  const diffSec = Math.max(0, Math.floor((Date.now() - ts) / 1000));
+// "6 phút trước" depends on the browser's clock, so it is only shown once the page runs in the
+// browser (now is null while rendering on the server), or React reports a hydration mismatch.
+function formatChatTime(iso: string, now: Date | null, locale: string, t: (vi: string, en: string) => string): string {
+  // Timestamps without a zone are UTC (older backends on SQLite sent them that way).
+  const ts = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`).getTime();
+  if (Number.isNaN(ts) || !now) return "";
+  const diffSec = Math.max(0, Math.floor((now.getTime() - ts) / 1000));
   if (diffSec < 60) return t("Vừa xong", "Just now");
   const diffMin = Math.floor(diffSec / 60);
   if (diffMin < 60) return t(`${diffMin} phút trước`, `${diffMin}m ago`);
@@ -138,6 +148,9 @@ export function AiClient({
   const [editingTitle, setEditingTitle] = useState("");
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
+  const [streamingMsgId, setStreamingMsgId] = useState<number | null>(null);
+  const [activeCitationKey, setActiveCitationKey] = useState<string | null>(null);
+  const [feedbackMap, setFeedbackMap] = useState<Record<number, { rating: 1 | -1; reason?: AiFeedbackReason }>>({});
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [aiMeta, setAiMeta] = useState<AiMeta | null>(initialAiMeta);
   const catalogCount = aiMeta?.catalog_count ?? 978;
@@ -147,6 +160,7 @@ export function AiClient({
   const [waveNonce, setWaveNonce] = useState(0);
   const [isDesktopLg, setIsDesktopLg] = useState<boolean | null>(null);
   const { t, pick, locale } = useI18n();
+  const now = useNow();
   const { label } = useMeta();
   const { status } = useAuth();
   const signedIn = status === "signed-in";
@@ -268,19 +282,39 @@ export function AiClient({
 
     const controller = new AbortController();
     chatRequestRef.current = controller;
+    const assistantId = Date.now() + 1;
+    let streamedText = "";
+    let startedStreaming = false;
 
     try {
-      const res = await api.aiChat(
+      const res = await api.aiChatStream(
         {
           message: content,
           history,
           profile,
         },
+        {
+          onDelta: (chunk) => {
+            if (controller.signal.aborted) return;
+            streamedText += chunk;
+            if (!startedStreaming) {
+              startedStreaming = true;
+              setStreamingMsgId(assistantId);
+            }
+            const partialMsg: Message = {
+              id: assistantId,
+              role: "assistant",
+              text: streamedText,
+            };
+            setMessages([...afterUser, partialMsg]);
+          },
+        },
         controller.signal,
       );
       if (controller.signal.aborted) return;
+      setStreamingMsgId(null);
       const assistantMsg: Message = {
-        id: Date.now() + 1,
+        id: assistantId,
         role: "assistant",
         text: res.reply,
         hardStop: res.hard_stop,
@@ -301,8 +335,9 @@ export function AiClient({
       }
     } catch (err) {
       if (controller.signal.aborted) return;
+      setStreamingMsgId(null);
       const errorMsg: Message = {
-        id: Date.now() + 1,
+        id: assistantId,
         role: "assistant",
         text: errorMessage(err, t("Không thể kết nối tới trợ lý AI. Hãy kiểm tra backend đang chạy.", "Could not reach the AI assistant.")),
       };
@@ -310,6 +345,7 @@ export function AiClient({
     } finally {
       if (chatRequestRef.current === controller) {
         chatRequestRef.current = null;
+        setStreamingMsgId(null);
         setThinking(false);
       }
     }
@@ -342,8 +378,8 @@ export function AiClient({
         id: Date.now() + 1,
         role: "assistant",
         text: t(
-          `Mình đã lưu hồ sơ làn da của bạn (**${summaryText}**). Khi bạn tìm hoặc nhờ gợi ý sản phẩm từ kho **${catalogCount} sản phẩm**, mình sẽ lọc theo loại da và dị ứng này. Câu hỏi kiến thức (hoạt chất, thứ tự thoa, xử lý kích ứng) vẫn trả lời theo tài liệu chung, nên bạn cứ kể thêm tình trạng da khi hỏi nhé. Bạn muốn hỏi gì trước?`,
-          `Saved your skin profile (**${summaryText}**). When you search for or ask me to suggest products from our **${catalogCount}-product catalog**, I'll filter by this skin type and your allergies. Knowledge questions (actives, layering order, irritation) are answered from the general guides, so mention your skin when you ask. What would you like to ask first?`,
+          `Mình đã lưu hồ sơ làn da của bạn (**${summaryText}**). Từ giờ cả phần **tìm/review ${catalogCount} sản phẩm** lẫn **giải đáp kiến thức hoạt chất & xử lý sự cố** đều sẽ được mình tự động cá nhân hóa theo loại da, độ nhạy cảm và chất cần tránh của bạn. Bạn muốn hỏi gì trước?`,
+          `Saved your skin profile (**${summaryText}**). From now on, both **searching/auditing our ${catalogCount}-product catalog** and **skincare knowledge & troubleshooting answers** will be automatically personalized to your skin type, sensitivity, and allergens. What would you like to ask first?`,
         ),
         inlinePrompt: {
           question: "",
@@ -381,6 +417,9 @@ export function AiClient({
     loadChatRef.current?.abort();
     loadChatRef.current = null;
     setThinking(false);
+    setStreamingMsgId(null);
+    setActiveCitationKey(null);
+    setFeedbackMap({});
     setLoadingChatId(null);
     resetReplyHighlight();
     activeChatIdRef.current = null;
@@ -401,6 +440,9 @@ export function AiClient({
     const controller = new AbortController();
     loadChatRef.current = controller;
     setThinking(false);
+    setStreamingMsgId(null);
+    setActiveCitationKey(null);
+    setFeedbackMap({});
     resetReplyHighlight();
     setLoadingChatId(id);
     setDrawerOpen(false);
@@ -453,6 +495,20 @@ export function AiClient({
     } catch (err) {
       toast.error(errorMessage(err, t("Không xoá được đoạn chat.", "Could not delete conversation.")));
     }
+  };
+
+  const submitFeedback = (msg: Message, prevUserText: string, rating: 1 | -1, reason?: AiFeedbackReason) => {
+    setFeedbackMap((prev) => ({ ...prev, [msg.id]: { rating, reason } }));
+    void api
+      .aiFeedback({
+        rating,
+        chat_id: activeChatIdRef.current,
+        message_id: String(msg.id),
+        user_message: prevUserText,
+        assistant_reply: msg.text,
+        reason: reason ?? null,
+      })
+      .catch(() => undefined);
   };
 
   const fresh = messages.length === 1;
@@ -601,7 +657,7 @@ export function AiClient({
                         <p className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted-foreground">
                           <span className="num">{t(`${chat.message_count} tin`, `${chat.message_count} msgs`)}</span>
                           <span aria-hidden="true">·</span>
-                          <span>{formatChatTime(chat.updated_at, locale, t)}</span>
+                          <span>{formatChatTime(chat.updated_at, now, locale, t)}</span>
                         </p>
                       </button>
                       {isLoading ? (
@@ -797,7 +853,13 @@ export function AiClient({
             ) : (
               messages
                 .filter((m) => m.id !== 0)
-                .map((m) => (
+                .map((m, visibleIdx, visibleList) => {
+                  const prevUserText =
+                    m.role === "assistant"
+                      ? [...visibleList.slice(0, visibleIdx)].reverse().find((x) => x.role === "user")?.text ?? ""
+                      : "";
+                  const fb = feedbackMap[m.id];
+                  return (
                   <div
                     key={m.id}
                     data-role={m.role}
@@ -837,7 +899,26 @@ export function AiClient({
                             <span>{t("Khuyến nghị thăm khám y khoa", "Medical referral")}</span>
                           </div>
                         )}
-                        {m.role === "assistant" ? <FormattedText text={m.text} /> : m.text}
+                        {m.role === "assistant" ? (
+                          <>
+                            <FormattedText
+                              text={m.text}
+                              citations={m.citations}
+                              onCitationClick={(docId) => {
+                                const key = `${m.id}:${docId}`;
+                                setActiveCitationKey((prev) => (prev === key ? null : key));
+                              }}
+                            />
+                            {streamingMsgId === m.id && (
+                              <span
+                                className="ml-0.5 inline-block h-3.5 w-1.5 translate-y-0.5 animate-pulse rounded-xs bg-primary/80"
+                                aria-hidden="true"
+                              />
+                            )}
+                          </>
+                        ) : (
+                          m.text
+                        )}
                       </div>
 
                       {m.interactions && m.interactions.length > 0 && (
@@ -861,27 +942,35 @@ export function AiClient({
                         </div>
                       )}
 
-                      {m.inlinePrompt && (
-                        <div className="flex flex-wrap gap-1.5 pt-0.5">
-                          {m.inlinePrompt.options.map((opt) => (
-                            <Button
-                              key={opt.label}
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="bg-card hover:border-primary/50 hover:bg-accent/40"
-                              disabled={thinking}
-                              onClick={() => {
-                                if (opt.value === "__OPEN_SKIN_QUIZ__") {
-                                  setQuizOpen(true);
-                                } else {
-                                  void send(opt.value);
-                                }
-                              }}
-                            >
-                              {opt.label}
-                            </Button>
-                          ))}
+                      {m.inlinePrompt && m.inlinePrompt.options.length > 0 && (
+                        <div className="grid gap-1.5 pt-0.5">
+                          {m.inlinePrompt.question && (
+                            <p className="flex items-center gap-1 text-[11px] font-medium text-muted-foreground">
+                              <SparklesIcon className="size-3 text-primary" />
+                              <span>{m.inlinePrompt.question}</span>
+                            </p>
+                          )}
+                          <div className="flex flex-wrap gap-1.5">
+                            {m.inlinePrompt.options.map((opt) => (
+                              <Button
+                                key={opt.label}
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                className="h-auto rounded-full bg-card px-3 py-1 text-xs hover:border-primary/50 hover:bg-accent/40"
+                                disabled={thinking}
+                                onClick={() => {
+                                  if (opt.value === "__OPEN_SKIN_QUIZ__") {
+                                    setQuizOpen(true);
+                                  } else {
+                                    void send(opt.value);
+                                  }
+                                }}
+                              >
+                                {opt.label}
+                              </Button>
+                            ))}
+                          </div>
                         </div>
                       )}
 
@@ -903,26 +992,13 @@ export function AiClient({
                       )}
 
                       {m.citations && m.citations.length > 0 && (
-                        <details className="w-full rounded-xl border bg-card/85 px-3.5 py-2 text-xs text-muted-foreground">
-                          <summary className="flex cursor-pointer items-center gap-2 font-medium text-foreground select-none">
-                            <BookOpenIcon className="size-3.5 text-primary" />
-                            <span>{t("Nguồn tham khảo", "Sources")}</span>
-                            <Badge variant="secondary" className="ml-auto font-mono text-[11px]">
-                              {m.citations.length}
-                            </Badge>
-                          </summary>
-                          <ul className="mt-2 grid gap-1.5 border-t pt-2">
-                            {m.citations.map((c, idx) => (
-                              <li key={idx} className="leading-snug">
-                                <span className="mr-1.5 rounded bg-accent px-1.5 py-0.5 font-mono text-[11px] font-medium text-accent-foreground">
-                                  {c.doc_id}
-                                </span>
-                                <span className="font-medium text-foreground">{c.title}</span>
-                                {c.section && <span className="text-muted-foreground"> — {c.section}</span>}
-                              </li>
-                            ))}
-                          </ul>
-                        </details>
+                        <InteractiveCitations
+                          messageId={m.id}
+                          citations={m.citations}
+                          activeKey={activeCitationKey}
+                          onToggleKey={(key) => setActiveCitationKey((prev) => (prev === key ? null : key))}
+                          t={t}
+                        />
                       )}
 
                       {m.routineCard && (
@@ -930,12 +1006,82 @@ export function AiClient({
                           <AiRoutineCard card={m.routineCard} frame={m.frame ?? null} />
                         </div>
                       )}
+
+                      {m.role === "assistant" && streamingMsgId !== m.id && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-0.5 text-[11px] text-muted-foreground">
+                          <button
+                            type="button"
+                            onClick={() => submitFeedback(m, prevUserText, 1)}
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors",
+                              fb?.rating === 1
+                                ? "border-good/45 bg-good-soft/70 font-medium text-good"
+                                : "border-transparent hover:border-border hover:bg-muted/60 hover:text-foreground",
+                            )}
+                            aria-label={t("Câu trả lời hữu ích", "Helpful answer")}
+                            aria-pressed={fb?.rating === 1}
+                          >
+                            <ThumbsUpIcon className="size-3" />
+                            {fb?.rating === 1 && <span>{t("Hữu ích", "Helpful")}</span>}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => submitFeedback(m, prevUserText, -1, fb?.reason)}
+                            className={cn(
+                              "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 transition-colors",
+                              fb?.rating === -1
+                                ? "border-danger/40 bg-danger-soft/60 font-medium text-danger"
+                                : "border-transparent hover:border-border hover:bg-muted/60 hover:text-foreground",
+                            )}
+                            aria-label={t("Câu trả lời chưa tốt", "Needs improvement")}
+                            aria-pressed={fb?.rating === -1}
+                          >
+                            <ThumbsDownIcon className="size-3" />
+                          </button>
+                          {fb?.rating === 1 && (
+                            <span className="text-muted-foreground/80">
+                              {t("Cảm ơn phản hồi của bạn!", "Thanks for your feedback!")}
+                            </span>
+                          )}
+                          {fb?.rating === -1 && (
+                            <div className="flex flex-wrap items-center gap-1">
+                              {(
+                                [
+                                  ["inaccurate", t("Chưa chính xác", "Inaccurate")],
+                                  ["not_personalized", t("Chưa sát hồ sơ da", "Not tailored")],
+                                  ["missing_source", t("Thiếu nguồn", "Missing source")],
+                                ] as const
+                              ).map(([code, lbl]) => (
+                                <button
+                                  key={code}
+                                  type="button"
+                                  onClick={() => submitFeedback(m, prevUserText, -1, code)}
+                                  className={cn(
+                                    "rounded-full border px-2 py-0.5 transition-colors",
+                                    fb.reason === code
+                                      ? "border-primary/50 bg-primary/10 font-medium text-primary"
+                                      : "border-border/70 bg-background hover:border-primary/40 hover:text-foreground",
+                                  )}
+                                >
+                                  {lbl}
+                                </button>
+                              ))}
+                              {fb.reason && (
+                                <span className="ml-0.5 text-muted-foreground/80">
+                                  {t("Đã ghi nhận!", "Recorded!")}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
-                ))
+                  );
+                })
             )}
 
-            {thinking && (
+            {thinking && streamingMsgId === null && (
               <div className="flex items-start gap-3" aria-label={t("Trợ lý đang trả lời", "The assistant is replying")}>
                 <span className="grid size-8 shrink-0 place-items-center rounded-xl border bg-card text-primary shadow-2xs" aria-hidden="true">
                   <FlaskConicalIcon className="size-4 animate-pulse" />
@@ -1003,22 +1149,186 @@ export function AiClient({
   );
 }
 
-function FormattedText({ text }: { text: string }) {
+const INLINE_CITE_RE = /(\[(?:KB|DOC|ACT|PAIR|MATRIX)-[A-Z0-9#_-]+\])/g;
+
+function InteractiveCitations({
+  messageId,
+  citations,
+  activeKey,
+  onToggleKey,
+  t,
+}: {
+  messageId: number;
+  citations: AiCitation[];
+  activeKey: string | null;
+  onToggleKey: (key: string) => void;
+  t: (vi: string, en: string) => string;
+}) {
+  const [panelOpen, setPanelOpen] = useState(false);
+  const hasActiveInMessage = Boolean(activeKey && activeKey.startsWith(`${messageId}:`));
+  const isOpen = panelOpen || hasActiveInMessage;
+
+  return (
+    <div className="w-full rounded-xl border bg-card/85 text-xs text-muted-foreground shadow-2xs">
+      <button
+        type="button"
+        onClick={() => setPanelOpen((o) => !o)}
+        className="flex w-full items-center gap-2 px-3.5 py-2 text-left font-medium text-foreground transition-colors hover:bg-muted/40"
+        aria-expanded={isOpen}
+      >
+        <BookOpenIcon className="size-3.5 shrink-0 text-primary" />
+        <span>{t("Nguồn tham khảo & trích dẫn PubMed", "Sources & PubMed citations")}</span>
+        <Badge variant="secondary" className="ml-auto font-mono text-[11px]">
+          {citations.length}
+        </Badge>
+        <ChevronDownIcon className={cn("size-3.5 shrink-0 text-muted-foreground transition-transform", isOpen && "rotate-180")} />
+      </button>
+
+      {isOpen && (
+        <ul className="grid gap-2 border-t px-3 py-2.5">
+          {citations.map((c, idx) => {
+            const key = `${messageId}:${c.doc_id}`;
+            const expanded = activeKey === key;
+            const pubmedIds = c.pubmed_ids ?? [];
+            const sourceUrls = c.source_urls ?? [];
+            const extraUrls = sourceUrls.filter(
+              (u) => !pubmedIds.some((pmid) => u.includes(`/${pmid}`)),
+            );
+            return (
+              <li
+                key={`${c.doc_id}-${idx}`}
+                className={cn(
+                  "rounded-lg border transition-colors",
+                  expanded ? "border-primary/45 bg-accent/25" : "border-border/70 bg-background/70",
+                )}
+              >
+                <button
+                  type="button"
+                  onClick={() => onToggleKey(key)}
+                  className="flex w-full items-start gap-2 px-2.5 py-2 text-left leading-snug hover:bg-muted/35"
+                  aria-expanded={expanded}
+                >
+                  <span className="mt-0.5 shrink-0 rounded bg-accent px-1.5 py-0.5 font-mono text-[11px] font-semibold text-accent-foreground">
+                    {c.doc_id}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="font-medium text-foreground">{c.title}</span>
+                    {c.section && <span className="text-muted-foreground"> — {c.section}</span>}
+                  </span>
+                  {pubmedIds.length > 0 && (
+                    <Badge variant="outline" className="shrink-0 border-primary/30 bg-primary/5 font-mono text-[10px] text-primary">
+                      PubMed ×{pubmedIds.length}
+                    </Badge>
+                  )}
+                  <ChevronDownIcon
+                    className={cn("mt-0.5 size-3.5 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")}
+                  />
+                </button>
+
+                {expanded && (
+                  <div className="grid gap-2 border-t border-border/60 px-3 py-2.5">
+                    {c.excerpt ? (
+                      <div className="rounded-md border-l-2 border-primary/60 bg-muted/40 px-2.5 py-2 text-[12px] leading-relaxed text-foreground/90 whitespace-pre-wrap">
+                        <FormattedText text={c.excerpt} />
+                      </div>
+                    ) : (
+                      <p className="text-[11px] italic text-muted-foreground">
+                        {t("Không có trích đoạn bổ sung cho mục này.", "No additional excerpt available for this source.")}
+                      </p>
+                    )}
+
+                    {(pubmedIds.length > 0 || extraUrls.length > 0) && (
+                      <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                        <span className="text-[11px] font-medium text-muted-foreground">
+                          {t("Liên kết gốc:", "Original links:")}
+                        </span>
+                        {pubmedIds.map((pmid) => (
+                          <a
+                            key={pmid}
+                            href={`https://pubmed.ncbi.nlm.nih.gov/${pmid}/`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full border border-primary/35 bg-primary/10 px-2 py-0.5 font-mono text-[11px] font-medium text-primary transition-colors hover:bg-primary/20"
+                          >
+                            <span>PMID:{pmid}</span>
+                            <ExternalLinkIcon className="size-3" />
+                          </a>
+                        ))}
+                        {extraUrls.map((url) => (
+                          <a
+                            key={url}
+                            href={url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 rounded-full border bg-background px-2 py-0.5 text-[11px] font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary"
+                          >
+                            <span>{t("Tài liệu gốc", "Source link")}</span>
+                            <ExternalLinkIcon className="size-3" />
+                          </a>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function FormattedText({
+  text,
+  citations,
+  onCitationClick,
+}: {
+  text: string;
+  citations?: AiCitation[];
+  onCitationClick?: (docId: string) => void;
+}) {
+  const knownIds = new Set((citations ?? []).map((c) => c.doc_id));
+  const renderWithCites = (raw: string, keyPrefix: string) => {
+    if (!onCitationClick || knownIds.size === 0) return raw;
+    const parts = raw.split(INLINE_CITE_RE);
+    if (parts.length === 1) return raw;
+    return parts.map((part, idx) => {
+      if (part.startsWith("[") && part.endsWith("]")) {
+        const docId = part.slice(1, -1);
+        if (knownIds.has(docId)) {
+          return (
+            <button
+              key={`${keyPrefix}-c-${idx}`}
+              type="button"
+              onClick={() => onCitationClick(docId)}
+              className="mx-0.5 inline-flex items-center rounded bg-primary/12 px-1.5 py-0.5 font-mono text-[0.78em] font-semibold text-primary transition-colors hover:bg-primary/22"
+              title={docId}
+            >
+              {docId}
+            </button>
+          );
+        }
+      }
+      return <span key={`${keyPrefix}-t-${idx}`}>{part}</span>;
+    });
+  };
+
   return (
     <>
       {parseInline(text).map((seg, i) =>
         seg.bold ? (
           <strong key={i} className="font-semibold">
-            {seg.text}
+            {renderWithCites(seg.text, `b${i}`)}
           </strong>
         ) : seg.italic ? (
-          <em key={i}>{seg.text}</em>
+          <em key={i}>{renderWithCites(seg.text, `i${i}`)}</em>
         ) : seg.code ? (
           <code key={i} className="rounded bg-accent/60 px-1.5 py-0.5 font-mono text-[0.85em] text-accent-foreground">
             {seg.text}
           </code>
         ) : (
-          <span key={i}>{seg.text}</span>
+          <span key={i}>{renderWithCites(seg.text, `s${i}`)}</span>
         ),
       )}
     </>

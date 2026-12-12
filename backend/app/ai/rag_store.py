@@ -280,6 +280,8 @@ class KnowledgeChunk:
     ngram_tf: dict[str, float] = field(default_factory=dict)
     ngram_norm: float = 0.0
     questions: list[str] = field(default_factory=list)  # search only, never shown
+    source_id: str = ""
+    source_url: str = ""
 
 
 def _tokenize(text: str) -> list[str]:
@@ -443,6 +445,8 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
             doc_type = fm.get("doc_type", "general")
             title = fm.get("title", path.stem)
             tags = fm.get("tags", [])
+            source_id = str(fm.get("source_id", "") or "")
+            source_url = str(fm.get("source_url", "") or "")
 
             sections: list[tuple[str, str]] = []
             cur_heading = "Tổng quan"
@@ -501,6 +505,8 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
                             if heading_part.lower() in sec_title.lower()
                             for q in qs
                         ],
+                        source_id=source_id,
+                        source_url=source_url,
                     )
                 )
 
@@ -655,19 +661,29 @@ class HybridRagStore:
             if client is None:
                 http.close()
 
-    def build_dense_index(self, client: httpx.Client | None = None) -> bool:
-        """Embed every chunk (or load the cached vectors). Returns whether dense search is ready."""
+    @property
+    def dense_ready(self) -> bool:
+        return self._dense_vectors is not None and self._dense_hash == self._corpus_fingerprint()
+
+    def _try_load_dense_cache(self) -> list[list[float]] | None:
         fp = self._corpus_fingerprint()
         if self._dense_vectors is not None and self._dense_hash == fp:
-            return True
+            return self._dense_vectors
         if EMBED_CACHE_PATH.exists():
             try:
                 cached = json.loads(EMBED_CACHE_PATH.read_text(encoding="utf-8"))
                 if cached.get("fingerprint") == fp and len(cached.get("vectors", [])) == self.N:
                     self._dense_vectors, self._dense_hash = cached["vectors"], fp
-                    return True
+                    return self._dense_vectors
             except Exception:
                 pass
+        return None
+
+    def build_dense_index(self, client: httpx.Client | None = None) -> bool:
+        """Embed every chunk (or load the cached vectors). Returns whether dense search is ready."""
+        if self._try_load_dense_cache() is not None:
+            return True
+        fp = self._corpus_fingerprint()
         vectors = self._fetch_embeddings([c.text for c in self.chunks], client=client)
         if not vectors or len(vectors) != self.N:
             return False
@@ -682,17 +698,18 @@ class HybridRagStore:
         return True
 
     def _ensure_dense_index(self, client: httpx.Client | None = None) -> list[list[float]] | None:
-        """Vectors if the index is ready. Otherwise start building it in the background (unless a
-        recent failure says to wait) and let this request use sparse retrieval only, so a slow or
-        broken embeddings API never holds up an answer."""
+        """Vectors if the index is ready (or cached on disk). Otherwise start building it in the
+        background (unless a recent failure says to wait) and let this request use sparse retrieval
+        only, so a slow or broken embeddings API never holds up an answer."""
         if not settings.openrouter_api_key or not settings.ai_embedding_model:
             return None
         # Checked first: after a failure, even a ready index must not send the query to be embedded,
         # or every request waits out the embeddings timeout while the API is down.
         if self._dense_cooling_down():
             return None
-        if self._dense_vectors is not None and self._dense_hash == self._corpus_fingerprint():
-            return self._dense_vectors
+        cached = self._try_load_dense_cache()
+        if cached is not None:
+            return cached
         with self._dense_lock:
             if self._dense_building:
                 return None
@@ -866,6 +883,8 @@ class HybridRagStore:
                         "content": c.full_context,
                         "rrf_score": round(rrf_scores[idx], 5),
                         "bm25": round(bm25[idx], 3),
+                        "source_id": c.source_id,
+                        "source_url": c.source_url,
                     }
                 )
 
@@ -889,6 +908,141 @@ _REFERENCE_QUERY = re.compile(
 @functools.lru_cache(maxsize=1024)
 def _is_reference_section(section: str) -> bool:
     return _REFERENCE_SECTION.search(fold_vietnamese(section)) is not None
+
+
+COHERE_RERANK_URL = "https://api.cohere.com/v2/rerank"
+JINA_RERANK_URL = "https://api.jina.ai/v1/rerank"
+OPENROUTER_RERANK_URL = "https://openrouter.ai/api/v1/rerank"
+DEFAULT_COHERE_RERANK_MODEL = "rerank-multilingual-v3.0"
+DEFAULT_JINA_RERANK_MODEL = "jina-reranker-v2-base-multilingual"
+DEFAULT_OPENROUTER_RERANK_MODEL = "cohere/rerank-4-fast"
+RERANK_RETRY_AFTER_S = 300.0
+CROSS_ENCODER_PROVIDERS = ("openrouter", "cohere", "jina")
+
+_rerank_failed_at: dict[str, float] = {}
+
+
+def reset_rerank_cooldown() -> None:
+    """Clear cross-encoder reranker failure cooldown (useful in tests or diagnostics)."""
+    _rerank_failed_at.clear()
+
+
+def resolve_rerank_provider() -> str:
+    """Active reranker backend: 'cohere' | 'jina' | 'openrouter' | 'llm' | 'off'."""
+    pref = (settings.ai_rerank_provider or "auto").strip().lower()
+    if pref == "off":
+        return "off"
+    if pref == "cohere":
+        return "cohere" if settings.cohere_api_key else "off"
+    if pref == "jina":
+        return "jina" if settings.jina_api_key else "off"
+    if pref == "openrouter":
+        return "openrouter" if settings.openrouter_api_key else "off"
+    if pref == "llm":
+        return "llm" if (settings.openrouter_api_key and settings.ai_rerank_enabled) else "off"
+    # auto: prefer dedicated cross-encoder keys, then OpenRouter Rerank when enabled
+    if settings.cohere_api_key:
+        return "cohere"
+    if settings.jina_api_key:
+        return "jina"
+    if settings.ai_rerank_enabled and settings.openrouter_api_key:
+        return "openrouter"
+    return "off"
+
+
+def _rerank_cooling_down(provider: str) -> bool:
+    failed = _rerank_failed_at.get(provider)
+    return failed is not None and (time.monotonic() - failed) < RERANK_RETRY_AFTER_S
+
+
+def cross_encoder_rerank(
+    query: str,
+    hits: list[dict[str, Any]],
+    *,
+    top_n: int = 3,
+    client: httpx.Client | None = None,
+    timeout: float = 8.0,
+) -> tuple[list[dict[str, Any]], str | None]:
+    """Rerank already-verified RAG hits with a real Cross-Encoder (Cohere v2 or Jina v1).
+
+    Returns (reranked_hits, provider_used). Falls back cleanly to (hits[:top_n], None)
+    when no cross-encoder key is configured, during cooldown, or on any upstream error.
+    """
+    provider = resolve_rerank_provider()
+    if provider not in ("cohere", "jina", "openrouter") or len(hits) <= 1:
+        return hits[:top_n], None
+    if _rerank_cooling_down(provider):
+        return hits[:top_n], None
+
+    if provider == "cohere":
+        url = COHERE_RERANK_URL
+        api_key = settings.cohere_api_key
+        model = settings.ai_rerank_model or DEFAULT_COHERE_RERANK_MODEL
+    elif provider == "jina":
+        url = JINA_RERANK_URL
+        api_key = settings.jina_api_key
+        model = settings.ai_rerank_model or DEFAULT_JINA_RERANK_MODEL
+    else:
+        url = OPENROUTER_RERANK_URL
+        api_key = settings.openrouter_api_key
+        model = settings.ai_rerank_model or DEFAULT_OPENROUTER_RERANK_MODEL
+
+    documents = [
+        f"{h.get('title', '')} — {h.get('section', '')}\n{h.get('body', h.get('content', ''))[:1200]}"
+        for h in hits
+    ]
+    payload = {
+        "model": model,
+        "query": query,
+        "documents": documents,
+        "top_n": min(top_n, len(hits)),
+    }
+    headers = {
+        "Authorization": f"Bearer {api_key}",
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+    }
+    if provider == "openrouter":
+        headers["HTTP-Referer"] = settings.frontend_url
+        headers["X-Title"] = "SkinRoutine AI Rerank"
+    http = client or httpx.Client(timeout=timeout)
+    try:
+        resp = http.post(url, json=payload, headers=headers, timeout=timeout)
+        if resp.status_code != 200:
+            log.warning("%s rerank returned HTTP %s", provider, resp.status_code)
+            _rerank_failed_at[provider] = time.monotonic()
+            return hits[:top_n], None
+        results = resp.json().get("results", [])
+        if not isinstance(results, list) or not results:
+            _rerank_failed_at[provider] = time.monotonic()
+            return hits[:top_n], None
+        ordered = sorted(results, key=lambda item: float(item.get("relevance_score", 0.0)), reverse=True)
+        chosen: list[dict[str, Any]] = []
+        seen_idx: set[int] = set()
+        for item in ordered:
+            idx = item.get("index")
+            if isinstance(idx, int) and 0 <= idx < len(hits) and idx not in seen_idx:
+                seen_idx.add(idx)
+                hit_copy = dict(hits[idx])
+                hit_copy["rerank_score"] = round(float(item.get("relevance_score", 0.0)), 5)
+                chosen.append(hit_copy)
+                if len(chosen) >= top_n:
+                    break
+        if not chosen:
+            return hits[:top_n], None
+        for i, h in enumerate(hits):
+            if len(chosen) >= top_n:
+                break
+            if i not in seen_idx:
+                chosen.append(dict(h))
+        return chosen[:top_n], provider
+    except Exception as exc:
+        log.warning("%s rerank unavailable, falling back to RRF order: %s", provider, exc)
+        _rerank_failed_at[provider] = time.monotonic()
+        return hits[:top_n], None
+    finally:
+        if client is None:
+            http.close()
 
 
 @functools.lru_cache(maxsize=1)

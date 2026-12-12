@@ -27,6 +27,7 @@ from ..repository import _to_model
 from ..scoring import allergens, analyze, kb
 from ..scoring.allergens import Avoid
 from ..scoring.analysis import ProductAnalysis
+from ..scoring.table import TABLE_ID_TO_CLASS
 from .knowledge import COMPARE_CUES, INTERACTION_CUES, detect_actives, has_cue
 from .solver import LT_TO_CATEGORY
 
@@ -37,7 +38,7 @@ from .solver import LT_TO_CATEGORY
 CATEGORY_CUES: list[tuple[Category, tuple[str, ...]]] = [
     (Category.makeup_remover, ("tay trang", "dau tay trang", "sap tay trang", "nuoc tay trang", "micellar", "makeup remover", "cleansing oil", "cleansing balm")),
     (Category.cleanser, ("sua rua mat", "srm", "rua mat", "cleanser", "gel rua mat", "bot rua mat", "facial wash", "face wash")),
-    (Category.sunscreen, ("kem chong nang", "chong nang", "kcn", "sunscreen", "spf", "sunblock", "sunstick")),
+    (Category.sunscreen, ("kem chong nang", "chong nang", "kcn", "sunscreen", "spf", "sunblock", "sunstick", "mang loc uv", "uv filter")),
     (Category.eye_cream, ("kem mat", "duong mat", "eye cream", "eye serum")),
     (Category.moisturizer, ("kem duong", "gel duong", "duong am", "sua duong", "lotion", "emulsion", "moisturizer", "moisturiser", "kem phuc hoi", "kem khoa am")),
     (Category.toner, ("toner", "nuoc hoa hong", "nuoc can bang", "toner pad")),
@@ -57,35 +58,8 @@ TEXTURE_CUES: list[tuple[Texture, tuple[str, ...]]] = [
 ]
 
 # Map 55-active solver IDs -> backend ActiveClass enum
-SOLVER_ID_TO_ACTIVE_CLASS: dict[int, ActiveClass] = {
-    1: ActiveClass.retinoid,
-    2: ActiveClass.retinoid,
-    3: ActiveClass.bakuchiol,
-    4: ActiveClass.retinoid,
-    5: ActiveClass.retinoid,
-    6: ActiveClass.retinoid,
-    7: ActiveClass.bha,
-    8: ActiveClass.aha,
-    9: ActiveClass.pha,
-    10: ActiveClass.azelaic_acid,
-    11: ActiveClass.aha,
-    12: ActiveClass.aha,
-    13: ActiveClass.bha,
-    14: ActiveClass.niacinamide,
-    15: ActiveClass.vitamin_c,
-    16: ActiveClass.tranexamic_acid,
-    17: ActiveClass.arbutin,
-    21: ActiveClass.glutathione,
-    23: ActiveClass.thiamidol,
-    25: ActiveClass.hyaluronic_acid,
-    26: ActiveClass.peptide,
-    27: ActiveClass.panthenol,
-    28: ActiveClass.ceramide,
-    34: ActiveClass.centella,
-    37: ActiveClass.zinc,
-    39: ActiveClass.sulfur,
-    40: ActiveClass.benzoyl_peroxide,
-}
+# The one mapping of the 55-active table (scoring/table.py), shared with the scorer and the solver.
+SOLVER_ID_TO_ACTIVE_CLASS: dict[int, ActiveClass] = TABLE_ID_TO_CLASS
 
 # Extra ActiveClass cues not represented in the 55-active solver CSV (e.g. Kojic Acid)
 EXTRA_ACTIVE_CLASS_CUES: list[tuple[ActiveClass, tuple[str, ...]]] = [
@@ -118,7 +92,52 @@ EXTRA_INCI_ACTIVES: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
     ("Enzyme", ("enzyme", "papain", "bromelain"), ("papain", "bromelain")),
     ("Spicule (Vi kim)", ("spicule", "vi kim", "reedle"), ("hydrolyzed sponge", "spicule")),
     ("Caffeine", ("caffeine",), ("caffeine",)),
+    ("Idebenone / CoQ10", ("coq10", "idebenone", "ubiquinone"), ("ubiquinone", "idebenone", "coq10", "hydroxydecyl ubiquinone")),
+    ("Melasyl", ("melasyl",), ("melasyl", "2-mercaptonicotinoyl")),
+    ("Đất sét khoáng", ("dat set", "kaolin", "bentonite", "clay"), ("kaolin", "bentonite", "montmorillonite", "dat set", "clay")),
+    ("Hydrocolloid / Dán mụn", ("hydrocolloid", "dan mun", "mieng dan mun"), ("hydrocolloid", "acne pimple master patch", "clear fit master patch", "acne-clearing", "liquid patch")),
+    ("IPPN / IPMP", ("ippn", "ipmp"), ("o-cymen-5-ol", "ipmp", "ippn", "isopropylmethylphenol")),
+    ("HOCl", ("hocl", "hypochlorous"), ("hypochlorous", "hocl")),
+    ("Bọc Liposome", ("liposome",), ("liposome", "phosphatidylcholine", "hydrogenated lecithin")),
+    ("NAD+ & NMN", ("nad+", "nmn"), ("nicotinamide mononucleotide", "nicotinamide adenine", "nad+", "nmn")),
+    ("Peeling Gel", ("peeling gel", "gommage"), ("peeling gel", "gommage")),
+    ("Vitamin K / Haloxyl", ("haloxyl", "vitamin k"), ("phytonadione", "menadione", "haloxyl", "chrysin", "vitamin k")),
+    ("Dầu thực vật", ("dau thuc vat", "facial oil", "dau duong"), ("simmondsia chinensis", "rosa canina", "argania spinosa", "sclerocarya birrea", "helianthus annuus seed oil", "prunus amygdalus dulcis oil", "camellia japonica seed oil", "persea gratissima oil")),
 ]
+
+
+# Entries above that became active classes (scoring/kb.py detects them on every product).
+INCI_LABEL_TO_CLASS: dict[str, ActiveClass] = {
+    "Idebenone / CoQ10": ActiveClass.coq10,
+    "Melasyl": ActiveClass.melasyl,
+    "Đất sét khoáng": ActiveClass.clay,
+    "Hydrocolloid / Dán mụn": ActiveClass.hydrocolloid,
+    "IPPN / IPMP": ActiveClass.ipmp,
+    "HOCl": ActiveClass.hocl,
+    "Bọc Liposome": ActiveClass.liposome,
+    "NAD+ & NMN": ActiveClass.nad_nmn,
+    "Peeling Gel": ActiveClass.peeling_gel,
+    "Vitamin K / Haloxyl": ActiveClass.vitamin_k,
+    "Dầu thực vật": ActiveClass.plant_oil,
+    "Ectoin": ActiveClass.ectoin,
+    "Squalane": ActiveClass.squalane,
+    "Urea": ActiveClass.urea_nmf,
+    "PDRN": ActiveClass.pdrn,
+    "Exosome": ActiveClass.exosome,
+    "Ốc sên (Snail)": ActiveClass.snail,
+    "Collagen": ActiveClass.collagen,
+    "Ferulic Acid": ActiveClass.ferulic,
+    "SymWhite 377": ActiveClass.symwhite,
+    "Astaxanthin": ActiveClass.nag_astaxanthin,
+    "Keo ong (Propolis)": ActiveClass.propolis_green_tea,
+    "Tràm trà (Tea Tree)": ActiveClass.tea_tree_heartleaf,
+    "Diếp cá (Heartleaf)": ActiveClass.tea_tree_heartleaf,
+    "Galactomyces": ActiveClass.ferment,
+    "Bifida": ActiveClass.ferment,
+    "Enzyme": ActiveClass.enzyme,
+    "Spicule (Vi kim)": ActiveClass.spicule,
+    "Caffeine": ActiveClass.caffeine,
+}
 
 
 @functools.lru_cache(maxsize=2048)
@@ -126,26 +145,56 @@ def _analyze_signature(
     pid: str,
     ingredients: tuple[str, ...],
     actives: tuple[tuple[str, float | None], ...],
-) -> ProductAnalysis:
+    name: str = "",
+    category: str = "serum",
+    texture: str | None = None,
+) -> tuple[dict[ActiveClass, float], bool, tuple[str, ...], bool, tuple[str, ...], tuple[str, ...], tuple[str, ...], dict[ActiveClass, tuple[str, ...]]]:
+    # Name, category and texture matter to the analysis too (patches and peeling gels are told by
+    # name, UV filters count in sunscreens, oils in oil products), so they are part of the key.
     dummy = Product(
         id=pid,
-        name=pid,
+        name=name or pid,
         brand="cached",
-        category=Category.serum,
+        category=Category(category),
+        texture=texture,
         ingredients=list(ingredients),
         actives=[],
     )
     from ..models import ActiveSpec
 
     dummy.actives = [ActiveSpec(name=ActiveClass(n), percent=pct) for n, pct in actives]
-    return analyze(dummy)
+    a = analyze(dummy)
+    return (
+        dict(a.actives),
+        a.fragrance,
+        tuple(a.fragrance_allergens),
+        a.drying_alcohol,
+        tuple(a.essential_oils),
+        tuple(a.comedogenic),
+        tuple(a.harsh_surfactants),
+        {k: tuple(v) for k, v in a.trace_actives.items()},
+    )
 
 
 def _analyze_cached(p: Product) -> ProductAnalysis:
-    return _analyze_signature(
+    acts, frag, frag_all, dry_alc, eo, comedo, sls, traces = _analyze_signature(
         p.id,
         tuple(p.ingredients),
         tuple((a.name.value, a.percent) for a in p.actives),
+        p.name,
+        p.category.value,
+        p.texture.value if p.texture else None,
+    )
+    return ProductAnalysis(
+        product=p,
+        actives=dict(acts),
+        fragrance=frag,
+        fragrance_allergens=list(frag_all),
+        drying_alcohol=dry_alc,
+        essential_oils=list(eo),
+        comedogenic=list(comedo),
+        harsh_surfactants=list(sls),
+        trace_actives={k: list(v) for k, v in traces.items()},
     )
 
 BRAND_SHORT_ALIASES: dict[str, str] = {
@@ -260,6 +309,7 @@ class ParsedProductQuery:
     is_combine_check: bool = False
     raw_terms: list[str] = field(default_factory=list)
     wants_mask: bool = False
+    wants_patch: bool = False
     wants_exfoliant: bool = False
     wants_lip: bool = False
     wants_lash: bool = False
@@ -432,6 +482,10 @@ def parse_product_query(
             pq.textures.append(tex)
 
     pq.wants_mask = has_cue(MASK_CUES, folded)
+    pq.wants_patch = has_cue(["dan mun", "mieng dan mun", "hydrocolloid", "pimple patch", "acne patch"], folded)
+    if not pq.categories and not pq.wants_mask and has_cue(["dat set", "kaolin", "bentonite", "clay"], folded):
+        # 'Tìm đất sét khoáng' usually means clay wash-off masks even without saying 'mặt nạ'.
+        pq.wants_mask = True
     pq.wants_exfoliant = has_cue(EXFOLIANT_CUES, folded)
     pq.wants_lip = has_cue(LIP_CUES, folded)
     pq.wants_lash = has_cue(LASH_CUES, folded)
@@ -448,6 +502,9 @@ def parse_product_query(
         if has_cue(list(cues), folded) and cls not in pq.actives:
             pq.actives.append(cls)
     for label_txt, cues, inci_keys in EXTRA_INCI_ACTIVES:
+        # Now an active class of its own: matching the class is enough, don't also demand the cue words.
+        if INCI_LABEL_TO_CLASS.get(label_txt) in pq.actives:
+            continue
         if has_cue(list(cues), folded):
             entry = (label_txt, inci_keys)
             if entry not in pq.inci_terms:
@@ -505,7 +562,11 @@ def parse_product_query(
             "co gay bit tac",
             "co gay mun",
             "co con khong",
-            "co huong lieu khong",
+            "con kho",
+            "co huong lieu",
+            "gia bao nhieu",
+            "bao nhieu tien",
+            "gia may",
             "kiem tra san pham",
             "phan tich",
         )
@@ -520,6 +581,7 @@ def parse_product_query(
         "nao", "duoi", "tren", "tam", "bang", "thanh", "phan", "inci", "dung", "chung",
         "on", "gay", "bit", "tac", "mun", "tham", "nam", "sang", "mua", "nen", "loai",
         "kiem", "tra", "phan", "tich", "gia", "re", "huong", "lieu", "con", "cau", "oi",
+        "cac", "nhung", "mon", "tuyp", "phu",
     }
     tokens = re.findall(r"[a-z0-9]+", folded)
     brand_tokens = {
@@ -768,6 +830,7 @@ def handle_product_query(
         or pq.min_price
         or pq.exclude_flags
         or pq.wants_mask
+        or pq.wants_patch
         or pq.wants_lip
         or pq.wants_lash
         or has_specific_query
@@ -923,6 +986,8 @@ def handle_product_query(
             matched_pairs = [(p, a) for p, a in matched_pairs if is_lip_care(p)]
         elif pq.wants_lash:
             matched_pairs = [(p, a) for p, a in matched_pairs if is_lash_care(p)]
+        elif pq.wants_patch:
+            matched_pairs = [(p, a) for p, a in matched_pairs if is_patch(p) and not is_lip_care(p) and not is_lash_care(p)]
         else:
             matched_pairs = [
                 (p, a) for p, a in matched_pairs
@@ -989,6 +1054,20 @@ def handle_product_query(
             avoid=avoid,
         )
         candidates, total = search_all(relaxed, actives_any=True)
+        if not candidates and pq.actives and pq.inci_terms and pq.actives_any:
+            c_act, _ = search_all(relaxed, actives_any=True, include_inci=False)
+            c_inci, _ = search_all(
+                catalog.Filters(categories=pq.categories, brands=pq.brands, exclude=pq.exclude_flags, avoid=avoid),
+                actives_any=True,
+                include_inci=True,
+            )
+            seen_rel: set[str] = set()
+            candidates = []
+            for pair in [*c_inci, *c_act]:
+                if pair[0].id not in seen_rel:
+                    seen_rel.add(pair[0].id)
+                    candidates.append(pair)
+            total = len(candidates)
         if candidates:
             relaxed_note = (
                 " *(Mình đã nới nhẹ điều kiện giá/loại da để tìm các lựa chọn an toàn gần nhất còn khớp dị ứng của bạn.)*"
@@ -1064,6 +1143,10 @@ def handle_product_query(
                     0,
                     (f"Chứa đúng thành phần cần tìm: {', '.join(matched_labels)}" if lang == "vi" else f"Contains target ingredient(s): {', '.join(matched_labels)}"),
                 )
+            if any(lbl == "Dầu thực vật" for lbl in matched_labels) and p.texture == Texture.oil:
+                fit = min(100, fit + 8)
+            if any(lbl == "Đất sét khoáng" for lbl in matched_labels) and any(w in kb.fold_vietnamese(p.name) for w in ("clay", "dat set", "volcanic", "kaolin")):
+                fit = min(100, fit + 8)
         # Mild boost if extra name tokens match
         if pq.raw_terms:
             hay = kb.fold_vietnamese(f"{p.name} {p.brand}")

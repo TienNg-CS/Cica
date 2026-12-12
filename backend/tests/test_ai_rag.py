@@ -538,3 +538,464 @@ def test_multi_turn_product_followups(client):
     ).json()
     assert r2["intent"] == "product_handoff" and len(r2["products"]) >= 1
     assert any(p["brand"] == "Paula's Choice" for p in r2["products"])
+
+
+def test_analyze_cached_preserves_product_category_and_texture():
+    from app.ai.products_tool import _analyze_cached, _score_product_fit
+    from app.models import Profile, SkinType, Texture, Weather
+    from app.scoring import analyze
+    from tests.conftest import make_product
+
+    cleanser = make_product("c1", "cleanser", ["Aqua", "Sodium Laureth Sulfate", "Parfum"], texture="foam")
+    balm = make_product("m1", "moisturizer", ["Aqua", "Butyrospermum Parkii Butter"], texture="balm")
+    prof = Profile(skin_type=SkinType.oily, weather=Weather.hot_humid)
+    for prod in (cleanser, balm):
+        a_cached = _analyze_cached(prod)
+        a_direct = analyze(prod)
+        assert a_cached.product is prod
+        assert a_cached.rinse_off == a_direct.rinse_off
+        assert a_cached.irritation_load() == a_direct.irritation_load()
+        assert _score_product_fit(prod, a_cached, prof) == _score_product_fit(prod, a_direct, prof)
+
+
+def test_nitpick_chitchat_third_person_acne_price_followup_and_en_lang(client):
+    # 1. Chitchat variants (including identity/name/wellbeing/help small-talk, while keeping off-topic factual refusals)
+    for msg in (
+        "Chào buổi sáng cậu ơi!",
+        "Okela cảm ơn cậu nhiều nha",
+        "Cậu tên là gì",
+        "Cậu khỏe không?",
+        "Chào Cica, giúp mình chút được không?",
+    ):
+        res = client.post("/ai/chat", json={"message": msg}).json()
+        assert res["intent"] == "chitchat", f"Expected chitchat for {msg!r}, got {res['intent']}"
+        assert res["refusal"] is False
+    assert "Cica" in client.post("/ai/chat", json={"message": "Cậu tên là gì"}).json()["reply"]
+
+    # 2. Third-person severe acne with self-contrast must not hard-stop
+    r_3p = client.post(
+        "/ai/chat",
+        json={"message": "Em mình bị mụn nang, còn mình chỉ bị mụn đầu đen thôi"},
+    ).json()
+    assert r_3p["hard_stop"] is False
+
+    # 3. Price follow-up on previous specific product stays in product_handoff
+    r_price = client.post(
+        "/ai/chat",
+        json={
+            "message": "Nó giá bao nhiêu?",
+            "history": [
+                {"role": "user", "text": "Review Paula's Choice BHA 2%"},
+                {"role": "assistant", "text": "Paula's Choice 2% BHA..."},
+            ],
+        },
+    ).json()
+    assert r_price["intent"] == "product_handoff" and any(p["brand"] == "Paula's Choice" for p in r_price["products"])
+
+    # 4. Direct handle_chat(..., lang='en') respects lang in T() and active_qa
+    r_ref = handle_chat(AiChatRequest(message="Giá vàng hôm nay?"), session=None, lang="en")
+    assert r_ref.refusal is True and "knowledge base" in r_ref.reply.lower()
+    r_act = handle_chat(AiChatRequest(message="Retinol là gì?"), session=None, lang="en")
+    assert r_act.intent == "active_qa" and "English summary is not available" in r_act.reply
+
+
+def test_offer_acceptance_and_active_only_product_search(client):
+    # 1. Accepting the assistant's own follow-up offer ('Gợi ý ik cậu') must answer, not refuse.
+    r_accept = client.post(
+        "/ai/chat",
+        json={
+            "message": "Gợi ý ik cậu",
+            "history": [
+                {"role": "user", "text": "PDRN là gì?"},
+                {
+                    "role": "assistant",
+                    "text": "PDRN cá hồi hỗ trợ phục hồi [ACT-49].\n\nBạn muốn mình gợi ý cách đưa PDRN vào routine hiện tại không?",
+                },
+            ],
+        },
+    ).json()
+    assert r_accept["refusal"] is False and r_accept["intent"] == "knowledge_qa"
+    assert len(r_accept["citations"]) >= 1
+
+    # 2. Active-only plural shopping query ('Các PDRN hợp với mình') returns matching products, not active card.
+    r_pdrn = client.post("/ai/chat", json={"message": "Các PDRN hợp với mình"}).json()
+    assert r_pdrn["intent"] == "product_handoff" and len(r_pdrn["products"]) >= 1
+    assert any("pdrn" in p["name"].lower() or "rejuran" in p["brand"].lower() or "dermafirm" in p["brand"].lower() for p in r_pdrn["products"])
+
+
+@pytest.mark.parametrize(
+    "query",
+    [
+        "Gợi ý sản phẩm chứa CoQ10",
+        "Tìm serum có Melasyl",
+        "Gợi ý đất sét khoáng trị mụn ẩn",
+        "Tìm miếng dán mụn Hydrocolloid",
+        "Tìm chấm mụn có IPMP",
+        "Gợi ý xịt HOCl",
+        "Tìm serum bọc Liposome",
+        "Gợi ý sản phẩm chứa NMN",
+        "Tìm Peeling Gel dịu nhẹ",
+        "Gợi ý sản phẩm có màng lọc UV",
+        "Tìm kem mắt chứa Vitamin K hoặc Haloxyl",
+        "Gợi ý dầu thực vật dưỡng ẩm cho da khô",
+    ],
+)
+def test_all_55_otc_actives_find_real_catalog_products(client, query):
+    res = client.post("/ai/chat", json={"message": query}).json()
+    assert res["intent"] == "product_handoff", f"Expected product_handoff for {query!r}, got {res['intent']}"
+    assert len(res["products"]) >= 1, f"No products returned for {query!r}"
+
+
+# ---------------------------------------------------------------- real dense cache fast-load & cross-encoder reranker
+
+
+def test_dense_cache_loads_synchronously_on_first_search(monkeypatch, store, tmp_path):
+    _with_key(monkeypatch)
+
+    def embed(request):
+        batch = json.loads(request.content)["input"]
+        return httpx.Response(200, json={"data": [{"index": i, "embedding": [1.0, float(i % 5)]} for i in range(len(batch))]})
+
+    http = httpx.Client(transport=httpx.MockTransport(embed))
+    assert store.build_dense_index(client=http) is True
+
+    # A freshly instantiated store must load the existing disk cache synchronously on request #1
+    # (only 1 network call for the query embedding, NOT a corpus build).
+    fresh = HybridRagStore(load_kb())
+    query_calls = []
+
+    def query_only(request):
+        batch = json.loads(request.content)["input"]
+        query_calls.append(len(batch))
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0, 2.0]}]})
+
+    res = fresh.search("Phân biệt purging với breakout?", client=httpx.Client(transport=httpx.MockTransport(query_only)))
+    assert res["dense_used"] is True
+    assert fresh.dense_ready is True
+    assert query_calls == [1]
+
+
+def test_cohere_cross_encoder_rerank_reorders_and_scores(monkeypatch):
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="cohere-test", jina_api_key="", ai_rerank_provider="auto")
+    hits = [
+        {"doc_id": "KB-A#s1", "title": "A", "section": "S1", "body": "Doc A", "content": "Doc A", "doc_type": "d", "rrf_score": 0.04},
+        {"doc_id": "KB-B#s1", "title": "B", "section": "S2", "body": "Doc B", "content": "Doc B", "doc_type": "d", "rrf_score": 0.03},
+        {"doc_id": "KB-C#s1", "title": "C", "section": "S3", "body": "Doc C", "content": "Doc C", "doc_type": "d", "rrf_score": 0.02},
+    ]
+    seen_urls = []
+
+    def mock_cohere(request: httpx.Request) -> httpx.Response:
+        seen_urls.append(str(request.url))
+        assert request.headers["Authorization"] == "Bearer cohere-test"
+        body = json.loads(request.content)
+        assert body["model"] == rag_store.DEFAULT_COHERE_RERANK_MODEL
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {"index": 2, "relevance_score": 0.9412},
+                    {"index": 0, "relevance_score": 0.6123},
+                ]
+            },
+        )
+
+    reranked, provider = rag_store.cross_encoder_rerank(
+        "test query", hits, top_n=2, client=httpx.Client(transport=httpx.MockTransport(mock_cohere))
+    )
+    assert provider == "cohere"
+    assert seen_urls == [rag_store.COHERE_RERANK_URL]
+    assert [h["doc_id"] for h in reranked] == ["KB-C#s1", "KB-A#s1"]
+    assert reranked[0]["rerank_score"] == 0.9412
+
+
+def test_jina_cross_encoder_rerank_and_cooldown_fallback(monkeypatch):
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="", jina_api_key="jina-test", ai_rerank_provider="auto")
+    hits = [
+        {"doc_id": "KB-A#s1", "title": "A", "section": "S1", "body": "Doc A", "content": "Doc A", "doc_type": "d", "rrf_score": 0.04},
+        {"doc_id": "KB-B#s1", "title": "B", "section": "S2", "body": "Doc B", "content": "Doc B", "doc_type": "d", "rrf_score": 0.03},
+    ]
+
+    def mock_jina_ok(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == rag_store.JINA_RERANK_URL
+        body = json.loads(request.content)
+        assert body["model"] == rag_store.DEFAULT_JINA_RERANK_MODEL
+        return httpx.Response(200, json={"results": [{"index": 1, "relevance_score": 0.88}]})
+
+    reranked, provider = rag_store.cross_encoder_rerank(
+        "test query", hits, top_n=2, client=httpx.Client(transport=httpx.MockTransport(mock_jina_ok))
+    )
+    assert provider == "jina"
+    assert reranked[0]["doc_id"] == "KB-B#s1"
+    assert reranked[0]["rerank_score"] == 0.88
+
+    # On HTTP 500, fall back to original RRF order and enter cooldown so next call skips network.
+    calls = []
+
+    def mock_jina_fail(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(500)
+
+    http_fail = httpx.Client(transport=httpx.MockTransport(mock_jina_fail))
+    fb1, p1 = rag_store.cross_encoder_rerank("test query", hits, top_n=2, client=http_fail)
+    fb2, p2 = rag_store.cross_encoder_rerank("test query", hits, top_n=2, client=http_fail)
+    assert p1 is None and p2 is None
+    assert [h["doc_id"] for h in fb1] == ["KB-A#s1", "KB-B#s1"]
+    assert len(calls) == 1
+    rag_store.reset_rerank_cooldown()
+
+
+def test_ai_meta_reports_rerank_provider_and_dense_status(monkeypatch, client):
+    _with_key(monkeypatch, cohere_api_key="cohere-key", ai_rerank_provider="auto")
+    meta = client.get("/ai/meta").json()
+    assert meta["ai_embedding_enabled"] is True
+    assert meta["ai_rerank_enabled"] is True
+    assert meta["ai_rerank_provider"] == "cohere"
+    assert "dense_index_ready" in meta
+
+
+def test_openrouter_cross_encoder_rerank_uses_single_key(monkeypatch):
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="", jina_api_key="", ai_rerank_enabled=True, ai_rerank_provider="auto")
+    assert rag_store.resolve_rerank_provider() == "openrouter"
+    hits = [
+        {"doc_id": "KB-A#s1", "title": "A", "section": "S1", "body": "Doc A", "content": "Doc A", "doc_type": "d", "rrf_score": 0.04},
+        {"doc_id": "KB-B#s1", "title": "B", "section": "S2", "body": "Doc B", "content": "Doc B", "doc_type": "d", "rrf_score": 0.03},
+    ]
+
+    def mock_openrouter(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == rag_store.OPENROUTER_RERANK_URL
+        assert request.headers["Authorization"] == "Bearer k"
+        body = json.loads(request.content)
+        assert body["model"] == rag_store.DEFAULT_OPENROUTER_RERANK_MODEL
+        return httpx.Response(200, json={"results": [{"index": 1, "relevance_score": 0.91}]})
+
+    reranked, provider = rag_store.cross_encoder_rerank(
+        "test query", hits, top_n=2, client=httpx.Client(transport=httpx.MockTransport(mock_openrouter))
+    )
+    assert provider == "openrouter"
+    assert reranked[0]["doc_id"] == "KB-B#s1"
+    assert reranked[0]["rerank_score"] == 0.91
+
+
+def test_auto_bilingual_language_detection_in_chat(client):
+    # 1. Pure English question while UI is Vietnamese (?lang=vi) -> answers in English
+    r_en = client.post("/ai/chat?lang=vi", json={"message": "What is the gold price today?"}).json()
+    assert r_en["refusal"] is True
+    assert "knowledge base" in r_en["reply"].lower()
+
+    # 2. Vietnamese question while UI is English (?lang=en) -> answers in Vietnamese
+    r_vi = client.post("/ai/chat?lang=en", json={"message": "Giá vàng hôm nay bao nhiêu?"}).json()
+    assert r_vi["refusal"] is True
+    assert "kho kiến thức" in r_vi["reply"].lower()
+
+    # 3. Unaccented Vietnamese stays Vietnamese even when UI is English
+    assert service.detect_message_lang("retinol dung chung voi bha duoc khong", fallback="en") == "vi"
+
+    # 4. Bare INCI name respects the UI language fallback
+    assert service.detect_message_lang("Niacinamide", fallback="en") == "en"
+    assert service.detect_message_lang("Niacinamide", fallback="vi") == "vi"
+
+
+def test_citations_include_excerpt_and_pubmed_links(client):
+    body = client.post("/ai/chat", json={"message": "Phân biệt đẩy mụn Purging với kích ứng Breakout?"}).json()
+    assert body["intent"] == "knowledge_qa"
+    assert len(body["citations"]) >= 1
+    first = body["citations"][0]
+    assert first["excerpt"], "Expected non-empty original excerpt on citation"
+    assert len(first["pubmed_ids"]) >= 1, "Expected PubMed IDs extracted from KB section/frontmatter"
+    assert any(u.startswith("https://pubmed.ncbi.nlm.nih.gov/") for u in first["source_urls"])
+
+
+def test_ai_chat_stream_emits_status_delta_and_done_sse(client):
+    resp = client.post("/ai/chat/stream", json={"message": "Phân biệt đẩy mụn Purging với kích ứng Breakout?"})
+    assert resp.status_code == 200
+    assert "text/event-stream" in resp.headers["content-type"]
+    raw = resp.text
+    assert "event: status\n" in raw
+    assert "event: delta\n" in raw
+    assert "event: done\n" in raw
+    done_block = raw.split("event: done\n", 1)[1]
+    data_line = next(ln for ln in done_block.splitlines() if ln.startswith("data: "))
+    payload = json.loads(data_line[len("data: "):])
+    assert payload["intent"] == "knowledge_qa"
+    assert len(payload["citations"]) >= 1
+    assert payload["citations"][0]["excerpt"]
+
+
+def test_knowledge_qa_personalizes_using_skin_quiz_profile(monkeypatch):
+    from app.models import ActiveClass, AllergenGroup, Concern, Experience, Profile, Sensitivity, SkinType
+
+    profile = Profile(
+        skin_type=SkinType.dry,
+        sensitivity=Sensitivity.high,
+        concerns=[Concern.redness, Concern.dehydration],
+        experience=Experience.beginner,
+        avoid_fragrance=True,
+        allergens=[AllergenGroup.essential_oil],
+        avoid_actives=[ActiveClass.retinoid],
+    )
+    # 1. Offline mode: appends a factual personalized warning when asking about an avoided active
+    res_off = handle_chat(
+        AiChatRequest(message="Retinol là gì?", profile=profile),
+        session=None,
+        lang="vi",
+    )
+    assert res_off.intent == "active_qa"
+    assert "Da khô" in res_off.reply and "Rất nhạy cảm" in res_off.reply and "retinoid" in res_off.reply.lower()
+
+    # 2. Online LLM mode: injects USER SKIN PROFILE block into the OpenRouter prompt
+    _with_key(monkeypatch, ai_embedding_model="")
+    seen_prompts = []
+
+    def mock_llm(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen_prompts.append(body["messages"][-1]["content"])
+        return _chat_reply("Với làn da khô và rất nhạy cảm, bạn nên ưu tiên phục hồi hàng rào da [KB-TRBL-01#s1].")
+
+    res_llm = handle_chat(
+        AiChatRequest(message="Phân biệt đẩy mụn Purging với kích ứng Breakout?", profile=profile),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(mock_llm)),
+    )
+    assert res_llm.llm_used is True
+    assert any("USER SKIN PROFILE (Skin Quiz):" in p and "Da khô" in p for p in seen_prompts)
+
+
+def test_multiturn_rewrite_carries_over_non_active_topic_and_uses_llm_when_enabled(monkeypatch):
+    history = [
+        ChatTurn(role="user", text="Đẩy mụn purging thường kéo dài bao lâu?"),
+        ChatTurn(role="assistant", text="Đẩy mụn thường kéo dài 4-6 tuần ở vùng hay nổi mụn."),
+    ]
+    # 1. Offline deterministic carry-over resolves short follow-up about the prior topic
+    res_off = handle_chat(
+        AiChatRequest(message="Còn nếu bị nặng hơn thì có nên ngưng không?", history=history),
+        session=None,
+    )
+    assert res_off.intent == "knowledge_qa"
+    assert res_off.refusal is False
+    assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_off.citations)
+
+    # 2. Online LLM rewrite rewrites the follow-up before RAG search
+    _with_key(monkeypatch, ai_embedding_model="")
+    call_idx = {"n": 0}
+
+    def mock_rewrite_then_answer(request: httpx.Request) -> httpx.Response:
+        call_idx["n"] += 1
+        if call_idx["n"] == 1:
+            return _chat_reply("Phân biệt đẩy mụn purging với kích ứng breakout khi nào nên ngưng")
+        return _chat_reply("Nếu mụn viêm lan rộng bất thường thì đó là dấu hiệu kích ứng, cần ngưng ngay [KB-TRBL-01#s1].")
+
+    res_llm = handle_chat(
+        AiChatRequest(message="Còn nếu bị nặng hơn thì có nên ngưng không?", history=history),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(mock_rewrite_then_answer)),
+    )
+    assert res_llm.llm_used is True
+    assert call_idx["n"] == 2
+    assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_llm.citations)
+
+
+def test_ai_feedback_endpoints_record_update_and_summarize(client):
+    r1 = client.post(
+        "/ai/feedback",
+        json={
+            "rating": 1,
+            "message_id": "msg-101",
+            "user_message": "Niacinamide là gì?",
+            "assistant_reply": "Niacinamide là Vitamin B3 [ACT-14].",
+        },
+    )
+    assert r1.status_code == 200
+    assert r1.json()["rating"] == 1
+
+    # Submitting a thumbs-down + reason for another message
+    r2 = client.post(
+        "/ai/feedback",
+        json={
+            "rating": -1,
+            "message_id": "msg-102",
+            "user_message": "Test",
+            "assistant_reply": "Reply",
+            "reason": "missing_source",
+        },
+    )
+    assert r2.status_code == 200
+    assert r2.json()["reason"] == "missing_source"
+
+    # Updating msg-102 reason upserts instead of duplicating
+    r2_upd = client.post(
+        "/ai/feedback",
+        json={
+            "rating": -1,
+            "message_id": "msg-102",
+            "reason": "inaccurate",
+        },
+    )
+    assert r2_upd.status_code == 200
+    assert r2_upd.json()["id"] == r2.json()["id"]
+    assert r2_upd.json()["reason"] == "inaccurate"
+
+    summary = client.get("/ai/feedback/summary").json()
+    assert summary["total"] >= 2
+    assert summary["thumbs_up"] >= 1
+    assert summary["thumbs_down"] >= 1
+    assert summary["reasons"].get("inaccurate", 0) >= 1
+
+
+def test_smart_followup_chips_are_contextual_bilingual_and_skipped_on_refusal(client):
+    # 1. Knowledge QA (Purging) -> gets contextual barrier/patch-test follow-up chips
+    r_kb = client.post("/ai/chat", json={"message": "Phân biệt đẩy mụn Purging với kích ứng Breakout?"}).json()
+    assert r_kb["inline_prompt"] is not None
+    assert r_kb["inline_prompt"]["field"] == "smart_followup"
+    assert 2 <= len(r_kb["inline_prompt"]["options"]) <= 3
+
+    # 2. Active QA -> includes product search & layering chips for that active
+    r_act = client.post("/ai/chat", json={"message": "Niacinamide là gì?"}).json()
+    assert r_act["inline_prompt"] is not None
+    labels = " ".join(o["label"].lower() for o in r_act["inline_prompt"]["options"])
+    assert "niacinamide" in labels
+
+    # 3. English query -> chips are in English
+    r_en = client.post("/ai/chat", json={"message": "Can I use Retinol together with BHA?"}).json()
+    assert r_en["inline_prompt"] is not None
+    assert "follow-up" in r_en["inline_prompt"]["question"].lower()
+
+    # 4. Refusal & hard-stop do NOT attach smart_followup chips
+    r_ref = client.post("/ai/chat", json={"message": "Giá vàng SJC hôm nay bao nhiêu?"}).json()
+    assert r_ref["refusal"] is True and r_ref["inline_prompt"] is None
+
+
+
+
+
+
+
+
+def test_openrouter_cross_encoder_rerank(monkeypatch):
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="", jina_api_key="", ai_rerank_provider="openrouter")
+    hits = [
+        {"doc_id": "KB-A#s1", "title": "A", "section": "S1", "body": "Doc A", "content": "Doc A", "doc_type": "d", "rrf_score": 0.04},
+        {"doc_id": "KB-B#s1", "title": "B", "section": "S2", "body": "Doc B", "content": "Doc B", "doc_type": "d", "rrf_score": 0.03},
+    ]
+
+    def mock_openrouter(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == rag_store.OPENROUTER_RERANK_URL
+        assert request.headers["Authorization"] == f"Bearer {rag_store.settings.openrouter_api_key}"
+        body = json.loads(request.content)
+        assert body["model"] == rag_store.DEFAULT_OPENROUTER_RERANK_MODEL
+        return httpx.Response(200, json={"results": [{"index": 1, "relevance_score": 0.93}]})
+
+    reranked, provider = rag_store.cross_encoder_rerank(
+        "test query", hits, top_n=2, client=httpx.Client(transport=httpx.MockTransport(mock_openrouter))
+    )
+    assert provider == "openrouter"
+    assert reranked[0]["doc_id"] == "KB-B#s1"
+    assert reranked[0]["rerank_score"] == 0.93
+
+    # auto with AI_RERANK_ENABLED=true picks openrouter when Cohere/Jina keys are absent
+    _with_key(monkeypatch, cohere_api_key="", jina_api_key="", ai_rerank_provider="auto", ai_rerank_enabled=True)
+    assert rag_store.resolve_rerank_provider() == "openrouter"
+

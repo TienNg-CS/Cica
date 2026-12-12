@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from .i18n import T, Labels
 from .labels import ACTIVE
-from .models import ActiveClass, ProductOut
+from .models import ActiveClass, Category, ProductOut
 from .scoring import kb
 from .scoring.allergens import Avoid
 
@@ -94,13 +94,53 @@ ACTIVE_NOTES = Labels({
     ActiveClass.kojic_acid: ("Ức chế sắc tố, giúp mờ thâm nám. Có thể gây kích ứng nhẹ ở da nhạy cảm.", "Inhibits pigment to fade dark spots. May mildly irritate sensitive skin."),
     ActiveClass.thiamidol: ("Hoạt chất làm mờ đốm nâu, nám của Eucerin, dịu với da.", "Eucerin's dark-spot ingredient; fades brown spots and melasma, gentle on skin."),
     ActiveClass.glutathione: ("Chất chống oxy hoá, hỗ trợ làm sáng da và đều màu.", "An antioxidant that helps brighten and even out skin tone."),
+    ActiveClass.coq10: ("CoQ10 / Idebenone, chất chống oxy hoá giúp bảo vệ da và chống lão hoá. Idebenone mạnh hơn, có thể hơi châm chích.", "CoQ10 or idebenone; antioxidants that protect skin and fight aging. Idebenone is stronger and may sting a little."),
+    ActiveClass.melasyl: ("Melasyl, hoạt chất ức chế sắc tố của L'Oréal giúp hạn chế thâm nám, dịu với da.", "Melasyl, L'Oréal's pigment-targeting molecule that limits dark spots; gentle on skin."),
+    ActiveClass.clay: ("Đất sét khoáng (kaolin, bentonite) hút dầu thừa và làm thông thoáng lỗ chân lông; dễ làm khô da khô.", "Mineral clay (kaolin, bentonite) absorbs oil and clears pores; can dry out dry skin."),
+    ActiveClass.hydrocolloid: ("Miếng dán hydrocolloid hút dịch mụn, che chắn nốt mụn khỏi tay và vi khuẩn.", "Hydrocolloid patches absorb fluid from a blemish and shield it from hands and bacteria."),
+    ActiveClass.ipmp: ("IPMP (Isopropyl Methylphenol), chất kháng khuẩn dịu trong sản phẩm trị mụn Nhật.", "IPMP (isopropyl methylphenol), a gentle antibacterial in Japanese acne products."),
+    ActiveClass.hocl: ("HOCl (Hypochlorous acid), dạng xịt sát khuẩn dịu, làm dịu da mụn và da kích ứng.", "HOCl (hypochlorous acid), a gentle antiseptic mist that calms acne-prone and irritated skin."),
+    ActiveClass.liposome: ("Công nghệ bọc liposome đưa hoạt chất vào da từ từ, giúp retinoid dịu hơn.", "Liposome encapsulation releases actives slowly, which makes retinoids gentler."),
+    ActiveClass.nad_nmn: ("NAD+ / NMN hỗ trợ năng lượng tế bào, chống lão hoá.", "NAD+ / NMN support cell energy and fight aging."),
+    ActiveClass.peeling_gel: ("Gel kỳ tẩy da chết vật lý dịu, dùng 1–2 lần mỗi tuần.", "A gentle rub-off exfoliating gel, used once or twice a week."),
+    ActiveClass.uv_filter: ("Màng lọc tia UV, chống nắng và ngừa thâm, lão hoá.", "UV filters that protect from sun damage, dark spots and aging."),
+    ActiveClass.vitamin_k: ("Vitamin K / Haloxyl, hỗ trợ giảm quầng thâm mắt.", "Vitamin K / Haloxyl, help reduce dark circles under the eyes."),
+    ActiveClass.plant_oil: ("Dầu thực vật làm mềm và khoá ẩm, hợp da khô.", "Plant oils soften and seal in moisture; good for dry skin."),
+    ActiveClass.ferulic: ("Chất chống oxy hoá, giúp vitamin C bền hơn và bảo vệ da khỏi tác hại ánh nắng.", "An antioxidant that stabilises vitamin C and protects skin from sun damage."),
+    ActiveClass.symwhite: ("Phenylethyl resorcinol, ức chế sắc tố mạnh giúp mờ thâm nám; có thể hơi châm chích.", "Phenylethyl resorcinol; a strong pigment inhibitor that fades dark spots; may sting a little."),
+    ActiveClass.nag_astaxanthin: ("N-Acetyl Glucosamine và Astaxanthin, hỗ trợ làm sáng da và chống oxy hoá.", "N-acetyl glucosamine and astaxanthin; brighten skin and fight oxidation."),
+    ActiveClass.squalane: ("Dầu nhẹ tương tự lipid của da, giữ ẩm mà không gây nhờn.", "A light oil similar to skin lipids; moisturizes without greasiness."),
+    ActiveClass.urea_nmf: ("Thành phần dưỡng ẩm tự nhiên của da (NMF) như Urea, Sodium PCA, giúp da giữ nước.", "Natural moisturizing factors such as urea and sodium PCA that help skin hold water."),
+    ActiveClass.ectoin: ("Ectoin bảo vệ và làm dịu da, tăng giữ ẩm, hợp da nhạy cảm.", "Ectoin protects and calms skin and boosts hydration; suits sensitive skin."),
+    ActiveClass.collagen: ("Collagen giữ ẩm trên bề mặt da, giúp da căng mịn.", "Collagen holds moisture on the skin surface for a smoother look."),
+    ActiveClass.snail: ("Dịch ốc sên cấp ẩm, hỗ trợ phục hồi da.", "Snail mucin hydrates and supports skin repair."),
+    ActiveClass.propolis_green_tea: ("Keo ong và trà xanh làm dịu, kháng khuẩn nhẹ, chống oxy hoá.", "Propolis and green tea calm, mildly fight bacteria and fight oxidation."),
+    ActiveClass.tea_tree_heartleaf: ("Tràm trà và diếp cá làm dịu và hỗ trợ giảm mụn.", "Tea tree and heartleaf calm skin and help with breakouts."),
+    ActiveClass.ferment: ("Dịch lên men và lợi khuẩn (Galactomyces, Bifida…) hỗ trợ hàng rào da và làm sáng.", "Ferments and probiotics (galactomyces, bifida...) support the skin barrier and brighten."),
+    ActiveClass.enzyme: ("Enzyme (papain, bromelain) tẩy da chết nhẹ nhàng bằng cách phân giải protein.", "Enzymes (papain, bromelain) exfoliate gently by breaking down protein."),
+    ActiveClass.spicule: ("Gai vi kim từ bọt biển tạo vi tổn thương giúp hoạt chất thấm sâu; dễ châm chích, đỏ da.", "Sponge micro-needles create tiny channels so actives go deeper; they can sting and redden skin."),
+    ActiveClass.pdrn: ("PDRN (Sodium DNA) hỗ trợ phục hồi và tái tạo da.", "PDRN (sodium DNA) supports skin repair and renewal."),
+    ActiveClass.exosome: ("Exosome hỗ trợ phục hồi, làm dịu và trẻ hoá da.", "Exosomes support repair, calm skin and help with aging."),
+    ActiveClass.caffeine: ("Caffeine giảm bọng mắt và quầng thâm nhờ co mạch nhẹ.", "Caffeine reduces puffiness and dark circles by mildly tightening blood vessels."),
 })
+
+PREFER_ENTRY_TEXT = {
+    ActiveClass.coq10, ActiveClass.melasyl, ActiveClass.clay, ActiveClass.ipmp, ActiveClass.hocl,
+    ActiveClass.liposome, ActiveClass.nad_nmn, ActiveClass.uv_filter, ActiveClass.vitamin_k, ActiveClass.plant_oil,
+    ActiveClass.ferulic, ActiveClass.symwhite, ActiveClass.nag_astaxanthin, ActiveClass.squalane, ActiveClass.urea_nmf, ActiveClass.ectoin, ActiveClass.collagen, ActiveClass.snail, ActiveClass.propolis_green_tea, ActiveClass.tea_tree_heartleaf, ActiveClass.ferment, ActiveClass.enzyme, ActiveClass.spicule, ActiveClass.pdrn, ActiveClass.exosome, ActiveClass.caffeine,
+}
 
 ACTIVE_ROLE: dict[ActiveClass, str] = {
     ActiveClass.hyaluronic_acid: "humectant",
     ActiveClass.panthenol: "humectant",
     ActiveClass.ceramide: "barrier",
     ActiveClass.centella: "soothing",
+    ActiveClass.coq10: "antioxidant",
+    ActiveClass.uv_filter: "uv_filter",
+    ActiveClass.plant_oil: "emollient",
+    ActiveClass.clay: "texture",
+    ActiveClass.liposome: "emulsifier",
+    ActiveClass.hocl: "soothing",
 }
 
 
@@ -196,6 +236,7 @@ ENTRIES: list[Entry] = [
     E("cholesterol", "barrier", "Lipid có sẵn trong da, cùng ceramide phục hồi hàng rào bảo vệ.", "A lipid found in skin; with ceramides it repairs the barrier."),
     E(("phytosphingosine", "sphingosine", "sphingolipids", "glycosphingolipids", "glycolipids"), "barrier", "Tiền chất hoặc lipid nhóm ceramide, hỗ trợ phục hồi hàng rào bảo vệ da.", "A ceramide-family lipid or precursor that helps restore the skin barrier."),
     E(("deoxyphytantriyl palmitamide mea", "hydroxypropyl bispalmitamide mea", "hydroxypropyl bislauramide mea", "myristoyl/palmitoyl oxostearamide/arachamide mea", "cetyl-pg hydroxyethyl palmitamide", "2-oleamido-1,3-octadecanediol", "bis-capryloyloxypalmitamido isopropanol", "cetylhydroxyproline palmitamide", "hydroxyproline palmitamide", "hydroxypalmitoyl sphinganine", "n-decanoyl serinol", "palmitamide mea", "palmitoyl palmitamide mea", "dihydroxyisopropyl palmoylpalmamide", "rice bran glycosphingolipid", "phytantriol", "batyl alcohol"), "barrier", "Pseudo-ceramide hoặc lipid phục hồi giúp củng cố hàng rào da yếu.", "A biomimetic pseudo-ceramide or barrier lipid that helps repair a weakened skin barrier."),
+    E("sodium dilauramidoglutamide lysine", "barrier", "Pellicer gốc axit amin có cấu trúc mô phỏng ceramide, giúp phục hồi hàng rào ẩm và giảm mất nước.", "Pellicer; an amino-acid lipid that mimics ceramides to restore the moisture barrier and reduce water loss."),
     E(("lecithin", "phospholipids", "phosphatidylcholine", "phosphatdidylcholine", "lysolecithin"), "barrier", "Phospholipid thân thiện với màng tế bào, giúp làm mềm, nhũ hoá nhẹ và hỗ trợ hàng rào da.", "A skin-friendly phospholipid that softens, gently emulsifies and supports the barrier."),
     E(("phytosterols", "sterols", "beta-sitosterol", "cholesteryl macadamiate"), "barrier", "Sterol thực vật tương tự cholesterol của da, giúp làm dịu và củng cố hàng rào ẩm.", "Plant sterols similar to skin cholesterol; soothe and reinforce the moisture barrier."),
     E(("linoleic acid", "linolenic acid", "oleic acid", "fruit lipids", "xymenynic acid"), "barrier", "Axit béo/lipid thiết yếu giúp nuôi dưỡng và hỗ trợ hàng rào bảo vệ của da.", "An essential fatty acid or lipid that nourishes and supports the skin barrier."),
@@ -252,7 +293,7 @@ ENTRIES: list[Entry] = [
     E(("beeswax", "cera alba", "synthetic beeswax", "microcrystalline wax", "cera microcristallina", "ceresin", "synthetic wax", "copernicia cerifera cera", "candelilla cera", "candelilla wax", "euphorbia cerifera wax", "carnauba wax", "acacia decurrens flower wax", "jasminum officinale flower wax", "rosa multiflora flower wax", "rhus succedanea fruit wax", "citrus aurantium dulcis peel wax", "spent grain wax", "ozokerite", "seed wax", "lanolin", "paraffin"), "occlusive", "Sáp hoặc mỡ dưỡng tạo màng khoá ẩm và tăng độ đặc cho sản phẩm.", "A wax or rich occlusive that locks in moisture and gives body to the formula."),
     E(("dimethicone", "polydimethylsiloxane", "cyclopentasiloxane", "cyclotetrasiloxane", "cyclohexasiloxane", "disiloxane", "methicone", "dimethiconol", "polysilicone-11", "polysilicone- 11", "trisiloxane", "simethicone", "triethoxycaprylylsilane", "aminopropyl triethoxysilane", "silanetriol"), "emollient", "Silicone tạo lớp màng mịn, khoá ẩm nhẹ, ít gây bít tắc.", "A silicone that forms a smooth film; lightly seals in moisture and rarely clogs pores."),
     E(("polymethylsilsesquioxane", "polypropylsilsesquioxane", "silica", "silicon dioxide", "talc", "nylon-12", "polymethyl methacrylate", "boron nitride", "perlite", "alumina", "aluminum oxide", "barium sulfate", "hydroxyapatite", "pearl powder", "amber powder", "amethyst powder", "ruby powder", "quartz", "tourmaline", "pyrophyllite"), "texture", "Bột khoáng hoặc polymer siêu mịn giúp hút dầu, làm mờ và mịn bề mặt da.", "A fine mineral or polymer powder that absorbs oil and gives a smooth, matte finish."),
-    E(("kaolin", "bentonite", "illite", "montmorillonite", "manicouagan clay", "canadian colloidal clay", "moroccan lava clay", "solum fullonum", "volcanic ash", "zeolite", "charcoal powder", "diatomaceous earth"), "texture", "Đất sét hoặc khoáng tự nhiên giúp hút dầu thừa và làm sạch bề mặt da.", "Natural clay or mineral powder that absorbs excess oil and mattifies skin."),
+    E(("kaolin", "bentonite", "illite", "montmorillonite", "manicouagan clay", "canadian colloidal clay", "moroccan lava clay", "solum fullonum", "volcanic ash", "zeolite", "charcoal powder", "diatomaceous earth", "solum diatomeae"), "texture", "Đất sét hoặc khoáng tự nhiên giúp hút dầu thừa và làm sạch bề mặt da.", "Natural clay or mineral powder that absorbs excess oil and mattifies skin."),
     E(("squalane", "squalene"), "emollient", "Dầu nhẹ giống dầu tự nhiên của da, làm mềm mà không nặng mặt.", "A light oil similar to skin's own oil; softens without feeling heavy."),
     E(("caprylic/capric triglyceride", "caprylic / capric triglyceride", "caprylic/ capric triglyceride", "caprylic capric triglyceride", "caprylic triglyceride", "capric triglyceride", "medium-chain triglycerides", "caprylic/capric", "cocoglycerides", "c10-18 triglycerides", "triolein", "tribehenin", "triheptanoin", "triethylhexanoin", "tricaprylin", "triisostearin"), "emollient", "Triglyceride nhẹ giúp làm mềm da mà ít gây nặng mặt.", "A light triglyceride that softens skin without a heavy feel."),
     E(("isopropyl myristate", "isopropyl palmitate", "isopropyl isostearate", "myristyl myristate", "ethylhexyl palmitate", "octyl palmitate", "ethylhexyl stearate", "cetyl palmitate", "ethyl oleate"), "emollient", "Ester làm mềm, giúp kem tán dễ.", "A softening ester that helps creams spread."),
@@ -265,14 +306,14 @@ ENTRIES: list[Entry] = [
     E("sodium laureth sulfate", "surfactant", "Chất làm sạch tạo bọt nhiều, dịu hơn SLS.", "A high-foaming cleanser, gentler than SLS."),
     E(("sodium lauryl sulfate", "ammonium lauryl sulfate", "sodium c14-16 olefin sulfonate", "sodium cetearyl sulfate", "sodium dodoxynol-40 sulfate", "zinc coceth sulfate", "diethylhexyl sodium sulfosuccinate", "docusate sodium", "disodium lauryl sulfosuccinate"), "surfactant", "Chất làm sạch tạo bọt mạnh hoặc vừa.", "A strong-to-moderate foaming cleansing surfactant."),
     E(("cocamidopropyl betaine", "cocamidopropyl hydroxysultaine", "coco-betaine", "lauryl betaine", "capryl/capramidopropyl betaine", "lauryl hydroxysultaine", "cocoamphodiacetate", "cocoamphoacetate", "disodium laureth sulfosuccinate"), "surfactant", "Chất làm sạch lưỡng tính/dịu nhẹ, thường dùng để giảm độ gắt của chất tạo bọt.", "A mild cleanser, often used to soften harsher foaming agents."),
-    E(("sarcosinate", "sarcosin", "isethionate", "glutamate", "stearoyl glutamic acid", "cocoyl taurate", "stearoyl taurate", "methyltaurate", "cocoyl glycinate", "lauroyl aspartate", "glucoside", "cocoyl methyl glucamide", "cocoyl apple amino acids", "sodium cocoyl amino acids", "lauroyl methylaminopropionate", "disodium 2-sulfolaurate", "sodium methyl 2-sulfolaurate", "sodium surfactin", "saponins"), "surfactant", "Chất làm sạch dịu, gốc axit amin hoặc đường.", "A gentle amino-acid or sugar-based cleanser."),
+    E(("sarcosinate", "sarcosin", "isethionate", "glutamate", "stearoyl glutamic acid", "cocoyl taurate", "stearoyl taurate", "methyltaurate", "cocoyl glycinate", "lauroyl aspartate", "tea-cocoyl alaninate", "cocoyl alaninate", "glucoside", "cocoyl methyl glucamide", "cocoyl apple amino acids", "sodium cocoyl amino acids", "lauroyl methylaminopropionate", "disodium 2-sulfolaurate", "sodium methyl 2-sulfolaurate", "sodium surfactin", "saponins"), "surfactant", "Chất làm sạch dịu, gốc axit amin hoặc đường.", "A gentle amino-acid or sugar-based cleanser."),
     E(("sodium palmitate", "sodium laurate", "sodium myristate", "sodium oleate", "sodium olivate", "potassium laurate", "potassium myristate", "potassium palmitate", "potassium cocoate"), "surfactant", "Muối xà phòng từ axit béo, tạo bọt làm sạch sâu.", "A fatty-acid soap salt that creates rich cleansing foam."),
     E(("cetrimonium", "behentrimonium", "bentrimonium", "steartrimonium", "myrtrimonium", "dicocodimonium", "laurylpyridinium", "cetylpyridinium", "benzalkonium", "cocamidopropyl dimethylamine", "cocamidopropyl pg-dimonium", "hydroxypropyltrimonium", "stearamine"), "surfactant", "Chất hoạt động bề mặt cation, làm mềm hoặc kháng khuẩn ở lượng nhỏ.", "A cationic surfactant; conditions or provides antimicrobial support in small amounts."),
     E(("cocamide dea", "cocamide mea", "lauramide dea", "lauramidopropylamine oxide"), "surfactant", "Chất tăng bọt và ổn định bọt trong sữa rửa mặt.", "A foam booster and stabilizer in cleansers."),
     # ---- emulsifiers and solubilizers
     E(("poloxamer", "polysorbate", "polyglyceryl", "tween 20", "tween 60", "cremophor rh 40"), "emulsifier", "Chất nhũ hoá nhẹ, giúp hoà tan dầu vào nước hoặc làm sạch dịu.", "A mild emulsifier that dissolves oil in water or cleanses gently."),
     E(("peg-", "peg/", "ppg-", "ceteareth", "cetearyl olivate", "isoceteth", "sorbeth", "steareth", "laureth-", "laureth 23", "beheneth-", "choleth-", "oleth-", "ceteth-", "trideceth-", "octyldodeceth-", "pareth-", "pareth -", "buteth-", "alketh-", "octoxynol-", "polyoxyl 40 stearate", "glyceryl stearate", "glyceryl oleate", "glyceryl laurate", "glyceryl behenate", "glyceryl dibehenate", "glyceryl linoleate", "glyceryl linolenate", "glyceryl arachidonate", "glyceryl palmitate", "glyceryl citrate", "glyceryl isostearate", "glyceryl mono", "glycol stearate", "glycol distearate", "acetylated glycol stearate", "hydrogenated vegetable glycerides citrate", "stearoyl macrogolglycerides", "sorbitan", "potassium cetyl phosphate", "cetyl phosphate", "cethyl phosphate", "sodium dihydroxycetyl phosphate", "sodium lauryl phosphate", "potassium laureth phosphate", "c20-22 alkyl phosphate", "dicetyl phosphate", "sodium lauroyl lactylate", "sodium stearoyl lactylate", "lauroyl lactylate", "sucrose stearate", "sucrose distearate", "sucrose laurate", "methyl glucose sesquistearate", "inulin lauryl carbamate", "sodium cholate", "tributyl citrate"), "emulsifier", "Chất nhũ hoá, giúp dầu và nước hoà quyện đều trong công thức.", "An emulsifier that helps oil and water blend smoothly in the formula."),
-    E(("dimethyl isosorbide", "ethoxydiglycol", "diethoxyethyl succinate", "tetrahydropiperine"), "solvent", "Dung môi hoặc chất tăng thấm giúp hoạt chất đi vào da tốt hơn.", "A solvent or penetration enhancer that helps actives absorb better."),
+    E(("dimethyl isosorbide", "ethoxydiglycol", "diethoxyethyl succinate", "tetrahydropiperine", "tetrahydromethylpiperidine carboxamide"), "solvent", "Dung môi hoặc chất tăng thấm giúp hoạt chất đi vào da tốt hơn.", "A solvent or penetration enhancer that helps actives absorb better."),
     # ---- texture
     E(("xanthan gum", "xanthangummi", "carbomer", "carbopol", "carboxyvinyl polymer", "hydroxyethylcellulose", "hydroxypropyl methylcellulose", "hydroxypropyl guar", "microcrystalline cellulose", "cellulose", "polyacrylate", "polyacrylic acid", "alkyl acrylate", "acrylates/c 10-30 alkyl", "hydroxyethyl acrylate", "polyacrylamide", "acryloyldimethyl", "sclerotium gum", "succinoglycan", "crosspolymer", "copolymer", "polyvinyl alcohol", "polyether-", "polystyrene", "polyamide-", "polyester-", "polyurethane", "triacontanyl pvp", "glyceryl polymethacrylate", "hectorite", "starch", "arrowroot", "tapioca", "amylopectin", "polyethylene", "propylene carbonate", "aluminum hydroxide", "aluminium hydroxide", "aluminum stearate", "aluminum/magnesium hydroxide stearate", "magnesium stearate", "isopropyl titanium triisostearate", "dibutyl ethylhexanoyl glutamide", "dibutyl lauroyl glutamide", "polyphosphorylcholine", "viscosity adjuster", "viscosity modifier"), "texture", "Chất tạo gel, tạo màng hoặc ổn định độ đặc cho sản phẩm.", "Gives the product its gel feel, film or stable thickness."),
     E("pvp", "texture", "Polymer tạo màng giúp sản phẩm bám mịn trên da.", "A film-forming polymer that helps the product sit smoothly.", exact=True),
@@ -303,7 +344,7 @@ ENTRIES: list[Entry] = [
     E("oryza sativa", "extract", "Chiết xuất gạo, giúp da mềm và sáng hơn.", "Rice extract; helps skin feel softer and look brighter."),
     E("citrus junos", "extract", "Chiết xuất quả yuzu, giàu vitamin C, giúp da tươi sáng.", "Yuzu extract; rich in vitamin C, brightens the skin."),
     E("aloe barbadensis", "soothing", "Lô hội, làm dịu và cấp ẩm.", "Aloe; soothes and hydrates."),
-    E(("juglans regia shell powder", "rosa damascena flower", "rosa centifolia flower", "calendula officinalis", "white willow bark", "witch hazel", "hamamelis virginiana", "azadirachta indica", "melaleuca", "corallina officinalis", "acacia", "taraxacum officinale", "theobroma cacao", "triticum vulgare", "zea mays", "cucurbita pepo", "carthamus tinctorius", "prunus dulcis", "citrus aurantium dulcis", "turmeric", "curcuma longa root powder", "houttuynia cordata powder", "artemisia capillaris powder", "artemisia princeps leaf powder", "coffea arabica seed powder", "cicer arietinum seed powder", "phaseolus angularis seed powder", "phaseolus radiatus seed powder", "caesalpinia sappan stem powder", "cocos nucifera shell powder", "chlorella vulgaris powder", "eggplant", "grapefruit", "lemon", "lime", "orange", "spearmint", "mentha piperita", "lavandula angustifolia", "salvia sclarea", "ocimum basilicum", "niaouli", "bamboo vinegar", "vinegar"), "extract", "Thành phần nguồn gốc thực vật giúp làm dịu, chống oxy hoá hoặc tẩy tế bào chết nhẹ.", "A plant-derived ingredient offering soothing, antioxidant or mild exfoliating care."),
+    E(("juglans regia shell powder", "rosa damascena flower", "rosa centifolia flower", "calendula officinalis", "white willow bark", "witch hazel", "hamamelis virginiana", "azadirachta indica", "melaleuca", "corallina officinalis", "acacia", "taraxacum officinale", "theobroma cacao", "triticum vulgare", "zea mays", "cucurbita pepo", "carthamus tinctorius", "prunus dulcis", "citrus aurantium dulcis", "hippophae rhamnoides water", "turmeric", "curcuma longa root powder", "houttuynia cordata powder", "artemisia capillaris powder", "artemisia princeps leaf powder", "coffea arabica seed powder", "cicer arietinum seed powder", "phaseolus angularis seed powder", "phaseolus radiatus seed powder", "caesalpinia sappan stem powder", "cocos nucifera shell powder", "chlorella vulgaris powder", "eggplant", "grapefruit", "lemon", "lime", "orange", "spearmint", "mentha piperita", "lavandula angustifolia", "salvia sclarea", "ocimum basilicum", "niaouli", "bamboo vinegar", "vinegar"), "extract", "Thành phần nguồn gốc thực vật giúp làm dịu, chống oxy hoá hoặc tẩy tế bào chết nhẹ.", "A plant-derived ingredient offering soothing, antioxidant or mild exfoliating care."),
     E("tea", "ph_adjuster", "Viết tắt của Triethanolamine, chất điều chỉnh pH dùng lượng nhỏ.", "Short for triethanolamine, a pH adjuster used in small amounts.", exact=True),
     E("bee venom", "soothing", "Nọc ong liều thấp hỗ trợ săn chắc; cần thận trọng nếu dị ứng ong.", "Low-dose bee venom for firming; use caution if allergic to bee stings."),
     E("milk", "humectant", "Sữa/protein sữa giúp làm mềm và cấp ẩm nhẹ.", "Milk proteins and lipids that soften and lightly hydrate.", exact=True),
@@ -343,6 +384,7 @@ def explain_one(
     declared: dict[ActiveClass, float | None],
     avoid: Avoid | None = None,
     line: int | None = None,
+    spf: bool = True,
 ) -> IngredientInfo:
     """`position` is 0-based; the result uses 1-based positions like a label.
 
@@ -378,7 +420,11 @@ def explain_one(
         role, text = "fragrance", T("Chất tạo mùi tự nhiên hoặc tổng hợp.", "A natural or synthetic scent ingredient.")
     elif "essential_oil" in flags:
         role, text = "fragrance", T("Tinh dầu thực vật, chủ yếu để tạo mùi.", "A plant essential oil, mainly for scent.")
-    elif active is not None and (entry is None or entry.role not in ("active", "soothing")):
+    elif active is not None and (entry is None or entry.role not in ("active", "soothing")) and not (
+        # The 55-active-table classes group many ingredients; the dictionary's own line for the
+        # ingredient (a particular UV filter, lecithin, kaolin...) says more than the group note.
+        entry is not None and active.cls in PREFER_ENTRY_TEXT
+    ):
         role = ACTIVE_ROLE.get(active.cls, "active")
         text = ACTIVE_NOTES[active.cls]
     elif entry is not None:
@@ -395,7 +441,10 @@ def explain_one(
         flags=flags,
         notes=notes,
     )
-    if active is not None and kb.is_trace(active.cls, position, line, declared, raw):
+    if active is not None and active.cls == ActiveClass.uv_filter and not spf:
+        # Same rule as the scorer: a UV filter outside a sunscreen or SPF product is not a sunscreen.
+        pass
+    elif active is not None and kb.is_trace(active.cls, position, line, declared, raw):
         # Same rule as the scorer: a pinch near the end of the list is not a treatment.
         info.irritation = 0
         info.notes.append(T(
@@ -415,5 +464,6 @@ def explain_one(
 def explain(product: ProductOut, avoid: Avoid | None = None) -> ProductDetail:
     declared = {spec.name: spec.percent for spec in product.actives}
     line = kb.one_percent_line(product.ingredients)
-    details = [explain_one(raw, i, declared, avoid, line) for i, raw in enumerate(product.ingredients) if raw.strip()]
+    spf = product.category == Category.sunscreen or kb.SPF_NAME.search(product.name.lower()) is not None
+    details = [explain_one(raw, i, declared, avoid, line, spf) for i, raw in enumerate(product.ingredients) if raw.strip()]
     return ProductDetail(**product.model_dump(), ingredient_details=details, roles={k: ROLE_LABELS[k] for k in ROLE_LABELS})

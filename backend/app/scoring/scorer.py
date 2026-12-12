@@ -307,6 +307,9 @@ def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[i
     if a.harsh_surfactants and (st == SkinType.dry or sens != Sensitivity.low or dry_air):
         add(-15, T("Có chất tẩy rửa mạnh (SLS), dễ làm khô da", "Contains a harsh surfactant (SLS) that can dry the skin"))
 
+    if A.clay in a.actives and not a.rinse_off and (st == SkinType.dry or dry_air):
+        add(-10, T("Có đất sét hút dầu, dễ làm khô da khô", "Contains oil-absorbing clay, which can dry out dry skin"))
+
     strength = 0 if a.rinse_off else max(a.actives.values(), default=0)
     if strength >= 3:
         if profile.experience == Experience.beginner:
@@ -382,22 +385,32 @@ def _irritation(ctx: _Ctx) -> CriterionScore:
         load = sum(a.irritation_load() for a in items)
         reasons.append(_cap(T(f"{session.label}: mức kích ứng {load:g} / ngưỡng {tolerance} của bạn".replace(".", ","),
                                 f"{session.label}: irritation {load:g} / your limit {tolerance}")))
-        if load <= tolerance:
+        heavy = [a for a in items if a.irritation_load() >= 1]
+        # A peel is strong by design; on its own on a peel evening that is how it should be used, and
+        # how often it is used is judged in _peels.
+        if load <= tolerance or (session.kind == "pm" and len(heavy) == 1 and heavy[0].peel):
             scores.append(100)
             continue
         scores.append(_clamp(100 - 15 * (load - tolerance)))
-        heavy = [a for a in items if a.irritation_load() >= 1]
         names = ", ".join(a.product.name for a in heavy)
-        found = findings.add(
-            ("irritation", session.kind, tuple(sorted(a.id for a in heavy))), session,
-            severity="danger" if load - tolerance >= 3 else "warning", code="irritation_overload",
-            ids=[a.id for a in heavy], penalty=0,
-            text=lambda when, names=names: _cap(T(
+        if len(heavy) == 1:
+            text = lambda when, name=names, load=load: _cap(T(
+                f"{when}: riêng {name} đã khá mạnh với làn da của bạn (mức kích ứng {f'{load:g}'.replace('.', ',')}, ngưỡng {tolerance}). "
+                "Nên dùng thưa hơn hoặc chọn sản phẩm dịu hơn.",
+                f"{when}: {name} alone is strong for your skin (irritation {load:g}, limit {tolerance}). "
+                "Use it less often or pick a gentler product.",
+            ))
+        else:
+            text = lambda when, names=names: _cap(T(
                 f"{when} có nhiều thành phần dễ kích ứng ({names}). "
                 "Với làn da của bạn, nên bớt một sản phẩm hoặc dùng xen kẽ các ngày.",
                 f"{when}: several irritating products together ({names}). "
                 "For your skin, drop one or alternate them on different days.",
-            )),
+            ))
+        found = findings.add(
+            ("irritation", session.kind, tuple(sorted(a.id for a in heavy))), session,
+            severity="danger" if load - tolerance >= 3 else "warning", code="irritation_overload",
+            ids=[a.id for a in heavy], penalty=0, text=text,
         )
         strong_heavy = [a for a in heavy if a.active_classes & schedule.NIGHT_ACTIVES and not a.rinse_off]
         if session.kind == "pm" and len(strong_heavy) == 2:
@@ -411,6 +424,7 @@ def _irritation(ctx: _Ctx) -> CriterionScore:
 
 
 PEEL_PENALTY_PER_EXTRA_NIGHT = 10
+AHA_AM_PENALTY = 15
 
 
 def _peels(ctx: _Ctx, reasons: list[str]) -> int:
@@ -419,6 +433,9 @@ def _peels(ctx: _Ctx, reasons: list[str]) -> int:
     allowed = 1 if profile.experience == Experience.beginner or profile.sensitivity == Sensitivity.high else 2
     penalty = 0
     for pid, a in ctx.analyses.items():
+        if A.peeling_gel in a.actives and not a.peel:
+            penalty += _peeling_gel(ctx, pid, a, allowed + 1, reasons)
+            continue
         if not a.peel:
             continue
         name = a.product.name
@@ -450,6 +467,29 @@ def _peels(ctx: _Ctx, reasons: list[str]) -> int:
         ctx.issue("danger" if extra >= 3 else "warning", "peel_frequency", message, "am" if in_am else "pm", [pid], fix=fix)
         ctx.penalize(pid, min(40, PEEL_PENALTY_PER_EXTRA_NIGHT * extra), T("Peel dùng quá thường xuyên", "Peel used too often"))
     return penalty
+
+
+def _peeling_gel(ctx: _Ctx, pid: str, a: ProductAnalysis, allowed: int, reasons: list[str]) -> int:
+    """Rub-off peeling gels are gentler than acid peels, but still not for every day."""
+    name = a.product.name
+    in_am = pid in ctx.routine.am
+    nights = 7 if in_am else (len(ctx.routine.days_for(pid)) if pid in ctx.routine.pm else 0)
+    if nights <= allowed:
+        return 0
+    extra = nights - allowed
+    message = T(
+        f"{name} là gel tẩy da chết, chỉ nên dùng {allowed} lần/tuần; dùng {nights} lần/tuần dễ làm mỏng, yếu da.",
+        f"{name} is an exfoliating gel, best {allowed} times a week; {nights} times a week can thin and weaken skin.",
+    )
+    reasons.append(message)
+    fix = (
+        Fix(label=_move_label(a), move_to_pm=[pid])
+        if in_am
+        else Fix(label=T(f"Chỉ dùng {name} {allowed} tối/tuần", f"Use {name} {allowed} nights a week"), pm_days={pid: schedule.CYCLE_PATTERNS[allowed]})
+    )
+    ctx.issue("warning", "peeling_gel_frequency", message, "am" if in_am else "pm", [pid], fix=fix)
+    ctx.penalize(pid, min(20, 5 * extra), T("Tẩy da chết quá thường xuyên", "Exfoliated too often"))
+    return min(20, 5 * extra)
 
 
 def _active_nights(ctx: _Ctx, reasons: list[str]) -> int:
@@ -516,14 +556,15 @@ def _split_fix(ctx: _Ctx, a: ProductAnalysis, b: ProductAnalysis, kind: str) -> 
 def _conflict_message(matched: list[rules.ConflictRule]) -> str:
     """One text for every rule two products break: each risk once, then the advice once.
 
-    A retinoid next to an AHA/BHA/PHA peel breaks three rules whose messages all end in
-    "Nên dùng xen kẽ các tối."; listed separately they read as three warnings about one pair.
+    A retinoid next to an AHA/BHA/PHA peel breaks three rules, two of which share the same
+    message; listed separately they read as three warnings about one pair.
     """
     risks: list[str] = []
     advice: list[str] = []
     for rule in matched:
         first, *rest = re.split(r"(?<=\.)\s+", rule.message.strip())
-        risks.append(first)
+        if first not in risks:
+            risks.append(first)
         advice.extend(s for s in rest if s not in advice)
     return " ".join(risks + advice)
 
@@ -548,18 +589,21 @@ def _conflicts(ctx: _Ctx) -> CriterionScore:
                     ),
                 )
                 found.fix = _split_fix(ctx, a, b, session.kind)
-        for cls in sorted(kb.STRONG_ACTIVES, key=lambda c: c.value):
+        for cls in sorted(kb.STRONG_ACTIVES | rules.SAME_CLASS_RULES.keys(), key=lambda c: c.value):
             holders = [a for a in leave_on if cls in a.actives]
             if len(holders) < 2:
                 continue
+            # The matrix says how bad two of the same class are (two retinoids: avoid outright).
+            same = rules.SAME_CLASS_RULES.get(cls)
             found = findings.add(
                 ("duplicate_active", session.kind, cls, tuple(a.id for a in holders)), session,
-                severity="warning", code="duplicate_active", ids=[a.id for a in holders],
-                penalty=rules.DUPLICATE_ACTIVE_PENALTY,
-                text=lambda when, n=len(holders), cls=cls: _cap(T(
+                severity=same.severity if same else "warning", code="duplicate_active",
+                ids=[a.id for a in holders],
+                penalty=max(rules.DUPLICATE_ACTIVE_PENALTY, same.penalty if same else 0),
+                text=lambda when, n=len(holders), cls=cls, same=same: _cap(T(
                     f"{when} có {n} sản phẩm cùng chứa {L.ACTIVE[cls]}: dư thừa và dễ kích ứng.",
                     f"{when}: {n} products contain {L.ACTIVE[cls]}, which is redundant and irritating.",
-                )),
+                ) + (f" {same.message}" if same else "")),
             )
             if len(holders) == 2:
                 found.fix = _split_fix(ctx, holders[0], holders[1], session.kind)
@@ -600,8 +644,13 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
     photosensitizing = any(
         a.active_classes & kb.PHOTOSENSITIZING for a in ctx.analyses.values() if not a.rinse_off
     )
+    # A moisturizer or other product sold with an SPF also covers the sunscreen step.
+    spf_product = next((a for a in am if a.product.category != Category.sunscreen and A.uv_filter in a.actives and not a.rinse_off), None)
     if Category.sunscreen in am_cats:
         reasons.append(T("Buổi sáng đã có kem chống nắng", "Sunscreen is in the morning routine"))
+    elif spf_product is not None:
+        reasons.append(T(f"Buổi sáng có {spf_product.product.name} (có SPF) thay cho bước chống nắng",
+                         f"{spf_product.product.name} (with SPF) covers the morning sunscreen step"))
     elif photosensitizing:
         miss(40, "danger", "missing_sunscreen",
              T("Routine có retinoid hoặc AHA/BHA (làm da nhạy nắng) nhưng buổi sáng chưa có kem chống nắng.",
@@ -759,11 +808,15 @@ def _structure(ctx: _Ctx) -> CriterionScore:
                 f.fix = Fix(label=_move_label(a), move_to_pm=[a.id])
                 ctx.penalize(a.id, 20, T("Nên dùng buổi tối thay vì buổi sáng", "Better used at night than in the morning"))
             if session.kind == "am" and A.aha in a.actives and not a.rinse_off:
-                f = findings.add(("aha_am", a.id), session, severity="info", code="aha_am", ids=[a.id], penalty=5,
-                                 text=lambda when, a=a: T(f"{a.product.name} chứa AHA; dùng buổi sáng làm da nhạy nắng hơn, nhớ chống nắng kỹ.",
-                                                         f"{a.product.name} contains AHA; in the morning it makes skin more sun-sensitive, so wear sunscreen."))
+                # AHA raises sunburn risk for days (it carries a sunburn warning in the US); it belongs
+                # in the evening. Peels are handled more strictly in _peels.
+                if a.peel:
+                    continue
+                f = findings.add(("aha_am", a.id), session, severity="warning", code="aha_am", ids=[a.id], penalty=AHA_AM_PENALTY,
+                                 text=lambda when, a=a: T(f"{a.product.name} chứa AHA; dùng buổi sáng làm da nhạy nắng hơn. Nên chuyển sang buổi tối.",
+                                                         f"{a.product.name} contains AHA; in the morning it makes skin more sun-sensitive. Move it to the evening."))
                 f.fix = Fix(label=_move_label(a), move_to_pm=[a.id])
-                ctx.penalize(a.id, 5, T("AHA buổi sáng làm da nhạy nắng hơn", "AHA in the morning increases sun sensitivity"))
+                ctx.penalize(a.id, AHA_AM_PENALTY, T("AHA buổi sáng làm da nhạy nắng hơn", "AHA in the morning increases sun sensitivity"))
             if session.kind == "pm" and a.product.category == Category.sunscreen:
                 findings.add(("sunscreen_pm", a.id), session, severity="info", code="sunscreen_pm", ids=[a.id], penalty=5,
                              text=lambda when: T("Không cần kem chống nắng vào buổi tối.", "Sunscreen is not needed in the evening."))

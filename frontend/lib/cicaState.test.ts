@@ -78,30 +78,35 @@ test("shouldReduceCicaMotion honors both OS prefers-reduced-motion and in-app pr
   assert.equal(shouldReduceCicaMotion(false, undefined), false);
 });
 
-test("selectFacialExpression maps moods, typing, and waving to non-conflicting morph weights", () => {
+test("selectFacialExpression maps moods, typing, and waving without chin-creasing mouth morphs", () => {
   const idle = selectFacialExpression({ mood: "idle", isTyping: false, isWaving: false });
-  assert.ok(idle.MouthClose > 0.5);
+  assert.equal(idle.MouthClose, 0);
+  assert.equal(idle.MouthO, 0);
   assert.equal(idle.BrowConcern, 0);
+
+  const postGreetingWave = selectFacialExpression({ mood: "greeting", isTyping: false, isWaving: false });
+  assert.equal(postGreetingWave.MouthClose, 0);
+  assert.equal(postGreetingWave.MouthSmile, 0);
 
   const typing = selectFacialExpression({ mood: "idle", isTyping: true, isWaving: false });
   assert.ok(typing.EyeWide > 0);
-  assert.ok(typing.MouthClose > 0.5);
+  assert.equal(typing.MouthClose, 0);
 
   const thinking = selectFacialExpression({ mood: "thinking", isTyping: false, isWaving: false });
   assert.ok(thinking.BrowThink > 0.5);
-  assert.ok(thinking.MouthO > 0);
+  assert.equal(thinking.MouthO, 0);
 
   const replied = selectFacialExpression({ mood: "replied", isTyping: false, isWaving: false });
   assert.ok(replied.EyeSmile > 0.5);
-  assert.ok(replied.MouthSmile > 0.5);
+  assert.ok(replied.MouthSmile > 0);
 
-  const waving = selectFacialExpression({ mood: "idle", isTyping: false, isWaving: true });
+  const waving = selectFacialExpression({ mood: "greeting", isTyping: false, isWaving: true });
   assert.ok(waving.EyeSmile > 0.5);
-  assert.ok(waving.MouthSmile > 0.5);
+  assert.ok(waving.MouthSmile > 0);
 
   const alert = selectFacialExpression({ mood: "alert", isTyping: false, isWaving: false });
   assert.ok(alert.BrowConcern > 0.5);
-  assert.ok(alert.MouthClose > 0.5);
+  assert.equal(alert.MouthClose, 0);
   assert.equal(alert.EyeSmile, 0);
   assert.equal(alert.MouthSmile, 0);
 });

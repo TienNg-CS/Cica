@@ -119,3 +119,65 @@ def test_vitamin_c_far_down_a_long_label_is_a_trace():
     filler = [f"Filler {i}" for i in range(30)]
     p = analyze(make_product("s", "sunscreen", ["Water", *filler, "Ascorbic Acid", *filler]))
     assert A.vitamin_c not in p.actives and A.vitamin_c in p.trace_actives
+
+
+# ---- classes from the AI advisor's 55-active table
+
+
+def test_actives_from_the_55_active_table_are_detected():
+    p = analyze(make_product("x", "serum", [
+        "Aqua", "Ubiquinone", "2-Mercaptonicotinoyl Glycine", "Isopropyl Methylphenol", "Hypochlorous Acid",
+        "Nicotinamide Mononucleotide", "Hydrogenated Lecithin", "Phytonadione",
+    ]))
+    assert {A.coq10, A.melasyl, A.ipmp, A.hocl, A.nad_nmn, A.liposome, A.vitamin_k} <= p.active_classes
+    # Not to be confused with niacinamide.
+    assert A.niacinamide not in p.active_classes
+
+
+def test_clay_uv_filters_and_oils_only_count_in_a_real_amount():
+    mask = analyze(make_product("m", "moisturizer", ["Kaolin", "Bentonite", "Aqua"], name="Clay Mask"))
+    tinted = analyze(make_product("t", "moisturizer", ["Aqua", "Glycerin", "Titanium Dioxide"], name="Tone Up Cream"))
+    spf = analyze(make_product("s", "moisturizer", ["Aqua", "Zinc Oxide", "Glycerin"], name="Day Cream SPF 30"))
+    oil = analyze(make_product("o", "moisturizer", ["Simmondsia Chinensis (Jojoba) Seed Oil", "Squalane"], texture="oil"))
+    serum = analyze(make_product("e", "serum", ["Aqua", "Glycerin", "Niacinamide", "Rosa Canina Fruit Oil"]))
+    assert A.clay in mask.actives and A.plant_oil in oil.actives and A.uv_filter in spf.actives
+    assert A.uv_filter not in tinted.actives and A.plant_oil not in serum.actives
+
+
+def test_patches_and_peeling_gels_are_told_by_name():
+    patch = analyze(make_product("p", "treatment", ["Cellulose Gum", "Polyisobutylene"], name="Acne Pimple Master Patch"))
+    gel = analyze(make_product("g", "treatment", ["Aqua", "Cellulose"], name="Apricot Peeling Gel"))
+    assert A.hydrocolloid in patch.actives and A.peeling_gel in gel.actives and not gel.peel
+
+
+def test_liposome_makes_a_retinoid_gentler():
+    plain = analyze(make_product("r", "serum", ["Aqua", "Retinol", "Glycerin"]))
+    lipo = analyze(make_product("l", "serum", ["Aqua", "Retinol", "Hydrogenated Lecithin"]))
+    assert lipo.actives[A.retinoid] == plain.actives[A.retinoid] - 1
+
+
+def test_remaining_table_actives_are_detected():
+    p = analyze(make_product("x", "serum", [
+        "Aqua", "Ferulic Acid", "Phenylethyl Resorcinol", "Acetyl Glucosamine", "Ectoin", "Snail Secretion Filtrate",
+        "Propolis Extract", "Houttuynia Cordata Extract", "Galactomyces Ferment Filtrate", "Papain", "Hydrolyzed Sponge",
+        "Sodium DNA", "Exosomes", "Caffeine", "Hydrolyzed Collagen", "Squalane", "Urea",
+    ]))
+    assert {
+        A.ferulic, A.symwhite, A.nag_astaxanthin, A.ectoin, A.snail, A.propolis_green_tea, A.tea_tree_heartleaf,
+        A.ferment, A.enzyme, A.spicule, A.pdrn, A.exosome, A.caffeine, A.collagen, A.squalane, A.urea_nmf,
+    } <= p.active_classes
+    # A preservative is not the moisturizing urea.
+    assert A.urea_nmf not in analyze(make_product("y", "moisturizer", ["Aqua", "Diazolidinyl Urea"])).active_classes
+
+
+def test_cached_analysis_follows_the_product_and_cannot_be_corrupted():
+    from tests.conftest import make_product
+
+    plain = make_product("cache-x", "serum", ["Aqua", "Glycerin"])
+    first = analyze(plain)
+    first.actives["retinoid"] = 9  # a caller changing its copy must not change the cache
+    assert analyze(plain).actives == {}
+    # Same id with a new INCI list (catalog updated) is analysed afresh.
+    updated = make_product("cache-x", "serum", ["Aqua", "Retinol"])
+    assert analyze(updated).active_classes == {"retinoid"}
+    assert analyze(updated).product is updated

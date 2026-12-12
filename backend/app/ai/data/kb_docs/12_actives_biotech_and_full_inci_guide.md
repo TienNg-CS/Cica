@@ -34,7 +34,7 @@ Theo tổng hợp các dị nguyên cổ điển và mới nổi gây viêm da t
 - **Không gộp chung mọi Peptide**: Chỉ **`Copper Tripeptide-1 (GHK-Cu)`** kỵ pH thấp (`< 4.0`) của `Pure L-Ascorbic Acid`, `AHA/BHA` và `BPO` (ion Cu²⁺ bị tách làm mất tác dụng cả hai). Các **Signal Peptides** (`Matrixyl`, `Palmitoyl Tripeptide-1`, `Acetyl Hexapeptide-8`, `EGF`) hoàn toàn dùng êm và hầu như không xung đột gắt.
 - **Không gộp chung mọi Vitamin C**: `Pure L-AA` ưa pH `2.5–3.5` nên tách buổi với `Retinoid`, `BPO`, `HOCl`, `Copper Peptide`; các dẫn xuất pH trung tính (`SAP, MAP, AA2G, EAA, THD`) êm hơn nhiều, chỉ cần tránh oxy hóa trực tiếp với `BPO / HOCl`.
 
-## 5. Phối hợp Biotech (`++ HỢP` / `X TRÁNH`) & Quy tắc dùng Bio-Spicule an toàn
+## 6. Phối hợp Biotech (`++ HỢP` / `X TRÁNH`) & Quy tắc dùng Bio-Spicule an toàn
 - **Quy tắc sống còn với `Bio-Spicule`**: Chỉ dùng buổi tối trên **da khỏe** (`Stage 2.3`, 1–2 tối/tuần), ấn nhẹ đều tay không miết mạnh, và **CHỈ ghép cùng nhóm Phục hồi/Tái tạo** (`PDRN, Exosome, B5, Signal Peptides, HA`).
 - **`X TRÁNH` tuyệt đối**: Đêm dùng `Bio-Spicule` cấm ghép chung với `AHA/BHA mạnh`, `Retinol/Retinal`, `Vitamin C L-AA`, `BPO`, `Sulfur`, `Đất sét` hay `Peeling Gel`.
 

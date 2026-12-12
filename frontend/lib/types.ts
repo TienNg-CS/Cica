@@ -437,6 +437,9 @@ export interface AiCitation {
   section: string;
   doc_type: string;
   score: number;
+  excerpt?: string;
+  pubmed_ids?: string[];
+  source_urls?: string[];
 }
 
 export interface AiFrameLink {
@@ -500,6 +503,10 @@ export interface AiSolveResponse {
 export interface AiMeta {
   ai_llm_enabled: boolean;
   ai_embedding_enabled: boolean;
+  ai_embedding_model?: string;
+  dense_index_ready?: boolean;
+  ai_rerank_enabled?: boolean;
+  ai_rerank_provider?: string;
   ai_routine_builder_enabled?: boolean;
   kb_chunks_count: number;
   catalog_count?: number | null;
@@ -538,5 +545,23 @@ export interface AiChatSummary {
 
 export interface AiChatDetail extends AiChatSummary {
   messages: AiChatStoredMessage[];
+}
+
+export type AiFeedbackReason = "inaccurate" | "not_personalized" | "missing_source" | "other";
+
+export interface AiFeedbackRequest {
+  rating: 1 | -1;
+  chat_id?: string | null;
+  message_id?: string | null;
+  user_message?: string;
+  assistant_reply?: string;
+  reason?: AiFeedbackReason | null;
+  comment?: string | null;
+}
+
+export interface AiFeedbackResponse {
+  id: number;
+  rating: number;
+  reason?: string | null;
 }
 

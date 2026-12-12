@@ -6,7 +6,6 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
 import {
-  CICA_BLINK_CLIP,
   CICA_EXPRESSION_KEYS,
   computeNextBlinkDelayMs,
   isCicaHeadBoneName,
@@ -316,10 +315,11 @@ export default function CicaCanvas3D({
     let mixer: THREE.AnimationMixer | null = null;
     let bodyActions: Partial<Record<CicaBodyClip, THREE.AnimationAction>> = {};
     let idleAction: THREE.AnimationAction | null = null;
-    let blinkAction: THREE.AnimationAction | null = null;
     let activeBodyAction: THREE.AnimationAction | null = null;
     let fadingBodyAction: THREE.AnimationAction | null = null;
     const morphMeshes: THREE.Mesh[] = [];
+    let blinkElapsed = -1;
+    const BLINK_DURATION = 0.2;
 
     // Rig bone references for smooth procedural life
     const bones: {
@@ -457,11 +457,8 @@ export default function CicaCanvas3D({
     playBodyClipRef.current = playBodyClip;
 
     const triggerBlinkOnce = () => {
-      if (!blinkAction || reducedMotionRef.current) return;
-      blinkAction.reset();
-      blinkAction.setLoop(THREE.LoopOnce, 1);
-      blinkAction.clampWhenFinished = false;
-      blinkAction.play();
+      if (reducedMotionRef.current || morphMeshes.length === 0) return;
+      blinkElapsed = 0;
     };
 
     const clearBlinkTimers = () => {
@@ -477,7 +474,7 @@ export default function CicaCanvas3D({
 
     const scheduleNextBlink = () => {
       clearBlinkTimers();
-      if (cancelled || reducedMotionRef.current || !blinkAction) return;
+      if (cancelled || reducedMotionRef.current || morphMeshes.length === 0) return;
       blinkTimer = window.setTimeout(() => {
         if (cancelled || reducedMotionRef.current) return;
         triggerBlinkOnce();
@@ -608,9 +605,7 @@ export default function CicaCanvas3D({
         mixer = new THREE.AnimationMixer(root);
         let waveClip: THREE.AnimationClip | null = null;
         for (const clip of gltf.animations) {
-          if (clip.name === CICA_BLINK_CLIP) {
-            blinkAction = mixer.clipAction(clip);
-          } else if (clip.name === "Wave_One_Hand" || clip.name === "Walking" || clip.name === "Running") {
+          if (clip.name === "Wave_One_Hand" || clip.name === "Walking" || clip.name === "Running") {
             bodyActions[clip.name] = mixer.clipAction(clip);
             if (clip.name === "Wave_One_Hand") waveClip = clip;
           }
@@ -853,8 +848,21 @@ export default function CicaCanvas3D({
         nodElapsed = -1;
       }
 
-      // Smoothly drive all 7 custom facial expression Shape Keys alongside Blink
+      // Smoothly drive Blink (procedurally, so it never zeroes out other morph targets) + all 7 expression Shape Keys
       if (morphMeshes.length > 0) {
+        let blinkWeight = 0;
+        if (!reducedMotionRef.current && blinkElapsed >= 0) {
+          blinkElapsed += delta;
+          if (blinkElapsed >= BLINK_DURATION) {
+            blinkElapsed = -1;
+            blinkWeight = 0;
+          } else {
+            blinkWeight = Math.sin((blinkElapsed / BLINK_DURATION) * Math.PI);
+          }
+        } else if (reducedMotionRef.current) {
+          blinkElapsed = -1;
+        }
+
         const isWaving = activeBodyAction !== null && activeBodyAction === bodyActions.Wave_One_Hand;
         const targetExp = selectFacialExpression({
           mood: moodRef.current,
@@ -867,7 +875,9 @@ export default function CicaCanvas3D({
           const inf = mesh.morphTargetInfluences;
           if (!dict || !inf) continue;
           const blinkIdx = dict.Blink;
-          const blinkWeight = blinkIdx !== undefined ? inf[blinkIdx] ?? 0 : 0;
+          if (blinkIdx !== undefined) {
+            inf[blinkIdx] = blinkWeight;
+          }
           for (const key of CICA_EXPRESSION_KEYS) {
             const idx = dict[key];
             if (idx === undefined) continue;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { ALL_DAYS, dayName, daysFor, nightOf, nightType } from "@/lib/cycling";
+import { ALL_DAYS, dayName, daysFor, isConflictCode, nightOf, nightType } from "@/lib/cycling";
 import type { Issue, Product, Routine } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
@@ -12,7 +12,12 @@ interface Props {
   issues: Issue[];
 }
 
-const BAD_CODES = new Set(["irritation_overload", "retinoid_aha", "retinoid_bha", "retinoid_bpo", "double_exfoliant"]);
+const BAD_CODES = new Set(["irritation_overload", "double_exfoliant"]);
+
+/** A night is marked when it overloads the skin or holds a pair the interaction matrix says to avoid ("X"). */
+function badNight(i: Issue): boolean {
+  return BAD_CODES.has(i.code) || (i.severity === "danger" && isConflictCode(i.code));
+}
 
 const TONE = {
   active: "bg-accent text-accent-foreground",
@@ -24,7 +29,7 @@ export function WeekPlan({ routine, products, issues }: Props) {
   // Nights with a serious problem: an evening issue on specific nights, or on every night (days = []).
   const flagged = new Set<number>();
   for (const i of issues) {
-    if (i.session !== "pm" || i.severity === "info" || !BAD_CODES.has(i.code)) continue;
+    if (i.session !== "pm" || i.severity === "info" || !badNight(i)) continue;
     (i.days.length ? i.days : [0, 1, 2, 3, 4, 5, 6]).forEach((d) => flagged.add(d));
   }
   // Products used every night are listed once under the grid, so each night shows what is special about it.

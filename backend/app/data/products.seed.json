@@ -354,7 +354,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/svr-sebiaclear-micellar-water",
-      "shopee_url": "https://shopee.vn/N%C6%B0%E1%BB%9Bc-t%E1%BA%A9y-trang-s%E1%BA%A1ch-s%C3%A2u-lo%E1%BA%A1i-b%E1%BB%8F-d%E1%BA%A7u-nh%E1%BB%9Dn-SVR-Sebiaclear-Eau-Micellaire-75ml-i.156496985.2338422563",
+      "shopee_url": "https://shopee.vn/N%C6%B0%E1%BB%9Bc-t%E1%BA%A9y-trang-s%E1%BA%A1ch-s%C3%A2u-lo%E1%BA%A1i-b%E1%BB%8F-d%E1%BA%A7u-nh%E1%BB%9Dn-SVR-Sebiaclear-Eau-Micellaire-400ml-i.156496985.2338422537",
       "image_url": "/products/svr-sebiaclear-eau-micellaire.webp"
     },
     {
@@ -511,7 +511,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/loreal-paris-revitalift-crystal-purifying-micellar-water",
-      "shopee_url": "https://shopee.vn/VB-_-B%E1%BB%99-%C4%91%C3%B4i-n%C6%B0%E1%BB%9Bc-t%E1%BA%A9y-trang-gi%C3%BAp-l%C3%A0m-s%E1%BA%A1ch-s%C3%A2u-3-in-1-L'Oreal-Paris-Micellar-Water-(400ml-x2)-i.37251933.41952191926",
+      "shopee_url": "https://shopee.vn/N%C6%B0%E1%BB%9Bc-T%E1%BA%A9y-Trang-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-L'Oreal-Paris-3-in-1-Moisturizing-Micellar-Water-400ml-(H%E1%BB%93ng)-i.258099521.7857965077",
       "image_url": "/products/l-oreal-paris-micellar-water-moisturizing-nap-hong.webp"
     },
     {
@@ -585,7 +585,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/garnier-micellar-water-salicylic-bha",
-      "shopee_url": "https://shopee.vn/N%C6%B0%E1%BB%9Bc-t%E1%BA%A9y-trang-Garnier-Cho-Da-D%E1%BA%A7u-M%E1%BB%A5n-Salicylic-BHA-Micellar-50ml-i.421677475.25183294450",
+      "shopee_url": "https://shopee.vn/N%C6%B0%C6%A1%CC%81c-T%C3%A2%CC%89y-Trang-Garnier-Micellar-Cleansing-Water-Salicylic-BHA-400ml-i.193849872.21573723184",
       "image_url": "/products/garnier-micellar-salicylic-bha.webp"
     },
     {
@@ -825,19 +825,19 @@
         "combination"
       ],
       "ingredients": [
-        "Salicylic Acid (2%)",
+        "Salicylic Acid",
+        "Aqua",
         "Butyl Avocadate",
         "Cetyl Hydroxyethylcellulose",
         "Cocamidopropyl Betaine",
         "Disodium EDTA",
         "Ethoxydiglycol",
-        "Ext. Violet 2 (CI 60730)",
-        "Fragrance",
+        "CI 60730",
+        "Parfum",
         "Menthol",
         "Menthyl Lactate",
         "Sodium Laureth Sulfate",
-        "Sodium Lauryl Sulfate",
-        "Water (Aqua)"
+        "Sodium Lauryl Sulfate"
       ],
       "actives": [
         {
@@ -845,7 +845,7 @@
           "percent": 2.0
         }
       ],
-      "verified": false,
+      "verified": true,
       "source_url": "https://inkeedecoder.com/products/obagi-clenziderm-m-d-daily-care-foaming-cleanser",
       "shopee_url": "https://shopee.vn/-Date-08-2027-Obagi-Clenziderm-MD-Daily-Care-Foaming-Cleanser-118ml-%E2%80%93-S%E1%BB%AFa-r%E1%BB%ADa-m%E1%BA%B7t-cho-da-d%E1%BA%A7u-m%E1%BB%A5n-l%C3%A0m-s%E1%BA%A1ch-b%C3%A3-nh%E1%BB%9Dn-i.1931962178.50071273529",
       "image_url": "/products/obagi-clenziderm-md-daily-care-foaming-cleanser.webp"
@@ -956,7 +956,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/svr-sebiaclear-gel-moussant",
-      "shopee_url": "https://shopee.vn/Gel-r%E1%BB%ADa-m%E1%BA%B7t-cho-da-d%E1%BA%A7u-m%E1%BB%A5n-kh%C3%B4ng-ch%E1%BB%A9a-x%C3%A0-ph%C3%B2ng-SVR-Sebiaclear-Gel-Moussant-55ML-i.156496985.2338422552",
+      "shopee_url": "https://shopee.vn/Gel-r%E1%BB%ADa-m%E1%BA%B7t-cho-da-d%E1%BA%A7u-m%E1%BB%A5n-kh%C3%B4ng-ch%E1%BB%A9a-x%C3%A0-ph%C3%B2ng-SVR-Sebiaclear-Gel-Moussant-400ML-i.156496985.7752894962",
       "image_url": "/products/svr-sebiaclear-gel-moussant.webp"
     },
     {
@@ -1820,7 +1820,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/senka-perfect-whip-acne-care",
-      "shopee_url": "https://shopee.vn/B%E1%BB%99-02-S%E1%BB%AFa-r%E1%BB%ADa-m%E1%BA%B7t-ng%E1%BB%ABa-m%E1%BB%A5n-SENKA-PERFECT-WHIP-ACNE-CARE-100g-chai-i.27495213.12491680782",
+      "shopee_url": "https://shopee.vn/SENKA-Perfect-Whip-Acne-Care-White-Clay-Collagen-in-Beauty-Foam-Facial-Cleanser-120g-Made-In-Japan-i.1183007300.40662010986",
       "image_url": "/products/senka-perfect-whip-acne-care-tuyp-xanh-la.webp"
     },
     {
@@ -2438,7 +2438,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/la-roche-posay-anthelios-uvmune-400-oil-control-gel-cream",
-      "shopee_url": "https://shopee.vn/search?keyword=La%20Roche-Posay%20Anthelios%20UVMune%20400%20Oil%20Control%20Gel-Cream",
+      "shopee_url": "https://shopee.vn/La-Roche-Posay-Kem-Ch%E1%BB%91ng-N%E1%BA%AFng-Gi%C3%BAp-Gi%E1%BA%A3m-B%C3%B3ng-Nh%E1%BB%9Dn-Anthelios-Uvmune-400-Oil-Control-Gel-Cream-SPF-50-50ml-i.169424786.2790604941",
       "image_url": "/products/la-roche-posay-anthelios-uvmune-400-oil-control-gel-cream.webp"
     },
     {
@@ -2628,7 +2628,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/round-lab-birch-juice-moisturizing-sun-cream",
-      "shopee_url": "https://shopee.vn/S%C3%A1p-ch%E1%BB%91ng-n%E1%BA%AFng-Round-Lab-Birch-Juice-Moisturizing-Sun-Stick-19g-Ph%C3%B9-H%E1%BB%A3p-V%E1%BB%9Bi-M%E1%BB%8Di-Lo%E1%BA%A1i-Da-i.1200966914.24069232088",
+      "shopee_url": "https://shopee.vn/Kem-Ch%E1%BB%91ng-N%E1%BA%AFng-Round-Lab-Birch-Juice-Moisturizing-Sunscreen-SPF50-PA-50ml-roundlab-i.204628051.21190960809",
       "image_url": "/products/round-lab-birch-juice-moisturizing-sun-cream-spf-50-pa.webp"
     },
     {
@@ -3991,7 +3991,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/loreal-paris-uv-defender-uv-serum-protector-correct-protect-spf-50-pa",
-      "shopee_url": "https://shopee.vn/B%E1%BB%99-Serum-ch%E1%BB%91ng-n%E1%BA%AFng-si%C3%AAu-m%E1%BB%8Bn-nh%E1%BA%B9-b%E1%BA%A3o-v%E1%BB%87-da-t%E1%BB%91i-%C6%B0u-L%E2%80%99Oreal-Paris-UV-Defender-Serum-41ml%E2%80%8B-SPF-50--i.37251933.24566618092",
+      "shopee_url": "https://shopee.vn/S%E1%BB%AFa-Ch%E1%BB%91ng-N%E1%BA%AFng-Ph%E1%BB%95-R%E1%BB%99ng-L%E2%80%99Oreal-Paris-UV-Defender-Invisible-Resist-Fluid-SPF-50-PA-50ml-i.193849872.18771456480",
       "image_url": "/products/l-oreal-paris-uv-defender-invisible-fluid-spf-50-pa-vach-do.webp"
     },
     {
@@ -4057,7 +4057,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/loreal-paris-uv-defender-uv-serum-protector-correct-protect-spf-50-pa",
-      "shopee_url": "https://shopee.vn/B%E1%BB%99-Serum-ch%E1%BB%91ng-n%E1%BA%AFng-si%C3%AAu-m%E1%BB%8Bn-nh%E1%BA%B9-b%E1%BA%A3o-v%E1%BB%87-da-t%E1%BB%91i-%C6%B0u-L%E2%80%99Oreal-Paris-UV-Defender-Serum-41ml%E2%80%8B-SPF-50--i.37251933.24566618092",
+      "shopee_url": "https://shopee.vn/Kem-Ch%E1%BB%91ng-N%E1%BA%AFng-Ki%E1%BB%81m-D%E1%BA%A7u-Tho%C3%A1ng-M%E1%BB%8Bn-Da-L'Or%C3%A9al-Paris-UV-Defender-Matte-Fresh-SPF50-PA-50ml-i.412741369.14874121164",
       "image_url": "/products/l-oreal-paris-uv-defender-matte-fresh-spf-50-pa-vach-xanh-la.webp"
     },
     {
@@ -4353,7 +4353,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/biore-uv-aqua-rich-watery-essence-mild-spf-50-pa",
-      "shopee_url": "https://shopee.vn/Serum-Ch%E1%BB%91ng-N%E1%BA%AFng-D%C6%B0%E1%BB%A1ng-Th%E1%BB%83-Bior%C3%A9-UV-Aqua-Rich-Tone-Up-Serum-SPF-50-PA-130ml-Hasaki-S%E1%BA%A3n-Ph%E1%BA%A9m-Ch%C3%ADnh-H%C3%A3ng-i.18644537.29601358080",
+      "shopee_url": "https://shopee.vn/-Phi%C3%AAn-B%E1%BA%A3n-C%E1%BA%A3i-Ti%E1%BA%BFn-Biore-UV-Aqua-Rich-Watery-Essence-Tinh-Ch%E1%BA%A5t-Ch%E1%BB%91ng-N%E1%BA%AFng-M%C3%A0ng-N%C6%B0%E1%BB%9Bc-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-SPF50-PA-50g-i.158660528.4609589638",
       "image_url": "/products/biore-uv-aqua-rich-watery-essence.webp"
     },
     {
@@ -4587,7 +4587,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/garnier-super-uv-invisible-serum-sunscreen-spf50-with-vitamin-c",
-      "shopee_url": "https://shopee.vn/Serum-ch%E1%BB%91ng-n%E1%BA%AFng-m%E1%BB%8Fng-nh%E1%BA%B9-b%E1%BA%A3o-v%E1%BB%87-t%E1%BB%91i-%C6%B0u-SPF-50-PA-Garnier-Skin-Naturals-Super-UV-Invisible-Serum-Sunscreen-7.5ML-i.421677475.26312262474",
+      "shopee_url": "https://shopee.vn/D%C6%B0%E1%BB%A1ng-Ch%E1%BA%A5t-Ch%E1%BB%91ng-N%E1%BA%AFng-Garnier-Skin-Naturals-Super-UV-Invisible-Serum-Sunscreen-30ml-i.193849872.24532435475",
       "image_url": "/products/garnier-super-uv-invisible-serum-sunscreen-spf-50-pa.webp"
     },
     {
@@ -4750,7 +4750,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/sunplay-skin-aqua-clear-white-spf-50-pa-old-version",
-      "shopee_url": "https://shopee.vn/-VB-COMBO-2-x-S%E1%BB%AFa-ch%E1%BB%91ng-n%E1%BA%AFng-h%E1%BA%B1ng-ng%C3%A0y-d%C6%B0%E1%BB%A1ng-tr%E1%BA%AFng-Sunplay-Skin-Aqua-Clear-White-SPF-50-PA-55g-Eco-Vietnam-i.138781248.25522589030",
+      "shopee_url": "https://shopee.vn/Kem-ch%E1%BB%91ng-n%E1%BA%AFng-d%C6%B0%E1%BB%A1ng-tr%E1%BA%AFng-ki%E1%BB%83m-d%E1%BA%A7u-d%C3%B9ng-m%E1%BB%97i-ng%C3%A0y-d%E1%BA%A1ng-s%E1%BB%AFa-Sunplay-Skin-Aqua-Clear-White-Eco-Vi%E1%BB%87t-Nam-SPF50-PA-55g-i.138781248.2087139441",
       "image_url": "/products/sunplay-skin-aqua-clear-white-spf-50-pa-nap-vang.webp"
     },
     {
@@ -4910,7 +4910,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/sulwhasoo-first-care-activating-serum-vi",
-      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-Sulwhasoo-First-Care-Activating-Serum-VI-1mL-g%C3%B3i-th%E1%BB%AD-nghi%E1%BB%87m-i.968974279.58122079630",
+      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-ch%E1%BB%91ng-l%C3%A3o-ho%C3%A1-t%E1%BB%AB-g%E1%BB%91c-Sulwhasoo-First-Care-Activating-Serum-60ML-i.225761145.3743890465",
       "image_url": "/products/sulwhasoo-first-care-activating-serum-vi.webp"
     },
     {
@@ -5044,7 +5044,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/obagi-professional-c-tm-serum-20",
-      "shopee_url": "https://shopee.vn/-HT-Tinh-ch%E1%BA%A5t-d%C6%B0%E1%BB%A1ng-s%C3%A1ng-m%E1%BB%8Bn-da-362032050621-OBAGI-MEDICAL-PROFESSIONAL-C-20-VITAMIN-C-ANTIOXIDANT-SERUM-(5ml)-i.1043716572.47472389798",
+      "shopee_url": "https://shopee.vn/-VOUCHER-SVIP-%C4%90%E1%BA%BEN-20-Serum-ch%E1%BB%91ng-oxy-h%C3%B3a-l%C3%A0m-%C4%91%E1%BB%81u-m%C3%A0u-da-ch%E1%BB%A9a-vitamin-C-Obagi-Professional-C-20-30ml-i.1043716572.29615726193",
       "image_url": "/products/obagi-professional-c-serum-20.webp"
     },
     {
@@ -5270,7 +5270,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/obagi-medical-retinol",
-      "shopee_url": "https://shopee.vn/-H%C3%A0ng-T%E1%BA%B7ng-Kem-d%C6%B0%E1%BB%A1ng-s%C3%A1ng-m%E1%BB%8Bn-da-OBAGI-MEDICAL-RETINOL-PHA-REFINING-NIGHT-CREAM-(10ml)-i.1043716572.57311734135",
+      "shopee_url": "https://shopee.vn/-M%E1%BA%ABu-m%E1%BB%9Bi-Kem-ch%E1%BB%91ng-l%C3%A3o-h%C3%B3a-Obagi-Retinol-1.0-28g-i.1000307242.22790045889",
       "image_url": "/products/obagi-medical-retinol-1-0-cream.webp"
     },
     {
@@ -5429,7 +5429,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/paulas-choice-skin-perfecting-2-bha-liquid-exfoliant",
-      "shopee_url": "https://shopee.vn/Dung-d%E1%BB%8Bch-lo%E1%BA%A1i-b%E1%BB%8F-t%E1%BA%BF-b%C3%A0o-ch%E1%BA%BFt-gi%E1%BA%A3m-m%E1%BB%A5n-Paula%27s-Choice-Skin-Perfecting-2-BHA-Liquid-Exfoliant-30ml-2016-i.212004800.4317253529",
+      "shopee_url": "https://shopee.vn/Dung-d%E1%BB%8Bch-lo%E1%BA%A1i-b%E1%BB%8F-t%E1%BA%BF-b%C3%A0o-ch%E1%BA%BFt-gi%E1%BA%A3m-m%E1%BB%A5n-Paula's-Choice-Skin-Perfecting-2-BHA-Liquid-Exfoliant-118ml-A2010-i.212004800.19559292019",
       "image_url": "/products/paulas-choice-2-bha-liquid-exfoliant.webp"
     },
     {
@@ -6600,7 +6600,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/rohto-mentholatum-melano-cc-intensive-anti-spot-essence",
-      "shopee_url": "https://shopee.vn/ROHTO-Melano-CC-Premium-Vitamin-C-Serum-Cream-Set-Brightening-Dark-Spot-Care-direct-from-Japan-i.1714498431.51710778756",
+      "shopee_url": "https://shopee.vn/%E3%80%90Tr%E1%BB%B1c-ti%E1%BA%BFp-t%E1%BB%AB-Nh%E1%BA%ADt-B%E1%BA%A3n%E3%80%91ROHTO-MELANO-CC-Premium-tinh-ch%E1%BA%A5t-ch%E1%BB%91ng-th%C3%A2m-n%C3%A1m-20ml-Vitamin-C-Premium-t%E1%BA%ADp-trung-va%CC%80o-l%C3%A0m-s%C3%A1ng-da-i.1183007300.25526811751",
       "image_url": "/products/melano-cc-vitamin-c-essence.webp"
     },
     {
@@ -6951,7 +6951,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/the-cocoon-winter-melon-serum-n15",
-      "shopee_url": "https://shopee.vn/search?keyword=Cocoon%20Tinh%20Ch%E1%BA%A5t%20B%C3%AD%20%C4%90ao%20Niacinamide%2012%25",
+      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-b%C3%AD-%C4%91ao-(serum)-7-Niacinamide-(N7)-s%E1%BA%A1ch-m%E1%BB%A5n-chuy%C3%AAn-s%C3%A2u-m%E1%BB%9D-v%E1%BA%BFt-th%C3%A2m-Cocoon-70ml-i.175753395.15966025026",
       "image_url": "/products/cocoon-winter-melon-serum-n7.webp"
     },
     {
@@ -7193,7 +7193,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/loreal-glycolic-bright-instant-glowing-face-serum",
-      "shopee_url": "https://shopee.vn/Combo-h%E1%BB%97-tr%E1%BB%A3-d%C6%B0%E1%BB%A1ng-s%C3%A1ng-da-m%E1%BB%9D-th%C3%A2m-sau-m%E1%BB%A5n-L%27oreal-Paris-Serum-Glycolic-melasyl-8-30ml-Kem-%C4%91%C3%AAm-Glycolic-Bright-50ml-i.37251933.29718615047",
+      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-M%E1%BB%9D-Th%C3%A2m-N%C3%A1m-Sau-2-Tu%E1%BA%A7n-L'oreal-Glycolic-Bright-Instant-Glowing-Serum-30ml-i.157995825.12275424567",
       "image_url": "/products/l-oreal-paris-glycolic-bright-1-0-instant-glowing-serum.webp"
     },
     {
@@ -7206,71 +7206,71 @@
       "size": "50ml",
       "skin_types": [],
       "ingredients": [
-        "Water",
-        "Centella Asiatica Extract",
-        "Butylene Glycol",
-        "1,2-Hexanediol",
-        "Ethylhexylglycerin",
-        "Cetyl Ethylhexanoate",
         "Caprylic/Capric Triglyceride",
+        "Cetyl Ethylhexanoate",
+        "Centella Asiatica Extract",
+        "Aqua",
+        "Olea Europaea (Olive) Fruit Oil",
         "Glycerin",
-        "Olea Europaea Fruit Oil",
         "Propanediol",
+        "Butylene Glycol",
         "Alcohol",
-        "Niacinamide",
+        "1,2-Hexanediol",
         "Melaleuca Alternifolia (Tea Tree) Leaf Water",
-        "Pentylene Glycol",
-        "Caprylyl Glycol",
-        "Sodium Chloride",
-        "Citrus Paradisi (Grapefruit) Peel Oil",
-        "Citrus Aurantium Dulcis (Orange) Peel Oil",
-        "Curcuma Longa (Turmeric) Root Extract",
-        "Melia Azadirachta Flower Extract",
-        "Melia Azadirachta Leaf Extract",
-        "Melia Azadirachta Bark Extract",
-        "Corallina Officinalis Extract",
-        "Moringa Oleifera Seed Oil",
-        "Ocimum Sanctum Leaf Extract",
-        "Boswellia Carterii Oil",
-        "Pelargonium Graveolens Flower Oil",
-        "Amyris Balsamifera Bark Oil",
-        "Disodium EDTA",
-        "Sodium Lactate",
-        "Sodium PCA",
-        "Citric Acid",
-        "Glycolic Acid",
-        "Malic Acid",
-        "Lactic Acid",
-        "Pyruvic Acid",
-        "Tartaric Acid",
-        "Gaultheria Procumbens Leaf Extract",
-        "Lactobionic Acid",
-        "Xanthan Gum",
-        "Lavandula Angustifolia (Lavender) Extract",
-        "Ocimum Basilicum Leaf Extract",
-        "Houttuynia Cordata Extract",
-        "Syringa Vulgaris (Lilac) Extract",
-        "Rosmarinus Officinalis (Rosemary) Extract",
-        "Angelica Keiskei Extract",
-        "Althaea Officinalis Root Extract",
+        "Niacinamide",
         "Camellia Sinensis Leaf Extract",
-        "Vaccinium Macrocarpon (Cranberry) Fruit Extract",
-        "Camellia Oleifera Seed Oil",
-        "Rosa Canina Fruit Oil",
-        "Limnanthes Alba (Meadowfoam) Seed Oil",
-        "Camellia Sinensis Seed Oil",
-        "Oryza Sativa (Rice) Bran Oil",
-        "Prunus Amygdalus Dulcis (Sweet Almond) Oil",
-        "Polygonum Cuspidatum Root Extract",
         "Scutellaria Baicalensis Root Extract",
+        "Polygonum Cuspidatum Root Extract",
         "Glycyrrhiza Glabra (Licorice) Root Extract",
         "Chamomilla Recutita (Matricaria) Flower Extract",
         "Rosmarinus Officinalis (Rosemary) Leaf Extract",
-        "Madecassoside"
+        "Citric Acid",
+        "Sodium Lactate",
+        "Sodium PCA",
+        "Glycolic Acid",
+        "Lactic Acid",
+        "Malic Acid",
+        "Pyruvic Acid",
+        "Tartaric Acid",
+        "Gaultheria Procumbens (Wintergreen) Leaf Extract",
+        "Lactobionic Acid",
+        "Vaccinium Macrocarpon (Cranberry) Fruit Extract",
+        "Lavandula Angustifolia (Lavender) Extract",
+        "Ocimum Basilicum (Basil) Leaf Extract",
+        "Syringa Vulgaris (Lilac) Extract",
+        "Houttuynia Cordata Extract",
+        "Angelica Keiskei Extract",
+        "Althaea Officinalis Root Extract",
+        "Madecassoside",
+        "Camellia Oleifera Seed Oil",
+        "Oryza Sativa (Rice) Bran Oil",
+        "Camellia Sinensis Seed Oil",
+        "Rosa Canina Fruit Oil",
+        "Prunus Amygdalus Dulcis (Sweet Almond) Oil",
+        "Limnanthes Alba (Meadowfoam) Seed Oil",
+        "Sodium Chloride",
+        "Curcuma Longa (Turmeric) Root Extract",
+        "Citrus Paradisi (Grapefruit) Peel Oil",
+        "Citrus Aurantium Dulcis (Orange) Peel Oil",
+        "Melia Azadirachta Leaf Extract",
+        "Melia Azadirachta Flower Extract",
+        "Melia Azadirachta Bark Extract",
+        "Pearl Powder",
+        "Xanthan Gum",
+        "Pentylene Glycol",
+        "Moringa Oleifera Seed Oil",
+        "Ocimum Sanctum Leaf Extract",
+        "Ocimum Basilicum Flower/Leaf Extract",
+        "Pelargonium Graveolens Flower Oil",
+        "Boswellia Carterii Oil",
+        "Amyris Balsamifera Bark Oil",
+        "Disodium EDTA",
+        "Caprylyl Glycol",
+        "Ethylhexylglycerin"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://incidecoder.com/products/some-by-mi-aha-bha-pha-30days-miracle-serum",
+      "verified": true,
+      "source_url": "https://incidecoder.com/products/some-by-mi-aha-bha-pha-30-days-miracle-serum",
       "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-D%C6%B0%E1%BB%A1ng-Da-M%E1%BB%A5n-Some-By-Mi-AHA-BHA-PHA-30-Days-Miracle-Serum-50ml-i.853507050.18640478822",
       "image_url": "/products/some-by-mi-aha-bha-pha-30-days-miracle-serum.webp"
     },
@@ -7377,7 +7377,7 @@
       "size": "120g",
       "skin_types": [],
       "ingredients": [
-        "Water",
+        "Aqua",
         "Butylene Glycol",
         "Dipropylene Glycol",
         "Glycereth-26",
@@ -7392,7 +7392,7 @@
       ],
       "actives": [],
       "verified": false,
-      "source_url": "https://www.facebook.com/groups/1703121426472818/posts/7266839913434247/",
+      "source_url": "https://trungtamthuoc.com/smas-pro-vitamin-b5-hydra-serum",
       "shopee_url": "https://shopee.vn/-%C4%90%E1%BA%A1i-l%C3%BD-ch%C3%ADnh-h%C3%A3ng-Tinh-ch%E1%BA%A5t-ph%E1%BB%A5c-h%E1%BB%93i-da-Smas-Pro-Vitamin-B5-Hydra-Serum-120ml-Ellyshop176-i.319175938.12053102505",
       "image_url": "/products/smas-pro-vitamin-b5-hydra-serum-chai-to-120g.webp"
     },
@@ -7700,7 +7700,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/hada-labo-advanced-nourish",
-      "shopee_url": "https://shopee.vn/Dung-d%E1%BB%8Bch-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-to%C3%A0n-di%E1%BB%87n-Hada-Labo-Advanced-Nourish-Supreme-Hyaluron-Lotion-100ml-i.95753434.1567149505",
+      "shopee_url": "https://shopee.vn/Serum-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-t%E1%BB%91i-%C6%B0u-Hada-Labo-Advanced-Nourish-Hyaluronic-Acid-2-(30ml)-i.95753434.25207211582",
       "image_url": "/products/hada-labo-advanced-nourish-hyaluron-essence.webp"
     },
     {
@@ -7730,7 +7730,7 @@
     },
     {
       "id": "gamma-chemicals-plus-gel-ban-nang-cap-retinal-bha",
-      "name": "Plus Gel (Bản Nâng Cấp — Retinal + BHA)",
+      "name": "Megaduo Plus Gel (Bản Nâng Cấp — Retinal + BHA)",
       "brand": "Gamma Chemicals",
       "category": "treatment",
       "texture": "gel",
@@ -7738,26 +7738,26 @@
       "size": "15g",
       "skin_types": [],
       "ingredients": [
-        "Water",
-        "Retinal",
-        "Salicylic Acid",
-        "Glycolic Acid",
-        "Lactic Acid",
-        "Niacinamide",
-        "Centella Asiatica Extract",
+        "Aqua",
         "Hamamelis Virginiana Extract",
-        "Bisabolol",
-        "Zinc Oxide",
-        "Pyridoxine HCl",
-        "Cetyl Alcohol",
+        "Centella Asiatica Extract",
         "Polysorbate 60",
+        "Lactic Acid",
+        "Cetyl Alcohol",
+        "Glycolic Acid",
+        "Manganese Chloride",
         "Dimethicone",
         "Phenoxyethanol",
-        "Manganese Chloride"
+        "Zinc Oxide",
+        "Pyridoxine HCl",
+        "Niacinamide",
+        "Retinal",
+        "Bisabolol",
+        "Salicylic Acid"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://incidecoder.com/products/megaduo-plus-gel-retinal",
+      "verified": true,
+      "source_url": "https://sitinpark.com/products/megaduo-plus-gel-15g",
       "shopee_url": "https://shopee.vn/MEGADUO-PLUS-Retinal-Gel-Mega-Duo-Gi%E1%BA%A3m-M%E1%BB%A5n-Gi%E1%BA%A3m-Th%C3%A2m-D%C6%B0%E1%BB%A1ng-Da-15g-i.232374172.5189247821",
       "image_url": "/products/gamma-chemicals-plus-gel-ban-nang-cap-retinal-bha.webp"
     },
@@ -7817,7 +7817,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/ponds-bright-miracle-ultimate-clarity-serum",
-      "shopee_url": "https://shopee.vn/-COMBO-3-G%C3%93I-Serum-S%C3%A1ng-%C4%90a-T%E1%BA%A7ng-Pond%27s-Bright-Miracle-Ultimate-Clarity-M%E1%BB%9D-Th%C3%A2m-S%E1%BA%A1m-V%E1%BB%9Bi-50X-Niasorcinol-i.36647427.29610873539",
+      "shopee_url": "https://shopee.vn/Serum-s%C3%A1ng-%C4%91a-t%E1%BA%A7ng-Ng%C3%A0y-%C4%90%C3%AAm-Pond's-Bright-Miracle-m%E1%BB%9D-th%C3%A2m-s%E1%BA%A1m-v%E1%BB%9Bi-50X-Niasorcinol-30G-i.1397276155.25088649915",
       "image_url": "/products/pond-s-bright-miracle-ultimate-clarity-niasorcinol-serum.webp"
     },
     {
@@ -8763,7 +8763,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/la-roche-posay-cicaplast-baume-b5",
-      "shopee_url": "https://shopee.vn/Kem-Gi%C3%BAp-Ph%E1%BB%A5c-H%E1%BB%93i-%C4%90a-N%C4%83ng-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-La-Roche-Posay-Cicaplast-Baume-B5-15ml-i.37251700.27756586125",
+      "shopee_url": "https://shopee.vn/Kem-Gi%C3%BAp-Ph%E1%BB%A5c-H%E1%BB%93i-%C4%90a-N%C4%83ng-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-La-Roche-Posay-Cicaplast-Baume-B5-(40ml)-gi%C3%BAp-ph%E1%BB%A5c-h%E1%BB%93i-da-sau-1-l%E1%BA%A7n-s%E1%BB%AD-d%E1%BB%A5ng-i.37251700.21473335559",
       "image_url": "/products/lrp-cicaplast-baume-b5.webp"
     },
     {
@@ -9066,7 +9066,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/svr-sebiaclear-hydra",
-      "shopee_url": "https://shopee.vn/Combo-gi%E1%BA%A3m-m%E1%BB%A5n-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-SVR-Sebiaclear-Serum-30ML-v%C3%A0-Sebiaclear-Hydra-40ML-(CBG13)-i.156496985.44227648730",
+      "shopee_url": "https://shopee.vn/Kem-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-ph%E1%BB%A5c-h%E1%BB%93i-cho-da-m%E1%BB%A5n-SVR-Sebiaclear-Hydra-40ml-i.156496985.14226885408",
       "image_url": "/products/svr-sebiaclear-hydra-phuc-hoi-da-mun-treatment.webp"
     },
     {
@@ -9116,7 +9116,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/la-roche-posay-effaclar-duo",
-      "shopee_url": "https://shopee.vn/Kem-d%C6%B0%E1%BB%A1ng-gi%E1%BA%A3m-m%E1%BB%A5n-nhanh-8-gi%E1%BB%9D-La-Roche-Posay-Effaclar-Duo-M-15ml-i.37251700.48401799424",
+      "shopee_url": "https://shopee.vn/Kem-d%C6%B0%E1%BB%A1ng-gi%E1%BA%A3m-m%E1%BB%A5n-nhanh-8-gi%E1%BB%9D-La-Roche-Posay-Effaclar-Duo-M-40ml-i.37251700.17998941445",
       "image_url": "/products/lrp-effaclar-duo-plus.webp"
     },
     {
@@ -9861,7 +9861,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/the-cocoon-rose-aqua-gel-cream",
-      "shopee_url": "https://shopee.vn/-MUA-2-GI%E1%BA%A2M-36-Combo-2-Th%E1%BA%A1ch-hoa-h%E1%BB%93ng-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-%28kem-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m%29-Cocoon-c%E1%BA%A5p-%E1%BA%A9m-nu%C3%B4i-d%C6%B0%E1%BB%A1ng-30ml-i.175753395.28992166912",
+      "shopee_url": "https://shopee.vn/Bigsize-Th%E1%BA%A1ch-hoa-h%E1%BB%93ng-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-(kem-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m)-Cocoon-c%E1%BA%A5p-%E1%BA%A9m-nu%C3%B4i-d%C6%B0%E1%BB%A1ng-100ml-i.175753395.4975722875",
       "image_url": "/products/cocoon-thach-hoa-hong-rose-aqua-gel.webp"
     },
     {
@@ -11568,7 +11568,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/stratia-liquid-gold",
-      "shopee_url": "https://shopee.vn/-Bill-US-B%E1%BB%99-d%C6%B0%E1%BB%A1ng-t%C3%A1i-t%E1%BA%A1o-n%E1%BB%81n-da-ch%E1%BB%91ng-l%C3%A3o-ho%C3%A1-Stratia-Lipid-Gold-Barrier-Lotion-Stratia-Interface-Peptide-Cream-50ml-i.1669280216.49302456812",
+      "shopee_url": "https://shopee.vn/S%E1%BB%AFa-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-Stratia-Lipid-Gold-50ml%E2%80%93L%C3%A0m-M%E1%BB%81m-Da-m%E1%BB%8Bn-m%C3%A0ng-cho-da-kh%C3%B4-i.304557282.48419775516",
       "image_url": "/products/stratia-lipid-gold-liquid-gold.webp"
     },
     {
@@ -12945,7 +12945,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/im-from-mugwort-mask",
-      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-N%E1%BA%A1-I%E2%80%99M-FROM-Mugwort-Sheet-Mask-H%E1%BB%97-Tr%E1%BB%A3-C%E1%BA%A5p-%E1%BA%A8m-D%E1%BB%8Bu-Da-20ml-i.232374172.40714948401",
+      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-N%E1%BA%A1-Chi%E1%BA%BFt-Xu%E1%BA%A5t-Ng%E1%BA%A3i-C%E1%BB%A9u-I%27m-From-Mugwort-Mask-110g-i.231547049.11271687645",
       "image_url": "/products/i-m-from-mugwort-mask-mat-na-ngai-cuu.webp"
     },
     {
@@ -13462,7 +13462,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/fresh-rose-face-mask",
-      "shopee_url": "https://shopee.vn/-Minisize-15ml-M%C4%83%CC%A3t-Na%CC%A3-Hoa-H%E1%BB%93ng-Fresh-Rose-Face-Mask-i.20102584.4017808945",
+      "shopee_url": "https://shopee.vn/FRESH-m%E1%BA%B7t-n%E1%BA%A1-67-c%E1%BA%A5p-n%C6%B0%E1%BB%9Bc-diu-da-Rose-Face-Mask-100ml-i.296292.27169033184",
       "image_url": "/products/fresh-rose-face-mask.webp"
     },
     {
@@ -13823,7 +13823,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/the-cocoon-winter-melon-face-mask",
-      "shopee_url": "https://shopee.vn/-MUA-2-GI%E1%BA%A2M-38-Combo-2-M%E1%BA%B7t-N%E1%BA%A1-Ch%C4%83m-S%C3%B3c-Da-(Ngh%E1%BB%87-V%C3%A0-B%C3%AD-%C4%90ao)-Cocoon-30ml-i.175753395.26111993735",
+      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-n%E1%BA%A1-b%C3%AD-%C4%91ao-Cocoon-gi%E1%BA%A3m-d%E1%BA%A7u-m%E1%BB%A5n-30ml-i.175753395.5518322218",
       "image_url": "/products/cocoon-mat-na-bi-dao-winter-melon-face-mask.webp"
     },
     {
@@ -14959,7 +14959,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://www.uriage.com/AA/en/products/eau-thermale-d-uriage",
-      "shopee_url": "https://shopee.vn/D%C6%B0%E1%BB%A1ng-%E1%BA%A9m-kho%C3%A1ng-chuy%C3%AAn-s%C3%A2u-d%E1%BA%A1ng-th%E1%BA%A1ch-n%C6%B0%E1%BB%9Bc-URIAGE-EAU-THERMALE-GEL%C3%89E-D%27EAU-40ml-i.300458619.5261500343",
+      "shopee_url": "https://shopee.vn/X%E1%BB%8Bt-kho%C3%A1ng-c%E1%BA%A5p-%E1%BA%A9m-URIAGE-THERMAL-WATER-300ml-i.300458619.4849912175",
       "image_url": "/products/uriage-eau-thermale-water-spray.webp"
     },
     {
@@ -15495,7 +15495,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/beauty-of-joseon-revive-eye-serum-ginseng-retinal",
-      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-N%E1%BA%A1-M%E1%BA%AFt-Beauty-of-Joseon-Revive-Under-Eye-Patch-100g-60-mi%E1%BA%BFng-i.193849872.48522263728",
+      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-D%C6%B0%E1%BB%A1ng-Da-V%C3%B9ng-M%E1%BA%AFt-Beauty-Of-Joseon-Revive-Eye-Serum-Ginseng-Retinal-30ml-i.598813572.46509852084",
       "image_url": "/products/beauty-of-joseon-revive-eye-serum-ginseng-retinal.webp"
     },
     {
@@ -15540,7 +15540,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/torriden-solid-in-ceramide-lip-essence",
-      "shopee_url": "https://shopee.vn/-Torriden-Ch%C3%ADnh-h%C3%A3ng-Set-d%C6%B0%E1%BB%A1ng-ch%E1%BA%A5t-ch%C4%83m-s%C3%B3c-m%C3%B4i-SOLID-IN-ch%E1%BB%A9a-Ceramide-11ml-11ml-Lip-Essence-i.436346871.18757614476",
+      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-D%C6%B0%E1%BB%A1ng-M%C3%B4i-Torriden-Sold-In-Lip-Essence-11ml-i.193849872.25494115757",
       "image_url": "/products/torriden-solid-in-ceramide-lip-essence-tuyp-vang.webp"
     },
     {
@@ -15921,7 +15921,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://skinsort.com/products/derma-angel/acne-patch-plus-with-salicylic-acid-night",
-      "shopee_url": "https://shopee.vn/Combo-D%C3%A1n-M%E1%BB%A5n-Day-Plus-(Salicylic-Acid)-Night-Derma-Angel-12-Mi%E1%BA%BFng-x-2-i.747237580.25508071373",
+      "shopee_url": "https://shopee.vn/Mi%E1%BA%BFng-D%C3%A1n-M%E1%BB%A5n-Ban-%C4%90%C3%AAm-Derma-Angel-%E2%80%93-H%E1%BA%A5p-Th%E1%BB%A5-M%E1%BB%A5n-M%E1%BB%A7-Kh%C3%B4ng-Th%E1%BA%A5m-N%C6%B0%E1%BB%9Bc-Ph%C3%B9-H%E1%BB%A3p-Da-Nh%E1%BA%A1y-C%E1%BA%A3m-i.18644537.1015241969",
       "image_url": "/products/derma-angel-mieng-dan-mun-derma-angel-ban-ngay-ban-dem-salicylic.webp"
     },
     {
@@ -16730,7 +16730,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/lancome-bi-facil-eye-makeup-remover",
-      "shopee_url": "https://shopee.vn/-Mini-30ml-Lancome-T%E1%BA%A9y-Trang-M%E1%BA%AFt-M%C3%B4i-Bi-Facil-Non-Oily-i.92386175.28453075198",
+      "shopee_url": "https://shopee.vn/Dung-d%E1%BB%8Bch-t%E1%BA%A9y-trang-m%E1%BA%AFt-m%C3%B4i-Lancome-Bi-Facil-125ml-i.110823209.1859805668",
       "image_url": "/products/lancome-bi-facil-non-oily-instant-facial-cleanser.webp"
     },
     {
@@ -16873,7 +16873,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/banila-co-clean-it-zero-cleansing-balm-purifying",
-      "shopee_url": "https://shopee.vn/S%C3%A1p-T%E1%BA%A9y-Trang-Banila-Co-Clean-It-Zero-Original-Cleansing-Balm-Guardian-Vi%E1%BB%87t-Nam-i.412741369.46750548219",
+      "shopee_url": "https://shopee.vn/-H%C3%80NG-C%C3%94NG-TY-S%C3%A1p-T%E1%BA%A9y-Trang-Banila-Co-M%C3%80U-T%C3%8DM-Clean-It-Zero-Cleansing-Balm-Purifying-M%C3%A0u-T%C3%ADm-Cho-Da-Nh%E1%BA%A1y-C%E1%BA%A3m-100ml-i.814435446.21578792188",
       "image_url": "/products/banila-co-clean-it-zero-purifying-cleansing-balm-hu-tim.webp"
     },
     {
@@ -17083,7 +17083,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://www.watsons.vn/en/biore-make-up-remover-perfect-oil-150ml/p/BP_203955",
-      "shopee_url": "https://shopee.vn/N%C6%B0%E1%BB%9Bc-T%E1%BA%A9y-Trang-S%E1%BA%A1ch-Nh%E1%BB%9Dn-Bior%C3%A9-Makeup-Remover-Perfect-Cleansing-Water-Oil-Clear-90ml-300ml-AB-Beauty-World-i.1334523611.43472230490",
+      "shopee_url": "https://shopee.vn/D%E1%BA%A7u-T%E1%BA%A9y-Trang-Gi%C3%BAp-L%C3%A0m-S%E1%BA%A1ch-S%C3%A2u-Bior%C3%A9-Make-Up-Remover-Perfect-Oil-150ml-AB-Beauty-World-S%E1%BA%A3n-Ph%E1%BA%A9m-Ch%C3%ADnh-H%C3%A3ng-i.1334523611.29563195382",
       "image_url": "/products/biore-make-up-remover-perfect-cleansing-oil-chai-tim.webp"
     },
     {
@@ -17290,7 +17290,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/the-history-of-whoo-bichup-self-generating-anti-aging-essence",
-      "shopee_url": "https://shopee.vn/Serum-Bichup-t%C3%A1i-sinh-da-The-History-of-Whoo-Bichup-Self-Generating-Anti-Aging-Concentrate-chai-8ml-i.807492589.42606412399",
+      "shopee_url": "https://shopee.vn/-NO-BOX-Serum-Ch%E1%BB%91ng-L%C3%A3o-H%C3%B3a-Bichup-Self-Generating-Anti-Aging-Concentrate-The-History-Of-Whoo-20ML-50ML-i.312292270.54402619294",
       "image_url": "/products/the-history-of-whoo-bichup-self-generating-anti-aging-essence.webp"
     },
     {
@@ -17780,7 +17780,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/tirtir-milk-skin-toner",
-      "shopee_url": "https://shopee.vn/-TIRTIR-N%C6%B0%E1%BB%9Bc-Hoa-H%E1%BB%93ng-D%C6%B0%E1%BB%A1ng-Da-%E1%BA%A8m-Nh%E1%BA%B9-Milk-Skin-Toner-LIGHT-(4-Niacinamide-L%C3%A0m-s%C4%83n-ch%E1%BA%AFc-l%E1%BB%97-ch%C3%A2n-l%C3%B4ng-Ki%E1%BB%83m-so%C3%A1t-b%C3%A3-nh%E1%BB%9Dn)-20ml-i.735116732.25524904682",
+      "shopee_url": "https://shopee.vn/-TIRTIR-N%C6%B0%E1%BB%9Bc-Hoa-H%E1%BB%93ng-Milk-Toner-LIGHT-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-Nh%E1%BA%B9-Nh%C3%A0ng-150ml-50ml-20ml-B%E1%BA%A3n-LIGHT-i.735116732.24015947082",
       "image_url": "/products/tirtir-milk-skin-toner-ban-thuong-ban-light-cho-da-dau.webp"
     },
     {
@@ -18197,7 +18197,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/hera-uv-protector-tone-up",
-      "shopee_url": "https://shopee.vn/-HERA-UV-PROTECTOR-TONE-UP-LAVENDER-SPF-50-PA-15ml-178-i.238858562.47458829012",
+      "shopee_url": "https://shopee.vn/HERA-UV-Protector-Tone-Up-SPF50-PA-50ml-i.237628728.17806573297",
       "image_url": "/products/hera-uv-protector-tone-up-spf-50-pa.webp"
     },
     {
@@ -18402,7 +18402,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/parnell-cicamanu-92-serum",
-      "shopee_url": "https://shopee.vn/B%E1%BB%99-%C4%91%C3%B4i-Parnell-Cicamanu-92-Serum-30ml-*-2ea-i.468852360.46105723283",
+      "shopee_url": "https://shopee.vn/-Parnell-Ch%C3%ADnh-h%C3%A3ng-Tinh-ch%E1%BA%A5t-d%E1%BB%8Bu-h%C3%B3a-ph%E1%BB%A5c-h%E1%BB%93i-chuy%C3%AAn-s%C3%A2u-chi%E1%BA%BFt-xu%E1%BA%A5t-rau-m%C3%A1-m%E1%BA%ADt-ong-Melatonin-h%E1%BB%97-tr%E1%BB%A3-gi%E1%BA%A3m-m%E1%BB%A5n-m%E1%BB%9D-th%C3%A2m-Parnell-Cicamanu-92-Serum-30ml-i.1252967528.28438329563",
       "image_url": "/products/parnell-cicamanu-92-serum.webp"
     },
     {
@@ -18768,7 +18768,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/bringgreen-tea-tree-cica-soothing-toner-2",
-      "shopee_url": "https://shopee.vn/-Bringgreen-Ch%C3%ADnh-h%C3%A3ng-B%E1%BB%99-%C4%91%C3%B4i-H%E1%BB%97-tr%E1%BB%A3-l%C3%A0m-d%E1%BB%8Bu-m%E1%BB%A5n-Tea-Tree-Cica-Soothing-Toner-250ml-Tea-Tree-Cica-Soothing-Cream-100ml-i.1509472328.40877631656",
+      "shopee_url": "https://shopee.vn/-BLACK-FRIDAY-N%C6%B0%E1%BB%9Bc-hoa-h%E1%BB%93ng-Tr%C3%A0m-Tr%C3%A0-BRING-GREEN-Tea-Tree-Cica-Soothing-Toner-250ml-i.1509472328.54571933078",
       "image_url": "/products/bringgreen-tea-tree-cica-soothing-toner.webp"
     },
     {
@@ -19246,7 +19246,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/kiehls-dermatologist-solutions-truly-targeted-blemish-clearing-solution",
-      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-Ch%E1%BA%A5m-M%E1%BB%A5n-Kiehl%27s-Truly-Targeted-Blemish-Clearing-Solution-2ml-4ml-i.20102584.27172570944",
+      "shopee_url": "https://shopee.vn/Kem-b%C3%B4i-h%E1%BA%BFt-m%E1%BB%A5n-Kiehl%E2%80%99s-Truly-Targeted-Acne-Clearing-Solution-15ml-H%C3%A0ng-M%E1%BB%B9-i.593001632.40922551943",
       "image_url": "/products/kiehl-s-truly-targeted-acne-clearing-solution-liquid-patch.webp"
     },
     {
@@ -19709,7 +19709,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/rohto-mentholatum-acnes-vitamin-cream",
-      "shopee_url": "https://shopee.vn/-N%E1%BB%99i-%C4%91%E1%BB%8Ba-Nh%E1%BA%ADt-X%E1%BB%8Bt-m%E1%BB%A5n-l%C6%B0ng-m%E1%BA%B7t-Rohto-Acnes-25-Medical-Mist-100ml-c%E1%BA%A3i-thi%E1%BB%87n-m%E1%BB%A5n-s%C6%B0ng-vi%C3%AAm-%E1%BB%95-m%E1%BB%A5n-%E1%BB%9F-m%E1%BA%B7t-l%C6%B0ng-vai-i.1252629460.23590131013",
+      "shopee_url": "https://shopee.vn/-Authentic-Product-Rohto-Mentholatum-Acnes25-Medical-Cream-EXa-(16g)-%E2%80%93-Acne-Blemish-Cream.-Dries-clear-instantly-(makeup-ready)-contains-moisturizing-ingredients-weakly-acidic-fragrance-free-colorant-free.-Made-in-Japan-shipped-directly-from-Japan-i.1688885540.49164154585",
       "image_url": "/products/rohto-medical-cream-noi-dia-nhat.webp"
     },
     {
@@ -19856,7 +19856,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/the-cocoon-winter-melon-serum-with-winter-melon-extract-7-niacinamide-tea-tree-teca",
-      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-b%C3%AD-%C4%91ao-(serum)-7-Niacinamide-(N7)-s%E1%BA%A1ch-m%E1%BB%A5n-chuy%C3%AAn-s%C3%A2u-m%E1%BB%9D-v%E1%BA%BFt-th%C3%A2m-Cocoon-70ml-i.175753395.15966025026",
+      "shopee_url": "https://shopee.vn/Dung-d%E1%BB%8Bch-ch%E1%BA%A5m-m%E1%BB%A5n-b%C3%AD-%C4%91ao-Cocoon-s%E1%BA%A1ch-m%E1%BB%A5n-ng%C4%83n-ng%E1%BB%ABa-m%E1%BB%A5n-5ml-i.175753395.4427754887",
       "image_url": "/products/cocoon-tinh-chat-bi-dao-cham-mun-n7.webp"
     },
     {
@@ -20704,7 +20704,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/sulwhasoo-concentrated-ginseng-rescue-ampoule",
-      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-Nh%C3%A2n-S%C3%A2m-C%C3%B4-%C4%90%E1%BA%B7c-D%C6%B0%E1%BB%A1ng-Da-S%C4%83n-Ch%E1%BA%AFc-30ml-Sulwhasoo-Concentrated-Ginseng-Rejuvenating-Serum-i.225761145.28358259453",
+      "shopee_url": "https://shopee.vn/-LIVE-10-12.11-Tinh-Ch%E1%BA%A5t-C%C3%B4-%C4%90%E1%BA%B7c-Nh%C3%A2n-S%C3%A2m-Gi%E1%BA%A3i-C%E1%BB%A9u-Da-Sulwhasoo-Concentrated-Ginseng-Rejuvenating-Ampoule-20g-i.225761145.27058854383",
       "image_url": "/products/sulwhasoo-concentrated-ginseng-rescue-ampoule.webp"
     },
     {
@@ -20741,7 +20741,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/isdinceutics-flavo-c-ultraglican",
-      "shopee_url": "https://shopee.vn/search?keyword=ISDIN%20Isdinceutics%20Flavo-C%20Ultraglican%20Ampoules",
+      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-Isdin-Flavo-C-Vitamin-C-Serum-Ng%C3%A0y-v%C3%A0-%C4%90%C3%AAm-20-%E1%BB%91ng-i.501569322.8688686652",
       "image_url": "/products/isdin-isdinceutics-flavo-c-ultraglican-ampoules.webp"
     },
     {
@@ -21122,7 +21122,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/9wishes-hydra-ampule-serum",
-      "shopee_url": "https://shopee.vn/Combo-2-Serum-9Wishes-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-L%C3%A0m-C%C4%83ng-B%C3%B3ng-Da-30ml-Hydra-Skin-Ampule-Serum-Hasaki-S%E1%BA%A3n-Ph%E1%BA%A9m-Ch%C3%ADnh-H%C3%A3ng-i.18644537.49302823919",
+      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-c%E1%BA%A5p-n%C6%B0%E1%BB%9Bc-Serum-9Wishes-Hydra-Ampule-Serum-II-30ml-25ml-9-wishes-c%C4%83ng-b%C3%B3ng-da-i.9888861.8605758427",
       "image_url": "/products/9wishes-hydra-ampule-serum-ii-chai-xanh-duong.webp"
     },
     {
@@ -21810,7 +21810,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/sesderma-sesretinal-mature-skin-liposomal-serum",
-      "shopee_url": "https://shopee.vn/-H%C3%A0ng-Ch%C3%ADnh-H%C3%A3ng-B%E1%BB%99-%C4%90%C3%B4i-Gel-D%C6%B0%E1%BB%A1ng-%E1%BA%A9m-v%C3%A0-gi%E1%BA%A3m-m%E1%BB%A5n-Sesderma-Sesretinal-Young-Skin-50ml-i.33595046.51162519901",
+      "shopee_url": "https://shopee.vn/search?keyword=Sesderma%20Sesretinal%20Mature%20Skin%20Liposomal%20Serum",
       "image_url": "/products/sesderma-sesretinal-mature-skin-liposomal-serum.webp"
     },
     {
@@ -22019,7 +22019,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/medicube-pdrn-pink-peptide-serum",
-      "shopee_url": "https://shopee.vn/N%C6%B0%E1%BB%9Bc-C%C3%A2n-B%E1%BA%B1ng-Medicube-PDRN-Pink-Cica-Soothing-Toner-250-ml-i.193849872.28747001785",
+      "shopee_url": "https://shopee.vn/Serum-h%E1%BB%93ng-Medicube-PDRN-Pink-Peptide-Serum-30ml-%F0%9D%90%8F%F0%9D%9F%8E%F0%9D%9F%8E%F0%9D%9F%8E%F0%9D%9F%97%F0%9D%9F%8E--i.455317316.26516495133",
       "image_url": "/products/medicube-pdrn-pink-peptide-serum.webp"
     },
     {
@@ -23137,7 +23137,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/sungboon-editor-green-tomato-pore-lifting-ampoule-mask",
-      "shopee_url": "https://shopee.vn/Serum-c%C3%A0-chua-xanh-SUNGBOON-Editor-Green-Tomato-Pore-Lifting-Ampoule-i.554005.23152161918",
+      "shopee_url": "https://shopee.vn/search?keyword=Sungboon%20Editor%20Green%20Tomato%20Pore%20Lifting%20Spicule%20Shot",
       "image_url": "/products/sungboon-editor-green-tomato-pore-lifting-spicule-shot.webp"
     },
     {
@@ -24334,7 +24334,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/the-inkey-list-brighten-i-eye-cream",
-      "shopee_url": "https://shopee.vn/Kem-m%E1%BA%AFt-The-INKEY-List-Retinol-Brighten-Caffeine-Eye-Cream-Serum-15ml-Bill-US--i.226055724.3335632959",
+      "shopee_url": "https://shopee.vn/Kem-M%E1%BA%AFt-The-Inkey-List-Brighten-i-Eye-Cream-15ml-Gi%C3%BAp-D%C6%B0%E1%BB%A1ng-S%C3%A1ng-L%C3%A0m-Gi%E1%BA%A3m-Th%C3%A2m-M%E1%BA%AFt-M%E1%BB%9D-N%E1%BA%BFp-Nh%C4%83n-Cho-%C4%90%C3%B4i-M%E1%BA%AFt-S%C3%A1ng-Kh%E1%BB%8Fe-i.22391124.19227646782",
       "image_url": "/products/the-inkey-list-brighten-i-eye-cream.webp"
     },
     {
@@ -24685,7 +24685,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/garnier-light-complete-eye-roll-on",
-      "shopee_url": "https://shopee.vn/search?keyword=Garnier%20Bright%20Complete%20Vitamin%20C%20Eye%20Roll-On",
+      "shopee_url": "https://shopee.vn/-H%C3%A0ng-M%E1%BB%B9-L%C4%83n-d%C6%B0%E1%BB%A1ng-gi%E1%BA%A3m-th%C3%A2m-qu%E1%BA%A7ng-b%E1%BB%8Dng-m%E1%BA%AFt-Garnier-Anti-Dark-Circle-Eye-Roller-Anti-Puff-Eye-Roller-(15ml)-i.127537155.2013533104",
       "image_url": "/products/garnier-bright-complete-vitamin-c-eye-roll-on.webp"
     },
     {
@@ -24716,7 +24716,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/institut-esthederm-cellular-water-mist",
-      "shopee_url": "https://shopee.vn/search?keyword=Institut%20Esthederm%20Cellular%20Water%20Mist",
+      "shopee_url": "https://shopee.vn/s%E1%BA%B5n-Silver-%F0%9F%87%AB%F0%9F%87%B7-Esthederm-x%E1%BB%8Bt-kho%C3%A1ng-tr%E1%BA%BB-ho%C3%A1-t%E1%BA%BF-b%C3%A0o-da-Ph%C3%A1p-Eau-Cellulaire-InCellium-%F0%9F%92%9ETamTam-%F0%9F%92%9E-i.33904253.5814935446",
       "image_url": "/products/institut-esthederm-cellular-water-mist-xit-nuoc-te-bao-sinh-hoc.webp"
     },
     {
@@ -24828,14 +24828,14 @@
       "size": "120ml",
       "skin_types": [],
       "ingredients": [
-        "Water",
+        "Aqua",
         "Glycerin",
         "Butylene Glycol",
         "Caprylic/Capric/Stearic Triglyceride",
         "Hydrogenated Poly(C6-14 Olefin)",
         "Dimethicone",
         "Cetyl Ethylhexanoate",
-        "Hydroxypropyl Bislauramide Mea",
+        "Hydroxypropyl Bislauramide MEA",
         "1,2-Hexanediol",
         "Sodium Surfactin",
         "Cholesterol",
@@ -24846,7 +24846,7 @@
         "Tocopherol"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://incidecoder.com/products/aestura-atobarrier-365-cream-mist",
       "shopee_url": "https://shopee.vn/X%E1%BB%8Bt-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-Ceramide-AESTURA-ATOBARRIER365-Cream-Mist-120ml-i.1122867310.28178597277",
       "image_url": "/products/aestura-atobarrier-365-cream-mist-xit-kem-duong-ceramide.webp"
@@ -25502,7 +25502,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/innisfree-green-tea-hyaluronic-mist",
-      "shopee_url": "https://shopee.vn/X%E1%BB%8Bt-kho%C3%A1ng-d%E1%BA%A1ng-s%E1%BB%AFa-INNISFREE-Green-Tea-Ceramide-Mist-ch%E1%BB%A9a-HA-tr%C3%A0-xanh-c%E1%BA%A5p-%E1%BA%A9m-c%C4%83ng-b%C3%B3ng-c%E1%BA%A3-ng%C3%A0y-90ml-i.155343961.51016804231",
+      "shopee_url": "https://shopee.vn/X%E1%BB%8Bt-Kho%C3%A1ng-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-innisfree-Green-Tea-Hyaluronic-Mist-150ml.-i.29785343.29784299913",
       "image_url": "/products/innisfree-green-tea-hyaluronic-mist.webp"
     },
     {
@@ -25547,7 +25547,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/rohto-mentholatum-melano-cc-vitamin-c-anti-blemish-brightening-milk",
-      "shopee_url": "https://shopee.vn/search?keyword=Rohto%20Melano%20CC%20Vitamin%20C%20Brightening%20Mist",
+      "shopee_url": "https://shopee.vn/X%E1%BB%8Bt-kho%C3%A1ng-d%C6%B0%E1%BB%A1ng-tr%E1%BA%AFng-ch%E1%BB%91ng-th%C3%A2m-n%C3%A1m-Melano-CC-Whitening-Mist-100g-i.73851787.2276610762",
       "image_url": "/products/rohto-vitamin-c-brightening-mist-nhat-ban.webp"
     },
     {
@@ -25756,7 +25756,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/eucerin-spotless-brightening-crystal-booster-serum",
-      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-gi%E1%BA%A3m-th%C3%A2m-n%C3%A1m-d%C6%B0%E1%BB%A1ng-s%C3%A1ng-Eucerin-Spotless-Brightening-Booster-Serum-30ml-Serum-m%E1%BB%9D-th%C3%A2m-s%C3%A1ng-da-Skincare-i.82297261.27873166472",
+      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-D%C6%B0%E1%BB%A1ng-S%C3%A1ng-Eucerin-Spotless-Brightening-Sebum-Control-Crystal-Booster-Serum-30ml-i.428627.23120702884",
       "image_url": "/products/eucerin-spotless-brightening-crystal-booster-serum-thiamidol-da-dau.webp"
     },
     {
@@ -26059,23 +26059,39 @@
       "skin_types": [],
       "ingredients": [
         "Aqua",
-        "Butylene Glycol",
         "Glycerin",
+        "Propanediol",
+        "Olive Oil PEG-7 Esters",
         "Niacinamide",
-        "Phenylethyl Resorcinol",
-        "Ascorbyl Glucoside",
-        "Tranexamic Acid",
-        "Punica Granatum Fruit Extract",
-        "Ginkgo Biloba Leaf Extract",
-        "Sodium Hyaluronate",
-        "Tocopheryl Acetate",
-        "Scutellaria Baicalensis Root Extract",
-        "Morus Alba Root Extract",
+        "Pentylene Glycol",
+        "Hydrogenated Lecithin",
+        "Saccharomyces Ferment Filtrate",
+        "Cetearyl Olivate",
+        "Sorbitan Olivate",
+        "Caprylic/Capric Triglyceride",
         "Phenoxyethanol",
-        "Ethylhexylglycerin"
+        "Sodium Acrylates Copolymer",
+        "Hydrogenated Polydecene",
+        "Ethylhexylglycerin",
+        "Ammonium Acryloyldimethyltaurate/VP Copolymer",
+        "Phenylethyl Resorcinol",
+        "Chlorphenesin",
+        "3-O-Ethyl Ascorbic Acid",
+        "Polyglyceryl-10 Stearate",
+        "Phospholipids",
+        "Helianthus Annuus (Sunflower) Seed Oil",
+        "Disodium EDTA",
+        "Parfum",
+        "Bisabolol",
+        "Glyceryl Polyacrylate",
+        "Butylene Glycol",
+        "Butyl Methoxydibenzoylmethane",
+        "Tocopherol",
+        "Punica Granatum Pericarp Extract",
+        "Silica"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://en.chando-himalaya.com/product-detail-1245120179554357248.html",
       "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-Chando-Himalaya-Crystal-White-Spot-Targeting-Essence-C%E1%BA%A3i-Thi%E1%BB%87n-%C4%90%E1%BB%91m-N%C3%A2u-40ml-i.193849872.40333470504",
       "image_url": "/products/chando-tu-nhien-duong-377-whitening-spot-essence.webp"
@@ -26122,7 +26138,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/nivea-luminous630-anti-spots-post-acne-marks-serum",
-      "shopee_url": "https://shopee.vn/Serum-Huy%E1%BA%BFt-thanh-Nivea-cellular-luminous-630-d%C3%A0nh-cho-m%E1%BA%B7t-30ml-i.161567488.29452380828",
+      "shopee_url": "https://shopee.vn/search?keyword=Nivea%20Luminous%20630%20Post-Acne%20Marks%20Serum",
       "image_url": "/products/nivea-luminous-630-post-acne-marks-serum-chai-xanh-la.webp"
     },
     {
@@ -26381,7 +26397,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/ponds-bright-miracle-ultimate-clarity-cream",
-      "shopee_url": "https://shopee.vn/%E2%80%8B%F0%9F%8C%B8-Combo-6-g%C3%B3i-Kem-D%C6%B0%E1%BB%A1ng-Tr%E1%BA%AFng-Da-Ban-Ng%C3%A0y-Pond%27s-Bright-Miracle-Ultimate-Clarity-Day-Cream-(Sachet-6.5g)-i.1608865900.47459739042",
+      "shopee_url": "https://shopee.vn/Kem-s%C3%A1ng-da-%C4%91a-t%E1%BA%A7ng-ng%C3%A0y-%C4%91%C3%AAm-Pond%27s-Bright-Miracle-m%E1%BB%9D-th%C3%A2m-s%E1%BA%A1m-v%E1%BB%9Bi-Niasorcinol-45G-i.1397276155.27368477147",
       "image_url": "/products/pond-s-bright-miracle-ultimate-clarity-cream-niasorcinol.webp"
     },
     {
@@ -26416,7 +26432,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/skynfuture-symwhite-377-skin-genesis-spot-whitening-cream",
-      "shopee_url": "https://shopee.vn/SIGHTFUTURE-SymWhite-377-Kem-d%C6%B0%E1%BB%A1ng-da-l%C3%A0m-tr%E1%BA%AFng-da-120ml-i.1447226547.40269406106",
+      "shopee_url": "https://shopee.vn/search?keyword=Skynfuture%20Sightfuture%20SymWhite%20377%20Spot%20Cream",
       "image_url": "/products/skynfuture-sightfuture-symwhite-377-spot-cream-tuyp-3ml-15ml.webp"
     },
     {
@@ -26558,7 +26574,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/dr-dennis-gross-alpha-beta-extra-strength-daily-peel",
-      "shopee_url": "https://shopee.vn/Set-Peel-Kem-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-T%C3%A1i-T%E1%BA%A1o-Da-Dr-Dennis-Gross-Alpha-Beta-Pore-Perfecting-Moisturizer-Extra-Strength-Daily-Peel-i.465119061.10811023563",
+      "shopee_url": "https://shopee.vn/Peel-da-sinh-h%E1%BB%8Dc-Dr-Dennis-Gross-Alpha-Beta-Extra-Strength-Daily-(gi%C3%BAp-gi%E1%BA%A3m-m%E1%BB%A5n-m%E1%BB%9D-th%C3%A2m-n%C3%A1m-v%C3%A0-t%C3%A1i-t%E1%BA%A1o-l%C3%A0n-da)-i.32022692.8826443600",
       "image_url": "/products/dr-dennis-gross-alpha-beta-extra-strength-daily-peel.webp"
     },
     {
@@ -26623,7 +26639,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/drunk-elephant-t-l-c-sukari-babyfacial",
-      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-n%E1%BA%A1-tr%E1%BA%BB-ho%C3%A1-da-Drunk-Elephant-T.L.C-Sukari-BabyFacial-5ml-i.235385919.7319653558",
+      "shopee_url": "https://shopee.vn/-CH%C3%8DNH-H%C3%83NG-M%E1%BA%B7t-N%E1%BA%A1-T%C3%A1i-T%E1%BA%A1o-T%E1%BA%A9y-Da-Ch%E1%BA%BFt-Drunk-Elephant-T.L.C.-Sukari-Babyfacial%E2%84%A2-AHA-BHA-i.32022692.6544212315",
       "image_url": "/products/drunk-elephant-t-l-c-sukari-babyfacial-25-aha-2-bha.webp"
     },
     {
@@ -27012,7 +27028,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://ekseptionskincare.com/products/pha-activator/",
-      "shopee_url": "https://shopee.vn/Serum-Ekseption-Hyaluronic-2-PHA-5-75ml-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-da-gi%C3%BAp-da-tr%E1%BA%AFng-s%C3%A1ng-v%C3%A0-c%C4%83ng-m%E1%BB%8Dng-i.107072185.29313858921",
+      "shopee_url": "https://shopee.vn/search?keyword=Ekseption%20PHA%20Activator",
       "image_url": "/products/ekseption-pha-activator.webp"
     },
     {
@@ -27197,7 +27213,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/zakka-naturals-pore-refining-mandelic-serum",
-      "shopee_url": "https://shopee.vn/S%E1%BB%AFa-r%E1%BB%ADa-m%E1%BA%B7t-t%E1%BA%A1o-b%E1%BB%8Dt-BHA-AHA-Mandelic-Glow-Zakka-Naturals-185ml-i.522599.2431788149",
+      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-h%E1%BB%97-tr%E1%BB%A3-c%C4%83ng-b%C3%B3ng-da-Mandelic-Glow-Zakka-Naturals-15ml-i.522599.1336764019",
       "image_url": "/products/zakka-naturals-mandelic-glow-serum.webp"
     },
     {
@@ -27438,7 +27454,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://drceutics.vn/aqualic-bha-2-herbal-toner/",
-      "shopee_url": "https://shopee.vn/DRCEUTICS-Dung-D%E1%BB%8Bch-Lo%E1%BA%A1i-B%E1%BB%8F-T%E1%BA%BF-B%C3%A0o-Ch%E1%BA%BFt-H%C3%B3a-H%E1%BB%8Dc-BHA-2-(N%E1%BB%81n-N%C6%B0%E1%BB%9Bc-N%E1%BB%81n-C%E1%BB%93n)-100ml-i.473985496.56264038335",
+      "shopee_url": "https://shopee.vn/search?keyword=DrCeutics%20AHA-BHA%20Bio%20Peel",
       "image_url": "/products/drceutics-aha-bha-bio-peel.webp"
     },
     {
@@ -27571,7 +27587,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/the-originote-aha-bha-pha-peeling-solution",
-      "shopee_url": "https://shopee.vn/Combo-Kem-d%C6%B0%E1%BB%A1ng-v%C3%A0-Serum-The-Originote-tr%E1%BA%AFng-da-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-gi%E1%BA%A3m-m%E1%BB%A5n-ch%E1%BB%91ng-l%C3%A3o-h%C3%B3a-t%E1%BA%A9y-t%E1%BA%BF-b%C3%A0o-ch%E1%BA%BFt-i.849452085.20895621771",
+      "shopee_url": "https://shopee.vn/search?keyword=The%20Originote%20Peeling%20Solution",
       "image_url": "/products/the-originote-peeling-solution-aha-10-bha-2-pha-3.webp"
     },
     {
@@ -27782,7 +27798,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/peter-thomas-roth-firmx-peeling-gel",
-      "shopee_url": "https://shopee.vn/Peter-Thomas-Roth-FIRMx-Eye-Cream-Cho-V%C3%B9ng-Da-M%E1%BA%AFt-30ml-PTS6-i.1482610884.55565451289",
+      "shopee_url": "https://shopee.vn/Gel-t%E1%BA%A9y-da-ch%E1%BA%BFt-v%E1%BA%ADt-l%C3%BD-PETER-THOMAS-ROTH-FIRMx%E2%84%A2-Peeling-Gel-15ml-i.22167426.2240423258",
       "image_url": "/products/peter-thomas-roth-firmx-peeling-gel.webp"
     },
     {
@@ -28081,7 +28097,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/dermalogica-daily-microfoliant-2",
-      "shopee_url": "https://shopee.vn/T%E1%BA%A9y-da-ch%E1%BA%BFt-Dermalogica-Daily-Microfoliant-b%E1%BA%B1ng-b%E1%BB%99t-c%C3%A1m-g%E1%BA%A1o-13g-i.910242917.22612576661",
+      "shopee_url": "https://shopee.vn/T%E1%BA%A9y-da-ch%E1%BA%BFt-c%C3%A1m-g%E1%BA%A1o-Dermalogica-Daily-Microfoliant-74g-i.910242917.26529285857",
       "image_url": "/products/dermalogica-daily-microfoliant-chai-trang.webp"
     },
     {
@@ -28162,7 +28178,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/dermalogica-daily-milkfoliant",
-      "shopee_url": "https://shopee.vn/T%E1%BA%A9y-t%E1%BA%BF-b%C3%A0o-ch%E1%BA%BFt-y%E1%BA%BFn-m%E1%BA%A1ch-Dermalogica-Daily-Milkfoliant-l%C3%A0m-d%E1%BB%8Bu-l%C3%A0m-s%C3%A1ng-m%C6%B0%E1%BB%A3t-t%E1%BB%A9c-th%C3%AC-13g-i.910242917.18069273936",
+      "shopee_url": "https://shopee.vn/T%E1%BA%A9y-t%E1%BA%BF-b%C3%A0o-ch%E1%BA%BFt-Dermalogica-Daily-Milkfoliant-l%C3%A0m-d%E1%BB%8Bu-l%C3%A0m-s%C3%A1ng-m%C6%B0%E1%BB%A3t-t%E1%BB%A9c-th%C3%AC-74g-i.910242917.22909736472",
       "image_url": "/products/dermalogica-daily-milkfoliant-chai-xanh.webp"
     },
     {
@@ -28587,7 +28603,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/srb-stabilized-rice-bran-enzyme-powder-wash",
-      "shopee_url": "https://shopee.vn/search?keyword=SRB%20Stabilized%20Rice%20Bran%20Enzyme%20Powder%20Wash",
+      "shopee_url": "https://shopee.vn/SRB-Rice-Bran-Enzyme-Powder-Wash-70g-1pc-Nh%E1%BA%B9-Nh%C3%A0ng-T%E1%BA%A9y-T%E1%BA%BF-B%C3%A0o-Ch%E1%BA%BFt-S%C3%A2u-L%E1%BB%97-Ch%C3%A2n-L%C3%B4ng-L%C3%A0m-S%E1%BA%A1ch-H%C3%A0ng-Ng%C3%A0y-B%E1%BB%99t-R%E1%BB%ADa-M%E1%BA%B7t-i.1845037011.47512587045",
       "image_url": "/products/srb-stabilized-rice-bran-enzyme-powder-wash.webp"
     },
     {
@@ -28793,20 +28809,21 @@
       "size": "150ml",
       "skin_types": [],
       "ingredients": [
-        "Water",
-        "glycerin",
-        "butylene glycol",
-        "1,2-hexanediol",
-        "trehalose",
-        "bis-PEG-18 methyl ether dimethylsilane",
-        "p-hydroxyacetophenone",
-        "α-arbutin",
-        "3-o-ethyl"
+        "Aqua",
+        "Glycerin",
+        "Butylene Glycol",
+        "1,2-Hexanediol",
+        "Trehalose",
+        "Bis-PEG-18 Methyl Ether Dimethyl Silane",
+        "p-Hydroxyacetophenone",
+        "Alpha-Arbutin",
+        "3-O-Ethyl Ascorbic Acid",
+        "Ammonium Acryloyldimethyltaurate/Beheneth-25 Methacrylate Crosspolymer"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://www.lookhealthystore.com/products/hbn-150ml-%CE%B1-arbutin-luminous-essence-brighten-moisturize-facial-toner-t3345?srsltid=AY6E961eqeBEUBwy3YnL4Aa5z31b51J8wnXS1oq3m8y_9T0fwulSzMQn",
-      "shopee_url": "https://shopee.vn/search?keyword=HBN%20Alpha-Arbutin%20Brightening%20Essence",
+      "shopee_url": "https://shopee.vn/-H%C3%A0ng-m%E1%BB%9Bi-v%E1%BB%81-Toner-Tinh-ch%E1%BA%A5t-Arbutin-HBN-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-l%C3%A0m-s%C3%A1ng-da-i.691914624.20045661152",
       "image_url": "/products/hbn-alpha-arbutin-brightening-essence-nuoc-than-arbutin.webp"
     },
     {
@@ -29675,7 +29692,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/naturium-retinaldehyde-cream-serum-0-10",
-      "shopee_url": "https://shopee.vn/search?keyword=Naturium%20Retinaldehyde%20Cream%20Serum%200.10%25",
+      "shopee_url": "https://shopee.vn/-CH%C3%8DNH-H%C3%83NG-Naturium-Retinaldehyde-Cream-Serum-0.05-0.1-Kem-Serum-Retinal-D%C6%B0%E1%BB%A1ng-Da-50ml-Authshop-i.18129442.56064980832",
       "image_url": "/products/naturium-retinaldehyde-cream-serum-0-10.webp"
     },
     {
@@ -30246,7 +30263,7 @@
       ],
       "verified": true,
       "source_url": "https://sweetness.com.ua/uk/krem-dlya-oblichchya/11309-theralogic-retina-pro-expert-03-retinal-cream.html?srsltid=AY6E963IEFG-UsoOdj9DkGYKutInPS3EibUSbaiHiZymqR4BI9OfSQDV",
-      "shopee_url": "https://shopee.vn/(%C4%90MN)-Theralogic-Retin-A-Pro-Expert-0.3-Retinal-Ampoule-tinh-ch%E1%BA%A5t-l%C3%A0m-tr%E1%BA%AFng-x%E1%BB%AD-l%C3%BD-l%C3%A3o-ho%C3%A1-l%E1%BB%97-ch%C3%A2n-l%C3%B4ng-cao-c%E1%BA%A5p-30ml-i.687757367.48162603884",
+      "shopee_url": "https://shopee.vn/(%C4%90MN)-Theralogic-Retin-A-Pro-Expert-0.3-Retinal-Cream-kem-l%C3%A0m-tr%E1%BA%AFng-x%E1%BB%AD-l%C3%BD-l%C3%A3o-ho%C3%A1-l%E1%BB%97-ch%C3%A2n-l%C3%B4ng-cao-c%E1%BA%A5p-i.687757367.50262592359",
       "image_url": "/products/theralogic-retina-pro-expert-0-3-retinal-cream.webp"
     },
     {
@@ -31047,22 +31064,21 @@
       "category": "serum",
       "texture": "liquid",
       "price_vnd": 915000,
-      "size": "30ống",
+      "size": "30 ống",
       "skin_types": [],
       "ingredients": [
-        "Water",
-        "Glycerin Polyethylene Glycol-26",
+        "Aqua",
+        "Glycereth-26",
         "Butylene Glycol",
-        "1,2-Pentanediol",
-        "Glycerin",
+        "Pentylene Glycol",
         "Panthenol",
         "Xanthan Gum",
-        "Lauryl Dimethicone/Polygyceryl"
+        "Soluble Collagen"
       ],
       "actives": [],
       "verified": false,
       "source_url": "https://www.fancylife.com.au/products/740677535028777087?srsltid=AY6E961OGnWNB-0qQxfzgTjWO1843eB-gBrtqKY6BgkJPABRmcCFC6Ku",
-      "shopee_url": "https://shopee.vn/search?keyword=Kefumei%20Human-like%20Collagen%20Stick",
+      "shopee_url": "https://shopee.vn/%C4%90%C3%B3ng-h%E1%BB%99p-v%E1%BB%9Bi-gi%C3%A1-t%E1%BB%91t-Ng%C6%B0%E1%BB%9Di-h%C3%A2m-m%E1%BB%99-(%E2%9D%88-%F0%9F%8D%8E)-Serum-ch%E1%BB%89nh-s%E1%BB%ADa-da-Kefumei-(%F0%9F%8D%92-%E2%9D%88-%E2%9C%B7)-Collagen-Stick-Tinh-ch%E1%BA%A5t-Ampoule-m%E1%BB%99t-l%E1%BA%A7n-Collagen-i.1937573793.47420088390",
       "image_url": "/products/kefumei-comfy-human-like-collagen-stick-ong-xanh-la.webp"
     },
     {
@@ -31483,13 +31499,15 @@
       "size": "15g",
       "skin_types": [],
       "ingredients": [
-        "Purified Water",
+        "Aqua",
         "Caprylic/Capric Triglyceride",
         "Glycerin",
         "Butylene Glycol",
         "Cetearyl Alcohol",
         "Glyceryl Stearate",
-        "Squalane"
+        "Squalane",
+        "Soluble Collagen",
+        "Sodium Hyaluronate"
       ],
       "actives": [],
       "verified": false,
@@ -31780,124 +31798,53 @@
     },
     {
       "id": "quadha-bloomage-biotech-ectoin-repair-ampoule",
-      "name": "(夸迪 - Bloomage Biotech) Ectoin Repair Ampoule",
+      "name": "(夸迪 - Bloomage Biotech) Anti-Aging & Firming Copper Peptide + Ectoin Ampoule",
       "brand": "QuadHA",
       "category": "serum",
       "texture": "liquid",
       "price_vnd": 780000,
-      "size": "20-30ống",
+      "size": "30 ống",
       "skin_types": [],
       "ingredients": [
-        "Glycerol",
-        "Caprylic/Capric Triglyceride",
-        "Water",
-        "Polyglyceryl-10 Oleate",
-        "Oryza Sativa Bran Oil",
-        "Limnanthes Alba Seed Oil",
-        "Triolein",
-        "Octyldodecanol",
-        "Carthamus Tinctorius Seed Oil",
-        "Perilla Ocymoides Seed Oil",
-        "Tocopherols",
-        "Methyldihydrojasmonate",
-        "Glycine Soja Oil",
-        "Ganoderma Lucidum Extract",
-        "Cardiospermum Halicacabum Flower/Leaf/Vine Extract",
-        "Santalum Album Wood Extract",
-        "Cedrus Deodara Wood Oil",
-        "Aniba Rosaeodora Wood Oil",
-        "Camellia Japonica Seed Oil",
-        "Michelia Alba Flower Oil",
-        "Echium Plantagineum Seed Oil",
-        "Calendula Officinalis Flower Extract",
-        "Santalum Album Oil",
-        "Glycine Max (Soybean) Oil",
-        "Helianthus Annuus Seed Oil Unsaponifiables",
-        "Rosmarinus Officinalis Leaf Extract",
-        "Lactobacillus Ferment Lysate",
-        "Daucus Carota Sativa Root Extract",
-        "β-Carotene",
-        "Helianthus Annuus Seed Oil",
-        "Trimethylpentanediol/Adipic Acid/Glycerin Crosspolymer",
-        "Cyklokapron",
-        "Hydroxyacetophenone",
-        "1,2-Hexanediol",
-        "Nicotinamide",
-        "Betaine",
-        "Panthenol",
+        "Aqua",
         "Butylene Glycol",
-        "Ectoin",
-        "NAG",
-        "Arginine",
-        "Acrylates/C10-30 alkyl acrylate crosspolymer",
-        "Citrus Reticulata Fruit Extract",
-        "Sodium Hyaluronate",
-        "Hydrolyzed Hyaluronic Acid",
-        "Sodium Acetylhyaluronate",
-        "Sodium Hyaluronate Crosspolymer",
-        "Hydrolyzed Sodium Hyaluronate",
-        "Nonapeptide-1",
-        "Hexapeptide-2",
-        "Hexapeptide-9",
-        "Oligopeptide-1",
-        "Creatine",
-        "Glyceryl Glucoside",
-        "Allantoin",
         "Pentylene Glycol",
-        "Tween 20",
+        "Glycerin",
+        "Betaine",
+        "Niacinamide",
+        "PEG/PPG-14/7 Dimethyl Ether",
+        "Ectoin",
+        "Hydrolyzed Sodium Hyaluronate",
+        "Copper Tripeptide-1",
+        "Glyceryl Glucoside",
+        "Sodium Hyaluronate",
+        "Creatine",
+        "Sodium Hyaluronate Crosspolymer",
+        "Iris Florentina Root Extract",
+        "Vitis Vinifera Flower Cell Extract",
+        "Citrus Reticulata (Tangerine) Fruit Extract",
+        "1,2-Hexanediol",
+        "Acetyl Hexapeptide-8",
+        "Tripeptide-1",
+        "Palmitoyl Pentapeptide-4",
+        "Palmitoyl Tripeptide-1",
+        "Palmitoyl Tetrapeptide-7",
+        "Carnosine",
+        "Hydrolyzed Hyaluronic Acid",
+        "Sodium Acetylated Hyaluronate",
+        "Centella Asiatica Extract",
+        "Glyceryl Acrylate/Acrylic Acid Copolymer",
+        "PVM/MA Copolymer",
         "Ethylhexylglycerin",
-        "Xanthan Gum",
-        "Threonine",
-        "Valine",
-        "Isoleucine",
-        "Arginine HCl",
-        "Lysine Hydrochloride",
-        "Leucine",
-        "Glutamine",
-        "Proline",
-        "Tryptophan",
-        "Serine",
-        "Aminobutyric acid",
-        "Magnesium sulphate",
-        "Glucose",
-        "Cysteine",
-        "Phenylalanine",
-        "Methionine",
-        "Glutamic Acid",
-        "Histidine",
-        "Magnesium Chloride",
-        "Vitamin B12",
-        "Tyrosine",
-        "Glycine",
-        "Zinc Sulfate",
-        "Sodium Chloride",
-        "α-lipoic Acid",
-        "Sodium Bicarbonate",
-        "Adenine",
-        "Folic Acid",
-        "Cystine",
-        "Resveratrol",
-        "Pyridoxal",
-        "Pantothenic Acid",
-        "Inositol",
-        "Curcumin",
-        "L-Ascorbic Acid (Vitamin C)",
-        "Disodium Phosphate",
-        "THIAMINE HCl",
-        "Potassium Chloride",
-        "Biopeiderm",
-        "Riboflavin",
-        "Astaxanthin",
-        "Lutein",
-        "Sodium Phosphate",
-        "Sodium Acetate",
-        "Coenzyme Q10",
-        "Copper sulfate",
-        "Manganese Sulfate"
+        "Lactic Acid",
+        "Hydroxyacetophenone",
+        "Allantoin",
+        "Polysorbate 20",
+        "PEG-40 Hydrogenated Castor Oil"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://www.yesstyle.com/en/quadha-double-serum-refresh-moisturizing-mask-2pcs-bundle-set-set/info.html/pid.1137951954",
+      "verified": true,
+      "source_url": null,
       "shopee_url": "https://shopee.vn/search?keyword=QuadHA%20Ectoin%20Repair%20Ampoule",
       "image_url": "/products/quadha-bloomage-biotech-ectoin-repair-ampoule.webp"
     },
@@ -32751,7 +32698,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/svr-sebiaclear-ampoule-flash",
-      "shopee_url": "https://shopee.vn/-%C4%90%C6%A0N-1TR6-T%E1%BA%B6NG-T%C3%9AI-PHAO-B%E1%BB%99-%C4%91%C3%B4i-tinh-ch%E1%BA%A5t-gi%E1%BA%A3m-m%E1%BB%A5n-m%E1%BB%9D-th%C3%A2m-sau-7-ng%C3%A0y-SVR-Sebiaclear-Serum-30ML-(CBG11)-i.156496985.44703959133",
+      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-Chuy%C3%AAn-Bi%E1%BB%87t-Da-M%E1%BB%A5n-V%C3%A0-Th%C3%A2m-Ampoule-v%C3%A0-Serum-Sebiaclear-AZ-Ampoule-Flash-30ml-i.501569322.20586162805",
       "image_url": "/products/svr-sebiaclear-ampoule-az-flash-15-azelaic.webp"
     },
     {
@@ -33476,7 +33423,9 @@
       "skin_types": [],
       "ingredients": [
         "Azelaic Acid",
-        "Aqua"
+        "Aqua",
+        "Methylparaben",
+        "Propylparaben"
       ],
       "actives": [
         {
@@ -33765,7 +33714,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/belif-the-true-cream-moisturizing-bomb",
-      "shopee_url": "https://shopee.vn/B%E1%BB%99-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-cho-da-kh%C3%B4-48-gi%E1%BB%9D-The-The-True-Cream-Moisturizing-Bomb-Jumbo-Size-125ml-i.224966023.41972424777",
+      "shopee_url": "https://shopee.vn/Kem-C%E1%BA%A5p-%E1%BA%A8m-Belif-The-True-Cream-Moisturizing-Bomb-50ml-i.193849872.29464858514",
       "image_url": "/products/belif-the-true-cream-moisturizing-bomb-hu-trang.webp"
     },
     {
@@ -34205,7 +34154,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/dr-althea-147-barrier-cream",
-      "shopee_url": "https://shopee.vn/-MINI-Dr.Althea-147-Barrier-Cream-15ml-Kem-Ph%E1%BB%A5c-H%E1%BB%93i-H%C3%A0ng-R%C3%A0o-Da-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-S%C3%A2u-i.211749920.42781300660",
+      "shopee_url": "https://shopee.vn/-H%C3%A0ng-c%C3%B3-s%E1%BA%B5n-Kem-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-l%C3%A0m-d%E1%BB%8Bu-ph%E1%BB%A5c-h%E1%BB%93i-thu%E1%BA%A7n-chay-Dr.Althea-147-Barrier-Cream-50ml-i.157444598.26175268333",
       "image_url": "/products/dr-althea-147-barrier-cream.webp"
     },
     {
@@ -34266,7 +34215,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/torriden-solid-in-ceramide-cream",
-      "shopee_url": "https://shopee.vn/-Torriden-Ch%C3%ADnh-h%C3%A3ng-D%C6%B0%E1%BB%A1ng-ch%E1%BA%A5t-ch%C4%83m-s%C3%B3c-da-c%E1%BA%A3-ng%C3%A0y-SOLID-IN-ch%E1%BB%A9a-Ceramide-100ml-Essence-i.436346871.23071606756",
+      "shopee_url": "https://shopee.vn/-Torriden-Kem-Solid-In-Ceramide-70ml-i.733322921.26223251773",
       "image_url": "/products/torriden-solid-in-ceramide-cream-tuyp-vang.webp"
     },
     {
@@ -34314,7 +34263,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/laneige-water-sleeping-mask-ex",
-      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-n%E1%BA%A1-ng%E1%BB%A7-t%C4%83ng-kh%E1%BA%A3-n%C4%83ng-t%E1%BB%B1-v%E1%BB%87-c%E1%BB%A7a-da-LANEIGE-Water-Sleeping-Mask-EX-25ml-i.147191228.6269765079",
+      "shopee_url": "https://shopee.vn/-CH%C3%8DNH-H%C3%83NG-100-M%E1%BA%B6T-N%E1%BA%A0-NG%E1%BB%A6-D%C6%AF%E1%BB%A0NG-%E1%BA%A8M-LANEIGE-WATER-SLEEPING-MASK-EX-70ML-i.26538030.6174404057",
       "image_url": "/products/laneige-water-sleeping-mask-ex-hu-xanh.webp"
     },
     {
@@ -34468,7 +34417,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/heveblue-salmon-caring-centella-cream",
-      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-d%C6%B0%E1%BB%A1ng-da-30ml-ph%E1%BB%A5c-h%E1%BB%93i-HEVEBLUE-Salmon-Caring-Centella-Ampoule-GLOW-BEAUTY-H%C3%A0ng-c%C3%B3-s%E1%BA%B5n--i.157444598.28327070547",
+      "shopee_url": "https://shopee.vn/Heveblue-Salmon-Caring-Centella-Cream-100ml-i.237628728.26565455320",
       "image_url": "/products/heveblue-salmon-caring-centella-cream-kem-ca-hoi-rau-ma.webp"
     },
     {
@@ -34773,7 +34722,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/atopalm-mle-cream",
-      "shopee_url": "https://shopee.vn/Kem-d%C6%B0%E1%BB%A1ng-th%E1%BB%8Fi-s%C3%A1p-m%E1%BA%B7t-m%C3%B4i-Atopalm-MLE-cream-stick-balm-cho-b%C3%A9-s%C6%A1-sinh-i.1287554950.29503558212",
+      "shopee_url": "https://shopee.vn/Kem-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-Atopalm-MLE-Cream-d%C6%B0%E1%BB%A1ng-da-ph%E1%BB%A5c-h%E1%BB%93i-da-kh%C3%B4-ch%C3%A0m-vdcd-tr%E1%BA%BB-s%C6%A1-sinh-65ml-100ml-i.197366366.46368726852",
       "image_url": "/products/atopalm-mle-cream-chuyen-da-kho-ne-viem-da-co-dia.webp"
     },
     {
@@ -36114,101 +36063,56 @@
       "size": "55ml",
       "skin_types": [],
       "ingredients": [
-        "Water",
-        "BG",
-        "DPG",
-        "Human Fat Derived Interfolial Cell Exosome",
-        "Human Fat Cell Synthesis Extract",
+        "Aqua",
+        "Butylene Glycol",
+        "Dipropylene Glycol",
+        "Human Adipose-Derived Mesenchymal Cell Exosomes",
+        "Human Adipocyte Conditioned Culture Medium Extract",
         "Nicotinamide Mononucleotide",
         "Niacinamide",
+        "Hydrogenated Lecithin",
+        "Retinyl Palmitate",
         "Hydrolyzed Hyaluronic Acid",
-        "HGMO Oligopeptide-1",
-        "Polypeptide-11",
-        "3-O-ethylascorbic acid",
-        "axisowix",
-        "olive fruit oil",
-        "marasaki root extract",
-        "ascorbic acid",
-        "xanthan gum",
-        "maltose",
-        "glycerin",
-        "polysorbate 60",
+        "sh-Oligopeptide-1",
+        "sh-Polypeptide-11",
+        "3-O-Ethyl Ascorbic Acid",
+        "Salicornia Herbacea Extract",
+        "Olea Europaea (Olive) Fruit Oil",
+        "Lithospermum Officinale Root Extract",
+        "Ascorbic Acid",
+        "Xanthan Gum",
+        "Maltose",
+        "Glycerin",
+        "Polysorbate 60",
         "Caprylyl Glycol",
         "Tropolone",
-        "peanut oil",
+        "Arachis Hypogaea (Peanut) Oil",
         "PEG-60 Hydrogenated Castor Oil",
-        "cholesterol",
-        "coil salcosine soa",
-        "giraurorosine Igurtamic Acid Lysine Sodium Citrate",
+        "Cholesterol",
+        "Sodium Cocoyl Sarcosinate",
+        "Sodium Dilauramidoglutamide Lysine",
+        "Sodium Citrate",
         "Citric Acid",
-        "PCA-Na",
+        "Sodium PCA",
         "1,2-Hexanediol",
         "Ethylhexylglycerin",
-        "EDTA-2Na (Citric Acid/Lactic Acid/Linoleic Acid)",
-        "Glyceryl",
-        "Ethanol",
+        "Disodium EDTA",
+        "Lactic Acid",
+        "Linoleic Acid",
+        "Oleic Acid",
+        "Glyceryl Citrate/Lactate/Linoleate/Oleate",
+        "Alcohol",
         "Phenoxyethanol"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://www.amazon.co.jp/-/en/JAPAN-EXOSOME-Class-Moist-Essence/dp/B0CBJXKD6R",
       "shopee_url": "https://shopee.vn/Serum-The-Exosome-High-Class-Moist-Essence-55ml-Nh%E1%BA%ADt-B%E1%BA%A3n-i.391102704.44202365920",
       "image_url": "/products/kor-japan-the-exosome-science-nmn-essence.webp"
     },
     {
-      "id": "kor-japan-the-exosome-science-nmn-lotion",
-      "name": "The Exosome Science NMN Lotion",
-      "brand": "KOR JAPAN",
-      "category": "essence",
-      "texture": "liquid",
-      "price_vnd": 310000,
-      "size": "55ml",
-      "skin_types": [],
-      "ingredients": [
-        "Water",
-        "BG",
-        "DPG",
-        "Human Fat Derived Interfolial Cell Exosome",
-        "Human Fat Cell Synthesis Extract",
-        "Nicotinamide Mononucleotide",
-        "Niacinamide",
-        "Hydrolyzed Hyaluronic Acid",
-        "HGMO Oligopeptide-1",
-        "Polypeptide-11",
-        "3-O-ethylascorbic acid",
-        "axisowix",
-        "olive fruit oil",
-        "marasaki root extract",
-        "ascorbic acid",
-        "xanthan gum",
-        "maltose",
-        "glycerin",
-        "polysorbate 60",
-        "Caprylyl Glycol",
-        "Tropolone",
-        "peanut oil",
-        "PEG-60 Hydrogenated Castor Oil",
-        "cholesterol",
-        "coil salcosine soa",
-        "giraurorosine Igurtamic Acid Lysine Sodium Citrate",
-        "Citric Acid",
-        "PCA-Na",
-        "1,2-Hexanediol",
-        "Ethylhexylglycerin",
-        "EDTA-2Na (Citric Acid/Lactic Acid/Linoleic Acid)",
-        "Glyceryl",
-        "Ethanol",
-        "Phenoxyethanol"
-      ],
-      "actives": [],
-      "verified": false,
-      "source_url": "https://www.amazon.co.jp/-/en/JAPAN-EXOSOME-Class-Moist-Essence/dp/B0CBJXKD6R",
-      "shopee_url": "https://shopee.vn/search?keyword=KOR%20JAPAN%20The%20Exosome%20Science%20NMN%20Lotion",
-      "image_url": "/products/kor-japan-the-exosome-science-nmn-lotion.webp"
-    },
-    {
       "id": "japan-gals-pure-beau-essence-nmn-nhat-ban",
-      "name": "Pure Beau Essence NMN (Nhật Bản)",
+      "name": "Pure Beau Essence Placenta (Nhật Bản)",
       "brand": "Japan Gals",
       "category": "essence",
       "texture": "liquid",
@@ -36216,13 +36120,14 @@
       "size": "25ml",
       "skin_types": [],
       "ingredients": [
-        "Water",
+        "Aqua",
         "Butylene Glycol",
-        "Nicotinamide Mononucleotide",
-        "Phenoxyethanol"
+        "Placental Protein",
+        "Phenoxyethanol",
+        "Methylisothiazolinone"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://36best.com/en/catalog/facial-serum/japan-gals/",
       "shopee_url": "https://shopee.vn/Serum-d%C6%B0%E1%BB%A1ng-da-c%C4%83ng-m%E1%BB%8Dng-Pure-Beau-Essence-Nh%E1%BA%ADt-B%E1%BA%A3n-25ml-i.936983637.22621292698",
       "image_url": "/products/japan-gals-pure-beau-essence-nmn-nhat-ban.webp"
@@ -36557,7 +36462,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/revision-skincare-dej-face-cream",
-      "shopee_url": "https://shopee.vn/-LIVE-Kem-D%C6%B0%E1%BB%A1ng-Tr%E1%BA%BB-H%C3%B3a-M%C3%A0ng-%C4%90%C3%A1y-V%C3%A0-T%C3%A1i-T%E1%BA%A1o-Da-Ban-%C4%90%C3%AAm-Ch%E1%BB%A9a-0.25-Retinol-REVISION-SKINCARE-D%C2%B7E%C2%B7J-Night-Face-Cream-48g-i.1575684001.51852459035",
+      "shopee_url": "https://shopee.vn/-LIVE-Kem-D%C6%B0%E1%BB%A1ng-Tr%E1%BA%BB-H%C3%B3a-M%C3%A0ng-%C4%90%C3%A1y-V%C3%A0-N%C3%A2ng-C%E1%BA%A5p-Ch%E1%BA%A5t-L%C6%B0%E1%BB%A3ng-Da-To%C3%A0n-Di%E1%BB%87n-REVISION-SKINCARE-D%C2%B7E%C2%B7J-Face-Cream-48g-i.1575684001.45802485024",
       "image_url": "/products/revision-skincare-d-e-j-face-cream-ngay-dem.webp"
     },
     {
@@ -36818,7 +36723,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/revision-skincare-youthfull-lip-replenisher",
-      "shopee_url": "https://shopee.vn/product-i.1575684001.43808193682",
+      "shopee_url": "https://shopee.vn/-LIVE-Serum-Tr%E1%BA%BB-H%C3%B3a-M%C3%A0ng-%C4%90%C3%A1y-L%C3%A0m-%C4%90%E1%BA%A7y-V%C3%A0-C%C4%83ng-M%E1%BB%8Dng-M%C3%B4i-REVISION-SKINCARE-Youthfull-Lip-Replenisher-9.4G-i.1575684001.54952444969",
       "image_url": "/products/revision-skincare-youthfull-lip-replenisher.webp"
     },
     {
@@ -36962,7 +36867,7 @@
       "size": "30ml",
       "skin_types": [],
       "ingredients": [
-        "Water/Aqua/Eau",
+        "Aqua",
         "Glycolic Acid",
         "Glycerin",
         "Caprylic/Capric Triglyceride",
@@ -37004,7 +36909,7 @@
         "Sorbitol",
         "Tin Oxide",
         "Xanthan Gum",
-        "T-Butyl Alcohol",
+        "t-Butyl Alcohol",
         "Chlorella Vulgaris Extract",
         "Decyl Glucoside",
         "Gold",
@@ -37014,10 +36919,10 @@
         "Ethylhexylglycerin",
         "Sodium Benzoate",
         "Potassium Sorbate",
-        "Titanium Dioxide (Ci 77891)"
+        "Titanium Dioxide"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://incidecoder.com/products/murad-vita-c-glycolic-brightening-serum",
       "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-C-Gi%C3%BAp-S%C3%A1ng-Da-M%E1%BB%9D-Th%C3%A2m-N%C3%A1m-Murad-Vita-C-Glycolic-Brightening-Serum-i.1058291869.26052342841",
       "image_url": "/products/murad-vita-c-glycolic-brightening-serum.webp"
@@ -37208,7 +37113,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/murad-hydro-dynamic-ultimate-moisture",
-      "shopee_url": "https://shopee.vn/B%E1%BB%99-Murad-Serum-ph%E1%BB%A5c-h%E1%BB%93i-Revitalixir-Recovery-Kem-d%C6%B0%E1%BB%A1ng-Hydro-Dynamic%E2%84%A2-Ultimate-Moisture-S%E1%BB%AFa-r%E1%BB%ADa-m%E1%BA%B7t-AHA-BHA-Exfoliating-i.22167426.3315959388",
+      "shopee_url": "https://shopee.vn/-CH%C3%8DNH-H%C3%83NG-Kem-D%C6%B0%E1%BB%A1ng-Si%C3%AAu-C%E1%BA%A5p-%E1%BA%A8m-Gi%C3%BAp-Da-M%E1%BB%81m-M%E1%BB%8Bn-Murad-Hydro-Dynamic-Ultimate-Moisture-50ml-i.102349240.1813503538",
       "image_url": "/products/murad-hydro-dynamictm-ultimate-moisture.webp"
     },
     {
@@ -37690,7 +37595,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/babe-laboratorios-super-fluid-sunscreen-hyaluronic-acid",
-      "shopee_url": "https://shopee.vn/Kem-Ch%E1%BB%91ng-N%E1%BA%AFng-Ph%E1%BB%95-R%E1%BB%99ng-Ki%E1%BB%81m-D%E1%BA%A7u-Babe-Laboratorios-Super-Fluid-Mattifying-Sunscreen-SPF-50-i.263742354.15699237772",
+      "shopee_url": "https://shopee.vn/Kem-ch%E1%BB%91ng-n%E1%BA%AFng-ph%E1%BB%95-r%E1%BB%99ng-da-kh%C3%B4-da-th%C6%B0%E1%BB%9Dng-Babe-Super-Fluid-with-Hyaluronic-Acid-Sunscreen-SPF50-50ml-i.14879703.22137214111",
       "image_url": "/products/babe-super-fluid-sunscreen-spf-50-hyaluronic-acid-color.webp"
     },
     {
@@ -38517,11 +38422,18 @@
       "ingredients": [
         "Aqua",
         "Ascorbic Acid",
+        "Hippophae Rhamnoides Water",
         "Sodium Hyaluronate",
+        "Hyaluronic Acid",
+        "Hydrolyzed Hyaluronic Acid",
         "Fullerenes",
-        "Hippophae Rhamnoides Fruit Extract",
         "Panthenol",
-        "Tocopherol"
+        "Tocopherol",
+        "Lactobacillus Ferment Lysate",
+        "Lactococcus Ferment Lysate",
+        "Saccharomyces Ferment Filtrate",
+        "Bifida Ferment Filtrate",
+        "Bifida Ferment Lysate"
       ],
       "actives": [],
       "verified": false,
@@ -38651,26 +38563,34 @@
     },
     {
       "id": "casmara-ocean-miracle-hydra-lifting-mask",
-      "name": "Ocean Miracle Hydra Lifting Mask",
+      "name": "Hydra Algae Peel-Off Mask Kit (Mặt Nạ Dẻo Tảo Biển Cấp Ẩm)",
       "brand": "Casmara",
       "category": "moisturizer",
       "texture": "gel",
       "price_vnd": 1200000,
-      "size": "50ml",
+      "size": "1 set",
       "skin_types": [],
       "ingredients": [
-        "AQUA (WATER)",
-        "GLYCERIN",
-        "PENTYLENE GLYCOL",
-        "PROPANEDIOL",
-        "PEG-7 GLYCERYL COCOATE",
-        "HYDROLYZED ELASTIN",
-        "HYDROLYZED COLLAGEN",
-        "SODIUM HYALURONATE"
+        "Aqua",
+        "Glucose",
+        "Solum Diatomeae",
+        "Calcium Sulfate",
+        "Algin",
+        "Titanium Dioxide",
+        "Tetrasodium Pyrophosphate",
+        "Maltodextrin",
+        "Aloe Barbadensis Leaf Extract",
+        "Aluminum Hydroxide",
+        "CI 42090",
+        "Phenoxyethanol",
+        "Propylene Glycol",
+        "Mica",
+        "Parfum",
+        "Methylisothiazolinone"
       ],
       "actives": [],
       "verified": false,
-      "source_url": "https://janeandbloom.com/products/casmara-hydra-lifting-ocean-miracle-rich-serum-50-ml?srsltid=AY6E962pSPxNoTm8OCsHhOXTE4SxXVal1JYeTMSu_iMEuPon6fPXEjvm",
+      "source_url": "https://www.casmara.com/en/product/mascara-reafirmante/",
       "shopee_url": "https://shopee.vn/-CH%C3%8DNH-H%C3%83NG-M%E1%BA%B7t-N%E1%BA%A1-C%E1%BA%A5p-%E1%BA%A8m-S%C4%83n-Ch%E1%BA%AFc-Da-Casmara-Hydra-Lifting-Mask-Kit-Ng%C4%83n-Ng%E1%BB%ABa-L%C3%A3o-H%C3%B3a-i.98129041.29181454481",
       "image_url": "/products/casmara-ocean-miracle-hydra-lifting-mask.webp"
     },
@@ -39032,57 +38952,32 @@
     },
     {
       "id": "casmara-shine-stop-sebum-regulating-gel",
-      "name": "Shine Stop Sebum-Regulating Gel",
+      "name": "Shine Stop Sebocontrol Anti-Blemish Gel",
       "brand": "Casmara",
-      "category": "moisturizer",
+      "category": "treatment",
       "texture": "gel",
-      "price_vnd": 1200000,
-      "size": "50ml",
+      "price_vnd": 450000,
+      "size": "10ml",
       "skin_types": [
         "oily",
         "combination"
       ],
       "ingredients": [
-        "Aqua (Water)",
-        "Pentylene Glycol",
-        "Oxidized Corn Oil",
+        "Aqua",
+        "Alcohol",
         "Glycerin",
-        "Propanediol",
-        "Saccharide Isomerate",
-        "Sodium Carbomer",
-        "Sodium Acrylate/Sodium Acryloyldimethyl Taurate Copolymer",
-        "Dimethicone",
-        "Morinda Citrifolia Callus Culture Lysate",
-        "Mannitol",
-        "Sodium PCA",
-        "Phosphatidylcholine",
-        "Tromethamine",
-        "Acrylates/C10-30 Alkyl Acrylate Crosspolymer",
-        "Sodium Hyaluronate",
-        "Parfum (Fragrance)",
-        "Fomes Officinalis (Mushroom) Extract",
-        "Trideceth-6",
-        "PEG/PPG-18/18 Dimethicone",
-        "Erythritol",
-        "Zinc PCA",
-        "Citric Acid",
-        "Chondrus Crispus Powder/Carrageenan",
-        "Xanthan Gum",
-        "Cetyl Alcohol",
-        "Potassium Sorbate",
-        "Sodium Benzoate",
-        "Sodium Citrate",
-        "Sorbitan Oleate",
-        "Benzoic Acid",
-        "Stearamine",
-        "Sorbic Acid",
-        "Sodium Hydroxide",
-        "Sodium Chloride",
-        "Dimyristoyl Phosphatidylcholine"
+        "Potassium Azeloyl Diglycinate",
+        "Ammonium Acryloyldimethyltaurate/VP Copolymer",
+        "Phenoxyethanol",
+        "Lactic Acid",
+        "Parfum",
+        "Ethylhexylglycerin",
+        "Tetrasodium Glutamate Diacetate",
+        "Palmitoyl Hexapeptide-26"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://makeupstore.com/product/768458/",
+      "verified": true,
+      "source_url": "https://www.casmara.com/en/product/sebocontrol-anti-blemish-gel/",
       "shopee_url": "https://shopee.vn/-%C4%90%E1%BA%A1i-l%C3%BD-ch%C3%ADnh-h%C3%A3ng-Gel-ch%E1%BA%A5m-m%E1%BB%A5n-Casmara-Shine-Stop-Sebocontrol-10ml-Gi%E1%BA%A3m-m%E1%BB%A5n-m%E1%BB%9D-th%C3%A2m-m%E1%BB%A5n-i.134203403.56752503395",
       "image_url": "/products/casmara-shine-stop-sebum-regulating-gel.webp"
     },
@@ -39123,7 +39018,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/casmara-hydra-lifting",
-      "shopee_url": "https://shopee.vn/Kem-Ch%E1%BB%91ng-N%E1%BA%AFng-Casmara-Photoaging-Control-Gel-Cream-SPF-50-50ml-i.1099463726.51204501464",
+      "shopee_url": "https://shopee.vn/-%C4%90%E1%BA%A1i-l%C3%BD-ch%C3%ADnh-h%C3%A3ng-Gel-d%C6%B0%E1%BB%A1ng-ki%E1%BB%81m-d%E1%BA%A7u-gi%E1%BA%A3m-m%E1%BB%A5n-CASMARA-Shine-Stop-Hydro-Sebo-regulating-Gel-cream-50ml-i.76155337.29243739039",
       "image_url": "/products/casmara-hydra-mattifying-control-gel.webp"
     },
     {
@@ -39895,7 +39790,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/drceutics-dual-urea-15-moisture-replenishing-cream",
-      "shopee_url": "https://shopee.vn/DRCEUTICS-Gel-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-V%C3%A0-Ph%E1%BB%A5c-H%E1%BB%93i-Da-Dual-Urea-5-Invisible-Hydrating-Gel-(50g)-i.473985496.22144508961",
+      "shopee_url": "https://shopee.vn/Kem-D%C6%B0%E1%BB%A1ng-C%E1%BA%A5p-%E1%BA%A8m-DrCeutics-Dual-Urea-Moisture-Replenishing-Cream-50gr-5-10--i.473985496.14362915250",
       "image_url": "/products/drceutics-dual-urea-cream.webp"
     },
     {
@@ -40491,8 +40386,8 @@
         "CI 19140"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://pharmacosmetics-vn.com/md-care-vitac-arbutin-serum-whitening-advanced-formula-serum-sang-da-chong-lao-hoa",
+      "verified": true,
+      "source_url": "https://mdcare.vn/san-pham/vitac-arbutin-serum-whitening-advanced-formula/",
       "shopee_url": "https://shopee.vn/-CH%C3%8DNH-H%C3%83NG-Serum-S%C3%A1ng-Da-Ch%E1%BB%91ng-L%C3%A3o-Ho%C3%A1-MD-CARE-VitaC-Arbutin-30ml-Whitening-Advanced-Formula-i.1100743141.28169254220",
       "image_url": "/products/md-care-vitac-arbutin-serum-whitening-advanced-formula.webp"
     },
@@ -41532,21 +41427,33 @@
       "size": "100ml",
       "skin_types": [],
       "ingredients": [
-        "Water",
+        "Aqua",
         "Dipropylene Glycol",
         "1,2-Hexanediol",
         "Niacinamide",
         "Salicylic Acid",
-        "Alcohol Denat",
+        "Alcohol Denat.",
         "Glycerin",
         "Tromethamine",
         "Octyldodeceth-16",
         "Carbomer",
-        "Sodium Citrate"
+        "Sodium Citrate",
+        "Laminaria Japonica Extract",
+        "Eclipta Prostrata Leaf Extract",
+        "Xanthan Gum",
+        "Gaultheria Procumbens (Wintergreen) Leaf Extract",
+        "Fructooligosaccharides",
+        "Ethylhexylglycerin",
+        "Disodium EDTA",
+        "Beta-Glucan",
+        "Hydrogenated Lecithin",
+        "Sodium Hyaluronate",
+        "Hydrolyzed Hyaluronic Acid",
+        "Tocopherol"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://www.google.com/goto?url=CAESeAHEIkXXx7nO7W89Y8yF6whDH92KcdMQPdTHVIU5eDsUfC2MaJ9JGqspjhx-B1rrijtYY3KypFkBKq8SXGlXbYTXeD3acjsZJdNLeYdT56Lig7Jy1d_TbMteo_2ZNWyKxk2sdzaer6pmeN6GTcTH_DjAe07Lu3cQvg&gsessionid=R6bZkEa9FWRlkB0xuCckuJ_a8zUCf6hhTh1Fb52dUZrIiJlXn1GHPA",
+      "verified": true,
+      "source_url": "https://edbeauty.vn/san-pham/gel-tay-te-bao-chet-giam-dau-nhon-candid-bha-gel-exfoliant",
       "shopee_url": "https://shopee.vn/Ho%E1%BA%A1t-Ch%E1%BA%A5t-BHA-T%E1%BA%A9y-T%E1%BA%BF-B%C3%A0o-Ch%E1%BA%BFt-Th%C3%B4ng-Tho%C3%A1ng-L%E1%BB%97-Ch%C3%A2n-L%C3%B4ng-CANDID-BHA-Gel-Exfoliant-100ml-i.869004411.20348470628",
       "image_url": "/products/candid-bha-gel-exfoliant.webp"
     },
@@ -41644,7 +41551,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://candid-skincare.com/products/mat-na-duong-sang-da-niacinamide-vitamin-c-10-mieng-ps",
-      "shopee_url": "https://shopee.vn/-Qu%C3%A0-t%E1%BA%B7ng-B%E1%BB%99-Ba-Mi%E1%BA%BFng-M%E1%BA%B7t-N%E1%BA%A1-D%C6%B0%E1%BB%A1ng-S%C3%A1ng-Da-Candid-Niacinamide-Vitamin-C-Water-Gel-Mask-3-Mi%E1%BA%BFng-i.869004411.56060343779",
+      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-N%E1%BA%A1-D%C6%B0%E1%BB%A1ng-S%C3%A1ng-Da-Candid-Niacinamide-Vitamin-C-Water-Gel-Mask-(H%E1%BB%99p-x-10-Mi%E1%BA%BFng)-i.869004411.45600257773",
       "image_url": "/products/candid-niacinamide-vitamin-c-brightening-mask-hop-10-mieng.webp"
     },
     {
@@ -41654,10 +41561,10 @@
       "category": "moisturizer",
       "texture": "gel",
       "price_vnd": 670000,
-      "size": "10miếng",
+      "size": "10 miếng",
       "skin_types": [],
       "ingredients": [
-        "Water",
+        "Aqua",
         "Butylene Glycol",
         "Methylpropanediol",
         "Dipropylene Glycol",
@@ -41688,8 +41595,8 @@
         "Sodium Acetylated Hyaluronate"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://www.google.com/goto?url=CAESegHEIkXX4xdXCJ3oONSumOA8rgy9v_Pccw_ylHGuaJXs04pxIMTqzPJgPe8LvPm3iWMinlI6g-dBWgw4y2wUed3rWWrcegQoeNBC8qzZA35rfXmhmov8sTef7V3UlqELGLtqYWQqil20hsY_n5dD-UanyROAwmw14Gze&gsessionid=5rEXhUOw2Ha_NXMUgvYHcgdRlWu_IkaWmeXeF05qEBcoGVj3bF1AiA",
+      "verified": true,
+      "source_url": "https://candid-skincare.com/products/hop-mat-na-candid-b5-cica",
       "shopee_url": "https://shopee.vn/M%E1%BA%B7t-N%E1%BA%A1-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-Da-Candid-Hyaluronic-B5-Water-Gel-Mask-(H%E1%BB%99p-x-10-Mi%E1%BA%BFng)-i.869004411.29217722921",
       "image_url": "/products/candid-hyaluronic-b5-water-gel-mask-hop-10-mieng.webp"
     },
@@ -41745,7 +41652,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/dr-melaxin-exosome-repair-ampoule-plus",
-      "shopee_url": "https://shopee.vn/Serum-t%E1%BA%A9y-t%E1%BA%BF-b%C3%A0o-ch%E1%BA%BFt-Dr.Melaxin-Exosome-Repair-Peeling-Serum-50ml-i.1319421084.43182631522",
+      "shopee_url": "https://shopee.vn/Serum-Exosome-Repair-Ampoule-40ml-Dr.-Melaxin-Ph%E1%BB%A5c-H%E1%BB%93i-Da-V%C3%A0-D%C6%B0%E1%BB%A1ng-Da-%C4%90%E1%BB%81u-M%C3%A0u.-i.1224227625.29162641591",
       "image_url": "/products/dr-melaxin-exosome-repair-ampoule.webp"
     },
     {
@@ -42107,7 +42014,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://www.ulta.com/p/calcium-volume-cream-pimprod2059116?sku=2660628",
-      "shopee_url": "https://shopee.vn/-Date-2027-Kem-Canxin-D%C6%B0%E1%BB%A1ng-Da-V%C3%B9ng-M%E1%BA%AFt-Dr.Melaxin-Cemenrete-Calcium-Volume-Cream-50ml-i.1319421084.45114110880",
+      "shopee_url": "https://shopee.vn/-Dr.Melaxin-Official-Kem-m%E1%BA%AFt-che-qu%E1%BA%A7ng-th%C3%A2m-Calcium-15g-%E2%80%93-Che-khuy%E1%BA%BFt-%C4%91i%E1%BB%83m-qu%E1%BA%A7ng-th%C3%A2m-i.762744863.52914531915",
       "image_url": "/products/dr-melaxin-cemenrete-calcium-volume-multi-cream.webp"
     },
     {
@@ -42212,7 +42119,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://korean-skincare.de/products/dr-melaxin-astaxanthin-brightening-ampoule",
-      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-N%E1%BA%A1-D%C6%B0%E1%BB%A1ng-Tr%E1%BA%AFng-Dr.Melaxin-Astaxanthin-Whitening-Ampoule-Mask-Pack-25g-x-10ea-i.1006485828.40259417404",
+      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-D%C6%B0%E1%BB%A1ng-Tr%E1%BA%AFng-M%E1%BB%9D-Th%C3%A2m-Dr.-Melaxin-Astaxanthin-Extra-Whitening-Ampoule-30ml-i.1234896176.25978457610",
       "image_url": "/products/dr-melaxin-astaxanthin-whitening-ampoule.webp"
     },
     {
@@ -42427,7 +42334,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/dieux-instant-angel",
-      "shopee_url": "https://shopee.vn/-MINISIZE-Dieuxskin-Kem-D%C6%B0%C6%A1%CC%83ng-%C3%82%CC%89m-Dieux-Skin-Instant-Angel-Lipid-Rich-Facial-Moisturizer-3ML-i.69101875.41850428963",
+      "shopee_url": "https://shopee.vn/Kem-d%C6%B0%E1%BB%A1ng-%E1%BA%A9m-Dieux-Instant-Angel-Lipid-Rich-Ph%E1%BB%A5c-H%E1%BB%93i-Da-3ml-15ml-i.227974133.49704137259",
       "image_url": "/products/dieux-instant-angel-lipid-rich-moisturizer.webp"
     },
     {
@@ -43324,16 +43231,49 @@
         "combination"
       ],
       "ingredients": [
-        "Water",
+        "Aqua",
         "Alcohol",
         "Mandelic Acid",
         "Glycerin",
+        "Sulfur",
+        "Acacia Senegal Gum",
         "Zinc PCA",
-        "Melaleuca"
+        "Polyacrylate Crosspolymer-6",
+        "Melaleuca Alternifolia Leaf Oil",
+        "Melia Azadirachta Seed Oil",
+        "4-Terpineol",
+        "Ascorbyl Tetraisopalmitate",
+        "Tocopheryl Acetate",
+        "Hydroxypinacolone Retinoate",
+        "Methylpropanediol",
+        "Papain",
+        "Physalis Angulata Extract",
+        "Niacinamide",
+        "Salix Alba Bark Extract",
+        "Pentylene Glycol",
+        "Laminaria Saccharina Extract",
+        "Xanthan Gum",
+        "Ethoxydiglycol",
+        "Salicylic Acid",
+        "Phenoxyethanol",
+        "Hydroxyethyl Acrylate/Sodium Acryloyldimethyl Taurate Copolymer",
+        "Sodium Acrylates Copolymer",
+        "Lecithin",
+        "Hydrogenated Polydecene",
+        "Polydextrose",
+        "Caprylic/Capric Triglyceride",
+        "Polysorbate 80",
+        "Ethylhexylglycerin",
+        "PEG-20 Hydrogenated Castor Oil",
+        "Dextrin",
+        "Amylopectin",
+        "Sodium Oleate",
+        "Calophyllum Tacamahaca Seed Oil",
+        "Sodium Citrate"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://www.skincarisma.com/products/bibala/nano-tea-tree-acne-care-spot-gel",
+      "verified": true,
+      "source_url": "https://bibala.vn/products/gel-cham-mun-tram-tra-nano-tea-tree-acne-care-spot-gel",
       "shopee_url": "https://shopee.vn/GEL-ch%E1%BA%A5m-m%E1%BB%A5n-Tr%C3%A0m-Tr%C3%A0-l%C3%A0m-d%E1%BB%8Bu-gi%E1%BA%A3m-s%C6%B0ng-t%E1%BA%A5y-ng%C4%83n-m%E1%BB%A5n-m%E1%BB%9Bi-ng%E1%BB%ABa-s%E1%BA%B9o-NANO-TEA-TREE-ACNE-CARE-SPOT-GEL-15ML-BIBALA-i.1025448749.28306447271",
       "image_url": "/products/bibala-nano-tea-tree-acne-care-spot-gel-cham-mun-tram-tra-nano.webp"
     },
@@ -43781,12 +43721,12 @@
     },
     {
       "id": "cospharm-sulfur-10-spot-gel",
-      "name": "Sulfur 10% Spot Gel",
+      "name": "Sulfur 10% Ointment (Kem Mụn Sulfur 10%)",
       "brand": "Cospharm",
       "category": "treatment",
       "texture": "gel",
       "price_vnd": 155000,
-      "size": "28g",
+      "size": "30g",
       "skin_types": [],
       "ingredients": [
         "Aqua",
@@ -43809,8 +43749,8 @@
         "Ethylhexylglycerin"
       ],
       "actives": [],
-      "verified": false,
-      "source_url": "https://www.google.com/goto?url=CAEScQHEIkXXU_NHRMs4VD7EjBHGvWPebmyt-6TOSmTKMcKl0IzVlg4oUT6Qvklc7gpB3QL3lgrmbS9-Bkf42oJdLRbJlevvmyfBy_wkvUwO6CyqueHnN3BMPQvRroPvtHol3z0pagD_PWU4wgzjHSydz9sM&gsessionid=-KSVQZajVg1lOIJ6CrmNJ7Kkjsj6WFA1iAWDYWaweTTgIJb7EXIaJw",
+      "verified": true,
+      "source_url": "https://nhathuoclongchau.com.vn/duoc-my-pham/crevil-sulfur-10-ointment-cospharm-30g-kem-ngua-tri-mun-19029.html",
       "shopee_url": "https://shopee.vn/Cospharm-Crevil-Sulfur-Ointment-10-30g-Reduces-Acne-From-Within-Rinse-Off-Non-Irritating-i.272956114.19760121805",
       "image_url": "/products/cospharm-sulfur-10-spot-gel.webp"
     },
@@ -43869,7 +43809,7 @@
       ],
       "verified": true,
       "source_url": "https://incidecoder.com/products/cnp-laboratory-invisible-peeling-booster",
-      "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-T%E1%BA%A9y-Da-Ch%E1%BA%BFt-CNP-Laboratory-Invisible-Peeling-Booster-31ml-AHA-BHA-PHA-D%E1%BB%8Bu-Nh%E1%BA%B9-Ch%C3%ADnh-H%C3%A3ng-i.33912783.17194639623",
+      "shopee_url": "https://shopee.vn/Gel-t%E1%BA%A9y-t%E1%BA%BF-b%C3%A0o-ch%E1%BA%BFt-th%E1%BA%BF-h%E1%BB%87-m%E1%BB%9Bi-v%E1%BB%9Bi-PHA-c%E1%BA%A3i-thi%E1%BB%87n-da-CNP-Laboratory-Invisible-Peeling-Booster-31ml-100ml-(tr%E1%BA%AFng)-i.598813572.25634311810",
       "image_url": "/products/cnp-laboratory-invisible-peeling-booster-pha-10-khong-can-rua.webp"
     },
     {
@@ -44297,7 +44237,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/cnp-laboratory-cnp-anti-blemish-correcting-sun",
-      "shopee_url": "https://shopee.vn/Combo-10-g%C3%B3i-tinh-ch%E1%BA%A5t-gi%E1%BA%A3m-s%C6%B0ng-v%C3%A0-m%E1%BA%A9n-%C4%91%E1%BB%8F-CNP-Laboratory-Mugener-Ampule-10ml-i.33912783.17786491637",
+      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-gi%E1%BA%A3m-s%C6%B0ng-vi%C3%AAm-v%C3%A0-m%E1%BA%A9n-%C4%91%E1%BB%8F-CNP-Laboratory-Mugener-Ampule-15ml-i.80044625.18714279713",
       "image_url": "/products/cnp-laboratory-anti-blemish-mugener-ampule-rau-ma-oc-sen-ha-do.webp"
     },
     {
@@ -44360,7 +44300,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/cnp-laboratory-vita-b-energy-ampule",
-      "shopee_url": "https://shopee.vn/CNP-LABORATORY-Vita-B-Ampule-Mist-100ml-Calming-Ampule-Mist-100ml-PDRN-Serum-Mist-100ml-Energy-Ampule-Plus-100ml-Energy-Plus-50ml-X%E1%BB%8Bt-d%C6%B0%E1%BB%A1ng-da-c%E1%BA%A5p-%E1%BA%A9m-d%E1%BB%8Bu-nh%E1%BA%B9-l%C3%A0m-s%C3%A1ng-da-ph%E1%BB%A5c-h%E1%BB%93i-da-qu%C3%A0-t%E1%BA%B7ng-ng%E1%BA%ABu-nhi%C3%AAn-i.1825330302.40330781310",
+      "shopee_url": "https://shopee.vn/-H%C3%A0ng-C%C3%B4ng-Ty-Tem-LG-Tinh-ch%E1%BA%A5t-h%E1%BB%93ng-7-lo%E1%BA%A1i-Vitamin-B-ph%E1%BB%A5c-h%E1%BB%93i-v%C3%A0-l%C3%A0m-s%C3%A1ng-da-CNP-Laboratory-Vita-B-Energy-Ampule-15ml-i.80044625.21208470703",
       "image_url": "/products/cnp-laboratory-vita-b-energy-ampule-tinh-chat-hong-7-vitamin-b-glutathione.webp"
     },
     {
@@ -44449,7 +44389,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/cnp-laboratory-propolis-amino-cleanser",
-      "shopee_url": "https://shopee.vn/S%E1%BB%AFa-R%E1%BB%ADa-M%E1%BA%B7t-Keo-Ong-CNP-Laboratory-Propolis-Amino-Cleanser-31ml-T%E1%BA%A1o-B%E1%BB%8Dt-M%E1%BB%8Bn-L%C3%A0m-S%E1%BA%A1ch-D%E1%BB%8Bu-Nh%E1%BA%B9-C%E1%BA%A5p-%E1%BA%A8m-i.33912783.26921225929",
+      "shopee_url": "https://shopee.vn/S%E1%BB%AFa-R%E1%BB%ADa-M%E1%BA%B7t-C%E1%BA%A5p-%E1%BA%A8m-CNP-Laboratory-Propolis-Amino-Cleanser-Chi%E1%BA%BFt-Xu%E1%BA%A5t-Keo-Ong-200ml-i.78052603.23363597525",
       "image_url": "/products/cnp-laboratory-propolis-amino-cleanser.webp"
     },
     {
@@ -44663,7 +44603,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/pyunkang-yul-moisture-ampoule",
-      "shopee_url": "https://shopee.vn/Tinh-ch%E1%BA%A5t-d%C6%B0%E1%BB%A1ng-da-Pyunkang-Yul-Calming-Moisture-Serum-30ml-i.979943.26857380047",
+      "shopee_url": "https://shopee.vn/Pyunkang-Yul-Moisture-Ampoule-100ml-i.383277694.24034913126",
       "image_url": "/products/pyunkang-yul-moisture-ampoule-tinh-chat-khoa-am-keo-dai.webp"
     },
     {
@@ -45467,7 +45407,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://www.watsons.vn/en/bnbg-skin-booster-exosome-mask-30ml/p/BP_215035",
-      "shopee_url": "https://shopee.vn/-DEAL-S%E1%BB%90C-Combo-3-M%E1%BA%B7t-N%E1%BA%A1-BNBG-Exosome-N%C3%A2ng-C%C6%A1-Tr%E1%BA%BB-Ho%C3%A1-Da-30ml-Exosome-Lifting-Skin-Booster-Mask-Hasaki-Ch%C3%ADnh-H%C3%A3ng-i.18644537.46203220458",
+      "shopee_url": "https://shopee.vn/BNBG-M%E1%BA%B7t-N%E1%BA%A1-Exosome-C%E1%BA%A5p-%E1%BA%A8m-S%C4%83n-Ch%E1%BA%AFc-Da-Skin-Booster-Lifting-Mask-(M%C3%A0u-T%C3%ADm)-H%E1%BB%99p-10-Mi%E1%BA%BFng-i.157824670.48259476416",
       "image_url": "/products/bnbg-exosome-lifting-skin-booster-mask-mau-tim-exosome-san-chac.webp"
     },
     {
@@ -45799,7 +45739,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://midora.vn/products/kem-ban-ngay-duong-trang-da-nang-tone-tu-nhien-kyunglab-day-cream?srsltid=AY6E9625rW0S_-1zEjoU3WAW-IUHz8GkJrQpkr2j-UDCNHPZTytgv2sy",
-      "shopee_url": "https://shopee.vn/-COMBO-10-MI%E1%BA%BENG-DATE-M%E1%BB%9AI-CH%C3%8DNH-H%C3%83NG-KYUNGLAB-PDRN-THERAPY-MASK-M%E1%BA%B7t-n%E1%BA%A1-c%E1%BA%A5p-%E1%BA%A9m-ph%E1%BB%A5c-h%E1%BB%93i-c%C4%83ng-b%C3%B3ng-tr%E1%BA%BB-h%C3%B3a-da-i.146276648.47564500550",
+      "shopee_url": "https://shopee.vn/M%E1%BA%B7t-N%E1%BA%A1-D%C6%B0%E1%BB%A1ng-Da-KyungLab-PDRN-Therapy-Mask-Kyung-Lab-%C4%90%E1%BB%8F-D%C6%B0%E1%BB%A1ng-%E1%BA%A8m-Cho-Da-1-Mi%E1%BA%BFng-i.78052603.25273087840",
       "image_url": "/products/kyunglab-pdrn-therapy-mask-mat-na-te-bao-goc-ca-hoi-31-peptides.webp"
     },
     {
@@ -46205,15 +46145,15 @@
       "size": "15ml",
       "skin_types": [],
       "ingredients": [
-        "BENZOYL PEROXIDE",
-        "AMMONIUM LAURYL SULFATE",
-        "AQUA (WATER)",
-        "CARBOMER",
-        "CETYL ALCOHOL",
-        "DIAZOLIDINYL UREA",
-        "DISODIUM EDTA",
-        "GLYCERIN",
-        "METHYLPARABEN"
+        "Benzoyl Peroxide",
+        "Ammonium Lauryl Sulfate",
+        "Aqua",
+        "Carbomer",
+        "Cetyl Alcohol",
+        "Diazolidinyl Urea",
+        "Disodium EDTA",
+        "Glycerin",
+        "Methylparaben"
       ],
       "actives": [
         {
@@ -46221,7 +46161,7 @@
           "percent": 2.5
         }
       ],
-      "verified": false,
+      "verified": true,
       "source_url": "https://dermastore.co.za/hyaestic-spot-treatment-2-5-benzoyl-peroxide/?srsltid=AY6E960c_BdbTMnyUBAIU_1yEH5FgVicC9SFiY6ysAxGDPMiSqm56sDY",
       "shopee_url": "https://shopee.vn/Gel-Hyaestic-BPO-2.5-Spot-Treatment-Benzoyl-Peroxide-15ml-i.1050406895.24014656863",
       "image_url": "/products/hyaestic-spot-treatment-2-5-benzoyl-peroxide-gel-cham-mun-bpo.webp"
@@ -46502,7 +46442,7 @@
       "actives": [],
       "verified": true,
       "source_url": "https://incidecoder.com/products/la-roche-posay-anthelios-uvmune-400-spf-50-hydrating-cream-ultra-protection-perfume-free",
-      "shopee_url": "https://shopee.vn/search?keyword=La%20Roche-Posay%20Anthelios%20UVMune%20400%20Hydrating%20Cream%20SPF%2050%2B",
+      "shopee_url": "https://shopee.vn/LA-ROCHE-POSAY-Anthelios-UVMune-400-50-Hydrating-Cream-Oil-Control-Fluid-50ml-Kem-Ch%E1%BB%91ng-N%E1%BA%AFng-i.1444416267.43029139270",
       "image_url": "/products/la-roche-posay-anthelios-uvmune-400-hydrating-cream-spf-50-vach-xanh-duong.webp"
     },
     {
