@@ -13,6 +13,7 @@ def test_ai_chats_crud_and_isolation(client):
     alice = signup(client, "alice@example.com")
     bob = signup(client, "bob@example.com")
 
+    client.cookies.clear()  # sign-up also set the session cookie; this checks a request with neither
     assert client.get("/me/ai-chats").status_code == 401
     assert client.get("/me/ai-chats", headers=bearer(alice)).json() == []
 
