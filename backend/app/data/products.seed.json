@@ -26059,23 +26059,39 @@
       "skin_types": [],
       "ingredients": [
         "Aqua",
-        "Butylene Glycol",
         "Glycerin",
+        "Propanediol",
+        "Olive Oil PEG-7 Esters",
         "Niacinamide",
-        "Phenylethyl Resorcinol",
-        "Ascorbyl Glucoside",
-        "Tranexamic Acid",
-        "Punica Granatum Fruit Extract",
-        "Ginkgo Biloba Leaf Extract",
-        "Sodium Hyaluronate",
-        "Tocopheryl Acetate",
-        "Scutellaria Baicalensis Root Extract",
-        "Morus Alba Root Extract",
+        "Pentylene Glycol",
+        "Hydrogenated Lecithin",
+        "Saccharomyces Ferment Filtrate",
+        "Cetearyl Olivate",
+        "Sorbitan Olivate",
+        "Caprylic/Capric Triglyceride",
         "Phenoxyethanol",
-        "Ethylhexylglycerin"
+        "Sodium Acrylates Copolymer",
+        "Hydrogenated Polydecene",
+        "Ethylhexylglycerin",
+        "Ammonium Acryloyldimethyltaurate/VP Copolymer",
+        "Phenylethyl Resorcinol",
+        "Chlorphenesin",
+        "3-O-Ethyl Ascorbic Acid",
+        "Polyglyceryl-10 Stearate",
+        "Phospholipids",
+        "Helianthus Annuus (Sunflower) Seed Oil",
+        "Disodium EDTA",
+        "Parfum",
+        "Bisabolol",
+        "Glyceryl Polyacrylate",
+        "Butylene Glycol",
+        "Butyl Methoxydibenzoylmethane",
+        "Tocopherol",
+        "Punica Granatum Pericarp Extract",
+        "Silica"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://en.chando-himalaya.com/product-detail-1245120179554357248.html",
       "shopee_url": "https://shopee.vn/Tinh-Ch%E1%BA%A5t-Chando-Himalaya-Crystal-White-Spot-Targeting-Essence-C%E1%BA%A3i-Thi%E1%BB%87n-%C4%90%E1%BB%91m-N%C3%A2u-40ml-i.193849872.40333470504",
       "image_url": "/products/chando-tu-nhien-duong-377-whitening-spot-essence.webp"
@@ -33407,7 +33423,9 @@
       "skin_types": [],
       "ingredients": [
         "Azelaic Acid",
-        "Aqua"
+        "Aqua",
+        "Methylparaben",
+        "Propylparaben"
       ],
       "actives": [
         {
@@ -36094,7 +36112,7 @@
     },
     {
       "id": "japan-gals-pure-beau-essence-nmn-nhat-ban",
-      "name": "Pure Beau Essence NMN (Nhật Bản)",
+      "name": "Pure Beau Essence Placenta (Nhật Bản)",
       "brand": "Japan Gals",
       "category": "essence",
       "texture": "liquid",
@@ -36102,13 +36120,14 @@
       "size": "25ml",
       "skin_types": [],
       "ingredients": [
-        "Water",
+        "Aqua",
         "Butylene Glycol",
-        "Nicotinamide Mononucleotide",
-        "Phenoxyethanol"
+        "Placental Protein",
+        "Phenoxyethanol",
+        "Methylisothiazolinone"
       ],
       "actives": [],
-      "verified": false,
+      "verified": true,
       "source_url": "https://36best.com/en/catalog/facial-serum/japan-gals/",
       "shopee_url": "https://shopee.vn/Serum-d%C6%B0%E1%BB%A1ng-da-c%C4%83ng-m%E1%BB%8Dng-Pure-Beau-Essence-Nh%E1%BA%ADt-B%E1%BA%A3n-25ml-i.936983637.22621292698",
       "image_url": "/products/japan-gals-pure-beau-essence-nmn-nhat-ban.webp"
@@ -38403,11 +38422,18 @@
       "ingredients": [
         "Aqua",
         "Ascorbic Acid",
+        "Hippophae Rhamnoides Water",
         "Sodium Hyaluronate",
+        "Hyaluronic Acid",
+        "Hydrolyzed Hyaluronic Acid",
         "Fullerenes",
-        "Hippophae Rhamnoides Fruit Extract",
         "Panthenol",
-        "Tocopherol"
+        "Tocopherol",
+        "Lactobacillus Ferment Lysate",
+        "Lactococcus Ferment Lysate",
+        "Saccharomyces Ferment Filtrate",
+        "Bifida Ferment Filtrate",
+        "Bifida Ferment Lysate"
       ],
       "actives": [],
       "verified": false,
