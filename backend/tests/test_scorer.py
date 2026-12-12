@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.models import Profile, Routine
@@ -99,7 +101,8 @@ def test_one_warning_per_conflicting_pair(oily_profile, catalog):
     issue = pair[0]
     assert issue.code == "retinoid_aha" and issue.severity == "danger" and issue.fix and issue.fix.pm_days
     assert "AHA" in issue.message and "BHA" in issue.message and "PHA" in issue.message
-    assert issue.message.count("Nên dùng xen kẽ các tối.") == 1
+    sentences = re.split(r"(?<=\.)\s+", issue.message)
+    assert len(sentences) == len(set(sentences)), issue.message
     # Same total penalty as the three rules: 35 + 30 + 10.
     assert criterion(result, "conflicts").score == 100 - 75
 
@@ -367,3 +370,61 @@ def test_a_morning_moisturizer_is_optional(catalog):
             result = score(Profile(skin_type=skin, weather=weather), routine, catalog)
             assert not any(i.code == "missing_moisturizer" and i.session == "am" for i in result.issues), (skin, weather)
             assert criterion(result, "completeness").score == 100
+
+
+def test_peels_named_as_peels_count_and_belong_in_the_evening(catalog):
+    from .conftest import make_product
+
+    items = dict(catalog)
+    # No stated strength, but named as a peel and full of acids.
+    items["peel"] = make_product("peel", "treatment", ["Aqua", "Glycolic Acid", "Lactic Acid", "Salicylic Acid"], name="AHA BHA 35 Peel")
+    items["gommage"] = make_product("gommage", "treatment", ["Aqua", "Cellulose", "Glycolic Acid"], name="Apricot Peeling Gel")
+    profile = Profile(skin_type="normal", experience="intermediate")
+    morning = score(profile, Routine(am=["cleanser", "peel", "sunscreen"], pm=["cleanser", "moisturizer"]), items)
+    weekly = score(profile, Routine(am=["cleanser", "sunscreen"], pm=["cleanser", "peel", "moisturizer"], pm_days={"peel": [5]}), items)
+    assert "peel_frequency" in codes(morning) and morning.total < 70
+    # Used as intended: no frequency issue, and the peel alone on its night is not an "overload".
+    assert not {"peel_frequency", "irritation_overload"} & codes(weekly) and weekly.total >= 85
+    # A Korean peeling gel is not treated as a peel.
+    gel = score(profile, Routine(am=["cleanser", "sunscreen"], pm=["cleanser", "gommage", "moisturizer"]), items)
+    assert "peel_frequency" not in codes(gel)
+
+
+def test_aha_in_the_morning_is_a_warning(catalog):
+    from .conftest import make_product
+
+    items = dict(catalog)
+    items["aha"] = make_product("aha", "toner", ["Aqua", "Glycolic Acid", "Glycerin"])
+    profile = Profile(skin_type="normal", experience="intermediate")
+    result = score(profile, Routine(am=["cleanser", "aha", "sunscreen"], pm=["cleanser", "moisturizer"]), items)
+    issue = next(i for i in result.issues if i.code == "aha_am")
+    assert issue.severity == "warning" and issue.fix.move_to_pm == ["aha"] and result.total <= 84
+
+
+def test_new_classes_in_scoring(catalog):
+    from app.scoring import analyze
+    from app.scoring.scorer import fit_details
+
+    from .conftest import make_product
+
+    items = dict(catalog)
+    items["spf-cream"] = make_product("spf-cream", "moisturizer", ["Aqua", "Zinc Oxide", "Glycerin"], name="Day Cream SPF 30")
+    items["gel"] = make_product("gel", "treatment", ["Aqua", "Cellulose"], name="Peeling Gel")
+    profile = Profile(skin_type="normal", experience="intermediate")
+    # A moisturizer with SPF covers the sunscreen step.
+    assert "missing_sunscreen" not in codes(score(profile, Routine(am=["cleanser", "spf-cream"], pm=["cleanser", "moisturizer"]), items))
+    # A peeling gel every night is too often; twice a week is fine.
+    nightly = score(profile, Routine(am=["cleanser", "sunscreen"], pm=["cleanser", "gel", "moisturizer"]), items)
+    weekly = score(profile, Routine(am=["cleanser", "sunscreen"], pm=["cleanser", "gel", "moisturizer"], pm_days={"gel": [0, 3]}), items)
+    assert "peeling_gel_frequency" in codes(nightly) and "peeling_gel_frequency" not in codes(weekly)
+    # Leave-on clay dries dry skin.
+    clay = analyze(make_product("c", "moisturizer", ["Kaolin", "Aqua"]))
+    assert fit_details(clay, Profile(skin_type="dry"))[0] < fit_details(clay, Profile(skin_type="oily"))[0]
+
+
+def test_every_table_active_maps_to_a_class():
+    from app.ai.products_tool import SOLVER_ID_TO_ACTIVE_CLASS
+    from app.ai.solver import ACTIVE_ID_TO_CLASS
+
+    for aid in (20, 24, 38, 41, 42, 43, 46, 48, 50, 52, 54, 55):
+        assert aid in ACTIVE_ID_TO_CLASS and ACTIVE_ID_TO_CLASS[aid] == SOLVER_ID_TO_ACTIVE_CLASS[aid]

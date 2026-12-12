@@ -1,7 +1,10 @@
 import logging
+import threading
+from contextlib import asynccontextmanager
 
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from . import account, ai, ai_chats, auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
@@ -69,7 +72,24 @@ def _lookup(session: Session, user: UserRow | None, ids: list[str]) -> dict[str,
     return found
 
 
-app =FastAPI(title="Skincare Routine API", version="0.1.0")
+def _warm_catalog_cache() -> None:
+    """Analyse every product once in the background, so the first products page is fast too."""
+    from .db import SessionLocal
+
+    try:
+        with SessionLocal() as session:
+            catalog.facets(session)
+    except Exception:  # noqa: BLE001 - e.g. tables not migrated yet; requests will just warm it later
+        logging.getLogger(__name__).info("Catalog cache not warmed", exc_info=True)
+
+
+@asynccontextmanager
+async def _lifespan(_app: FastAPI):
+    threading.Thread(target=_warm_catalog_cache, name="warm-catalog", daemon=True).start()
+    yield
+
+
+app = FastAPI(title="Skincare Routine API", version="0.1.0", lifespan=_lifespan)
 app.add_middleware(LanguageMiddleware)
 app.add_middleware(
     CORSMiddleware,
@@ -526,7 +546,42 @@ def ai_chat(
     session: Session = Depends(get_session),
 ) -> ai.AiChatResponse:
     """Conversational skincare advisor backed by 7-layer Hybrid RAG + OR-Tools CP-SAT."""
-    return ai.handle_chat(request, session, lang=get_lang())
+    return ai.handle_chat(request, session, lang=get_lang(), auto_lang=True)
+
+
+@app.post("/ai/chat/stream")
+def ai_chat_stream(
+    request: ai.AiChatRequest,
+    session: Session = Depends(get_session),
+) -> StreamingResponse:
+    """Server-Sent Events streaming endpoint for AI chat (status -> delta -> done)."""
+    return StreamingResponse(
+        ai.stream_chat_events(request, session, lang=get_lang(), auto_lang=True),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+@app.post("/ai/feedback", response_model=ai.AiFeedbackResponse)
+def ai_feedback(
+    request: ai.AiFeedbackRequest,
+    user: UserRow | None = Depends(auth.optional_user),
+    session: Session = Depends(get_session),
+) -> ai.AiFeedbackResponse:
+    """Save or update human-in-the-loop thumbs up/down feedback on an AI reply."""
+    return ai.record_feedback(request, session, user_id=user.id if user else None)
+
+
+@app.get("/ai/feedback/summary", response_model=ai.AiFeedbackSummaryResponse)
+def ai_feedback_summary(
+    session: Session = Depends(get_session),
+) -> ai.AiFeedbackSummaryResponse:
+    """Aggregate human feedback counts and satisfaction rate."""
+    return ai.get_feedback_summary(session)
 
 
 @app.post("/ai/solve", response_model=ai.AiSolveResponse)

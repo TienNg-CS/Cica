@@ -21,11 +21,6 @@ def _now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _aware(value: datetime) -> datetime:
-    # SQLite returns naive datetimes; treat them as UTC so the browser reads the right time.
-    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
-
-
 def _derive_title(messages: list[dict[str, Any]], explicit: str | None = None) -> str:
     raw = (explicit or "").strip()
     if not raw:
@@ -94,8 +89,8 @@ def _to_summary(row: AiChatRow) -> AiChatSummary:
         id=row.id,
         title=row.title,
         message_count=len(msgs),
-        created_at=_aware(row.created_at),
-        updated_at=_aware(row.updated_at),
+        created_at=row.created_at,
+        updated_at=row.updated_at,
     )
 
 
@@ -105,8 +100,8 @@ def _to_detail(row: AiChatRow) -> AiChatDetail:
         id=row.id,
         title=row.title,
         message_count=len(msgs),
-        created_at=_aware(row.created_at),
-        updated_at=_aware(row.updated_at),
+        created_at=row.created_at,
+        updated_at=row.updated_at,
         messages=msgs,
     )
 

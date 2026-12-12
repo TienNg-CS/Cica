@@ -160,8 +160,8 @@ export function LoginClient() {
           <FadeIn delay={0.55}>
             <p className="mt-3 text-[0.95rem] leading-relaxed text-primary-foreground/85">
               {t(
-                "Chọn sản phẩm có bán ở Việt Nam, xếp thành routine sáng và tối. SkinRoutine chấm điểm theo làn da của bạn, chỉ ra hoạt chất xung đột và cách sửa.",
-                "Pick products sold in Vietnam and arrange them into a morning and evening routine. SkinRoutine scores it for your skin, points out conflicting actives and how to fix them.",
+                "Chọn sản phẩm có bán ở Việt Nam, xếp thành routine sáng và tối. Cica chấm điểm theo làn da của bạn, chỉ ra hoạt chất xung đột và cách sửa.",
+                "Pick products sold in Vietnam and arrange them into a morning and evening routine. Cica scores it for your skin, points out conflicting actives and how to fix them.",
               )}
             </p>
           </FadeIn>
@@ -309,7 +309,7 @@ export function LoginClient() {
                 <form className="grid gap-5" onSubmit={submit} noValidate>
                   <div className="grid gap-1.5">
                     <h2 className="text-xl font-bold tracking-tight">
-                      {mode === "login" ? t("Chào mừng quay lại", "Welcome back") : t("Tạo tài khoản SkinRoutine", "Create a SkinRoutine account")}
+                      {mode === "login" ? t("Chào mừng quay lại", "Welcome back") : t("Tạo tài khoản Cica", "Create a Cica account")}
                     </h2>
                     <p className="text-sm text-muted-foreground">
                       {mode === "login"

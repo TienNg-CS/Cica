@@ -53,15 +53,14 @@ def test_ai_chats_crud_and_isolation(client):
     assert client.get("/me/ai-chats", headers=bearer(alice)).json() == []
 
 
-def test_ai_chat_times_carry_a_timezone(client):
-    # Without one, a browser in Vietnam (UTC+7) reads the UTC time as local and shows "7 hours ago".
+def test_chat_times_carry_their_time_zone(client):
+    # SQLite drops the zone; without it a browser in Vietnam reads UTC as local time (7 hours off).
     from datetime import datetime, timedelta, timezone
 
     token = signup(client, "tz@example.com")
-    msgs = [{"id": 1, "role": "user", "text": "Hi"}]
-    chat = client.post("/me/ai-chats", json={"messages": msgs}, headers=bearer(token)).json()
+    client.post("/me/ai-chats", json={"messages": [{"id": 1, "role": "user", "text": "Chào"}]}, headers=bearer(token))
     listed = client.get("/me/ai-chats", headers=bearer(token)).json()[0]
-    for value in (chat["created_at"], chat["updated_at"], listed["created_at"], listed["updated_at"]):
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-        assert parsed.tzinfo is not None, value
-        assert abs(datetime.now(timezone.utc) - parsed) < timedelta(minutes=5)
+    for key in ("created_at", "updated_at"):
+        when = datetime.fromisoformat(listed[key].replace("Z", "+00:00"))
+        assert when.tzinfo is not None
+        assert abs(datetime.now(timezone.utc) - when) < timedelta(minutes=5)

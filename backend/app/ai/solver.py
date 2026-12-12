@@ -16,6 +16,7 @@ from typing import Any
 
 from ortools.sat.python import cp_model
 
+from ..scoring.table import TABLE_ID_TO_CLASS
 from ..models import ActiveClass, Category, Concern, Experience, FrameStep, Makeup, Profile, RoutineFrame, Sensitivity, SkinType, Weather
 
 DATA_DIR = Path(__file__).resolve().parent / "data"
@@ -172,28 +173,7 @@ LT_TO_CATEGORY: dict[str, Category] = {
     "LT19": Category.moisturizer,
 }
 
-ACTIVE_ID_TO_CLASS: dict[int, ActiveClass] = {
-    1: ActiveClass.retinoid,
-    2: ActiveClass.retinoid,
-    7: ActiveClass.bha,
-    8: ActiveClass.aha,
-    9: ActiveClass.pha,
-    10: ActiveClass.azelaic_acid,
-    11: ActiveClass.aha,
-    12: ActiveClass.aha,
-    13: ActiveClass.bha,
-    14: ActiveClass.niacinamide,
-    15: ActiveClass.vitamin_c,
-    16: ActiveClass.tranexamic_acid,
-    17: ActiveClass.arbutin,
-    25: ActiveClass.hyaluronic_acid,
-    26: ActiveClass.peptide,
-    27: ActiveClass.panthenol,
-    28: ActiveClass.ceramide,
-    34: ActiveClass.centella,
-    37: ActiveClass.zinc,
-    40: ActiveClass.benzoyl_peroxide,
-}
+ACTIVE_ID_TO_CLASS: dict[int, ActiveClass] = TABLE_ID_TO_CLASS
 
 # Every solver active that belongs to a class a person can put on their avoid list.
 AVOID_CLASS_TO_IDS: dict[ActiveClass, set[int]] = {
@@ -214,6 +194,37 @@ AVOID_CLASS_TO_IDS: dict[ActiveClass, set[int]] = {
     ActiveClass.panthenol: {27},
     ActiveClass.peptide: {26},
     ActiveClass.zinc: {37},
+    ActiveClass.coq10: {20},
+    ActiveClass.melasyl: {24},
+    ActiveClass.clay: {38},
+    ActiveClass.hydrocolloid: {41},
+    ActiveClass.ipmp: {42},
+    ActiveClass.hocl: {43},
+    ActiveClass.liposome: {46},
+    ActiveClass.nad_nmn: {48},
+    ActiveClass.peeling_gel: {50},
+    ActiveClass.vitamin_k: {54},
+    ActiveClass.plant_oil: {55},
+    ActiveClass.bakuchiol: {3},
+    ActiveClass.glutathione: {21},
+    ActiveClass.thiamidol: {23},
+    ActiveClass.sulfur: {39},
+    ActiveClass.ferulic: {18},
+    ActiveClass.symwhite: {19},
+    ActiveClass.nag_astaxanthin: {22},
+    ActiveClass.squalane: {29},
+    ActiveClass.urea_nmf: {30},
+    ActiveClass.ectoin: {31},
+    ActiveClass.collagen: {32},
+    ActiveClass.snail: {33},
+    ActiveClass.propolis_green_tea: {35},
+    ActiveClass.tea_tree_heartleaf: {36},
+    ActiveClass.ferment: {44},
+    ActiveClass.enzyme: {45},
+    ActiveClass.spicule: {47},
+    ActiveClass.pdrn: {49},
+    ActiveClass.exosome: {51},
+    ActiveClass.caffeine: {53},
 }
 SUNSCREEN_ID = 52
 

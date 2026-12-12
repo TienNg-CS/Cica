@@ -1,6 +1,6 @@
-# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (18 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)
+# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (20 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)
 
-> **Phiên bản biên soạn chuẩn hóa**: `2026-12-12` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `18` • **Tổng số mục (Chunks RAG)**: `96` • **Tài liệu tham khảo duy nhất (References)**: `108`
+> **Phiên bản biên soạn chuẩn hóa**: `2026-12-12` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `20` • **Tổng số mục (Chunks RAG)**: `110` • **Tài liệu tham khảo duy nhất (References)**: `132`
 > **Phạm vi an toàn**: Kiến thức giáo dục & chăm sóc da mỹ phẩm không kê đơn (OTC). Không thay thế chẩn đoán hay kê đơn của bác sĩ da liễu.
 
 ## Bản đồ 8 Vấn đề da chính thức trên Web
@@ -16,7 +16,7 @@
 | 7 | `redness` | **Đỏ, dễ kích ứng** | Da nhạy cảm bẩm sinh (IFSI), vỡ hàng rào mắc phải, viêm da tiếp xúc; cờ đỏ Rosacea/corticoid |
 | 8 | `oiliness` | **Bóng dầu** | Tuyến bã nhờn hoạt động mạnh, phân biệt da dầu thật vs thiếu nước, chọn kết cấu kiềm dầu |
 
-## Mục lục 18 Chương Chuẩn hóa
+## Mục lục 20 Chương Chuẩn hóa
 
 1. **`KB-SCI-01`** (*science_mechanisms*) — Sinh học làn da: Cấu trúc 3 tầng, Hàng rào bảo vệ (TEWL), Acid Mantle, Hệ vi sinh & Cơ chế Lão hóa (Photoaging, Glycation)
 2. **`KB-SCI-02`** (*science_mechanisms*) — Khoa học Làm sạch (Double Cleansing, Nhũ hóa, pH 5.5) & Kem chống nắng toàn tập (Màng lọc UV, SPF/PA/PPD, Visible Light, Lượng 2 ngón tay)
@@ -36,6 +36,8 @@
 16. **`KB-TRBL-01`** (*troubleshooting_playbooks*) — Xử lý sự cố Da liễu thực chiến: Đẩy mụn (Purging) vs Bùng mụn vs Kích ứng, Cấp cứu Hàng rào tổn thương & Khắc phục Vón cục (Pilling)
 17. **`KB-TRBL-02`** (*troubleshooting_playbooks*) — Xử lý Dị ứng mỹ phẩm 72 giờ, Sự cố Mụn vỡ & Chấm mụn, Sẹo rỗ/Tam giác nguy hiểm, Hạn PAO & Bảo quản chống Oxy hóa
 18. **`KB-LIFE-01`** (*lifestyle_and_vn_context*) — Bối cảnh & Lối sống Việt Nam (Ăn uống, Thiếu ngủ, Maskne, Gym, Điều hòa), Vùng Mắt/Môi/Cổ, Viêm nang lông KP, Độ tuổi & 10 Lầm tưởng Skincare
+19. **`KB-RTN-04`** (*routine_frameworks*) — Hướng dẫn Cách sử dụng chuẩn 19 Loại sản phẩm (LT01–LT19): Thao tác, Định lượng, Nền da khô/ẩm & An toàn Mắt–Mi–Môi
+20. **`KB-LIFE-02`** (*lifestyle_and_vn_context*) — Giải mã Nhãn mác & Thuật ngữ Marketing trên vỏ chai (Non-comedogenic, Hypoallergenic, Paraben-free, Clean Beauty) & Bảo vệ da trước Bụi mịn PM2.5, Ánh sáng xanh màn hình, Đi bơi hồ Clo / Đi biển
 
 ---
 
@@ -191,7 +193,7 @@ Rất nhiều người thấy mặt bóng dầu liền dùng sữa rửa mặt t
 # Chương 06 [KB-DIAG-02]: Bản đồ 8 Vấn đề da chuẩn trên hệ thống, Cây nhận diện Mụn & Sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
 
 - **Nhóm (`doc_type`)**: `diagnosis_rubrics`
-- **Nguồn kiểm chứng chính**: Reynolds RV et al. (AAD Acne Guideline, JAAD 2024); Tan MG et al. (J Dermatolog Treat 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024) [PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138]
+- **Nguồn kiểm chứng chính**: Reynolds RV et al. (JAAD 2024); Tan MG et al. (JDT 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024); Lee SJ et al. (Dermatol Surg 2016); Parvar SY et al. (JCD 2023); Wang Z et al. (JCD 2026); Ahn B et al. (JCD 2019); Coban I et al. (JCD 2025); Peng JH, Peng HP (JCD 2023) [PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138 | PMID:26918966 | PMID:36440737 | PMID:42152519 | PMID:30697896 | PMID:40304112 | PMID:36994554]
 
 ## 1. Bản đồ 8 Vấn đề da chuẩn trên hệ thống & Các nhánh lâm sàng đi kèm
 Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn đề da chính thức** (đồng bộ giữa Hồ sơ làn da, Skin Quiz, bộ lọc sản phẩm và kho tri thức RAG):
@@ -222,7 +224,21 @@ Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn �
   3. **Nám nông / Nám mảng**: Mảng màu nâu nhạt/vàng nâu đối xứng hai bên gò má, trán hoặc nhân trung, viền tương đối rõ — KCN UVA dài + nhóm ức chế tyrosinase/TXA hỗ trợ làm mờ nhẹ và chặn đậm thêm.
   4. **Nám chân sâu / Bớt Hori**: Đốm tròn to màu **xám xanh / nâu xám tro** nằm sâu ở trung bì gò má — **mỹ phẩm bôi ngoài gần như không xóa được**, cần bác sĩ da liễu kết hợp laser chuyên biệt.
 
-## 4. Phân biệt Bệnh lý da dễ nhầm (nhóm Đỏ, dễ kích ứng) & Ranh giới gặp Bác sĩ Da liễu
+## 4. Triệu chứng nhận diện Lỗ chân lông to, Da xỉn màu & Phân loại Nếp nhăn Lão hoá
+- **2 dạng Lỗ chân lông to (`pores`)**: Theo tổng quan của **Lee SJ et al. (*Dermatol Surg* 2016 — `PMID:26918966`)** và **Parvar SY et al. (*JCD* 2023 — `PMID:36440737`, 19 thử nghiệm/591 ca)**, lỗ chân lông to xuất phát từ 3 cơ chế chính *(tiết bã nhờn cao, suy giảm đàn hồi quanh miệng nang lông, và thể tích nang lông lớn)* với 2 hình thái dễ tự soi tại nhà:
+  1. *LCL hình tròn mở rộng (do dầu thừa & bít tắc)*: Tập trung ở chữ T/má trong, hay bóng dầu kèm đầu đen → người trẻ ưu tiên **kiềm dầu & tiêu sừng** (`BHA/LHA`, `Niacinamide`, `Zinc PCA`, `Đất sét`).
+  2. *LCL kéo dài hình giọt nước / chảy xệ (do suy giảm collagen & UV)*: Rõ ở 2 bên má sát cánh mũi, khi kéo nhẹ da lên trên thì LCL thu gọn lại → cần kết hợp **trẻ hóa tăng đàn hồi** (`Retinol/Retinal`, `Peptides`, `KCN UVA cao`) cùng kiểm soát dầu (`PMID:36440737`).
+- **3 kiểu triệu chứng Da xỉn màu (`dullness`)**: Nghiên cứu trên làn da châu Á của **Wang Z et al. (*JCD* 2026 — `PMID:42152519`)** và **Ahn B et al. (*JCD* 2019 — `PMID:30697896`)** chỉ rõ da xỉn màu do giảm độ phản sáng bề mặt và tích tụ sắc tố/đường hóa:
+  1. *Xỉn sần, thô ráp thiếu mịn*: Do chu kỳ bong sừng chậm khiến tế bào chết tích tụ tán xạ ánh sáng → cần tẩy TBC dịu (`Lactic / Mandelic / PHA / Enzyme`).
+  2. *Xỉn vàng / mệt mỏi (`sallow skin`)*: Da ngả vàng nâu xám do oxy hóa, đường hóa (*Glycation*) và tích tụ *lipofuscin* (`PMID:42152519`) → cần chống oxy hóa sáng (`Vitamin C + Ferulic`, `Niacinamide`, `TXA`, `Idebenone / Astaxanthin`).
+  3. *Xỉn xám kèm căng rít*: Do lớp sừng thiếu nước làm mất độ căng bóng phản sáng → ưu tiên bù ẩm (`HA + B5 + NMF + Ceramides`).
+- **Phân biệt 4 dấu hiệu Nếp nhăn & Lão hoá (`aging`)**: Dựa trên phân loại nguyên nhân của **Peng & Peng (*JCD* 2023 — `PMID:36994554`)** và nghiên cứu nếp nhăn động ở người trẻ 18–24 tuổi của **Coban I et al. (*JCD* 2025 — `PMID:40304112`)**:
+  1. *Nếp nhăn mảnh do thiếu ẩm / teo mỏng sớm*: Li ti quanh mắt–má, **mờ đi rõ rệt ngay sau khi thoa HA + kem dưỡng ẩm**.
+  2. *Nếp nhăn động (*Dynamic wrinkles*)*: Chỉ hiện rõ khi cười, nheo mắt, nhíu mày — xuất hiện từ tuổi 20 và là tiền đề hình thành nếp nhăn tĩnh về sau (`PMID:40304112`).
+  3. *Nếp nhăn tĩnh (*Static wrinkles*)*: Hằn thành rãnh thấy rõ **ngay cả khi khuôn mặt thả lỏng hoàn toàn** (mỹ phẩm OTC như `Retinol/Retinal`, `Peptides`, `KCN` giúp làm mịn hỗ trợ nhưng không xóa sạch hoàn toàn rãnh sâu).
+  4. *Nếp nhăn do chùng nhão (*Laxity*) & nếp nhăn tư thế ngủ (*Sleep wrinkles*)*: Chùng cơ mặt/rãnh mũi má sâu (thuộc phạm vi thủ thuật thẩm mỹ y khoa nếu muốn cải thiện cấu trúc).
+
+## 5. Phân biệt Bệnh lý da dễ nhầm (nhóm Đỏ, dễ kích ứng) & Ranh giới gặp Bác sĩ Da liễu
 Nhiều bệnh lý da liễu có biểu hiện giống mụn hoặc đỏ rát khiến người dùng tự bôi acid/retinol làm bệnh nặng hơn:
 - **Trứng cá đỏ (*Rosacea*)**: Đỏ bừng dai dẳng hai bên má–mũi kèm giãn mạch máu li ti, đôi khi có sẩn mủ nhỏ nhưng **không có nhân mụn đầu đen/đầu trắng**; dễ bùng đỏ khi ăn cay, uống rượu, gặp nhiệt nóng.
 - **Viêm da quanh miệng (*Perioral Dermatitis*)**: Cụm sẩn đỏ li ti quanh khóe miệng, cánh mũi, chừa viền da lành sát bờ môi — hay gặp sau bôi kem chứa corticoid hoặc kem đánh răng chứa fluor/SLS đậm đặc.
@@ -441,7 +457,7 @@ Theo tổng hợp các dị nguyên cổ điển và mới nổi gây viêm da t
 - **Không gộp chung mọi Peptide**: Chỉ **`Copper Tripeptide-1 (GHK-Cu)`** kỵ pH thấp (`< 4.0`) của `Pure L-Ascorbic Acid`, `AHA/BHA` và `BPO` (ion Cu²⁺ bị tách làm mất tác dụng cả hai). Các **Signal Peptides** (`Matrixyl`, `Palmitoyl Tripeptide-1`, `Acetyl Hexapeptide-8`, `EGF`) hoàn toàn dùng êm và hầu như không xung đột gắt.
 - **Không gộp chung mọi Vitamin C**: `Pure L-AA` ưa pH `2.5–3.5` nên tách buổi với `Retinoid`, `BPO`, `HOCl`, `Copper Peptide`; các dẫn xuất pH trung tính (`SAP, MAP, AA2G, EAA, THD`) êm hơn nhiều, chỉ cần tránh oxy hóa trực tiếp với `BPO / HOCl`.
 
-## 5. Phối hợp Biotech (`++ HỢP` / `X TRÁNH`) & Quy tắc dùng Bio-Spicule an toàn
+## 6. Phối hợp Biotech (`++ HỢP` / `X TRÁNH`) & Quy tắc dùng Bio-Spicule an toàn
 - **Quy tắc sống còn với `Bio-Spicule`**: Chỉ dùng buổi tối trên **da khỏe** (`Stage 2.3`, 1–2 tối/tuần), ấn nhẹ đều tay không miết mạnh, và **CHỈ ghép cùng nhóm Phục hồi/Tái tạo** (`PDRN, Exosome, B5, Signal Peptides, HA`).
 - **`X TRÁNH` tuyệt đối**: Đêm dùng `Bio-Spicule` cấm ghép chung với `AHA/BHA mạnh`, `Retinol/Retinal`, `Vitamin C L-AA`, `BPO`, `Sulfur`, `Đất sét` hay `Peeling Gel`.
 
@@ -480,7 +496,7 @@ Theo đồng thuận châu Á–Thái Bình Dương của **Goh CL et al. (*JCD*
   - **Miếng dán vi kim (`Microdart`)**: Cho nốt mụn viêm đỏ mới sưng chưa lên đầu — dán trên **da trần khô sạch**, ấn vuông góc 5–10 giây.
   - **Chấm mụn dạng gel/kem (`Spot Treatment`: BPO/Sulfur/BHA)**: Bôi **sau serum lỏng** (hoặc **sau kem dưỡng** nếu da nhạy cảm) bằng tăm bông sạch, chờ khô rồi mới khóa ẩm vùng quanh.
 
-## 3. Dầu dưỡng (Facial Oil), Kỹ thuật Slugging & Xịt khoáng – Thiết bị tại nhà
+## 4. Dầu dưỡng (Facial Oil), Kỹ thuật Slugging & Xịt khoáng – Thiết bị tại nhà
 - **Dầu dưỡng (`Facial Oil`)**: Dầu khô nhẹ (`Squalane`, `Rosehip`, `Hemi-squalane`) có thể trộn 1–2 giọt vào kem dưỡng hoặc ấn sau kem dưỡng; dầu đặc giàu axit béo (`Marula, Jojoba, Argan`) luôn đứng **SAU kem dưỡng** buổi tối — **không bôi dưới KCN** vì làm tách màng lọc UV.
 - **Kỹ thuật `Slugging` (`Petrolatum / Vaseline / Aquaphor`)**: Tổng quan của **Kamrani P et al. (*JAAD* 2024 — `PMID:37315800`)** chứng minh `Petrolatum` khóa ẩm và hỗ trợ lành thương vượt trội, nguy cơ dị ứng cực thấp và giải oan hiểu lầm rằng tự thân petrolatum gây mụn. Tuy vậy, chỉ dùng ở **bước cuối đêm phục hồi thuần** cho da cực khô/bong nẻ; hạn chế trên da dầu nhiều bã nhờn hoặc mụn nấm *Malassezia*.
 - **Xịt khoáng (`Face Mist`) & Thiết bị tại nhà**:
@@ -489,12 +505,12 @@ Theo đồng thuận châu Á–Thái Bình Dương của **Goh CL et al. (*JCD*
   - **Đèn LED đỏ/xanh**: Chiếu trên **da trần khô sạch ngay sau rửa mặt** (trước serum/kem/KCN), luôn đeo kính bảo vệ mắt.
   - **Máy đẩy tinh chất / Điện di**: Chỉ dùng cùng toner/serum phục hồi dịu (`HA, B5, Peptide, Rau má`); **không đẩy sâu `Acid mạnh`, `Retinoid` hay `BPO`**.
 
-## 4. Thứ tự Kem chống nắng → Trang điểm (Makeup) & Cách bôi lại KCN giữa ngày
+## 5. Thứ tự Kem chống nắng → Trang điểm (Makeup) & Cách bôi lại KCN giữa ngày
 - **Trình tự buổi sáng có trang điểm**: Hoàn tất dưỡng ẩm, chờ **2–3 phút** ráo mặt → Thoa đủ lượng **KCN** (`2 mg/cm²` ≈ 2 ngón tay), **CHỜ 10–15 PHÚT** cho màng lọc cố định → mới tán **`Primer → Kem nền / Cushion → Phấn phủ → Xịt khóa nền`** bằng thao tác **dặm nhẹ (patting)** để không làm xô lệch màng UV.
 - **Cách bôi lại KCN khi đã trang điểm**: Ấn nhẹ **giấy thấm dầu** trước, sau đó chọn theo độ bảo vệ giảm dần: (1) **KCN lỏng/sữa dặm lại bằng mút cushion sạch** (bảo vệ chuẩn nhất); (2) **Thỏi chống nắng (`Sunstick`)** lướt tối thiểu **4 lượt chồng nhau**/vùng; (3) **Cushion có SPF** dặm nhiều lớp; (4) **Xịt chống nắng** (xịt kỹ rồi vỗ đều, tránh hít sương). *Phấn phủ SPF chỉ hỗ trợ kiềm dầu, không thay thế KCN nền*.
 - **Tần suất thực tế**: Ra nắng, đổ mồ hôi hoặc bơi → bôi lại mỗi **2 giờ**. Với dân văn phòng trong nhà kín (`< 1 giờ` ngoài trời), thử nghiệm lâm sàng tại Thái Lan của **Rungananchai C et al. (*J Dermatolog Treat* 2019 — `PMID:30273065`)** cho thấy nếu bôi đủ `2 mg/cm²` buổi sáng thì lượng KCN chỉ giảm `16.3%` sau 2 giờ và `28.2%` sau 8 giờ — chỉ cần bôi dặm kỹ trước khi ra nắng trưa/chiều.
 
-## 5. Chọn kết cấu sản phẩm (`Texture Matching`) & Nhịp Skin Cycling 4 đêm
+## 6. Chọn kết cấu sản phẩm (`Texture Matching`) & Nhịp Skin Cycling 4 đêm
 - **Chọn đúng hệ nền theo 4 loại da** (Barnes TM et al., *Pharmaceutics* 2021 — `PMID:34959294`; Draelos ZD, *JCD* 2018 — `PMID:29319217`):
   - **Da dầu / Hỗn hợp thiên dầu (nóng ẩm)**: Ưu tiên `Watery Toner`, `Serum nền nước`, `Gel`, `Gel-cream`, `Fluid`, `Emulsion mỏng` ráo mặt.
   - **Da khô / Phòng điều hòa 8 tiếng**: Ưu tiên `Milky Toner / Essence sệt`, `Lotion / Cream` giàu `Ceramides – Cholesterol – Axit béo`, thêm 1–2 giọt `Squalane` hoặc `Sleeping Mask` tối.
@@ -676,7 +692,7 @@ Vón cục (**Pilling**) là tương tác vật lý–công thức (không phả
 - **Chế độ ăn & Mụn**: Tổng quan hệ thống 34 nghiên cứu của **Meixiong J et al. (*JAAD Int* 2022 — `PMID:35373155`)** khẳng định thực phẩm **chỉ số/tải lượng đường huyết cao (*High-GI/GL*: trà sữa, bánh ngọt, nước ngọt, tinh bột tinh chế)** kích thích trục `Insulin / IGF-1 / Androgen` làm tăng bã nhờn và nặng mụn (có hỗ trợ từ RCT). Phân tích gộp 14 nghiên cứu (**78.529 người**) của **Juhl CR et al. (*Nutrients* 2018 — `PMID:30096883`)** cũng ghi nhận mối liên hệ giữa **sữa bò** *(đặc biệt sữa ít béo/tách béo `OR = 1.32` và uống `≥ 1 ly/ngày` `OR = 1.41–1.43`, kể cả Whey tăng cơ)* với tỷ lệ mụn. *(Lưu ý: giảm đường tinh luyện hoặc thử đổi sữa hạt/đạm thực vật 4–6 tuần mang tính **hỗ trợ theo cơ địa**, không thay thế chăm sóc da chuẩn)*.
 - **Thiếu ngủ, Thức khuya & Stress (Cortisol)**: Nghiên cứu của **Oyetakin-White P et al. (*Clin Exp Dermatol* 2015 — `PMID:25266053`)** cho thấy người ngủ kém mạn tính (`≤ 5 giờ/đêm`) có TEWL cao hơn, lão hóa nội sinh rõ hơn và **tốc độ phục hồi hàng rào sau 72 giờ kém hơn ~30%**; nghiên cứu tiến cứu của **Lyu F et al. (*Int J Dermatol* 2023 — `PMID:36759891`)** xác nhận stress và lo âu trực tiếp làm suy yếu hàng rào da, **tăng tiết dầu tỷ lệ thuận mức lo âu** và làm nặng quầng thâm mắt. Ngủ đủ **7–8 giờ/đêm** và tối giản routine những tuần căng thẳng giúp da ổn định rõ rệt.
 
-## 3. Chăm sóc vùng Mắt, Môi, Cổ & Dày sừng nang lông (Keratosis Pilaris)
+## 4. Chăm sóc vùng Mắt, Môi, Cổ & Dày sừng nang lông (Keratosis Pilaris)
 - **Quầng thâm & Bọng mắt (`LT18`) — Phân biệt 4 nguyên nhân**: Tổng quan của **Sawant & Khan (*Dermatol Ther* 2020 — `PMID:32472659`)** ghi nhận các hoạt chất bôi phối hợp như `Caffeine`, `Alpha-Arbutin`, `Niacinamide`, `Azelaic`, `Lactic Acid`, `Retinol dịu` giúp cải thiện đáng kể quầng thâm mắt tùy cơ chế:
   1. *Bọng mắt sưng sáng do ứ dịch*: Dùng **`Caffeine (1–5%)`** + chườm mát nhẹ.
   2. *Quầng thâm xanh tím mạch máu / da mỏng*: Dùng **`Vitamin K / Haloxyl`**, `Peptides`, `Bakuchiol` (hoặc Retinal mắt rất thấp).
@@ -685,12 +701,12 @@ Vón cục (**Pilling**) là tương tác vật lý–công thức (không phả
 - **Vùng cổ & Môi (`LT19`)**: Da cổ mỏng và ít tuyến dầu → **bắt buộc dưỡng ẩm và bôi KCN xuống cổ**, dùng Retinoid/Acid vùng cổ rất nhẹ hoặc cách ngày. Môi khóa ẩm tối bằng `Petrolatum / Ceramide / Shea Butter` và dùng son dưỡng có SPF khi ra nắng gắt.
 - **Dày sừng nang lông (*Keratosis Pilaris* — "da gà" ở cánh tay, đùi, mông)**: Tổng quan của **Dampa E (*Cureus* 2025 — `PMID:41631232`)** xác nhận cơ chế là tăng sừng giữ nút keratin tại lỗ nang lông trên nền hàng rào khô; lựa chọn OTC đầu tay gồm **nhóm tiêu sừng dịu (`AHA Lactic/Glycolic`, `BHA`, `Urea`)** kết hợp dưỡng ẩm phục hồi hằng ngày, tuyệt đối không kỳ cọ mạnh bằng đá bọt/xơ mướp gây đỏ viêm nặng thêm.
 
-## 4. Skincare theo Độ tuổi (Dậy thì, Sau 25 tuổi) & Nam giới
+## 5. Skincare theo Độ tuổi (Dậy thì, Sau 25 tuổi) & Nam giới
 - **Tuổi dậy thì (12–18 tuổi)**: Tối giản sạch – ẩm – chống nắng (`SRM pH 5.5 + Dưỡng ẩm thoáng + KCN`) và thêm chấm mụn/kiềm dầu êm nếu có mụn; **không cần chạy theo Retinol hay Peel mạnh** khi da đang tự tái tạo rất nhanh.
 - **Từ 25 tuổi trở đi**: Collagen giảm ~1%/năm → tập trung KCN UVA cao + chống oxy hóa sáng (`Vitamin C / Peptides`) + bắt đầu làm quen `Retinol/Retinal` hoặc `Bakuchiol`.
 - **Nam giới**: Da thường dày hơn và tiết nhiều bã nhờn hơn ~20–30%, hay có vi tổn thương sau cạo râu → ưu tiên kết cấu gel/serum thấm nhanh, làm dịu sau cạo râu (`B5, Rau má, Ectoin`) và KCN ráo không nâng tông.
 
-## 5. Bóc trần 10 Lầm tưởng Skincare phổ biến tại Việt Nam
+## 6. Bóc trần 10 Lầm tưởng Skincare phổ biến tại Việt Nam
 1. **"Chấm kem đánh răng lên mụn cho mau xẹp"**: **SAI & HẠI** — Fluoride, bạc hà nồng và SLS gây bỏng hóa chất và thâm đậm hơn.
 2. **"Rửa mặt nước chanh / đắp baking soda cho trắng sạch mụn"**: **SAI** — Chanh (`pH ~2`) kèm furocoumarins gây bỏng nắng sạm nám; baking soda (`pH ~9`) phá nát màng acid.
 3. **"Chườm đá lạnh / xông nước nóng đóng mở lỗ chân lông"**: **SAI** — Lỗ chân lông không có cơ vòng nên không tự đóng mở; nước nóng giãn mạch, đá lạnh dễ bỏng lạnh.
@@ -705,6 +721,98 @@ Vón cục (**Pilling**) là tương tác vật lý–công thức (không phả
 ## Lưu ý an toàn & Cờ đỏ y khoa
 - Nếu nghi từng dùng **kem trộn / rượu thuốc** xuất hiện da mỏng đỏ, nổi gân máu, rậm lông tơ hoặc bùng mụn ngứa dữ dội khi ngưng → **ngưng ngay và gặp bác sĩ da liễu** để cai corticoid theo phác đồ y khoa.
 - Mọi điều chỉnh chế độ ăn (giảm sữa bò/đường) chỉ có vai trò hỗ trợ; trẻ em, phụ nữ mang thai hoặc người có bệnh lý nền không tự cắt bỏ nhóm thực phẩm thiết yếu khi chưa hỏi bác sĩ/chuyên gia dinh dưỡng.
+
+---
+
+# Chương 19 [KB-RTN-04]: Hướng dẫn Cách sử dụng chuẩn 19 Loại sản phẩm (LT01–LT19): Thao tác, Định lượng, Nền da khô/ẩm & An toàn Mắt–Mi–Môi
+
+- **Nhóm (`doc_type`)**: `routine_frameworks`
+- **Nguồn kiểm chứng chính**: Chen W et al. (JCD, 2020); Trevisol TC et al. (JCD, 2022); Li Y, Xiang W (JCD, 2026); Baiyasi M et al. (JCD, 2024); Kaufman L et al. (JCD, 2026); Beer J et al. (Dermatol Surg, 2026); Collet E et al. (EJD, 2013); Blagec T et al. (Acta Clin Croat, 2023); Gabard B, Ademola J (Dermatology, 2001) [PMID:31157512 | PMID:34897928 | PMID:43047009 | PMID:38475901 | PMID:43047315 | PMID:41615388 | PMID:23568570 | PMID:39310697 | PMID:11701980]
+
+## 1. Nhóm Làm sạch (`LT01` Nước tẩy trang, `LT02` Dầu/Sáp tẩy trang, `LT03` Sữa/Gel/Bọt rửa mặt)
+Thử nghiệm đối chứng VISIA trên 20 người của **Chen W et al. (*J Cosmet Dermatol* 2020 — `PMID:31157512`)** cho thấy với KCN thường (không kháng nước), cả sữa rửa mặt (`15.6%` tồn dư) và dầu tẩy trang (`13.4%`) đều làm sạch tương đương nhóm chứng (so với rửa nước lã còn tới `54.0%` tồn dư); nhưng với **KCN kháng nước**, dầu tẩy trang vượt trội rõ rệt (chỉ còn `5.8%` tồn dư so với `36.8%` ở SRM tạo bọt) và ít gây khô da hơn (`1/20` vs `8/20` người):
+- **`LT01` — Nước tẩy trang (Micellar Water)**: Đổ **ướt đẫm bông tẩy trang** (không dùng bông quá khô gây ma sát xước hàng rào), áp nhẹ 5–10 giây lên mắt/môi rồi lau theo chiều từ trong ra ngoài đến khi bông sạch. Với khí hậu nóng ẩm VN hoặc da dễ kích ứng/mụn, **nên tráng lại bằng nước sạch hoặc rửa tiếp bằng SRM dịu `LT03`** để tránh tồn dư chất hoạt động bề mặt lưu qua đêm.
+- **`LT02` — Dầu / Sáp tẩy trang**: **Tay khô – mặt khô**, lấy 1–2 pump dầu (hoặc 1 thìa sáp), massage nhẹ 45–60 giây hòa tan KCN kháng nước/makeup → thấm nước ấm nhẹ vào tay massage **nhũ hóa kỹ 30–45 giây** thành sữa trắng đục (lặp lại 2–3 lần nước) rồi rửa sạch và đi tiếp `LT03`. *(Tránh dầu/esters C11–C24 nếu bị mụn nấm *Malassezia*)*.
+- **`LT03` — Sữa / Gel / Bọt rửa mặt**: Tạo bọt kỹ với nước mát/ấm nhẹ (`30–34°C`) trong lòng bàn tay trước khi đưa lên mặt, massage nhẹ **20–45 giây**, tối đa 2 lần/ngày *(da khô/đỏ rát buổi sáng có thể chỉ rửa nước mát sạch)*.
+
+## 2. Nhóm Tẩy tế bào chết (`LT04` Bột Enzyme, `LT05` Gel kỳ Gommage, `LT06` Acid & Peel da)
+- **`LT04` — Bột rửa mặt & Tẩy da chết Enzyme**: Tổng quan của **Trevisol TC et al. (*J Cosmet Dermatol* 2022 — `PMID:34897928`)** chỉ rõ các enzym phân giải protein (`papain`, `bromelain`, `keratinase`) mô phỏng quá trình bong sừng sinh lý nhưng **rất nhạy với pH, nhiệt độ và độ ẩm bảo quản**. *Cách dùng chuẩn*: Đổ một lượng nhỏ ra lòng bàn tay, thêm **nước ấm nhẹ (~30–35°C)** đánh tan thành bọt mịn để kích hoạt enzym, massage êm 30–60 giây rồi rửa sạch; dùng **1–3 lần/tuần** và đậy kín nắp để nơi khô ráo tránh vón mốc mất hoạt tính.
+- **`LT05` — Gel kỳ tẩy da chết (Gommage / Peeling Gel)**: **Bắt buộc dùng trên tay khô – mặt khô** sau khi rửa mặt và thấm ráo nước (da ướt sẽ làm gel trượt không tạo kết tụ); massage cực nhẹ 30–45 giây theo chuyển động tròn rồi rửa sạch. *(Lưu ý: Các sợi "ghét" trắng phần lớn là polymer cellulose trong gel kết tụ kéo theo tế bào chết bề mặt, không nên chà mạnh gây rát; tần suất 1 lần/tuần và **cấm trên mụn viêm, thâm đỏ PIE hoặc da đang đỏ rát**)*.
+- **`LT06` — Tẩy da chết hóa học & Peel da tại nhà**: Phân rõ 2 dạng: (1) **Acid lưu da** (`BHA/AHA/PHA/LHA`) thoa lớp mỏng trên **da khô ráo**, chờ ~5 phút rồi mới đi bước dưỡng (1–3 tối/tuần); (2) **Peel rửa trôi tại nhà (Wash-off Peel)** chỉ thoa mỏng đều trên da khô ráo đúng thời gian hãng ghi (**thường 5–10 phút**, rửa ngay bằng nước mát nếu châm chích rát mạnh), tối đa 1 lần/tuần hoặc 2 tuần/lần và dưỡng phục hồi dày ngay sau đó. Theo **Li & Xiang (*JCD* 2026 — `PMID:43047009`)**, peel hóa học trên tông da châu Á cần thận trọng nồng độ và chống nắng nghiêm ngặt để phòng thâm dội ngược PIH.
+
+## 3. Nhóm Cân bằng & Dẫn ẩm (`LT07` Toner, `LT08` Toner Pad, `LT09` Xịt khoáng, `LT10` Essence / Booster)
+- **`LT07` — Toner / Nước cân bằng & Milky Toner**:
+  - *Watery Toner (dạng nước lỏng)*: Đổ ra lòng bàn tay sạch vỗ nhẹ trên da còn hơi ẩm ngay sau rửa mặt (hạn chế chà bông với da nhạy cảm); da *Thiếu nước, bong tróc* có thể vỗ **2–3 lớp mỏng** cách nhau 20–30 giây.
+  - *Milky Toner (toner sữa)*: Thoa sau watery toner; với da *Bóng dầu* mùa hè có thể dùng Milky Toner thay thế bước kem dưỡng ban ngày trước KCN.
+- **`LT08` — Toner Pad**: Dùng **nhíp gắp vệ sinh** lấy miếng pad và đậy chặt nắp hộp ngay để tránh khô/nhiễm khuẩn. **Mặt vân nổi** lau lướt cực nhẹ vùng chữ T/cánh mũi tránh chà rát; **mặt mịn** có thể đắp lên má/trán như mini-mask **3–5 phút** rồi vỗ đều tinh chất. *Tần suất*: Pad cấp ẩm/làm dịu dùng hằng ngày; Pad chứa acid (`AHA/BHA/PHA`) chỉ dùng **2–3 tối/tuần**.
+- **`LT09` — Xịt khoáng & Xịt dưỡng**: Giữ chai cách mặt ~20 cm xịt sương mịn; dùng tạo nền ẩm ngay trước `HA / B5` trong routine, hoặc xịt giữa ngày rồi **vỗ/thấm nhẹ sau 20–30 giây** để tránh bay hơi làm căng da trong phòng điều hòa.
+- **`LT10` — Essence / Nước thần & Booster mở đường**: *First Treatment Essence* (dạng nước lên men — tránh nếu bị mụn nấm *Malassezia*) vỗ trực tiếp ngay sau rửa mặt/toner lỏng; *Booster dẫn đường* (HA booster, PDRN/Spicule booster) dùng ngay trước serum để tăng độ thấm nhưng không chồng quá 2–3 lớp lỏng tránh vón cục.
+
+## 4. Nhóm Tinh chất & Đặc trị (`LT11` Serum/Ampoule, `LT12` Treatment Cream/Gel, `LT13` Chấm mụn, `LT14` Miếng dán mụn)
+- **`LT11` — Serum / Ampoule / Tinh chất đặc trị**:
+  - *Định lượng & vệ sinh*: Lấy **2–4 giọt** (hoặc 1–2 pump) cho toàn mặt; **tuyệt đối không để đầu ống nhỏ giọt (*dropper*) chạm trực tiếp vào da mặt** để tránh nhiễm khuẩn và oxy hóa cả chai.
+  - *Serum vs Ampoule*: Serum dùng duy trì hằng ngày; Ampoule thường cô đặc hơn, hợp dùng theo đợt phục hồi/dưỡng sáng ngắn ngày hoặc nhỏ ít giọt hơn. Luôn xếp từ lỏng (nền nước) đến sệt (nhũ tương).
+- **`LT12` — Kem / Gel Treatment Đặc Trị** (`Retinol/Retinal`, `Azelaic`, `BPO` diện rộng): Bôi trên **da khô ráo** sau bước serum dịu (hoặc sau lớp kem dưỡng đệm theo kỹ thuật **Sandwich** với da khô/nhạy cảm), định lượng chuẩn **1 hạt đậu xanh** chấm đều 5 điểm (trán, 2 má, mũi, cằm), tán mỏng nhẹ và **tránh sát mí mắt, cánh mũi, khóe miệng**.
+- **`LT13` — Chấm mụn & Gel/Kem trị mụn điểm**: Dùng tăm bông sạch chấm gọn đúng đỉnh nốt mụn viêm (`BPO 2.5%`, `Sulfur`, `IPPN`) sau serum lỏng hoặc sau kem dưỡng (có thể áp dụng **Short-Contact rửa sau 5–10 phút** nếu da dễ bong rát).
+- **`LT14` — Miếng dán mụn**: Luôn dán trên **da trần khô sạch ngay sau rửa mặt** (trước mọi toner/serum/kem) để dính chắc — `Hydrocolloid` cho mụn mủ chín trắng/vừa vỡ, `Microdart` ấn vuông góc 5–10 giây cho mụn sưng chưa lên đầu. **Cấm dán đè lên vùng vừa chấm BPO/Acid/Retinoid**.
+
+## 5. Nhóm Dưỡng ẩm, Mặt nạ & Chống nắng (`LT15` Dưỡng ẩm, `LT16` Mặt nạ, `LT17` KCN & Lăn chống nắng)
+- **`LT15` — Kem dưỡng / Gel dưỡng / Lotion phục hồi**: Lấy lượng khoảng **1–2 hạt đậu** (tùy diện tích & độ khô), làm ấm nhẹ đầu ngón tay rồi áp đều khóa ẩm bước cuối buổi tối hoặc trước KCN buổi sáng (chọn `Gel/Gel-cream` cho da *Bóng dầu*, `Lotion/Cream Ceramides 3:1:1` cho da *Thiếu nước, bong tróc* & *Đỏ, dễ kích ứng*).
+- **`LT16` — Mặt nạ chuyên sâu**: *Đất sét* dùng sau SRM 5–10 phút rửa trước khi khô nứt; *Mặt nạ rửa dưỡng* sau SRM 10–15 phút; *Mặt nạ giấy* sau toner 10–15 phút rồi khóa ẩm nhẹ; *Mặt nạ ngủ* bước cuối buổi tối 2–3 lần/tuần (không khóa dày đè lên đêm Retinoid/Acid mạnh).
+- **`LT17` — Kem chống nắng & Lăn chống nắng (`Sunstick`)**:
+  - *Kem/Sữa chống nắng*: Đợi lớp dưỡng ráo 2–3 phút, bôi đủ **2 đốt ngón tay (~1–1.2 ml)** cho mặt (chia 2 lớp mỏng nếu dễ vệt trắng), chờ cố định **10–15 phút** rồi mới trang điểm; bôi lại mỗi **2 giờ** khi ra nắng/đổ mồ hôi (dân văn phòng kín dặm kỹ trước khi ra nắng trưa — `PMID:30273065`).
+  - *Lăn chống nắng (`Sunstick`)*: Thích hợp nhất để **dặm lại giữa ngày** (kể cả trên lớp makeup sau khi thấm dầu nhẹ) — bắt buộc **lướt tối thiểu 4 lượt chồng đều** trên mỗi vùng da mới đủ định lượng bảo vệ, và lau sạch mặt sáp bằng khăn giấy khô sau khi dùng.
+
+## 6. Nhóm Vùng đặc biệt: `LT18` Chăm sóc Mắt & Mi và `LT19` Chăm sóc Môi
+- **`LT18` — Kem dưỡng Mắt & Serum dưỡng Mi**:
+  - *Kem / Serum mắt*: Lấy lượng cỡ **1 hạt gạo cho mỗi bên mắt**, dùng **ngón áp út** (lực nhẹ nhất) vỗ nhẹ dọc xương hốc mắt, **cách bờ mi ~0.5–1 cm** (tránh bôi sát mí dễ chảy vào mắt gây cay hoặc bít tắc sinh mụn thịt *milia*). Tổng quan 50 nghiên cứu của **Beer J et al. (*Dermatol Surg* 2026 — `PMID:41615388`)** khẳng định sản phẩm bôi ngoài cải thiện tốt sắc tố nông và nếp nhăn mảnh, còn hốc mắt trũng sâu/bọng mỡ thoát vị thuộc phạm vi thủ thuật y khoa.
+  - *Serum dưỡng mi (`Lash Serum`)*: Chuốt **1 đường thật mảnh sát chân mi trên** trên mi khô sạch buổi tối (trước khi ngủ 15–30 phút để không lem vào mắt; không chải sát khóe mắt hay đổ thừa lên mi dưới). Đặc biệt, hai tổng quan của **Baiyasi M et al. (*JCD* 2024 — `PMID:38475901`)** và **Kaufman L et al. (*JCD* 2026 — `PMID:43047315`)** cảnh báo nhiều serum dưỡng mi OTC chứa **dẫn xuất Prostaglandin (*Isopropyl Cloprostenate, Dechloro Dihydroxy Difluoro Ethylcloprostenolamide...*)** có thể gây hội chứng **PAP (*Prostaglandin-Associated Periorbitopathy*)**: *teo mỡ làm trũng sâu hốc mắt, thâm viền mi, sụp mí và đỏ mắt* — người dùng nên ưu tiên **serum dưỡng mi nền Peptide / Panthenol / Biotin** không chứa prostaglandin và kiểm tra kỹ bảng Full INCI.
+- **`LT19` — Chăm sóc Môi (Tẩy TBC môi, Son dưỡng, Mặt nạ ngủ môi & SPF môi)**:
+  - *Hằng ngày & Ban đêm*: Ban ngày thoa **son dưỡng có chỉ số SPF ≥ 15–30** và dặm lại thường xuyên sau ăn uống khi ra nắng — nghiên cứu của **Gabard & Ademola (*Dermatology* 2001 — `PMID:11701980`)** đo trực tiếp trên môi cho thấy SPF thực tế trên môi thấp hơn phép đo tiêu chuẩn trên lưng khoảng 2 đơn vị nên càng cần bôi đều đặn. Ban đêm phủ lớp dày **mặt nạ ngủ môi** chứa `Petrolatum / Ceramides / Shea Butter`.
+  - *Tẩy da chết môi*: Chỉ thực hiện tối đa **1 lần/tuần** khi môi không nứt chảy máu bằng hạt đường mịn hoặc khăn ẩm mềm; **tuyệt đối không liếm môi hay dùng tay bóc vảy môi**.
+  - *Phòng viêm môi dị ứng (*Cheilitis*)*: Theo **Collet E et al. (*Eur J Dermatol* 2013 — `PMID:23568570`)** và **Blagec T et al. (*Acta Clin Croat* 2023 — `PMID:39310697`)**, mỹ phẩm môi và sản phẩm vệ sinh răng miệng là nguyên nhân hàng đầu gây **viêm môi tiếp xúc dị ứng** (sưng đỏ, nứt rát tái phát) — khi môi đang khô nứt viêm, hãy chuyển sang sáp dưỡng tối giản không hương liệu, không tinh dầu bạc hà (*menthol/camphor*) và kiểm tra dị ứng sáp ong/lanolin nếu không đỡ.
+
+## Lưu ý an toàn & Cờ đỏ y khoa
+- **Vùng mắt & mi (`LT18`)**: Ngưng ngay serum dưỡng mi nếu thấy **đỏ mắt, ngứa rát bờ mi, thâm viền mí tăng nhanh hoặc trũng hốc mắt** (`PMID:43047315`); phụ nữ mang thai/cho con bú và người đang điều trị bệnh lý mắt (tăng nhãn áp, khô mắt nặng) tuyệt đối tránh serum dưỡng mi chứa prostaglandin và cần hỏi bác sĩ nhãn khoa.
+- **Vùng môi (`LT19`) & Peel tại nhà (`LT06`)**: Vết loét môi, mảng dày sừng trắng/đóng vảy không lành kéo dài > 2 tuần ở môi dưới (nghi viêm môi ánh sáng *Actinic Cheilitis*) hoặc vết bỏng rát phồng rộp sau peel tại nhà cần **khám bác sĩ da liễu ngay**.
+
+---
+
+# Chương 20 [KB-LIFE-02]: Giải mã Nhãn mác & Thuật ngữ Marketing trên vỏ chai (Non-comedogenic, Hypoallergenic, Paraben-free, Clean Beauty) & Bảo vệ da trước Bụi mịn PM2.5, Ánh sáng xanh màn hình, Đi bơi hồ Clo / Đi biển
+
+- **Nhóm (`doc_type`)**: `lifestyle_and_vn_context`
+- **Nguồn kiểm chứng chính**: Boozalis E, Patel S (J Dermatolog Treat, 2018); Liszewski W et al. (JAAD, 2022); Ćirin D et al. (Toxicol Ind Health, 2024); Gu X et al. (Ecotoxicol Environ Saf, 2024); Chao L et al. (Sci Total Environ, 2023); Ceresnie MS, Lim HW et al. (Photochem Photobiol Sci, 2023); Charoenpipatsin N et al. (CCID, 2025); Paciência I et al. (IJERPH, 2021); Kanikowska A et al. (AAEM, 2018) [PMID:29671667 | PMID:34144080 | PMID:38575135 | PMID:38718731 | PMID:37716690 | PMID:36245016 | PMID:39867977 | PMID:33466624 | PMID:30586974]
+
+## 1. Giải mã nhãn `Non-comedogenic`, `Oil-free`, `Hypoallergenic` & `Dermatologist-tested`
+Tổng quan hệ thống của **Boozalis & Patel (*J Dermatolog Treat* 2018 — `PMID:29671667`)** khẳng định các cụm từ mặt trước vỏ chai như **`non-comedogenic`**, **`oil-free`**, **`hypoallergenic`** hay **`fragrance-free`** **không có định nghĩa pháp lý bắt buộc hay tiêu chuẩn kiểm định thống nhất toàn cầu** — vì vậy chỉ mang tính tham khảo ban đầu, không thay thế việc đọc bảng Full INCI:
+- **`Non-comedogenic` (không gây bít tắc) & `Oil-free` (không chứa dầu)**: Sản phẩm được thiết kế giảm nguy cơ sinh nhân mụn cho nhóm *Mụn* và *Bóng dầu*, nhưng khả năng bít tắc phụ thuộc vào **tổng thể công thức và cơ địa từng người**; sản phẩm `oil-free` vẫn có thể chứa bơ thực vật, silicone dày hoặc esters gây bí trên da quá dầu hoặc mụn nấm *Malassezia*.
+- **`Hypoallergenic` (ít gây dị ứng)**: Không có nghĩa là "0% dị ứng". Khảo sát của **Ćirin D et al. (*Toxicol Ind Health* 2024 — `PMID:38575135`)** ghi nhận tới **56.7%** sản phẩm làm sạch dán nhãn *"hypoallergenic"* vẫn chứa các dị nguyên tiếp xúc phổ biến như nhóm `alkyl glucosides (coco-glucoside)` — người thuộc nhóm *Đỏ, dễ kích ứng* vẫn cần soi Full INCI và Patch Test trước khi dùng toàn mặt.
+- **`Dermatologist-tested` & `Medical-grade` (Dược mỹ phẩm)**: Thường chỉ phản ánh sản phẩm từng được bác sĩ đánh giá dung nạp trên nhóm nhỏ người thử nghiệm hoặc phân phối qua phòng khám, chứ không phải thuốc kê đơn được FDA duyệt như dược phẩm.
+
+## 2. Giải oan `Paraben-free`, `Clean Beauty` & Mỹ phẩm "Thiên nhiên 100%"
+- **Sự thật về `Paraben-free` & `Sulfate-free`**: Tổng quan trên *JAAD* của **Liszewski W et al. (*JAAD* 2022 — `PMID:34144080`)** và **Boozalis & Patel (`PMID:29671667`)** chỉ rõ bằng chứng gây hại của **Parabens** ở ngưỡng quy định mỹ phẩm là rất hạn chế và an toàn với người không bị dị ứng tiếp xúc trực tiếp với paraben. Ngược lại, trào lưu tẩy chay paraben vô tình đẩy nhiều hãng chuyển sang chất bảo quản thay thế dễ gây dị ứng mạnh hơn nhiều — dẫn tới **làn sóng tăng vọt viêm da tiếp xúc dị ứng do `Isothiazolinones (MI / MCI)`** (`PMID:34144080`).
+- **Bẫy `"Clean Beauty"` & `"Thiên nhiên 100%" (Natural / Organic)`**: Không có quy chuẩn pháp lý chung định nghĩa thế nào là mỹ phẩm "sạch". Các sản phẩm gắn mác "thiên nhiên" thường chứa **tinh dầu thơm, nhựa thơm và chiết xuất thực vật chưa chuẩn hóa** — vốn lại là nhóm dễ gây viêm da tiếp xúc dị ứng hơn trên người có cơ địa chàm hoặc *Đỏ, dễ kích ứng* (`PMID:29671667`).
+
+## 3. Bụi mịn `PM2.5` & Ô nhiễm không khí đô thị Việt Nam
+Tại các đô thị lớn có mật độ giao thông cao, **bụi mịn (`PM2.5 / PM10`)**, hydrocacbon thơm đa vòng (`PAHs`) và hợp chất bay hơi (`VOCs`) bám trực tiếp lên bề mặt da:
+- **Cơ chế tổn thương**: Hai tổng quan của **Gu X et al. (*Ecotoxicol Environ Saf* 2024 — `PMID:38718731`)** và **Chao L et al. (*Sci Total Environ* 2023 — `PMID:37716690`)** khẳng định ô nhiễm không khí kích hoạt đồng thời **stress oxy hóa, suy yếu hàng rào bảo vệ da, loạn khuẩn hệ vi sinh (*dysbiosis*) và phản ứng viêm** — làm nặng thêm *Mụn*, *Da xỉn màu*, *Lão hoá, nếp nhăn* và các bệnh viêm da.
+- **Chiến lược chống ô nhiễm thực tế (3 bước)**: (1) **Ban ngày** lót 1 lớp **chống oxy hóa** (`Vitamin C + Ferulic`, `Niacinamide 2–5%`, `Idebenone / Resveratrol`) bên dưới KCN phổ rộng để trung hòa gốc tự do; (2) **Buổi tối** làm sạch kép (**Double Cleansing**) thật kỹ ngay khi về nhà để gỡ sạch bụi mịn trộn bã nhờn oxy hóa; (3) Duy trì hàng rào khỏe (`Ceramides 3:1:1`, `Ectoin`, `B5`) để ngăn hạt bụi kích viêm.
+
+## 4. Ánh sáng xanh từ Màn hình điện thoại/máy tính (`Blue Light`) vs Ánh sáng Mặt trời
+Rất nhiều quảng cáo khuyên phải mua kem chống ánh sáng xanh riêng khi ngồi làm việc máy tính — nhưng bằng chứng khoa học thực tế lại phân tách cực rõ:
+- **Ánh sáng xanh từ màn hình điện tử (*Screen Blue Light*)**: Tổng quan hệ thống theo khung đánh giá nguy cơ **OHAT** của **Ceresnie MS, Lim HW et al. (*Photochem Photobiol Sci* 2023 — `PMID:36245016`)** kết luận **không xác định được** ánh sáng xanh từ màn hình điện tử là mối nguy gây tăng sắc tố, đỏ da, nặng nám hay quang lão hóa. Mới nhất, nghiên cứu đo liều thực tế trên điện thoại, máy tính bảng và máy tính của **Charoenpipatsin N et al. (*CCID* 2025 — `PMID:39867977`)** cũng khẳng định **cường độ bức xạ và tổng liều ánh sáng xanh từ màn hình hằng ngày rất nhỏ, hầu như không đủ gây hại da người**.
+- **Đừng nhầm với Ánh sáng nhìn thấy từ Mặt trời (*Solar Visible Light*)**: Nguồn ánh sáng xanh/nhìn thấy có năng lượng cực mạnh thực sự làm đậm **nám mảng & thâm đen PIH** (*Thâm, sạm*) đến từ **ánh nắng mặt trời ngoài trời** (cần chắn bằng **KCN có màu chứa `Iron Oxides`**), chứ không phải màn hình laptop! Ngồi máy tính chỉ cần giảm độ sáng/bật chế độ ban đêm (*Night Shift*) để bảo vệ mắt và giấc ngủ.
+
+## 5. Bảo vệ da khi Đi bơi hồ Clo & Đi biển (Nước mặn + UV cường độ cao)
+- **Tác động của nước hồ bơi chứa Clo**: Nghiên cứu đối chứng trên 58 vận động viên của **Paciência I et al. (*IJERPH* 2021 — `PMID:33466624`)** chứng minh một buổi bơi 2 giờ trong hồ Clo làm **tăng vọt chỉ số mất nước qua biểu bì (`TEWL`, `p < 0.001`)** và suy yếu hàng rào da rõ rệt hơn vận động trên cạn; đồng thời các phụ phẩm khử trùng (`chloramines`) dễ gây kích ứng da, mắt và niêm mạc (Kanikowska A et al., *AAEM* 2018 — `PMID:30586974`).
+- **Quy trình 3 bước bảo vệ da khi đi bơi / đi biển**:
+  1. **Trước khi xuống nước (15–20 phút)**: Thoa lớp **kem dưỡng hàng rào mỏng** (hoặc `Petrolatum/Silicone` dịu nhẹ cho da khô/nhạy cảm) làm màng chắn giảm thấm Clo; nếu bơi ngoài trời/đi biển bắt buộc dùng **KCN kháng nước (`Water Resistant 40` hoặc `80 phút`)** và bôi lại đúng mốc sau khi lên bờ lau khô.
+  2. **Ngay sau khi lên bờ**: **Tắm tráng ngay bằng nước ngọt sạch** kết hợp sữa rửa mặt/sữa tắm dịu `pH 5.5` để rửa trôi hết Clo, muối biển và KCN kháng nước (tránh để Clo khô lại trên da).
+  3. **Phục hồi tối hôm đó**: Ưu tiên **đêm phục hồi thuần** (`HA + B5 + Ceramides 3:1:1 + Ectoin + Rau má`), **tạm nghỉ `Retinoid / Acid mạnh / Peel`** trong tối đi bơi nắng gắt để tránh đỏ rát vỡ hàng rào.
+
+## Lưu ý an toàn & Cờ đỏ y khoa
+- Không bao giờ chỉ dựa vào chữ `"Hypoallergenic"`, `"Natural"` hay `"Clean Beauty"` trên mặt trước vỏ chai để bỏ qua bước đọc bảng Full INCI và Patch Test nếu bạn có tiền sử dị ứng mỹ phẩm (`PMID:29671667`, `PMID:38575135`).
+- Nếu sau đi bơi hồ Clo hoặc đi biển xuất hiện **mảng đỏ rát phồng rộp do cháy nắng nặng**, nổi mề đay diện rộng hoặc phát ban viêm da cơ địa bùng phát → tạm ngưng mọi hoạt chất treatment và đi khám bác sĩ da liễu để xử trí kịp thời.
 
 ---
 
@@ -741,7 +849,7 @@ Vón cục (**Pilling**) là tương tác vật lý–công thức (không phả
 | **R27** | PubMed (Peer-Reviewed) | [C16b] Barnes TM et al. — Pharmaceutics (2021 Nov 26) / PMID:34959294 / DOI:10.3390/pharmaceutics13122012 — [C16b] Vehicles for Drug Delivery and Cosmetic Moisturizers: Review and Comparison. (`PMID:34959294 • DOI:10.3390/pharmaceutics13122012`) | `KB-RTN-01` | https://pubmed.ncbi.nlm.nih.gov/34959294/ |
 | **R28** | PubMed (Peer-Reviewed) | [C16c] Draelos ZD — Journal of cosmetic dermatology (2018 Apr) / PMID:29319217 / DOI:10.1111/jocd.12490 — [C16c] The science behind skin care: Moisturizers. (`PMID:29319217 • DOI:10.1111/jocd.12490`) | `KB-RTN-01` | https://pubmed.ncbi.nlm.nih.gov/29319217/ |
 | **R29** | PubMed (Peer-Reviewed) | [C16d] Kamrani P et al. — Journal of the American Academy of Dermatology (2024 Apr) / PMID:37315800 / DOI:10.1016/j.jaad.2023.06.010 — [C16d] Petroleum jelly: A comprehensive review of its history, uses, and safety. (`PMID:37315800 • DOI:10.1016/j.jaad.2023.06.010`) | `KB-RTN-01` | https://pubmed.ncbi.nlm.nih.gov/37315800/ |
-| **R30** | PubMed (Peer-Reviewed) | [C16e] Rungananchai C et al. — The Journal of dermatological treatment (2019 Aug) / PMID:30273065 / DOI:10.1080/09546634.2018.1530440 — [C16e] Sunscreen application to the face persists beyond 2 hours in indoor workers: an open-label trial. (`PMID:30273065 • DOI:10.1080/09546634.2018.1530440`) | `KB-RTN-01` | https://pubmed.ncbi.nlm.nih.gov/30273065/ |
+| **R30** | PubMed (Peer-Reviewed) | [C16e] Rungananchai C et al. — The Journal of dermatological treatment (2019 Aug) / PMID:30273065 / DOI:10.1080/09546634.2018.1530440 — [C16e] Sunscreen application to the face persists beyond 2 hours in indoor workers: an open-label trial. (`PMID:30273065 • DOI:10.1080/09546634.2018.1530440`) | `KB-RTN-01, KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/30273065/ |
 | **R31** | PubMed (Peer-Reviewed) | [C17a] Chen YJ et al. — Journal of cosmetic dermatology (2025 Aug) / PMID:40814742 / DOI:10.1111/jocd.70402 — [C17a] Sulfur and Its Derivatives in Dermatology: Insights Into Therapeutic Applications-A Narrative Review. (`PMID:40814742 • DOI:10.1111/jocd.70402`) | `KB-ACT-05` | https://pubmed.ncbi.nlm.nih.gov/40814742/ |
 | **R32** | PubMed (Peer-Reviewed) | [C17b] Gupta AK et al. — Journal of drugs in dermatology : JDD (2004) / PMID:15303787 — [C17b] The use of sulfur in dermatology. (`PMID:15303787`) | `KB-ACT-05` | https://pubmed.ncbi.nlm.nih.gov/15303787/ |
 | **R33** | PubMed (Peer-Reviewed) | [C17c] Dhaliwal S et al. — The British journal of dermatology (2019 Feb) / PMID:29947134 / DOI:10.1111/bjd.16918 — [C17c] Prospective, randomized, double-blind assessment of topical bakuchiol and retinol for facial photoageing. (`PMID:29947134 • DOI:10.1111/bjd.16918`) | `KB-ACT-01` | https://pubmed.ncbi.nlm.nih.gov/29947134/ |
@@ -820,6 +928,30 @@ Vón cục (**Pilling**) là tương tác vật lý–công thức (không phả
 | **R106** | PubMed (Peer-Reviewed) | [C20d] Goh CL, Wu Y et al. — Journal of Cosmetic Dermatology (2024 Aug) / PMID:38853652 / DOI:10.1111/jocd.16396 — [C20d] Challenges and real-world solutions for adoption of holistic skincare routine (cleansing, treatment, moisturization, and photoprotection) in acne, rosacea, atopic dermatitis, and sensitive skin: An expert consensus. (`PMID:38853652 • DOI:10.1111/jocd.16396`) | `KB-RTN-02` | https://pubmed.ncbi.nlm.nih.gov/38853652/ |
 | **R107** | PubMed (Peer-Reviewed) | [C20e] Sawant O, Khan T — Dermatologic Therapy (2020 Jul) / PMID:32472659 / DOI:10.1111/dth.13717 — [C20e] Management of periorbital hyperpigmentation: An overview of nature-based agents and alternative approaches. (`PMID:32472659 • DOI:10.1111/dth.13717`) | `KB-LIFE-01` | https://pubmed.ncbi.nlm.nih.gov/32472659/ |
 | **R108** | PubMed (Peer-Reviewed) | [C20f] Dampa E — Cureus (2025 Dec) / PMID:41631232 / DOI:10.7759/cureus.100507 — [C20f] The Effectiveness of Topical Keratolytics (Alpha Hydroxy Acids/Beta Hydroxy Acids/Urea) in Treating Keratosis Pilaris: A Review of the Literature. (`PMID:41631232 • DOI:10.7759/cureus.100507`) | `KB-LIFE-01` | https://pubmed.ncbi.nlm.nih.gov/41631232/ |
+| **R109** | PubMed (Peer-Reviewed) | [C21a] Chen W, He M, Xie L, Li L — Journal of Cosmetic Dermatology (2020 Jan) / PMID:31157512 / DOI:10.1111/jocd.12995 — [C21a] The optimal cleansing method for the removal of sunscreen: Water, cleanser or cleansing oil? (`PMID:31157512 • DOI:10.1111/jocd.12995`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/31157512/ |
+| **R110** | PubMed (Peer-Reviewed) | [C21b] Trevisol TC, Henriques RO, Souza AJA, Furigo A — Journal of Cosmetic Dermatology (2022 Aug) / PMID:34897928 / DOI:10.1111/jocd.14673 — [C21b] An overview of the use of proteolytic enzymes as exfoliating agents. (`PMID:34897928 • DOI:10.1111/jocd.14673`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/34897928/ |
+| **R111** | PubMed (Peer-Reviewed) | [C21c] Li Y, Xiang W — Journal of Cosmetic Dermatology (2026 Jul) / PMID:43047009 / DOI:10.1111/jocd.71048 — [C21c] Advances in the Application of Chemical Peels in the Treatment of Pigmentary Skin Disorders. (`PMID:43047009 • DOI:10.1111/jocd.71048`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/43047009/ |
+| **R112** | PubMed (Peer-Reviewed) | [C21d] Baiyasi M, St Claire K, Hengy M, Tur K — Journal of Cosmetic Dermatology (2024 Jul) / PMID:38475901 / DOI:10.1111/jocd.16278 — [C21d] Eyelash serums: A comprehensive review. (`PMID:38475901 • DOI:10.1111/jocd.16278`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/38475901/ |
+| **R113** | PubMed (Peer-Reviewed) | [C21e] Kaufman L, Khuhro A, Schwierking S, Valentic L — Journal of Cosmetic Dermatology (2026 Nov) / PMID:43047315 / DOI:10.1111/jocd.71254 — [C21e] Periorbital Fat Loss From Prostaglandin Analogues: Dermatologic and Cosmetic Considerations. (`PMID:43047315 • DOI:10.1111/jocd.71254`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/43047315/ |
+| **R114** | PubMed (Peer-Reviewed) | [C21f] Beer J, Boghosian T, Sherif R, Montes J — Dermatologic Surgery (2026 Feb 01) / PMID:41615388 / DOI:10.1097/DSS.0000000000004964 — [C21f] What's New With Under Eye Treatment: A Multispecialty Systematic Review of Recent Under Eye Treatments. (`PMID:41615388 • DOI:10.1097/DSS.0000000000004964`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/41615388/ |
+| **R115** | PubMed (Peer-Reviewed) | [C21g] Collet E, Jeudy G, Dalac S — European Journal of Dermatology (2013) / PMID:23568570 / DOI:10.1684/ejd.2013.1932 — [C21g] Cheilitis, perioral dermatitis and contact allergy. (`PMID:23568570 • DOI:10.1684/ejd.2013.1932`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/23568570/ |
+| **R116** | PubMed (Peer-Reviewed) | [C21h] Blagec T, Crnarić I, Homolak D, Pondeljak N — Acta Clinica Croatica (2023 Nov) / PMID:39310697 / DOI:10.20471/acc.2023.62.03.3 — [C21h] Association Between Allergic Reactions and Lip Inflammatory Lesions (Cheilitis). (`PMID:39310697 • DOI:10.20471/acc.2023.62.03.3`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/39310697/ |
+| **R117** | PubMed (Peer-Reviewed) | [C21i] Gabard B, Ademola J — Dermatology (2001) / PMID:11701980 — [C21i] Lip sun protection factor of a lipstick sunscreen. (`PMID:11701980`) | `KB-RTN-04` | https://pubmed.ncbi.nlm.nih.gov/11701980/ |
+| **R118** | PubMed (Peer-Reviewed) | [C22a] Boozalis E, Patel S — The Journal of Dermatological Treatment (2018 Dec) / PMID:29671667 / DOI:10.1080/09546634.2018.1467540 — [C22a] Clinical utility of marketing terms used for over-the-counter dermatologic products. (`PMID:29671667 • DOI:10.1080/09546634.2018.1467540`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/29671667/ |
+| **R119** | PubMed (Peer-Reviewed) | [C22b] Liszewski W, Zaidi AJ, Fournier E, Scheman A — Journal of the American Academy of Dermatology (2022 Nov) / PMID:34144080 / DOI:10.1016/j.jaad.2021.06.840 — [C22b] Review of aluminum, paraben, and sulfate product disclaimers on personal care products. (`PMID:34144080 • DOI:10.1016/j.jaad.2021.06.840`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/34144080/ |
+| **R120** | PubMed (Peer-Reviewed) | [C22c] Ćirin D, Milutinov J, Krstonošić V — Toxicology and Industrial Health (2024 Jun) / PMID:38575135 / DOI:10.1177/07482337241245152 — [C22c] Occurrence of alkyl glucosides in rinse-off cosmetics marketed as hypoallergenic or for sensitive skin. (`PMID:38575135 • DOI:10.1177/07482337241245152`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/38575135/ |
+| **R121** | PubMed (Peer-Reviewed) | [C22d] Gu X, Li Z, Su J — Ecotoxicology and Environmental Safety (2024 Jun 15) / PMID:38718731 / DOI:10.1016/j.ecoenv.2024.116429 — [C22d] Air pollution and skin diseases: A comprehensive evaluation of the associated mechanism. (`PMID:38718731 • DOI:10.1016/j.ecoenv.2024.116429`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/38718731/ |
+| **R122** | PubMed (Peer-Reviewed) | [C22e] Chao L, Feng B, Liang H, Zhao X — The Science of the Total Environment (2023 Dec 20) / PMID:37716690 / DOI:10.1016/j.scitotenv.2023.167111 — [C22e] Particulate matter and inflammatory skin diseases: From epidemiological and mechanistic studies. (`PMID:37716690 • DOI:10.1016/j.scitotenv.2023.167111`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/37716690/ |
+| **R123** | PubMed (Peer-Reviewed) | [C22f] Ceresnie MS, Patel J, Lim HW, Kohli I — Photochemical & Photobiological Sciences (2023 Feb) / PMID:36245016 / DOI:10.1007/s43630-022-00318-9 — [C22f] The cutaneous effects of blue light from electronic devices: a systematic review with health hazard identification. (`PMID:36245016 • DOI:10.1007/s43630-022-00318-9`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/36245016/ |
+| **R124** | PubMed (Peer-Reviewed) | [C22g] Charoenpipatsin N, Yothachai P, Nuntawisuttiwong N, Wongpraparut O — Clinical, Cosmetic and Investigational Dermatology (2025) / PMID:39867977 / DOI:10.2147/CCID.S490977 — [C22g] Dosimetry Assessment of Potential Hazard from Visible Light, Especially Blue Light, Emitted by Screen of Devices in Daily Use. (`PMID:39867977 • DOI:10.2147/CCID.S490977`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/39867977/ |
+| **R125** | PubMed (Peer-Reviewed) | [C22h] Paciência I, Rodolfo A, Leão L, Silva D — International Journal of Environmental Research and Public Health (2021 Jan 14) / PMID:33466624 / DOI:10.3390/ijerph18020653 — [C22h] Effects of Exercise on the Skin Epithelial Barrier of Young Elite Athletes-Swimming Comparatively to Non-Water Sports Training Session. (`PMID:33466624 • DOI:10.3390/ijerph18020653`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/33466624/ |
+| **R126** | PubMed (Peer-Reviewed) | [C22i] Kanikowska A, Napiórkowska-Baran K, Graczyk M, Kucharski MA — Annals of Agricultural and Environmental Medicine (2018 Dec 20) / PMID:30586974 / DOI:10.26444/aaem/79810 — [C22i] Influence of chlorinated water on the development of allergic diseases - An overview. (`PMID:30586974 • DOI:10.26444/aaem/79810`) | `KB-LIFE-02` | https://pubmed.ncbi.nlm.nih.gov/30586974/ |
+| **R127** | PubMed (Peer-Reviewed) | [C23a] Lee SJ, Seok J, Jeong SY, Park KY — Dermatologic Surgery (2016 Mar) / PMID:26918966 / DOI:10.1097/DSS.0000000000000657 — [C23a] Facial Pores: Definition, Causes, and Treatment Options. (`PMID:26918966 • DOI:10.1097/DSS.0000000000000657`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/26918966/ |
+| **R128** | PubMed (Peer-Reviewed) | [C23b] Parvar SY, Amani M, Shafiei M, Rastaghi F — Journal of Cosmetic Dermatology (2023 Mar) / PMID:36440737 / DOI:10.1111/jocd.15502 — [C23b] The efficacy and adverse effects of treatment options for facial pores: A review article. (`PMID:36440737 • DOI:10.1111/jocd.15502`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/36440737/ |
+| **R129** | PubMed (Peer-Reviewed) | [C23c] Wang Z, Fan Y, Ling P — Journal of Cosmetic Dermatology (2026 May) / PMID:42152519 / DOI:10.1111/jocd.70789 — [C23c] Multitargeted Modulation of Skin Dullness by HNHT Formulation: Synergistic Inhibition of Melanogenesis, Glycation, and Lipofuscin Deposition. (`PMID:42152519 • DOI:10.1111/jocd.70789`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/42152519/ |
+| **R130** | PubMed (Peer-Reviewed) | [C23d] Ahn B, Lee SH, Kim JH, Goh A — Journal of Cosmetic Dermatology (2019 Oct) / PMID:30697896 / DOI:10.1111/jocd.12871 — [C23d] Identification and validation of amino acid-based mild exfoliating agents through a de novo screening method. (`PMID:30697896 • DOI:10.1111/jocd.12871`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/30697896/ |
+| **R131** | PubMed (Peer-Reviewed) | [C23e] Coban I, Erkmen FY, Aktaş GD — Journal of Cosmetic Dermatology (2025 May) / PMID:40304112 / DOI:10.1111/jocd.70215 — [C23e] Dynamic Periocular Wrinkle Patterns: An Anatomical Study on Young Adults. (`PMID:40304112 • DOI:10.1111/jocd.70215`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/40304112/ |
+| **R132** | PubMed (Peer-Reviewed) | [C23f] Peng JH, Peng HP — Journal of Cosmetic Dermatology (2023 Jun) / PMID:36994554 / DOI:10.1111/jocd.15689 — [C23f] Cheek wrinkles revisited: Etiological classifications and nonsurgical treatment options. (`PMID:36994554 • DOI:10.1111/jocd.15689`) | `KB-DIAG-02` | https://pubmed.ncbi.nlm.nih.gov/36994554/ |
 
 ---
 

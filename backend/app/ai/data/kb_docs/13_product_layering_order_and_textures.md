@@ -32,7 +32,7 @@ Theo đồng thuận châu Á–Thái Bình Dương của **Goh CL et al. (*JCD*
   - **Miếng dán vi kim (`Microdart`)**: Cho nốt mụn viêm đỏ mới sưng chưa lên đầu — dán trên **da trần khô sạch**, ấn vuông góc 5–10 giây.
   - **Chấm mụn dạng gel/kem (`Spot Treatment`: BPO/Sulfur/BHA)**: Bôi **sau serum lỏng** (hoặc **sau kem dưỡng** nếu da nhạy cảm) bằng tăm bông sạch, chờ khô rồi mới khóa ẩm vùng quanh.
 
-## 3. Dầu dưỡng (Facial Oil), Kỹ thuật Slugging & Xịt khoáng – Thiết bị tại nhà
+## 4. Dầu dưỡng (Facial Oil), Kỹ thuật Slugging & Xịt khoáng – Thiết bị tại nhà
 - **Dầu dưỡng (`Facial Oil`)**: Dầu khô nhẹ (`Squalane`, `Rosehip`, `Hemi-squalane`) có thể trộn 1–2 giọt vào kem dưỡng hoặc ấn sau kem dưỡng; dầu đặc giàu axit béo (`Marula, Jojoba, Argan`) luôn đứng **SAU kem dưỡng** buổi tối — **không bôi dưới KCN** vì làm tách màng lọc UV.
 - **Kỹ thuật `Slugging` (`Petrolatum / Vaseline / Aquaphor`)**: Tổng quan của **Kamrani P et al. (*JAAD* 2024 — `PMID:37315800`)** chứng minh `Petrolatum` khóa ẩm và hỗ trợ lành thương vượt trội, nguy cơ dị ứng cực thấp và giải oan hiểu lầm rằng tự thân petrolatum gây mụn. Tuy vậy, chỉ dùng ở **bước cuối đêm phục hồi thuần** cho da cực khô/bong nẻ; hạn chế trên da dầu nhiều bã nhờn hoặc mụn nấm *Malassezia*.
 - **Xịt khoáng (`Face Mist`) & Thiết bị tại nhà**:
@@ -41,12 +41,12 @@ Theo đồng thuận châu Á–Thái Bình Dương của **Goh CL et al. (*JCD*
   - **Đèn LED đỏ/xanh**: Chiếu trên **da trần khô sạch ngay sau rửa mặt** (trước serum/kem/KCN), luôn đeo kính bảo vệ mắt.
   - **Máy đẩy tinh chất / Điện di**: Chỉ dùng cùng toner/serum phục hồi dịu (`HA, B5, Peptide, Rau má`); **không đẩy sâu `Acid mạnh`, `Retinoid` hay `BPO`**.
 
-## 4. Thứ tự Kem chống nắng → Trang điểm (Makeup) & Cách bôi lại KCN giữa ngày
+## 5. Thứ tự Kem chống nắng → Trang điểm (Makeup) & Cách bôi lại KCN giữa ngày
 - **Trình tự buổi sáng có trang điểm**: Hoàn tất dưỡng ẩm, chờ **2–3 phút** ráo mặt → Thoa đủ lượng **KCN** (`2 mg/cm²` ≈ 2 ngón tay), **CHỜ 10–15 PHÚT** cho màng lọc cố định → mới tán **`Primer → Kem nền / Cushion → Phấn phủ → Xịt khóa nền`** bằng thao tác **dặm nhẹ (patting)** để không làm xô lệch màng UV.
 - **Cách bôi lại KCN khi đã trang điểm**: Ấn nhẹ **giấy thấm dầu** trước, sau đó chọn theo độ bảo vệ giảm dần: (1) **KCN lỏng/sữa dặm lại bằng mút cushion sạch** (bảo vệ chuẩn nhất); (2) **Thỏi chống nắng (`Sunstick`)** lướt tối thiểu **4 lượt chồng nhau**/vùng; (3) **Cushion có SPF** dặm nhiều lớp; (4) **Xịt chống nắng** (xịt kỹ rồi vỗ đều, tránh hít sương). *Phấn phủ SPF chỉ hỗ trợ kiềm dầu, không thay thế KCN nền*.
 - **Tần suất thực tế**: Ra nắng, đổ mồ hôi hoặc bơi → bôi lại mỗi **2 giờ**. Với dân văn phòng trong nhà kín (`< 1 giờ` ngoài trời), thử nghiệm lâm sàng tại Thái Lan của **Rungananchai C et al. (*J Dermatolog Treat* 2019 — `PMID:30273065`)** cho thấy nếu bôi đủ `2 mg/cm²` buổi sáng thì lượng KCN chỉ giảm `16.3%` sau 2 giờ và `28.2%` sau 8 giờ — chỉ cần bôi dặm kỹ trước khi ra nắng trưa/chiều.
 
-## 5. Chọn kết cấu sản phẩm (`Texture Matching`) & Nhịp Skin Cycling 4 đêm
+## 6. Chọn kết cấu sản phẩm (`Texture Matching`) & Nhịp Skin Cycling 4 đêm
 - **Chọn đúng hệ nền theo 4 loại da** (Barnes TM et al., *Pharmaceutics* 2021 — `PMID:34959294`; Draelos ZD, *JCD* 2018 — `PMID:29319217`):
   - **Da dầu / Hỗn hợp thiên dầu (nóng ẩm)**: Ưu tiên `Watery Toner`, `Serum nền nước`, `Gel`, `Gel-cream`, `Fluid`, `Emulsion mỏng` ráo mặt.
   - **Da khô / Phòng điều hòa 8 tiếng**: Ưu tiên `Milky Toner / Essence sệt`, `Lotion / Cream` giàu `Ceramides – Cholesterol – Axit béo`, thêm 1–2 giọt `Squalane` hoặc `Sleeping Mask` tối.

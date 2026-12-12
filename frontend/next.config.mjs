@@ -6,6 +6,7 @@ const backendUrl = (process.env.BACKEND_URL ?? "http://127.0.0.1:8000").replace(
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
+  transpilePackages: ["three"],
   // Opening the dev server through a Codespaces URL (https://<name>-3000.app.github.dev).
   allowedDevOrigins: ["*.app.github.dev"],
   experimental: {
