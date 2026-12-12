@@ -64,7 +64,7 @@ class Settings:
     ai_rerank_enabled: bool = os.getenv("AI_RERANK_ENABLED", "false").lower() in ("1", "true", "yes")
     cohere_api_key: str = os.getenv("COHERE_API_KEY", "")
     jina_api_key: str = os.getenv("JINA_API_KEY", "")
-    # auto (cohere -> jina -> llm -> off) | cohere | jina | llm | off
+    # auto (cohere -> jina -> openrouter if AI_RERANK_ENABLED=true -> off) | openrouter | cohere | jina | llm | off
     ai_rerank_provider: str = os.getenv("AI_RERANK_PROVIDER", "auto").strip().lower()
     ai_rerank_model: str = os.getenv("AI_RERANK_MODEL", "").strip()
     ai_routine_builder_enabled: bool = os.getenv("AI_ROUTINE_BUILDER_ENABLED", "false").lower() in ("1", "true", "yes")

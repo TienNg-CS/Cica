@@ -15,6 +15,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.ai.rag_store import (  # noqa: E402
+    CROSS_ENCODER_PROVIDERS,
     EMBED_CACHE_PATH,
     cross_encoder_rerank,
     get_rag_store,
@@ -49,7 +50,7 @@ def main() -> int:
     )
 
     provider = resolve_rerank_provider()
-    if provider in ("cohere", "jina") and res["hits"]:
+    if provider in CROSS_ENCODER_PROVIDERS and res["hits"]:
         t0 = time.perf_counter()
         reranked, used = cross_encoder_rerank(sample_q, res["hits"], top_n=3)
         dt = time.perf_counter() - t0
