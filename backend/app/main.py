@@ -543,20 +543,22 @@ def get_ai_meta(session: Session = Depends(get_session)) -> ai.AiMetaResponse:
 @app.post("/ai/chat", response_model=ai.AiChatResponse)
 def ai_chat(
     request: ai.AiChatRequest,
+    user: UserRow | None = Depends(auth.optional_user),
     session: Session = Depends(get_session),
 ) -> ai.AiChatResponse:
-    """Conversational skincare advisor backed by 7-layer Hybrid RAG + OR-Tools CP-SAT."""
-    return ai.handle_chat(request, session, lang=get_lang(), auto_lang=True)
+    """Conversational skincare advisor backed by 7-layer Hybrid RAG + Multi-Tool Agent."""
+    return ai.handle_chat(request, session, lang=get_lang(), auto_lang=True, user_id=user.id if user else None)
 
 
 @app.post("/ai/chat/stream")
 def ai_chat_stream(
     request: ai.AiChatRequest,
+    user: UserRow | None = Depends(auth.optional_user),
     session: Session = Depends(get_session),
 ) -> StreamingResponse:
     """Server-Sent Events streaming endpoint for AI chat (status -> delta -> done)."""
     return StreamingResponse(
-        ai.stream_chat_events(request, session, lang=get_lang(), auto_lang=True),
+        ai.stream_chat_events(request, session, lang=get_lang(), auto_lang=True, user_id=user.id if user else None),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",

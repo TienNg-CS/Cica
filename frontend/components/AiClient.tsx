@@ -19,6 +19,7 @@ import {
   ShoppingBagIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
+  StethoscopeIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
   Trash2Icon,
@@ -48,7 +49,7 @@ import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
 import { useNow } from "@/lib/useNow";
 import { parseInline } from "@/lib/inlineMarkdown";
-import { loadProfile, saveProfile } from "@/lib/storage";
+import { loadProfile, loadRoutine, saveProfile } from "@/lib/storage";
 import type {
   AiChatStoredMessage,
   AiChatSummary,
@@ -56,6 +57,7 @@ import type {
   AiFeedbackReason,
   AiMeta,
   Profile,
+  Routine,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -135,10 +137,12 @@ function formatChatTime(iso: string, now: Date | null, locale: string, t: (vi: s
 export function AiClient({
   initialAiMeta = null,
   initialProfile = null,
+  initialRoutine = null,
   initialChats = [],
 }: {
   initialAiMeta?: AiMeta | null;
   initialProfile?: Profile | null;
+  initialRoutine?: Routine | null;
   initialChats?: AiChatSummary[];
 }) {
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
@@ -153,6 +157,7 @@ export function AiClient({
   const [activeCitationKey, setActiveCitationKey] = useState<string | null>(null);
   const [feedbackMap, setFeedbackMap] = useState<Record<number, { rating: 1 | -1; reason?: AiFeedbackReason }>>({});
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
+  const [routine, setRoutine] = useState<Routine | null>(initialRoutine);
   const [aiMeta, setAiMeta] = useState<AiMeta | null>(initialAiMeta);
   const catalogCount = aiMeta?.catalog_count ?? 978;
   const [quizOpen, setQuizOpen] = useState(false);
@@ -248,6 +253,12 @@ export function AiClient({
     if (!initialAiMeta) {
       api.aiMeta().then(setAiMeta).catch(() => undefined);
     }
+    if (!initialRoutine) {
+      const localRoutine = loadRoutine();
+      if (localRoutine && (localRoutine.am.length > 0 || localRoutine.pm.length > 0)) {
+        setRoutine(localRoutine);
+      }
+    }
     if (initialProfile) return;
     const local = loadProfile();
     if (local) setProfile(local);
@@ -256,9 +267,10 @@ export function AiClient({
       .getState()
       .then((st) => {
         if (st.profile) setProfile(st.profile);
+        if (st.routine) setRoutine(st.routine);
       })
       .catch(() => undefined);
-  }, [initialAiMeta, initialProfile, signedIn]);
+  }, [initialAiMeta, initialProfile, initialRoutine, signedIn]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -293,6 +305,7 @@ export function AiClient({
           message: content,
           history,
           profile,
+          routine,
         },
         {
           onDelta: (chunk) => {
@@ -563,6 +576,20 @@ export function AiClient({
 
       <Card className="gap-2 border-border/80 bg-card/95 p-3.5 text-xs shadow-2xs">
         <p className="font-semibold text-foreground">{t("Lối tắt nhanh", "Quick links")}</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 w-full justify-start border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
+          disabled={thinking}
+          onClick={() => {
+            setDrawerOpen(false);
+            void send(t("Khám routine hiện tại của mình", "Audit my current routine"));
+          }}
+        >
+          <StethoscopeIcon className="size-3.5" />
+          {t("Khám Routine hiện tại", "Routine Doctor")}
+        </Button>
         <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
           <Link href="/products">
             <ShoppingBagIcon className="size-3.5 text-primary" />
@@ -729,6 +756,17 @@ export function AiClient({
           </div>
 
           <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 border-primary/30 bg-primary/5 text-xs text-primary hover:bg-primary/10"
+              disabled={thinking}
+              onClick={() => void send(t("Khám routine hiện tại của mình", "Audit my current routine"))}
+            >
+              <StethoscopeIcon className="size-3.5" />
+              <span className="hidden sm:inline">{t("Khám Routine", "Routine Doctor")}</span>
+            </Button>
             <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 bg-background/80 text-xs" onClick={() => setQuizOpen(true)}>
               <ClipboardListIcon className="size-3.5 text-primary" />
               <span className="hidden sm:inline">{t("Skin Quiz", "Skin Quiz")}</span>
@@ -895,9 +933,11 @@ export function AiClient({
                                     ? "PubMed RAG"
                                     : tool === "ml_dupe_finder"
                                       ? "ML Dupe Finder"
-                                      : tool === "product_catalog"
-                                        ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
-                                        : tool}
+                                      : tool === "routine_doctor"
+                                        ? "Routine Doctor"
+                                        : tool === "product_catalog"
+                                          ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
+                                          : tool}
                               </span>
                             ))}
                           </div>

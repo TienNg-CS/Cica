@@ -455,6 +455,7 @@ export interface AiChatRequest {
   message: string;
   history: AiChatTurn[];
   profile?: Profile | null;
+  routine?: Routine | null;
   weather?: AiWeather;
   level?: number;
   existing_actives?: number[];

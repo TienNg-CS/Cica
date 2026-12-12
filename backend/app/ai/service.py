@@ -24,11 +24,12 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from .. import repository
-from ..db import AiFeedbackRow, ProductRow
+from .. import repository, user_products
+from ..db import AiFeedbackRow, ProductRow, UserStateRow
 from ..config import settings
 from ..i18n import Lang, T, use_lang
-from ..models import ActiveClass, AllergenGroup, Concern, Experience, Makeup, Profile, Sensitivity, SkinType
+from ..models import ActiveClass, AllergenGroup, Concern, Experience, Makeup, Product, Profile, Routine, Sensitivity, SkinType
+from ..scoring import score as score_user_routine
 from ..scoring.kb import fold_vietnamese
 from .knowledge import (
     COMPARE_CUES,
@@ -173,6 +174,7 @@ class AiChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=2000)
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
     profile: Profile | None = None
+    routine: Routine | None = None
     weather: Literal["hot_humid", "ac_office", "cold_dry"] = "hot_humid"
     level: int = Field(default=2, ge=1, le=3)
     existing_actives: list[int] = Field(default_factory=list)
@@ -1459,7 +1461,7 @@ def _build_smart_followups(
     """Attach 2-3 contextual follow-up chips (0 extra LLM calls) to guide the next turn."""
     if resp.hard_stop or resp.refusal or resp.inline_prompt is not None:
         return None
-    if resp.intent not in ("knowledge_qa", "active_qa", "compare_qa", "interaction_qa", "product_handoff", "multi_tool_agent"):
+    if resp.intent not in ("knowledge_qa", "active_qa", "compare_qa", "interaction_qa", "product_handoff", "multi_tool_agent", "routine_doctor"):
         return None
 
     vi = lang == "vi"
@@ -1523,6 +1525,20 @@ def _build_smart_followups(
                 ("Gentler fragrance-free picks", "Any gentler fragrance-free alternatives?"),
                 ("Cheaper options under 300k", "Any cheaper options under 300k?"),
                 ("How to layer in routine", "What is the proper skincare layering order?"),
+            ]
+        )
+    elif resp.intent == "routine_doctor":
+        candidates = (
+            [
+                ("Cách chia lịch Skin Cycling 4 tối", "Skin Cycling 4 tối thực hiện như thế nào?"),
+                ("Tìm kem dưỡng phục hồi dịu nhẹ", "Gợi ý kem dưỡng phục hồi không hương liệu cho da nhạy cảm"),
+                ("Thứ tự thoa các bước chuẩn sáng tối", "Thứ tự thoa các bước skincare chuẩn sáng tối là gì?"),
+            ]
+            if vi
+            else [
+                ("4-night Skin Cycling schedule", "How does 4-night Skin Cycling work?"),
+                ("Gentle barrier-repair cream", "Recommend a fragrance-free barrier repair moisturizer"),
+                ("Proper AM/PM layering order", "What is the proper AM/PM skincare layering order?"),
             ]
         )
     elif resp.intent == "multi_tool_agent":
@@ -1640,12 +1656,177 @@ def _build_smart_followups(
     )
 
 
+_ROUTINE_DOCTOR_CUES = (
+    "kham routine", "cham diem routine", "danh gia routine", "kiem tra routine",
+    "review routine", "sua routine", "routine hien tai", "routine cua minh",
+    "routine cua to", "xem routine", "routine doctor", "audit my routine",
+    "check my routine", "grade my routine", "review my routine", "diagnose my routine",
+    "fix my routine",
+)
+
+
+def _is_routine_doctor_query(message: str) -> bool:
+    folded = fold_vietnamese(message)
+    return any(cue in folded for cue in _ROUTINE_DOCTOR_CUES)
+
+
+def _load_effective_routine_and_profile(
+    request: AiChatRequest,
+    session: Session | None,
+    user_id: int | None,
+) -> tuple[Routine | None, Profile | None]:
+    routine = request.routine
+    profile = request.profile
+    if (routine is None or profile is None) and session is not None and user_id is not None:
+        row = session.get(UserStateRow, user_id)
+        if row is not None:
+            if routine is None and row.routine:
+                try:
+                    routine = Routine.model_validate(row.routine)
+                except Exception:
+                    routine = None
+            if profile is None and row.profile:
+                try:
+                    profile = Profile.model_validate(row.profile)
+                except Exception:
+                    profile = None
+    return routine, profile
+
+
+def _handle_routine_doctor(
+    request: AiChatRequest,
+    session: Session | None,
+    *,
+    user_id: int | None,
+    lang: Lang,
+    http_client: httpx.Client | None,
+) -> AiChatResponse:
+    routine, eff_profile = _load_effective_routine_and_profile(request, session, user_id)
+    if routine is None or (not routine.am and not routine.pm):
+        return AiChatResponse(
+            intent="routine_doctor",
+            builder_handoff_url="/builder",
+            tools_used=["routine_doctor"],
+            reply=T(
+                "Mình chưa thấy sản phẩm nào trong **Routine hiện tại** của bạn! "
+                "Bạn hãy mở **Routine builder** bên dưới để chọn các chai Sáng/Tối bạn đang dùng rồi bấm lại **Khám Routine**, mình sẽ chấm điểm chi tiết (0–100), soi xung đột hoạt chất và kê đơn chỉnh sửa ngay nhé!",
+                "I don't see any products saved in your **current routine** yet! "
+                "Open the **Routine builder** below to add your AM/PM products, then click **Routine Doctor** again for a full 0–100 audit, conflict scan, and tailored fixes.",
+            ),
+        )
+
+    all_ids = list(dict.fromkeys([*routine.am, *routine.pm]))
+    catalog_map: dict[str, Product] = {}
+    if session is not None:
+        catalog_map.update(repository.get_products(session, all_ids))
+        if user_id is not None:
+            catalog_map.update(user_products.get_for(session, user_id, all_ids))
+    else:
+        seed = {p.id: p for p in repository.load_seed()}
+        catalog_map = {pid: seed[pid] for pid in all_ids if pid in seed}
+
+    clean_am = [pid for pid in routine.am if pid in catalog_map]
+    clean_pm = [pid for pid in routine.pm if pid in catalog_map]
+    if not clean_am and not clean_pm:
+        return AiChatResponse(
+            intent="routine_doctor",
+            builder_handoff_url="/builder",
+            tools_used=["routine_doctor"],
+            reply=T(
+                "Các sản phẩm trong routine cũ của bạn không còn khớp với danh mục hiện tại. Bạn mở **Routine builder** để cập nhật lại rồi nhờ mình khám lại nhé!",
+                "The products in your saved routine are no longer in the catalog. Please refresh them in the **Routine builder** and try again!",
+            ),
+        )
+
+    clean_routine = Routine(
+        am=clean_am,
+        pm=clean_pm,
+        pm_days={k: v for k, v in routine.pm_days.items() if k in clean_pm},
+    )
+    score_profile = eff_profile or Profile(skin_type=SkinType.combination)
+    res = score_user_routine(score_profile, clean_routine, catalog_map)
+
+    am_names = ", ".join(f"{catalog_map[pid].brand} {catalog_map[pid].name}" for pid in clean_am) or ("Chưa có" if lang == "vi" else "None")
+    pm_names = ", ".join(f"{catalog_map[pid].brand} {catalog_map[pid].name}" for pid in clean_pm) or ("Chưa có" if lang == "vi" else "None")
+    dangers = [iss for iss in res.issues if iss.severity == "danger"]
+    warnings = [iss for iss in res.issues if iss.severity == "warning"]
+    infos = [iss for iss in res.issues if iss.severity == "info"]
+    weak_criteria = sorted(res.criteria, key=lambda c: c.score)[:2]
+
+    fact_lines = [
+        f"Overall Score: {res.total}/100 (Grade {res.grade}) | Total Cost: {res.total_cost_vnd:,}đ".replace(",", "."),
+        f"AM ({len(clean_am)}): {am_names}",
+        f"PM ({len(clean_pm)}): {pm_names}",
+        "Criteria: " + "; ".join(f"{c.label}: {c.score}/100" for c in res.criteria),
+    ]
+    if dangers:
+        fact_lines.append("CRITICAL ISSUES (Danger):\n" + "\n".join(f"- {i.message}" + (f" [Fix: {i.fix.label}]" if i.fix else "") for i in dangers))
+    if warnings:
+        fact_lines.append("WARNINGS:\n" + "\n".join(f"- {i.message}" + (f" [Fix: {i.fix.label}]" if i.fix else "") for i in warnings[:4]))
+    if not dangers and not warnings:
+        fact_lines.append("No critical conflicts or warnings detected.")
+
+    polished_doc: str | None = None
+    if settings.openrouter_api_key and _llm_budget.take(settings.ai_chat_llm_per_day):
+        sys_p = (
+            "Bạn là **Cica — Bác sĩ khám Routine (Routine Doctor)**. "
+            "Dựa ĐÚNG vào kết quả chấm điểm hệ thống bên dưới, hãy viết bản chẩn đoán ngắn gọn (tối đa 220 chữ): "
+            "1) Điểm tổng & xếp hạng, 2) Các lỗi xung đột/thiếu bước quan trọng nhất, 3) Đơn chỉnh sửa 2-3 việc cụ thể. "
+            "Tuyệt đối KHÔNG bịa thêm sản phẩm hay con số ngoài dữ liệu. Trả lời bằng tiếng Việt."
+            if lang == "vi"
+            else "You are **Cica — Routine Doctor**. Based STRICTLY on the verified routine score report below, write a concise diagnosis (max 210 words): "
+            "1) Overall score & grade, 2) Most important conflicts or gaps, 3) 2-3 actionable fixes. "
+            "NEVER invent products or numbers. Answer in English."
+        )
+        prof_ctx = format_profile_context(eff_profile, lang)
+        prompt_parts = [f"USER SKIN PROFILE: {prof_ctx}"] if prof_ctx else []
+        prompt_parts.append("VERIFIED ROUTINE SCORE REPORT:\n" + "\n".join(fact_lines))
+        polished_doc = _openrouter_chat(sys_p, "\n\n".join(prompt_parts), max_tokens=520, timeout=18.0, client=http_client)
+
+    issue_bullets = [
+        f"- {'🔴' if i.severity == 'danger' else '🟡'} {i.message}" + (f" *(Gợi ý sửa: {i.fix.label})*" if i.fix and lang == "vi" else (f" *(Fix: {i.fix.label})*" if i.fix else ""))
+        for i in [*dangers, *warnings][:5]
+    ]
+    if not issue_bullets and infos:
+        issue_bullets = [f"- ℹ️ {i.message}" for i in infos[:3]]
+
+    if lang == "vi":
+        offline_doc = (
+            f"**Kết quả Khám Routine của bạn: {res.total}/100 (Hạng {res.grade})**\n"
+            f"- **Buổi sáng ({len(clean_am)} bước):** {am_names}\n"
+            f"- **Buổi tối ({len(clean_pm)} bước):** {pm_names}\n"
+            + (f"\n**Vấn đề cần xử lý ngay:**\n" + "\n".join(issue_bullets) if issue_bullets else "\n**Chẩn đoán:** Routine của bạn hiện rất cân bằng, không phát hiện xung đột hoạt chất nguy hiểm!")
+            + "\n\n**Điểm cần tối ưu thêm:** "
+            + ", ".join(f"{c.label} ({c.score}/100)" for c in weak_criteria)
+            + "."
+        )
+    else:
+        offline_doc = (
+            f"**Routine Doctor Report: {res.total}/100 (Grade {res.grade})**\n"
+            f"- **AM ({len(clean_am)} steps):** {am_names}\n"
+            f"- **PM ({len(clean_pm)} steps):** {pm_names}\n"
+            + (f"\n**Key findings to fix:**\n" + "\n".join(issue_bullets) if issue_bullets else "\n**Diagnosis:** Your routine looks well-balanced with no critical active conflicts!")
+            + "\n\n**Lowest-scoring areas:** "
+            + ", ".join(f"{c.label} ({c.score}/100)" for c in weak_criteria)
+            + "."
+        )
+
+    return AiChatResponse(
+        intent="routine_doctor",
+        reply=polished_doc or offline_doc,
+        builder_handoff_url="/builder",
+        tools_used=["routine_doctor", "interaction_matrix"],
+        llm_used=bool(polished_doc),
+    )
+
+
 def handle_chat(
     request: AiChatRequest,
     session: Session,
     *,
     lang: Lang = "vi",
     auto_lang: bool = False,
+    user_id: int | None = None,
     kb: KnowledgeBase | None = None,
     rag: HybridRagStore | None = None,
     http_client: httpx.Client | None = None,
@@ -1653,7 +1834,9 @@ def handle_chat(
     eff_lang: Lang = detect_message_lang(request.message, fallback=lang) if auto_lang else lang
     with use_lang(eff_lang):
         eff_kb = kb or load_kb()
-        resp = _handle_chat_inner(request, session, lang=eff_lang, kb=eff_kb, rag=rag, http_client=http_client)
+        resp = _handle_chat_inner(
+            request, session, lang=eff_lang, user_id=user_id, kb=eff_kb, rag=rag, http_client=http_client
+        )
         if resp.inline_prompt is None and not resp.hard_stop and not resp.refusal:
             mentioned = detect_actives(request.message)
             resp.inline_prompt = _build_smart_followups(
@@ -1677,6 +1860,7 @@ def stream_chat_events(
     *,
     lang: Lang = "vi",
     auto_lang: bool = True,
+    user_id: int | None = None,
     kb: KnowledgeBase | None = None,
     rag: HybridRagStore | None = None,
     http_client: httpx.Client | None = None,
@@ -1690,6 +1874,7 @@ def stream_chat_events(
         session,
         lang=eff_lang,
         auto_lang=False,
+        user_id=user_id,
         kb=kb,
         rag=rag,
         http_client=http_client,
@@ -1798,6 +1983,7 @@ def _handle_chat_inner(
     session: Session,
     *,
     lang: Lang = "vi",
+    user_id: int | None = None,
     kb: KnowledgeBase | None = None,
     rag: HybridRagStore | None = None,
     http_client: httpx.Client | None = None,
@@ -1860,6 +2046,16 @@ def _handle_chat_inner(
                     )
                 ],
             ),
+        )
+
+    # 2-bis. Routine Doctor -> Audit user's current AM/PM routine via deterministic scoring engine
+    if _is_routine_doctor_query(request.message):
+        return _handle_routine_doctor(
+            request,
+            session,
+            user_id=user_id,
+            lang=lang,
+            http_client=http_client,
         )
 
     # 2A. Chitchat / Greetings / Bot Identity & Small Talk -> Direct LLM (no RAG call, no false refusal!)
