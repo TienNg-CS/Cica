@@ -59,16 +59,10 @@ export function selectBodyClip(mood: CicaMood, reducedMotion: boolean): CicaBody
   if (reducedMotion) {
     return { clip: null, loop: "once", clampWhenFinished: false };
   }
-  switch (mood) {
-    case "greeting":
-    case "replied":
-      return { clip: "Wave_One_Hand", loop: "once", clampWhenFinished: true };
-    case "thinking":
-      return { clip: "Running", loop: "repeat", clampWhenFinished: false };
-    case "idle":
-    case "alert":
-      return { clip: null, loop: "once", clampWhenFinished: false };
+  if (mood === "greeting") {
+    return { clip: "Wave_One_Hand", loop: "once", clampWhenFinished: true };
   }
+  return { clip: null, loop: "once", clampWhenFinished: false };
 }
 
 export function cicaStatusCopy(mood: CicaMood): { vi: string; en: string } {

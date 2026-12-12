@@ -18,6 +18,7 @@ const CicaCanvas3D = dynamic(() => import("@/components/CicaCanvas3D"), {
 export interface CicaMascotCardProps {
   mood: CicaMood;
   waveNonce: number;
+  isTyping?: boolean;
   variant: "sidebar" | "compact";
 }
 
@@ -27,12 +28,12 @@ function moodDotClass(mood: CicaMood): string {
   return "bg-primary";
 }
 
-export function CicaMascotCard({ mood, waveNonce, variant }: CicaMascotCardProps) {
+export function CicaMascotCard({ mood, waveNonce, isTyping = false, variant }: CicaMascotCardProps) {
   const { t, pick } = useI18n();
   const { prefs } = usePrefs();
   const [expanded, setExpanded] = useState(variant === "sidebar");
   const [ready, setReady] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [errorReason, setErrorReason] = useState<string | null>(null);
   const [osReducedMotion, setOsReducedMotion] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
@@ -50,20 +51,18 @@ export function CicaMascotCard({ mood, waveNonce, variant }: CicaMascotCardProps
   const statusText = pick(cicaStatusCopy(mood));
 
   const handleRetry = () => {
-    setFailed(false);
+    setErrorReason(null);
     setReady(false);
     setRetryKey((k) => k + 1);
   };
 
   const handleToggle = () => {
-    setExpanded((prev) => {
-      const next = !prev;
-      if (next) {
-        setReady(false);
-        setFailed(false);
-      }
-      return next;
-    });
+    const next = !expanded;
+    setExpanded(next);
+    if (next) {
+      setReady(false);
+      setErrorReason(null);
+    }
   };
 
   if (variant === "compact") {
@@ -101,12 +100,13 @@ export function CicaMascotCard({ mood, waveNonce, variant }: CicaMascotCardProps
               heightClass="h-52"
               mood={mood}
               waveNonce={waveNonce}
+              isTyping={isTyping}
               retryKey={retryKey}
               reducedMotion={reducedMotion}
               ready={ready}
-              failed={failed}
+              errorReason={errorReason}
               onReady={() => setReady(true)}
-              onError={() => setFailed(true)}
+              onError={setErrorReason}
               onRetry={handleRetry}
             />
           </div>
@@ -140,19 +140,20 @@ export function CicaMascotCard({ mood, waveNonce, variant }: CicaMascotCardProps
           heightClass="h-56"
           mood={mood}
           waveNonce={waveNonce}
+          isTyping={isTyping}
           retryKey={retryKey}
           reducedMotion={reducedMotion}
           ready={ready}
-          failed={failed}
+          errorReason={errorReason}
           onReady={() => setReady(true)}
-          onError={() => setFailed(true)}
+          onError={setErrorReason}
           onRetry={handleRetry}
         />
       )}
 
       <div className="grid gap-0.5 rounded-lg bg-muted/70 px-2.5 py-2">
         <p className="font-medium leading-snug text-foreground">{statusText}</p>
-        {expanded && !failed && (
+        {expanded && !errorReason && (
           <p className="text-xs text-muted-foreground">
             {reducedMotion
               ? t("Kéo để xoay ngắm Cica", "Drag to rotate Cica")
@@ -168,10 +169,11 @@ function StageViewport({
   heightClass,
   mood,
   waveNonce,
+  isTyping,
   retryKey,
   reducedMotion,
   ready,
-  failed,
+  errorReason,
   onReady,
   onError,
   onRetry,
@@ -179,17 +181,18 @@ function StageViewport({
   heightClass: string;
   mood: CicaMood;
   waveNonce: number;
+  isTyping: boolean;
   retryKey: number;
   reducedMotion: boolean;
   ready: boolean;
-  failed: boolean;
+  errorReason: string | null;
   onReady: () => void;
-  onError: () => void;
+  onError: (reason: string) => void;
   onRetry: () => void;
 }) {
   const { t } = useI18n();
 
-  if (failed) {
+  if (errorReason) {
     return (
       <div
         className={cn(
@@ -201,7 +204,9 @@ function StageViewport({
           <SparklesIcon className="size-5" />
         </span>
         <p className="text-xs font-medium text-foreground">
-          {t("Chưa mở được khung 3D trên trình duyệt này", "3D preview is unavailable in this browser")}
+          {errorReason === "load"
+            ? t("Chưa tải được nhân vật 3D lúc này", "Could not load the 3D character right now")
+            : t("Chưa mở được khung 3D trên trình duyệt này", "3D preview is unavailable in this browser")}
         </p>
         <Button type="button" size="sm" variant="outline" className="h-7 text-xs" onClick={onRetry}>
           {t("Thử tải lại", "Retry")}
@@ -223,6 +228,7 @@ function StageViewport({
         key={retryKey}
         mood={mood}
         waveNonce={waveNonce}
+        isTyping={isTyping}
         reducedMotion={reducedMotion}
         onReady={onReady}
         onError={onError}
