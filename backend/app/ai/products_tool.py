@@ -159,6 +159,16 @@ BRAND_SHORT_ALIASES: dict[str, str] = {
     "skin aqua": "Skin Aqua",
     "martiderm": "MartiDerm",
     "skinceuticals": "SkinCeuticals",
+    "vt": "VT Cosmetics",
+    "vt cosmetics": "VT Cosmetics",
+    "real barrier": "Real Barrier",
+    "face reality": "Face Reality",
+    "eqqualberry": "EQQUALBERRY",
+    "banobagi": "Banobagi",
+    "tower 28": "Tower 28",
+    "kate somerville": "Kate Somerville",
+    "zo skin health": "ZO Skin Health",
+    "secret key": "Secret Key",
 }
 
 FLAG_LABELS_VI: dict[str, str] = {
