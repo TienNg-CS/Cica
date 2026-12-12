@@ -69,6 +69,7 @@ CHAPTER_WEB_CONCERNS: dict[str, str] = {
     "KB-TRBL-01": "acne, redness, dehydration, oiliness",
     "KB-TRBL-02": "acne, redness, dark_spots, dullness",
     "KB-LIFE-01": "acne, oiliness, dehydration, dark_spots, dullness, aging, redness",
+    "KB-LIFE-02": "acne, redness, dehydration, dullness, dark_spots, aging",
 }
 
 # Canonical 18-chapter provenance fallback descriptions
@@ -92,6 +93,7 @@ CURATED_PROVENANCE: dict[str, tuple[str, str]] = {
     "KB-TRBL-01": ("Biên soạn kiểm chứng học thuật (Curated + PubMed)", "Đẩy mụn Purging vs Breakout vs Kích ứng, Cấp cứu Hàng rào & Khắc phục Vón cục Pilling"),
     "KB-TRBL-02": ("Biên soạn kiểm chứng học thuật (Curated + PubMed/AAD/FDA)", "Xử lý Dị ứng 72h, Mụn vỡ & Chấm mụn, Sẹo rỗ/Tam giác nguy hiểm, Hạn PAO & Bảo quản"),
     "KB-LIFE-01": ("Biên soạn kiểm chứng học thuật (Curated + PubMed/AAD)", "Bối cảnh Lối sống VN (Ăn uống, Ngủ/Stress, Maskne, Gym, Điều hòa), Mắt/Môi/Cổ, KP & 10 Lầm tưởng"),
+    "KB-LIFE-02": ("Biên soạn kiểm chứng học thuật (Curated + PubMed/JAAD)", "Giải mã Nhãn mác Marketing (Non-comedogenic, Hypoallergenic, Paraben-free, Clean Beauty) & Bụi mịn PM2.5, Ánh sáng xanh màn hình, Đi bơi hồ Clo"),
 }
 
 CRAWL_LOG_HEADERS = [
@@ -555,7 +557,7 @@ def build_excel_and_handbook() -> tuple[int, int, int, int]:
     write_xlsx(
         OUT_XLSX,
         [
-            ("Danh Muc 19 Chuong KB", doc_rows, [6, 13, 24, 34, 42, 28, 44, 34, 34, 11, 14, 46, 75, 36, 14]),
+            ("Danh Muc 20 Chuong KB", doc_rows, [6, 13, 24, 34, 42, 28, 44, 34, 34, 11, 14, 46, 75, 36, 14]),
             ("Chi Tiet Chunks RAG", chunk_rows, [6, 16, 13, 24, 36, 36, 13, 24, 72, 48]),
             ("Tai Lieu Tham Khao (Refs)", ref_rows, [9, 26, 50, 28, 42, 52, 24, 42, 38]),
             ("Nhat Ky Cao Nguon (Crawl Log)", crawl_rows, [6, 14, 34, 24, 32, 44, 58, 36, 22]),
@@ -564,7 +566,7 @@ def build_excel_and_handbook() -> tuple[int, int, int, int]:
 
     # Generate Single Master Skincare Handbook (.md) stitched from the 18 canonical chapters + References
     hb_lines: list[str] = [
-        "# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (19 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)",
+        "# SỔ TAY KIẾN THỨC SKINCARE CHUẨN KHOA HỌC (20 CHƯƠNG CANONICAL RAG — ĐỒNG BỘ 8 VẤN ĐỀ DA)",
         "",
         f"> **Phiên bản biên soạn chuẩn hóa**: `{today}` • **Khung vấn đề da**: `8 vấn đề chính thức trên Web` • **Số chương**: `{doc_stt}` • **Tổng số mục (Chunks RAG)**: `{chunk_stt}` • **Tài liệu tham khảo duy nhất (References)**: `{len(ref_order)}`",
         "> **Phạm vi an toàn**: Kiến thức giáo dục & chăm sóc da mỹ phẩm không kê đơn (OTC). Không thay thế chẩn đoán hay kê đơn của bác sĩ da liễu.",
@@ -575,7 +577,7 @@ def build_excel_and_handbook() -> tuple[int, int, int, int]:
         "|---|---|---|---|",
         *[f"| {i} | `{code}` | **{label}** | {desc} |" for i, (code, label, desc) in enumerate(WEB_8_CONCERNS, 1)],
         "",
-        "## Mục lục 19 Chương Chuẩn hóa",
+        "## Mục lục 20 Chương Chuẩn hóa",
         "",
     ]
     for i, (did, dtype, title, _, _) in enumerate(handbook_chapters, 1):
