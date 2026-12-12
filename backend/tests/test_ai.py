@@ -62,12 +62,12 @@ def test_ai_chat_interaction_retinol_bha_and_bpo_b5(client):
 
 
 def test_ai_chat_hybrid_rag_knowledge_and_refusal(client):
-    # Educational Q&A should hit knowledge_qa with real DOC citations, NOT spawn a routine card!
+    # Educational Q&A should hit knowledge_qa with real KB citations, NOT spawn a routine card!
     for q, expected_doc in [
-        ("Phân biệt đẩy mụn Purging với kích ứng Breakout?", "DOC-TRBL-01"),
-        ("Tại sao bị mụn nấm Malassezia không được dùng dầu tẩy trang?", "DOC-SCI-03"),
-        ("Cetearyl Alcohol có phải cồn khô làm hại da không?", "DOC-INCI-06"),
-        ("Bôi kem chống nắng hay bị vón cục ghét trắng phải làm sao?", "DOC-TRBL-07"),
+        ("Phân biệt đẩy mụn Purging với kích ứng Breakout?", "KB-TRBL-01"),
+        ("Tại sao bị mụn nấm Malassezia không được dùng dầu tẩy trang?", "KB-SCI-03"),
+        ("Cetearyl Alcohol có phải cồn khô làm hại da không?", "KB-ACT-06"),
+        ("Bôi kem chống nắng hay bị vón cục ghét trắng phải làm sao?", "KB-TRBL-01"),
     ]:
         r = client.post("/ai/chat", json={"message": q})
         assert r.status_code == 200
@@ -185,7 +185,7 @@ def test_ai_chat_compare_qa_active_qa_and_multiturn_followup(client):
     assert len(b_cmp["interactions"]) == 1
     assert any(c["doc_id"] == "ACT-01" for c in b_cmp["citations"])
     assert any(c["doc_id"] == "ACT-02" for c in b_cmp["citations"])
-    assert any("DOC-CMP-13" in c["doc_id"] for c in b_cmp["citations"])
+    assert any("KB-ACT-01" in c["doc_id"] for c in b_cmp["citations"])
 
     # 2. Single active Q&A enriched with top relations + KB docs
     r_act = client.post("/ai/chat", json={"message": "Retinol"})
@@ -211,12 +211,12 @@ def test_ai_chat_compare_qa_active_qa_and_multiturn_followup(client):
     assert b_fu["intent"] == "interaction_qa"
     assert b_fu["interactions"][0]["relation"] == "++ HỢP"
 
-    # 4. New KB docs (Sunscreen, Double Cleansing, Acne Troubleshooting, VN Myths)
+    # 4. Canonical KB chapters (Sunscreen/Cleansing, Acne Troubleshooting, VN Myths)
     for q, expected_doc in [
-        ("Cách nhũ hóa dầu tẩy trang để không bị bùng mụn ẩn?", "DOC-CLN-12"),
-        ("Bôi kem chống nắng lượng 2 ngón tay và dặm lại khi makeup sao?", "DOC-SUN-11"),
-        ("Mỹ phẩm có trị được sẹo rỗ không?", "DOC-ACNE-15"),
-        ("Chấm kem đánh răng lên mụn có hết không?", "DOC-MYTH-16"),
+        ("Cách nhũ hóa dầu tẩy trang để không bị bùng mụn ẩn?", "KB-SCI-02"),
+        ("Bôi kem chống nắng lượng 2 ngón tay và dặm lại khi makeup sao?", "KB-SCI-02"),
+        ("Mỹ phẩm có trị được sẹo rỗ không?", "KB-TRBL-02"),
+        ("Chấm kem đánh răng lên mụn có hết không?", "KB-LIFE-01"),
     ]:
         r = client.post("/ai/chat", json={"message": q})
         assert r.status_code == 200
@@ -236,11 +236,11 @@ def test_ai_chat_chitchat_direct_and_metadata_filtered_qa(client):
         assert b["citations"] == []
         assert b["routine_card"] is None
 
-    # 2. Metadata filter & 28-doc coverage check on new deep docs (17..28)
+    # 2. Metadata filter & 18-chapter canonical KB coverage check
     for q, expected_doc in [
-        ("Cấu trúc 3 tầng da và màng Acid Mantle là gì?", "DOC-SCI-17"),
-        ("Chăm sóc da sau laser và sau peel clinic thế nào?", "DOC-RTN-27"),
-        ("Xử lý dị ứng mỹ phẩm trong 72 giờ và đọc hạn PAO?", "DOC-TRBL-28"),
+        ("Cấu trúc 3 tầng da và màng Acid Mantle là gì?", "KB-SCI-01"),
+        ("Chăm sóc da sau laser và sau peel clinic thế nào?", "KB-RTN-03"),
+        ("Xử lý dị ứng mỹ phẩm trong 72 giờ và đọc hạn PAO?", "KB-TRBL-02"),
     ]:
         r = client.post("/ai/chat", json={"message": q})
         assert r.status_code == 200
@@ -393,7 +393,8 @@ def test_ai_keeps_lip_and_lash_out_of_face_suggestions():
         dry_profile = Profile(skin_type=SkinType.dry, sensitivity=Sensitivity.medium, weather=Weather.cold_dry)
         face = handle_product_query("Gợi ý kem dưỡng ẩm cho da khô dưới 300k", session, profile=dry_profile)
         assert face["products"]
-        assert all("lip" not in p["id"] and "levres" not in p["id"] and "moi" not in p["id"] for p in face["products"])
+        seed_by_id = {x.id: x for x in load_seed()}
+        assert all(not is_lip_care(seed_by_id[p["id"]]) for p in face["products"])
 
         lips = handle_product_query("Gợi ý son dưỡng môi cho môi khô", session, profile=dry_profile)
         assert lips["products"]

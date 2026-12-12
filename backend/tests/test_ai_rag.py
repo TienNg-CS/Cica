@@ -69,16 +69,16 @@ def test_question_answered_from_documents_has_no_routine_card(client):
     body = client.post("/ai/chat", json={"message": "How do I repair a damaged skin barrier?"}).json()
     assert body["intent"] == "knowledge_qa"
     assert body["routine_card"] is None and body["frame"] is None
-    assert any(c["doc_id"].startswith("DOC-TRBL-02") for c in body["citations"])
+    assert any(c["doc_id"].startswith("KB-TRBL-01") for c in body["citations"])
 
 
 def test_single_active_problem_uses_the_playbook(client):
     body = client.post("/ai/chat", json={"message": "Kem chống nắng bị trôi thành vụn khi đánh nền"}).json()
     assert body["intent"] == "knowledge_qa"
     # The pilling playbook must lead, not the 'sunscreen indoors' FAQ that shares the noun.
-    assert body["citations"][0]["doc_id"].startswith("DOC-TRBL-07")
+    assert body["citations"][0]["doc_id"].startswith("KB-TRBL-01")
     assert not any(line.startswith("#") for line in body["reply"].splitlines())  # no raw headings
-    assert body["reply"].count("Tại sao bôi skincare hay KCN") == 1
+    assert body["reply"].count("Vón cục") >= 1
 
 
 def test_single_active_lookup_still_gets_its_profile(client):
@@ -104,11 +104,11 @@ def test_citations_the_model_was_not_given_are_dropped():
 def test_model_answer_keeps_only_retrieved_citations(monkeypatch):
     _with_key(monkeypatch, ai_embedding_model="")
     http = httpx.Client(transport=httpx.MockTransport(
-        lambda r: _chat_reply("Purging khác kích ứng [DOC-TRBL-01#s1] [DOC-MADE-UP-7].")
+        lambda r: _chat_reply("Purging khác kích ứng [KB-TRBL-01#s1] [KB-MADE-UP-7].")
     ))
     res = handle_chat(AiChatRequest(message="Phân biệt purging với breakout?"), session=None, http_client=http)
     assert res.llm_used is True
-    assert "[DOC-TRBL-01#s1]" in res.reply and "DOC-MADE-UP-7" not in res.reply
+    assert "[KB-TRBL-01#s1]" in res.reply and "KB-MADE-UP-7" not in res.reply
 
 
 def test_daily_budget_caps_calls():
@@ -259,7 +259,7 @@ def test_eating_and_drinking_are_not_answered_from_skincare_documents(text):
 def test_diet_questions_the_documents_cover_are_answered():
     res = handle_chat(AiChatRequest(message="Ăn đồ ngọt nhiều có bị nổi mụn không?"), session=None)
     assert res.refusal is False
-    assert res.citations[0].doc_id.startswith("DOC-LIFE-08")
+    assert res.citations[0].doc_id.startswith("KB-LIFE-01")
 
 
 def test_english_answer_without_the_model_says_the_text_is_vietnamese():
@@ -368,8 +368,8 @@ def test_source_lists_lead_only_when_sources_are_asked_for():
     store = rag_store.get_rag_store()
     plain = store.search("Niacinamide nồng độ bao nhiêu thì hiệu quả", top_k=3, use_dense=False)
     assert not rag_store._is_reference_section(plain["hits"][0]["section"])
-    asked = store.search("Nguồn nghiên cứu PubMed về niacinamide", top_k=8, use_dense=False)
-    assert any(rag_store._is_reference_section(h["section"]) for h in asked["hits"])
+    asked = store.search("Nguồn nghiên cứu PubMed về niacinamide", top_k=5, use_dense=False)
+    assert any("PMID:38722460" in h["content"] for h in asked["hits"])
 
 
 def test_product_search_scores_every_match_and_skips_masks(client):
@@ -395,3 +395,146 @@ def test_product_wording_that_invents_a_price_or_brand_is_replaced():
     assert not service._product_answer_is_grounded("CeraVe chỉ 299.000đ thôi.", facts, "", brands)
     assert not service._product_answer_is_grounded("Hoặc thử La Roche-Posay nhé.", facts, "", brands)
     assert service._product_answer_is_grounded("A simple pick: CeraVe.", facts, "", brands)
+
+
+# ---------------------------------------------------------------- third review: DOC-RTN-29, k-words, brandless compare, budget
+
+
+def test_doc_29_devices_and_oil_routing_are_answered(client):
+    from app.ai.knowledge import infer_doc_types
+
+    assert "lifestyle_and_vn_context" not in (
+        infer_doc_types("Tẩy trang xong có dùng dầu dưỡng face oil hay máy rửa mặt không?", "knowledge_qa", []) or set()
+    )
+    body = client.post("/ai/chat", json={"message": "Máy LED ánh sáng đỏ xanh hoặc gua sha dùng lúc nào?"}).json()
+    assert body["intent"] == "knowledge_qa"
+    assert body["refusal"] is False
+    assert any(c["doc_id"].startswith("KB-RTN-01") for c in body["citations"])
+
+
+def test_product_raw_terms_keep_words_ending_in_k_and_audit_without_brand(client):
+    from app.ai.products_tool import parse_product_query
+
+    pq = parse_product_query("Tìm milk cleanser hoặc sunstick dưới 300k", [])
+    assert "milk" in pq.raw_terms and "sunstick" in pq.raw_terms
+    assert "300k" not in pq.raw_terms
+
+    r_cmp = client.post("/ai/chat", json={"message": "So sánh Effaclar Duo+ với Melano CC"}).json()
+    assert r_cmp["intent"] == "product_handoff"
+    assert len(r_cmp["products"]) >= 2
+
+
+def test_refusals_and_paused_routine_do_not_spend_llm_budget(monkeypatch):
+    _with_key(monkeypatch, ai_embedding_model="", ai_chat_llm_per_day=1)
+    fresh_budget = _DailyBudget()
+    monkeypatch.setattr(service, "_llm_budget", fresh_budget)
+
+    res_off = handle_chat(AiChatRequest(message="Giá vàng SJC hôm nay bao nhiêu?"), session=None)
+    assert res_off.refusal is True
+    res_paused = handle_chat(AiChatRequest(message="Da dầu muốn tư vấn routine"), session=None)
+    assert res_paused.intent == "routine_advisory"
+
+    # Budget of 1 must still be available for an actual knowledge Q&A turn.
+    seen_prompts = []
+
+    def fake_chat(request):
+        seen_prompts.append(json.loads(request.content)["messages"][1]["content"])
+        return _chat_reply("Retinol nên bắt đầu từ nồng độ thấp [ACT-01].")
+
+    http = httpx.Client(transport=httpx.MockTransport(fake_chat))
+    history = [ChatTurn(role="user", text="Cho mình hỏi về Retinol"), ChatTurn(role="assistant", text="Ok")]
+    res_qa = handle_chat(
+        AiChatRequest(message="Thế dùng buổi sáng được không?", history=history),
+        session=None,
+        http_client=http,
+    )
+    assert res_qa.llm_used is True
+    assert seen_prompts and "Recent conversation:" in seen_prompts[-1] and "Retinol" in seen_prompts[-1]
+
+
+# ---------------------------------------------------------------- fourth review: deep audit fixes
+
+
+def test_product_search_or_actives_extra_inci_and_brand_fallback(client):
+    # 1. 'hoặc' between actives uses OR logic instead of requiring both in one bottle.
+    r_or = client.post("/ai/chat", json={"message": "Tìm chấm mụn chứa lưu huỳnh hoặc BPO"}).json()
+    assert r_or["intent"] == "product_handoff" and len(r_or["products"]) >= 1
+
+    # 2. Non-ActiveClass INCI terms (Ectoin / Squalane) match real products.
+    r_inci = client.post("/ai/chat", json={"message": "Gợi ý sản phẩm chứa Ectoin hoặc Squalane cho da khô"}).json()
+    assert r_inci["intent"] == "product_handoff" and len(r_inci["products"]) >= 1
+
+    # 3. Brand with no matching category/active keeps category+active (serum BHA) rather than dumping micellar/eye cream.
+    r_relax = client.post("/ai/chat", json={"message": "Mình thích Simple lắm, nhưng muốn tìm serum BHA"}).json()
+    assert r_relax["intent"] == "product_handoff" and len(r_relax["products"]) >= 1
+    assert all(p["category"] in ("serum", "treatment") for p in r_relax["products"])
+
+
+def test_product_handoff_uses_message_fungal_and_barrier_flags(client):
+    r_fa = client.post("/ai/chat", json={"message": "Tìm kem dưỡng cho da bị mụn nấm Malassezia"}).json()
+    assert r_fa["intent"] == "product_handoff" and len(r_fa["products"]) >= 1
+    assert all(p["texture"] != "oil" for p in r_fa["products"])
+
+
+def test_lt_to_category_matches_solver_and_picks_clay_for_lt16(client, monkeypatch):
+    from app.ai import products_tool, solver
+    from tests.test_ai import _enable_routine_builder
+
+    assert products_tool.LT_TO_CATEGORY == solver.LT_TO_CATEGORY
+    _enable_routine_builder(monkeypatch)
+    r = client.post(
+        "/ai/solve",
+        json={"active_goal": 6, "skin_type": "oily", "weather": "hot_humid", "sensitivity": "low", "experience": "pro", "level": 3},
+    ).json()
+    assert r["gate_action"] == "PROCEED"
+
+
+def test_medical_negation_past_tense_burns_scalp_and_redness_fixes(client):
+    # 1. Multi-word negation, resolved past acne, and 3rd-person pregnancy with self-denial should NOT hard-stop.
+    for ok_msg in [
+        "Mình bị mụn ẩn thôi chứ không phải mụn bọc hay mụn nang đâu",
+        "Mình từng bị mụn nang nhưng giờ hết rồi, còn thâm đỏ PIE",
+        "Em gái mình đang mang thai, còn mình thì không mang thai, mình da dầu muốn trị mụn",
+    ]:
+        res = client.post("/ai/chat", json={"message": ok_msg}).json()
+        assert res["hard_stop"] is False, f"False hard_stop for {ok_msg!r}: {res}"
+
+    # 2. Acute burn should hard-stop rather than returning indoor sunscreen advice.
+    burn = client.post("/ai/chat", json={"message": "Da bị bỏng bô xe máy bôi kem trị thâm gì?"}).json()
+    assert burn["hard_stop"] is True
+
+    # 3. Scalp dandruff ('da đầu') must not become facial oily-skin routine_advisory.
+    scalp = client.post("/ai/chat", json={"message": "Cách trị gàu nấm da đầu"}).json()
+    assert scalp["intent"] == "knowledge_qa" and scalp["refusal"] is True
+
+    # 4. Cheek redness symptom should be answered from diagnosis/rosacea docs, not refused.
+    red = client.post("/ai/chat", json={"message": "Da mình hay bị đỏ hai bên má"}).json()
+    assert red["intent"] == "knowledge_qa" and red["refusal"] is False and len(red["citations"]) >= 1
+
+
+def test_multi_turn_product_followups(client):
+    r1 = client.post(
+        "/ai/chat",
+        json={
+            "message": "Còn chai nào rẻ hơn không?",
+            "history": [
+                {"role": "user", "text": "Gợi ý kem chống nắng Anessa"},
+                {"role": "assistant", "text": "Đây là các lựa chọn Anessa..."},
+            ],
+        },
+    ).json()
+    assert r1["intent"] == "product_handoff" and len(r1["products"]) >= 1
+    assert all(p["category"] == "sunscreen" for p in r1["products"])
+
+    r2 = client.post(
+        "/ai/chat",
+        json={
+            "message": "Nó có gây bít tắc không?",
+            "history": [
+                {"role": "user", "text": "Review Paula's Choice BHA 2%"},
+                {"role": "assistant", "text": "Paula's Choice 2% BHA..."},
+            ],
+        },
+    ).json()
+    assert r2["intent"] == "product_handoff" and len(r2["products"]) >= 1
+    assert any(p["brand"] == "Paula's Choice" for p in r2["products"])
