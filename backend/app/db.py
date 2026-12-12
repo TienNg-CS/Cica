@@ -209,7 +209,7 @@ class AiFeedbackRow(Base):
     rating: Mapped[int] = mapped_column(Integer)  # 1 = thumbs up, -1 = thumbs down
     reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
     comment: Mapped[str | None] = mapped_column(String(500), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), index=True)
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), server_default=func.now(), index=True)
 
 
 engine = create_engine(settings.database_url, pool_pre_ping=True)
