@@ -94,6 +94,18 @@ ACTIVE = Labels({
     ActiveClass.kojic_acid: ("Kojic acid", "Kojic acid"),
     ActiveClass.thiamidol: ("Thiamidol", "Thiamidol"),
     ActiveClass.glutathione: ("Glutathione", "Glutathione"),
+    ActiveClass.coq10: ("Idebenone / CoQ10", "Idebenone / CoQ10"),
+    ActiveClass.melasyl: ("Melasyl", "Melasyl"),
+    ActiveClass.clay: ("Đất sét khoáng", "Mineral clay"),
+    ActiveClass.hydrocolloid: ("Hydrocolloid (dán mụn)", "Hydrocolloid (pimple patch)"),
+    ActiveClass.ipmp: ("IPMP (Isopropyl Methylphenol)", "IPMP (isopropyl methylphenol)"),
+    ActiveClass.hocl: ("HOCl (Hypochlorous acid)", "HOCl (hypochlorous acid)"),
+    ActiveClass.liposome: ("Bọc Liposome", "Liposome delivery"),
+    ActiveClass.nad_nmn: ("NAD+ / NMN", "NAD+ / NMN"),
+    ActiveClass.peeling_gel: ("Peeling Gel", "Peeling gel"),
+    ActiveClass.uv_filter: ("Màng lọc UV", "UV filters"),
+    ActiveClass.vitamin_k: ("Vitamin K / Haloxyl", "Vitamin K / Haloxyl"),
+    ActiveClass.plant_oil: ("Dầu thực vật", "Plant oils"),
 })
 
 ALLERGEN = Labels({

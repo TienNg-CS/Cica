@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from .i18n import T, Labels
 from .labels import ACTIVE
-from .models import ActiveClass, ProductOut
+from .models import ActiveClass, Category, ProductOut
 from .scoring import kb
 from .scoring.allergens import Avoid
 
@@ -94,13 +94,36 @@ ACTIVE_NOTES = Labels({
     ActiveClass.kojic_acid: ("Ức chế sắc tố, giúp mờ thâm nám. Có thể gây kích ứng nhẹ ở da nhạy cảm.", "Inhibits pigment to fade dark spots. May mildly irritate sensitive skin."),
     ActiveClass.thiamidol: ("Hoạt chất làm mờ đốm nâu, nám của Eucerin, dịu với da.", "Eucerin's dark-spot ingredient; fades brown spots and melasma, gentle on skin."),
     ActiveClass.glutathione: ("Chất chống oxy hoá, hỗ trợ làm sáng da và đều màu.", "An antioxidant that helps brighten and even out skin tone."),
+    ActiveClass.coq10: ("CoQ10 / Idebenone, chất chống oxy hoá giúp bảo vệ da và chống lão hoá. Idebenone mạnh hơn, có thể hơi châm chích.", "CoQ10 or idebenone; antioxidants that protect skin and fight aging. Idebenone is stronger and may sting a little."),
+    ActiveClass.melasyl: ("Melasyl, hoạt chất ức chế sắc tố của L'Oréal giúp hạn chế thâm nám, dịu với da.", "Melasyl, L'Oréal's pigment-targeting molecule that limits dark spots; gentle on skin."),
+    ActiveClass.clay: ("Đất sét khoáng (kaolin, bentonite) hút dầu thừa và làm thông thoáng lỗ chân lông; dễ làm khô da khô.", "Mineral clay (kaolin, bentonite) absorbs oil and clears pores; can dry out dry skin."),
+    ActiveClass.hydrocolloid: ("Miếng dán hydrocolloid hút dịch mụn, che chắn nốt mụn khỏi tay và vi khuẩn.", "Hydrocolloid patches absorb fluid from a blemish and shield it from hands and bacteria."),
+    ActiveClass.ipmp: ("IPMP (Isopropyl Methylphenol), chất kháng khuẩn dịu trong sản phẩm trị mụn Nhật.", "IPMP (isopropyl methylphenol), a gentle antibacterial in Japanese acne products."),
+    ActiveClass.hocl: ("HOCl (Hypochlorous acid), dạng xịt sát khuẩn dịu, làm dịu da mụn và da kích ứng.", "HOCl (hypochlorous acid), a gentle antiseptic mist that calms acne-prone and irritated skin."),
+    ActiveClass.liposome: ("Công nghệ bọc liposome đưa hoạt chất vào da từ từ, giúp retinoid dịu hơn.", "Liposome encapsulation releases actives slowly, which makes retinoids gentler."),
+    ActiveClass.nad_nmn: ("NAD+ / NMN hỗ trợ năng lượng tế bào, chống lão hoá.", "NAD+ / NMN support cell energy and fight aging."),
+    ActiveClass.peeling_gel: ("Gel kỳ tẩy da chết vật lý dịu, dùng 1–2 lần mỗi tuần.", "A gentle rub-off exfoliating gel, used once or twice a week."),
+    ActiveClass.uv_filter: ("Màng lọc tia UV, chống nắng và ngừa thâm, lão hoá.", "UV filters that protect from sun damage, dark spots and aging."),
+    ActiveClass.vitamin_k: ("Vitamin K / Haloxyl, hỗ trợ giảm quầng thâm mắt.", "Vitamin K / Haloxyl, help reduce dark circles under the eyes."),
+    ActiveClass.plant_oil: ("Dầu thực vật làm mềm và khoá ẩm, hợp da khô.", "Plant oils soften and seal in moisture; good for dry skin."),
 })
+
+PREFER_ENTRY_TEXT = {
+    ActiveClass.coq10, ActiveClass.melasyl, ActiveClass.clay, ActiveClass.ipmp, ActiveClass.hocl,
+    ActiveClass.liposome, ActiveClass.nad_nmn, ActiveClass.uv_filter, ActiveClass.vitamin_k, ActiveClass.plant_oil,
+}
 
 ACTIVE_ROLE: dict[ActiveClass, str] = {
     ActiveClass.hyaluronic_acid: "humectant",
     ActiveClass.panthenol: "humectant",
     ActiveClass.ceramide: "barrier",
     ActiveClass.centella: "soothing",
+    ActiveClass.coq10: "antioxidant",
+    ActiveClass.uv_filter: "uv_filter",
+    ActiveClass.plant_oil: "emollient",
+    ActiveClass.clay: "texture",
+    ActiveClass.liposome: "emulsifier",
+    ActiveClass.hocl: "soothing",
 }
 
 
@@ -344,6 +367,7 @@ def explain_one(
     declared: dict[ActiveClass, float | None],
     avoid: Avoid | None = None,
     line: int | None = None,
+    spf: bool = True,
 ) -> IngredientInfo:
     """`position` is 0-based; the result uses 1-based positions like a label.
 
@@ -379,7 +403,11 @@ def explain_one(
         role, text = "fragrance", T("Chất tạo mùi tự nhiên hoặc tổng hợp.", "A natural or synthetic scent ingredient.")
     elif "essential_oil" in flags:
         role, text = "fragrance", T("Tinh dầu thực vật, chủ yếu để tạo mùi.", "A plant essential oil, mainly for scent.")
-    elif active is not None and (entry is None or entry.role not in ("active", "soothing")):
+    elif active is not None and (entry is None or entry.role not in ("active", "soothing")) and not (
+        # The 55-active-table classes group many ingredients; the dictionary's own line for the
+        # ingredient (a particular UV filter, lecithin, kaolin...) says more than the group note.
+        entry is not None and active.cls in PREFER_ENTRY_TEXT
+    ):
         role = ACTIVE_ROLE.get(active.cls, "active")
         text = ACTIVE_NOTES[active.cls]
     elif entry is not None:
@@ -396,7 +424,10 @@ def explain_one(
         flags=flags,
         notes=notes,
     )
-    if active is not None and kb.is_trace(active.cls, position, line, declared, raw):
+    if active is not None and active.cls == ActiveClass.uv_filter and not spf:
+        # Same rule as the scorer: a UV filter outside a sunscreen or SPF product is not a sunscreen.
+        pass
+    elif active is not None and kb.is_trace(active.cls, position, line, declared, raw):
         # Same rule as the scorer: a pinch near the end of the list is not a treatment.
         info.irritation = 0
         info.notes.append(T(
@@ -416,5 +447,6 @@ def explain_one(
 def explain(product: ProductOut, avoid: Avoid | None = None) -> ProductDetail:
     declared = {spec.name: spec.percent for spec in product.actives}
     line = kb.one_percent_line(product.ingredients)
-    details = [explain_one(raw, i, declared, avoid, line) for i, raw in enumerate(product.ingredients) if raw.strip()]
+    spf = product.category == Category.sunscreen or kb.SPF_NAME.search(product.name.lower()) is not None
+    details = [explain_one(raw, i, declared, avoid, line, spf) for i, raw in enumerate(product.ingredients) if raw.strip()]
     return ProductDetail(**product.model_dump(), ingredient_details=details, roles={k: ROLE_LABELS[k] for k in ROLE_LABELS})

@@ -85,6 +85,41 @@ ACTIVE_DEFS: list[ActiveDef] = [
     ActiveDef("isobutylamido thiazolyl resorcinol", A.thiamidol, 0),
     ActiveDef("thiamidol", A.thiamidol, 0),
     ActiveDef("glutathione", A.glutathione, 0),
+    # From the AI advisor's 55-active table
+    ActiveDef("idebenone", A.coq10, 1),
+    ActiveDef("hydroxydecyl ubiquinone", A.coq10, 1),
+    ActiveDef("ubiquinone", A.coq10, 0),
+    ActiveDef("coenzyme q10", A.coq10, 0),
+    ActiveDef("mercaptonicotinoyl glycine", A.melasyl, 0),
+    ActiveDef("kaolin", A.clay, 0),
+    ActiveDef("bentonite", A.clay, 0),
+    ActiveDef("montmorillonite", A.clay, 0),
+    ActiveDef("illite", A.clay, 0, exact=True),
+    ActiveDef(" clay", A.clay, 0),
+    ActiveDef("isopropyl methylphenol", A.ipmp, 0),
+    ActiveDef("isopropylmethylphenol", A.ipmp, 0),
+    ActiveDef("hypochlorous acid", A.hocl, 0),
+    ActiveDef("nicotinamide mononucleotide", A.nad_nmn, 0),
+    ActiveDef("nicotinamide adenine dinucleotide", A.nad_nmn, 0),
+    ActiveDef("nicotinamide riboside", A.nad_nmn, 0),
+    ActiveDef("phosphatidylcholine", A.liposome, 0),
+    ActiveDef("hydrogenated lecithin", A.liposome, 0),
+    ActiveDef("lysolecithin", A.liposome, 0),
+    ActiveDef("liposome", A.liposome, 0),
+    ActiveDef("phytonadione", A.vitamin_k, 0),
+    ActiveDef("n-hydroxysuccinimide", A.vitamin_k, 0),
+    ActiveDef("chrysin", A.vitamin_k, 0, exact=True),
+    *[ActiveDef(f, A.uv_filter, 0) for f in (
+        "zinc oxide", "titanium dioxide", "bis-ethylhexyloxyphenol methoxyphenyl triazine",
+        "bisethylhexyloxyphenol methoxyphenyl triazine", "tris-biphenyl triazine",
+        "methoxypropylamino cyclohexenylidene", "terephthalylidene dicamphor sulfonic acid",
+        "diethylamino hydroxybenzoyl hexyl benzoate", "ethylhexyl triazone", "diethylhexyl butamido triazone",
+        "ethylhexyl methoxycinnamate", "octinoxate", "butyl methoxydibenzoylmethane", "avobenzone",
+        "octocrylene", "homosalate", "ethylhexyl salicylate", "octisalate", "drometrizole trisiloxane",
+        "methylene bis-benzotriazolyl", "phenylbenzimidazole sulfonic acid", "polysilicone-15",
+        "oxybenzone", "benzophenone-3", "4-methylbenzylidene camphor", "isoamyl p-methoxycinnamate",
+        "disodium phenyl dibenzimidazole tetrasulfonate", "phenylene bis-diphenyltriazine",
+    )],
 ]
 
 # Used when a product declares an active in `actives` that INCI matching missed.
@@ -120,7 +155,9 @@ PHOTOSENSITIZING: set[A] = {A.retinoid, A.aha, A.bha}
 # AHA/PHA work from about 4-5%, L-ascorbic acid from about 8%, benzoyl peroxide from 2.5%,
 # sulfur from about 3%. Retinoids and BHA are left out on purpose: retinol works at 0.1-1% and
 # salicylic acid at 0.5-2%, which is often listed after the preservative.
-DOSE_DEPENDENT: set[A] = {A.aha, A.pha, A.vitamin_c, A.benzoyl_peroxide, A.sulfur}
+DOSE_DEPENDENT: set[A] = {A.aha, A.pha, A.vitamin_c, A.benzoyl_peroxide, A.sulfur, A.clay, A.uv_filter}
+# (Clay, UV filters and oils only matter in a real amount: kaolin as a mattifier, titanium dioxide
+# as a whitening pigment or a drop of oil at the end of a label are not a mask, a sunscreen or an oil.)
 
 # Ingredients that are almost always used at 1% or less. Everything listed after the first of
 # them on a label is present at about 1% or less too (INCI lists go by amount down to 1%).
@@ -260,8 +297,8 @@ HARSH_SURFACTANTS = ["sodium lauryl sulfate", "ammonium lauryl sulfate"]
 
 # Which actives address which concern.
 CONCERN_ACTIVES: dict[C, list[A]] = {
-    C.acne: [A.bha, A.benzoyl_peroxide, A.azelaic_acid, A.retinoid, A.niacinamide, A.zinc, A.sulfur],
-    C.pores: [A.bha, A.niacinamide, A.retinoid],
+    C.acne: [A.bha, A.benzoyl_peroxide, A.azelaic_acid, A.retinoid, A.niacinamide, A.zinc, A.sulfur, A.hydrocolloid, A.ipmp, A.hocl],
+    C.pores: [A.bha, A.niacinamide, A.retinoid, A.clay, A.peeling_gel],
     C.dark_spots: [
         A.vitamin_c,
         A.vitamin_c_derivative,
@@ -274,11 +311,12 @@ CONCERN_ACTIVES: dict[C, list[A]] = {
         A.kojic_acid,
         A.thiamidol,
         A.glutathione,
+        A.melasyl,
     ],
-    C.dullness: [A.vitamin_c, A.vitamin_c_derivative, A.aha, A.pha, A.niacinamide, A.glutathione],
-    C.dehydration: [A.hyaluronic_acid, A.ceramide, A.panthenol],
-    C.aging: [A.retinoid, A.peptide, A.vitamin_c, A.aha, A.bakuchiol],
-    C.redness: [A.centella, A.azelaic_acid, A.panthenol, A.niacinamide],
+    C.dullness: [A.vitamin_c, A.vitamin_c_derivative, A.aha, A.pha, A.niacinamide, A.glutathione, A.coq10, A.nad_nmn, A.peeling_gel],
+    C.dehydration: [A.hyaluronic_acid, A.ceramide, A.panthenol, A.plant_oil],
+    C.aging: [A.retinoid, A.peptide, A.vitamin_c, A.aha, A.bakuchiol, A.coq10, A.nad_nmn],
+    C.redness: [A.centella, A.azelaic_acid, A.panthenol, A.niacinamide, A.hocl],
     C.oiliness: [A.niacinamide, A.zinc, A.bha, A.sulfur],
 }
 
@@ -308,6 +346,27 @@ def match_active(ingredient: str) -> ActiveDef | None:
         if (ingredient == d.pattern) if d.exact else (d.pattern in ingredient):
             return d
     return None
+
+
+# Plant oils that soften and seal in moisture (not essential oils, mineral oil or oil-derived
+# emulsifiers such as PEG-40 hydrogenated castor oil).
+_PLANT_OIL_PARTS = ("seed oil", "kernel oil", "fruit oil", "nut oil", "germ oil", "olive oil", "jojoba", "argan", "marula", "rosehip", "squalane")
+
+
+def is_plant_oil(ingredient: str) -> bool:
+    if is_essential_oil(ingredient) or any(x in ingredient for x in ("peg-", "hydrogenated", "mineral", "paraffin", "ppg-", "sulfated")):
+        return False
+    return any(part in ingredient for part in _PLANT_OIL_PARTS)
+
+
+# A plant oil counts as the product's own when it is among the first ingredients.
+PLANT_OIL_TOP = 3
+# "SPF 50", "SPF50+", "PA++++": sold as sun protection.
+SPF_NAME = re.compile(r"spf\s*\d|pa\+")
+
+# Detected from the product name, since their INCI is generic (cellulose gum, glycerin...).
+PATCH_NAME = re.compile(r"patch|mieng dan|hydrocolloid")
+PEELING_GEL_NAME = re.compile(r"peeling gel|peeling jelly|gommage")
 
 
 def is_essential_oil(ingredient: str) -> bool:
