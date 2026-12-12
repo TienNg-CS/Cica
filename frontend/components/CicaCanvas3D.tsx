@@ -224,8 +224,8 @@ export default function CicaCanvas3D({
 
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.05;
+    renderer.toneMapping = THREE.NeutralToneMapping;
+    renderer.toneMappingExposure = 1.16;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
@@ -252,37 +252,37 @@ export default function CicaCanvas3D({
     // OrbitControls sets touchAction="none" in its constructor; re-allow vertical page scroll on touch devices.
     renderer.domElement.style.touchAction = "pan-y";
 
-    // 3-point studio lighting + soft hemisphere fill
-    const hemiLight = new THREE.HemisphereLight(0xf5fffb, 0xc3dad2, 1.35);
+    // 3-point studio lighting + soft hemisphere fill tuned for vibrant, clean colors
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbe3da, 1.55);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffaf2, 1.5);
-    keyLight.position.set(1.8, 2.8, 2.4);
+    const keyLight = new THREE.DirectionalLight(0xfffdf8, 1.75);
+    keyLight.position.set(1.8, 2.8, 2.5);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xd8f3ea, 0.65);
-    fillLight.position.set(-2.0, 1.4, 1.6);
+    const fillLight = new THREE.DirectionalLight(0xe6faf3, 0.85);
+    fillLight.position.set(-2.0, 1.4, 1.8);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0x5fc2a6, 0.85);
+    const rimLight = new THREE.DirectionalLight(0x5fc2a6, 1.05);
     rimLight.position.set(-0.8, 2.0, -2.2);
     scene.add(rimLight);
 
     const applyThemeLighting = () => {
       if (isDarkTheme()) {
-        hemiLight.color.setHex(0xdaf4eb);
-        hemiLight.groundColor.setHex(0x132627);
-        hemiLight.intensity = 1.15;
-        keyLight.intensity = 1.65;
-        fillLight.intensity = 0.55;
-        rimLight.intensity = 1.15;
-      } else {
-        hemiLight.color.setHex(0xf5fffb);
-        hemiLight.groundColor.setHex(0xc3dad2);
+        hemiLight.color.setHex(0xe8fbf4);
+        hemiLight.groundColor.setHex(0x1b3435);
         hemiLight.intensity = 1.35;
-        keyLight.intensity = 1.5;
-        fillLight.intensity = 0.65;
-        rimLight.intensity = 0.85;
+        keyLight.intensity = 1.9;
+        fillLight.intensity = 0.78;
+        rimLight.intensity = 1.35;
+      } else {
+        hemiLight.color.setHex(0xffffff);
+        hemiLight.groundColor.setHex(0xcbe3da);
+        hemiLight.intensity = 1.55;
+        keyLight.intensity = 1.75;
+        fillLight.intensity = 0.85;
+        rimLight.intensity = 1.05;
       }
     };
     applyThemeLighting();
@@ -495,7 +495,24 @@ export default function CicaCanvas3D({
         const root = gltf.scene;
         root.traverse((obj) => {
           if ((obj as THREE.Mesh).isMesh) {
-            obj.frustumCulled = false;
+            const mesh = obj as THREE.Mesh;
+            mesh.frustumCulled = false;
+            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            for (const mat of mats) {
+              if (mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+                const std = mat as THREE.MeshStandardMaterial;
+                std.customProgramCacheKey = () => "cica-vibrant-v1";
+                std.onBeforeCompile = (shader) => {
+                  shader.fragmentShader = shader.fragmentShader.replace(
+                    "#include <map_fragment>",
+                    `#include <map_fragment>
+                    float cicaLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
+                    diffuseColor.rgb = clamp(mix(vec3(cicaLuma), diffuseColor.rgb, 1.24) * 1.05, 0.0, 1.0);`,
+                  );
+                };
+                std.needsUpdate = true;
+              }
+            }
           }
           if (isCicaHeadBoneName(obj.name)) {
             bones.head = obj;
