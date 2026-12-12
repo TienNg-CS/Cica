@@ -3,7 +3,8 @@ import test from "node:test";
 
 import { isPublicPath, loginUrlFor, safeNextTarget } from "./routes.ts";
 
-test("isPublicPath recognises public auth pages and subpaths only", () => {
+test("isPublicPath recognises the landing page, public auth pages and subpaths only", () => {
+  assert.equal(isPublicPath("/welcome"), true);
   assert.equal(isPublicPath("/login"), true);
   assert.equal(isPublicPath("/forgot-password"), true);
   assert.equal(isPublicPath("/reset-password"), true);
@@ -23,8 +24,8 @@ test("safeNextTarget only allows internal non-login paths", () => {
   assert.equal(safeNextTarget(null), "/");
 });
 
-test("loginUrlFor preserves path and query without redundant next=/", () => {
-  assert.equal(loginUrlFor("/"), "/login");
+test("loginUrlFor sends the bare address to the landing page and keeps path and query", () => {
+  assert.equal(loginUrlFor("/"), "/welcome");
   assert.equal(loginUrlFor("/builder", "?frame=123"), "/login?next=%2Fbuilder%3Fframe%3D123");
   assert.equal(loginUrlFor("/account", "tab=skin"), "/login?next=%2Faccount%3Ftab%3Dskin");
 });
