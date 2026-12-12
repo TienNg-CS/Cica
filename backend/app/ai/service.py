@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from .. import repository
 from ..db import ProductRow
 from ..config import settings
-from ..i18n import Lang, T
+from ..i18n import Lang, T, use_lang
 from ..models import ActiveClass, AllergenGroup, Concern, Experience, Makeup, Profile, Sensitivity, SkinType
 from ..scoring.kb import fold_vietnamese
 from .knowledge import (
@@ -344,6 +344,7 @@ def _openrouter_chat(
     user_prompt: str,
     *,
     max_tokens: int = 1000,
+    temperature: float = 0.15,
     timeout: float = 25.0,
     client: httpx.Client | None = None,
 ) -> str | None:
@@ -356,7 +357,7 @@ def _openrouter_chat(
             {"role": "user", "content": user_prompt},
         ],
         "max_tokens": max_tokens,
-        "temperature": 0.15,
+        "temperature": temperature,
     }
     body = {**base_body, "reasoning": {"effort": "none", "exclude": True}}
     headers = {
@@ -433,21 +434,34 @@ def _polish_with_openrouter(
 
 
 def _chitchat_with_openrouter(
-    user_message: str, lang: Lang, *, catalog_count: int = 978, client: httpx.Client | None = None
+    user_message: str,
+    lang: Lang,
+    *,
+    catalog_count: int = 978,
+    history: list[ChatTurn] | None = None,
+    client: httpx.Client | None = None,
 ) -> str | None:
     """Direct LLM reply for greetings/thanks/casual chat without invoking RAG retrieval."""
     sys_prompt = (
-        "Bạn là trợ lý skincare thân thiện, ấm áp, trả lời ngắn gọn (2–3 câu) bằng tiếng Việt. "
-        "Chỉ chào hỏi, đáp lời cảm ơn hoặc giới thiệu ngắn 3 khả năng của bạn: "
-        "(1) Hỏi đáp kiến thức & so sánh/tương khắc 55 hoạt chất, "
-        f"(2) Tìm kiếm, gợi ý & review/so sánh Full INCI từ kho {catalog_count} sản phẩm, "
-        "(3) Làm Skin Quiz 6 bước & xử lý sự cố skincare (đẩy mụn, kích ứng, thứ tự thoa). "
-        "Không hứa tự lên full routine nếu chưa bật tính năng và không kê thuốc kê đơn."
+        "Bạn tên là **Cica** — trợ lý AI tư vấn skincare thân thiện, tự nhiên và ấm áp.\n"
+        "CÁCH TRẢ LỜI:\n"
+        "- Trò chuyện ngắn gọn, tự nhiên như người bạn (1–2 câu) theo đúng ngữ cảnh câu nói của người dùng.\n"
+        "- KHÔNG lặp lại khuôn mẫu rập khuôn hay liệt kê danh sách đánh số (1), (2), (3) trừ khi người dùng hỏi trực tiếp bạn làm được những gì / có chức năng gì.\n"
+        f"- Chỉ khi người dùng hỏi về khả năng của bạn thì mới tóm tắt ngắn gọn việc bạn hỗ trợ kiến thức 55 hoạt chất, tra cứu/review Full INCI {catalog_count} sản phẩm và Skin Quiz 6 bước.\n"
+        "- Không hứa tự lên full routine nếu chưa bật tính năng và không kê thuốc kê đơn. Trả lời bằng tiếng Việt."
         if lang == "vi"
-        else "You are a warm, concise skincare assistant (2–3 sentences). Respond naturally to greetings/thanks "
-        f"and briefly mention you can help with skincare Q&A (55 actives & conflicts), searching/reviewing our {catalog_count}-SKU product catalog by Full INCI, and a 6-step Skin Quiz."
+        else "Your name is **Cica** — a warm, natural AI skincare assistant.\n"
+        "STYLE RULES:\n"
+        "- Keep replies short and conversational (1–2 sentences) matching the user's tone.\n"
+        "- Do NOT recite a numbered menu of capabilities unless the user explicitly asks what you can do.\n"
+        f"- Only when asked about capabilities, briefly mention Q&A on 55 actives, searching/auditing {catalog_count} SKUs by Full INCI, and the 6-step Skin Quiz.\n"
+        "- Do not promise full routine generation or prescribe drugs. Answer in English."
     )
-    return _openrouter_chat(sys_prompt, user_message, max_tokens=300, timeout=12.0, client=client)
+    prompt = user_message
+    if history:
+        recent = "\n".join(f"{t.role}: {t.text[:180]}" for t in history[-4:])
+        prompt = f"Recent conversation:\n{recent}\n\nUser: {user_message}"
+    return _openrouter_chat(sys_prompt, prompt, max_tokens=260, temperature=0.7, timeout=12.0, client=client)
 
 
 def _rewrite_query_for_rag(
@@ -705,7 +719,11 @@ def _resolve_followup_context(
 
 
 def _active_answer(
-    active_ids: list[int], kb: KnowledgeBase, polish: Any, extra_hits: list[dict[str, Any]] | None = None
+    active_ids: list[int],
+    kb: KnowledgeBase,
+    polish: Any,
+    extra_hits: list[dict[str, Any]] | None = None,
+    lang: Lang = "vi",
 ) -> AiChatResponse:
     infos = lookup_active_info(active_ids, kb)
     lines = []
@@ -732,6 +750,12 @@ def _active_answer(
     grounded_text = "\n\n".join(lines + doc_lines)
     allowed = {f"ACT-{inf['id']:02d}" for inf in infos} | {h["doc_id"] for h in kb_hits}
     polished = polish(grounded_text, allowed)
+    offline_reply = "\n\n".join(lines)
+    if lang != "vi":
+        offline_reply = (
+            "*An English summary is not available right now, so here is the verified active profile (in Vietnamese).*\n\n"
+            + offline_reply
+        )
     citations = [
         CitationOut(
             doc_id=f"ACT-{inf['id']:02d}",
@@ -753,7 +777,7 @@ def _active_answer(
     ]
     return AiChatResponse(
         intent="active_qa",
-        reply=polished or "\n\n".join(lines),
+        reply=polished or offline_reply,
         citations=citations,
         llm_used=bool(polished),
     )
@@ -1008,12 +1032,60 @@ def _paused_routine_next_steps(request: AiChatRequest, combined_text: str) -> In
 _PRODUCT_FOLLOWUP_ALT_CUES = (
     "re hon", "dat hon", "mac hon", "tot hon", "diu hon", "nhe hon", "chai nao", "loai nao",
     "cai nao", "khong huong lieu", "khong con", "khac khong", "con chai", "con loai",
-    "cheaper", "gentler", "alternative", "fragrance free", "alcohol free",
+    "nang tone", "khong nang tone", "kiem dau", "cap am", "dang gel", "dang sua", "dang kem",
+    "nhay cam", "cheaper", "gentler", "alternative", "fragrance free", "alcohol free",
 )
 _PRODUCT_FOLLOWUP_SAME_CUES = (
     "no co", "chai nay", "chai do", "san pham nay", "san pham do", "cai nay", "cai do",
-    "bit tac", "gay mun", "huong lieu", "con kho", "hop da", "review no", "does it",
+    "bit tac", "gay mun", "huong lieu", "con kho", "hop da", "review no",
+    "gia bao nhieu", "bao nhieu tien", "gia may", "does it",
 )
+
+
+_ACCEPT_OFFER_RE = re.compile(
+    r"^\s*(?:(?:co+|ok+e*|oki+|duoc|vang|da|uhm?|um+|yes|sure|please)\b[,.\s!]*)?"
+    r"(?:goi\s+y|chi\s+(?:minh|to|giup)|huong\s+dan|noi\s+(?:ro|them|di)|xem\s+(?:thu|nao)|thu\s+(?:xem|di)|"
+    r"co+\s*(?:a|nha|nhe|chu|chứ|di|ik)?|ok+e*|oki+|duoc\s*(?:do|nha|a)?|vang|da|yes|sure|go\s+ahead|tell\s+me)"
+    r"(?:\s+(?:ik+|di|nha+|nhe+|voi|giup|minh|to|cau|ban|cica|a))*\s*[!?.,~\s]*$"
+)
+
+
+def _resolve_offer_acceptance(
+    message: str,
+    history: list[ChatTurn],
+    kb: KnowledgeBase,
+) -> tuple[str, list[int], str] | None:
+    """When the assistant's previous message offered a follow-up (e.g. 'Bạn muốn mình gợi ý cách
+    đưa PDRN vào routine hiện tại không?') and the user replies 'Gợi ý ik cậu' / 'Có' / 'Ok',
+    resolve to the offered intent, actives, and self-contained query."""
+    if not history or history[-1].role != "assistant":
+        return None
+    last_asst = history[-1].text
+    if "?" not in last_asst:
+        return None
+    folded = fold_vietnamese(message)
+    if len(folded.split()) > 8 or not _ACCEPT_OFFER_RE.match(folded):
+        return None
+
+    # Focus on the question sentence(s) of the assistant's reply first.
+    q_tail = last_asst.splitlines()[-1]
+    asst_acts = detect_actives(q_tail) or detect_actives(last_asst)
+    prior_user = next((t.text for t in reversed(history) if t.role == "user"), "")
+    eff_acts = asst_acts or detect_actives(prior_user)
+    act_names = " ".join(re.sub(r"^#\d+\s+", "", kb.names[a]) for a in eff_acts[:2])
+    tail_f = fold_vietnamese(q_tail)
+
+    if any(k in tail_f for k in ("san pham", "chai", "tim ", "chon ")):
+        prod_q = f"Gợi ý sản phẩm {act_names}".strip()
+        return ("product_handoff", eff_acts, prod_q)
+
+    # Routine integration / usage / layering offer -> answer from KB layering & active docs.
+    topic = "cách dùng thứ tự đưa vào routine phối hợp sáng tối"
+    if act_names:
+        return ("knowledge_qa", eff_acts, f"{act_names} {topic}")
+    if prior_user:
+        return ("knowledge_qa", eff_acts, f"{prior_user} {topic}")
+    return None
 
 
 def _resolve_product_followup(
@@ -1076,6 +1148,19 @@ def handle_chat(
     rag: HybridRagStore | None = None,
     http_client: httpx.Client | None = None,
 ) -> AiChatResponse:
+    with use_lang(lang):
+        return _handle_chat_inner(request, session, lang=lang, kb=kb, rag=rag, http_client=http_client)
+
+
+def _handle_chat_inner(
+    request: AiChatRequest,
+    session: Session,
+    *,
+    lang: Lang = "vi",
+    kb: KnowledgeBase | None = None,
+    rag: HybridRagStore | None = None,
+    http_client: httpx.Client | None = None,
+) -> AiChatResponse:
     kb = kb or load_kb()
     rag = rag or get_rag_store()
     catalog_count = _catalog_count(session)
@@ -1099,6 +1184,10 @@ def handle_chat(
     mentioned_now, rag_query = _resolve_followup_context(request.message, request.history, mentioned_raw, kb)
     signals_now = extract_profile_signals(request.message)
     intent = classify_intent(request.message, mentioned_now, signals_now)
+
+    offer_accepted = _resolve_offer_acceptance(request.message, request.history, kb)
+    if offer_accepted is not None:
+        intent, mentioned_now, rag_query = offer_accepted
 
     product_followup_query = _resolve_product_followup(request.message, request.history, intent)
     if product_followup_query is not None:
@@ -1132,28 +1221,54 @@ def handle_chat(
             ),
         )
 
-    # 2A. Chitchat / Greetings / Bot Capabilities -> Direct LLM (no RAG call, no false refusal!)
+    # 2A. Chitchat / Greetings / Bot Identity & Small Talk -> Direct LLM (no RAG call, no false refusal!)
     if intent == "chitchat":
         llm_ok = bool(settings.openrouter_api_key) and _llm_budget.take(settings.ai_chat_llm_per_day)
-        direct = _chitchat_with_openrouter(request.message, lang, catalog_count=catalog_count, client=http_client) if llm_ok else None
+        direct = (
+            _chitchat_with_openrouter(
+                request.message, lang, catalog_count=catalog_count, history=request.history, client=http_client
+            )
+            if llm_ok
+            else None
+        )
         folded_msg = fold_vietnamese(request.message)
         if any(k in folded_msg for k in ("cam on", "thank", "tks", "da hieu", "hieu roi")):
             fallback_chat = T(
-                "Không có gì đâu bạn! Nếu còn thắc mắc thêm về hoạt chất, cách phối hợp hay xử lý tình trạng da, cứ nhắn mình bất cứ lúc nào nhé.",
-                "You're very welcome! Feel free to ask anytime if you have more questions about actives, layering, or skincare troubleshooting.",
+                "Không có gì đâu bạn! Cica lúc nào cũng sẵn sàng — nếu còn thắc mắc thêm về hoạt chất, cách phối hợp hay sản phẩm, cứ nhắn mình nhé.",
+                "You're very welcome! Cica is always happy to help — ask anytime about actives, layering, or products.",
             )
         elif any(k in folded_msg for k in ("tam biet", "bye", "goodbye")):
             fallback_chat = T(
                 "Tạm biệt bạn nhé! Chúc bạn chăm da thật đều và êm dịu mỗi ngày.",
                 "Goodbye! Wishing you calm, healthy skin every day.",
             )
-        else:
+        elif any(k in folded_msg for k in ("lam duoc", "chuc nang", "huong dan", "what can you do")):
             fallback_chat = T(
-                "Chào bạn! Mình là trợ lý skincare AI. Bạn có thể hỏi mình bất cứ điều gì về:\n"
+                "Mình là **Cica** — trợ lý skincare AI. Bạn có thể hỏi mình bất cứ điều gì về:\n"
                 "- **Kiến thức & So sánh 55 hoạt chất** *(Retinol vs Retinal, AHA/BHA, tương khắc dùng chung)*\n"
                 f"- **Tìm kiếm & Review Full INCI {catalog_count} sản phẩm** *(lọc theo loại da, giá, dị ứng & so sánh 2 chai)*\n"
                 "- **Skin Quiz 6 bước & Xử lý sự cố** *(đẩy mụn vs kích ứng, dị ứng mỹ phẩm, thứ tự thoa, chống nắng)* nhé!",
-                f"Hi! I'm your skincare AI assistant. Ask me about **55 actives & conflicts**, **searching or auditing our {catalog_count}-product catalog by Full INCI**, **troubleshooting (purging, pilling, barrier repair)**, or take the **6-step Skin Quiz**!",
+                f"I'm **Cica**, your skincare AI assistant. Ask me about **55 actives & conflicts**, **searching or auditing our {catalog_count}-product catalog by Full INCI**, **troubleshooting (purging, pilling, barrier repair)**, or take the **6-step Skin Quiz**!",
+            )
+        elif re.search(r"\b(?:ten|your name|la ai|who are you|co phai ai|co phai bot|nguoi hay may)\b", folded_msg):
+            fallback_chat = T(
+                "Mình là **Cica** — trợ lý skincare AI đồng hành cùng bạn đây! Hôm nay bạn muốn tìm hiểu về hoạt chất, soi thành phần sản phẩm hay chăm sóc vấn đề da nào nè?",
+                "I'm **Cica** — your AI skincare buddy! Would you like to check an active, audit a product's Full INCI, or ask about a skin concern today?",
+            )
+        elif any(k in folded_msg for k in ("khoe khong", "how are you", "hom nay", "dang lam gi", "how's it going", "what are you doing")):
+            fallback_chat = T(
+                "Cica lúc nào cũng khỏe và sẵn sàng nghe bạn kể chuyện skincare đây! Da dạo này của bạn thế nào rồi?",
+                "Cica is doing great and ready to help with anything skincare! How has your skin been lately?",
+            )
+        elif any(k in folded_msg for k in ("giup ", "hoi chut", "hoi ti", "help me", "can you help", "can i ask")):
+            fallback_chat = T(
+                "Có chứ, bạn cứ hỏi tự nhiên nha! Bạn đang băn khoăn về sản phẩm, thành phần hay tình trạng da nào?",
+                "Of course! What would you like to ask — a product, an ingredient, or a skin concern?",
+            )
+        else:
+            fallback_chat = T(
+                "Chào bạn! Mình là **Cica** đây — hôm nay bạn muốn hỏi gì về skincare hoặc soi sản phẩm nào không?",
+                "Hey there! I'm **Cica** — what skincare question or product would you like to look into today?",
             )
         return AiChatResponse(
             intent="chitchat",
@@ -1166,7 +1281,10 @@ def handle_chat(
         signals_hist = extract_profile_signals(combined_text) if request.history else signals_now
         eff_barrier = request.has_barrier_damage or bool(signals_now.get("has_barrier_damage") or signals_hist.get("has_barrier_damage"))
         eff_fungal = request.has_fungal_acne or bool(signals_now.get("has_fungal_acne") or signals_hist.get("has_fungal_acne"))
-        effective_prod_query = product_followup_query or request.message
+        effective_prod_query = (
+            rag_query if offer_accepted is not None and offer_accepted[0] == "product_handoff"
+            else (product_followup_query or request.message)
+        )
         prod_res = handle_product_query(
             effective_prod_query,
             session,
@@ -1240,7 +1358,7 @@ def handle_chat(
 
     # 3. Pairwise Active Interaction Q&A (grounded 100% on 55x55 + 407-pair table)
     if intent == "interaction_qa" and len(mentioned_now) >= 2:
-        facts = lookup_interactions(mentioned_now, kb)
+        facts = lookup_interactions(mentioned_now, kb, lang=lang)
         fact_lines = [
             f"[PAIR-55x55] {f['active_a']} + {f['active_b']} → [{f['level']}]\n"
             f"  - Cơ chế: {f['mechanism']}\n"
@@ -1315,7 +1433,7 @@ def handle_chat(
         docs_lead = (
             bool(hits)
             and not hits[0]["base_doc_id"].startswith("ACT-")
-            and (not mentioned_now or _says_more_than_actives(request.message))
+            and (not mentioned_now or _says_more_than_actives(request.message) or offer_accepted is not None)
         )
 
         # An active named on its own ('Niacinamide là gì?', typed with or without accents) gets its
@@ -1328,7 +1446,7 @@ def handle_chat(
             and not docs_lead
             and not oral
         ):
-            return _active_answer(mentioned_now, kb, polish, extra_hits=hits)
+            return _active_answer(mentioned_now, kb, polish, extra_hits=hits, lang=lang)
 
         if hits:
             return _knowledge_answer(rewritten, hits, polish, llm_ok, http_client, lang)
