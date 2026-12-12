@@ -44,7 +44,7 @@ from .knowledge import (
     lookup_interactions,
     lookup_top_active_relations,
 )
-from .rag_store import HybridRagStore, get_rag_store
+from .rag_store import HybridRagStore, cross_encoder_rerank, get_rag_store, resolve_rerank_provider
 from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
 from .solver import (
     KnowledgeBase,
@@ -224,6 +224,10 @@ class AiSolveResponse(BaseModel):
 class AiMetaResponse(BaseModel):
     ai_llm_enabled: bool
     ai_embedding_enabled: bool
+    ai_embedding_model: str = ""
+    dense_index_ready: bool = False
+    ai_rerank_enabled: bool = False
+    ai_rerank_provider: str = "off"
     ai_routine_builder_enabled: bool = False
     kb_chunks_count: int
     catalog_count: int | None = None
@@ -861,13 +865,17 @@ def _knowledge_answer(
     http_client: httpx.Client | None,
     lang: Lang = "vi",
 ) -> AiChatResponse:
-    use_rerank = (
-        bool(settings.openrouter_api_key and settings.ai_rerank_enabled and len(hits) > 3)
+    provider = resolve_rerank_provider()
+    if provider in ("cohere", "jina") and len(hits) > 1:
+        reranked, _ = cross_encoder_rerank(message, hits, top_n=3, client=http_client)
+    elif (
+        provider == "llm"
+        and len(hits) > 3
         and (llm_ok() if callable(llm_ok) else bool(llm_ok))
-    )
-    reranked = (
-        _llm_rerank_hits(message, hits, top_n=3, client=http_client) if use_rerank else hits[:3]
-    )
+    ):
+        reranked = _llm_rerank_hits(message, hits, top_n=3, client=http_client)
+    else:
+        reranked = hits[:3]
     doc_blocks = [f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in reranked]
     allowed = {h["doc_id"] for h in reranked}
     polished = polish("\n\n---\n\n".join(doc_blocks), allowed)
@@ -877,7 +885,7 @@ def _knowledge_answer(
             title=h["title"],
             section=h["section"],
             doc_type=h["doc_type"],
-            score=h["rrf_score"],
+            score=h.get("rerank_score", h["rrf_score"]),
         )
         for h in reranked
     ]
@@ -920,9 +928,16 @@ def ai_meta(
     kb = kb or load_kb()
     rag = rag or get_rag_store()
     popular_ids = [1, 2, 7, 8, 9, 10, 14, 15, 16, 25, 27, 28, 34, 39, 40]
+    embed_enabled = bool(settings.openrouter_api_key and settings.ai_embedding_model)
+    dense_ready = bool(embed_enabled and (rag.dense_ready or rag._try_load_dense_cache() is not None))
+    rerank_provider = resolve_rerank_provider()
     return AiMetaResponse(
         ai_llm_enabled=bool(settings.openrouter_api_key),
-        ai_embedding_enabled=bool(settings.openrouter_api_key and settings.ai_embedding_model),
+        ai_embedding_enabled=embed_enabled,
+        ai_embedding_model=settings.ai_embedding_model if embed_enabled else "",
+        dense_index_ready=dense_ready,
+        ai_rerank_enabled=rerank_provider != "off",
+        ai_rerank_provider=rerank_provider,
         ai_routine_builder_enabled=bool(settings.ai_routine_builder_enabled),
         kb_chunks_count=len(rag.chunks),
         catalog_count=_catalog_count(session),
@@ -1417,7 +1432,8 @@ def _handle_chat_inner(
         rewritten = _rewrite_query_for_rag(request.message, rag_query, request.history, llm_ok=llm_ok, client=http_client)
         resolved_query_holder[0] = rewritten
         doc_types = infer_doc_types(rewritten, intent, mentioned_now)
-        search_res = rag.search(rewritten, top_k=8, doc_types=doc_types, use_dense=_use_dense(), client=http_client)
+        cand_k = 12 if resolve_rerank_provider() in ("cohere", "jina") else 8
+        search_res = rag.search(rewritten, top_k=cand_k, doc_types=doc_types, use_dense=_use_dense(), client=http_client)
         hits = search_res["hits"] if search_res["sufficient_evidence"] else []
         oral = asks_about_ingestion(request.message)
         if oral:
