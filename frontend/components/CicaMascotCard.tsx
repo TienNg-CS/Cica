@@ -2,7 +2,7 @@
 
 import { ChevronDownIcon, ChevronUpIcon, LeafIcon, SparklesIcon } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
+import { Component, useEffect, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -14,6 +14,26 @@ import { cn } from "@/lib/utils";
 const CicaCanvas3D = dynamic(() => import("@/components/CicaCanvas3D"), {
   ssr: false,
 });
+
+class Cica3DErrorBoundary extends Component<
+  { onError: (reason: string) => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch() {
+    this.props.onError("load");
+  }
+
+  render() {
+    if (this.state.failed) return null;
+    return this.props.children;
+  }
+}
 
 export interface CicaMascotCardProps {
   mood: CicaMood;
@@ -224,15 +244,16 @@ function StageViewport({
       )}
       aria-label={t("Nhân vật trợ lý 3D Cica", "Cica 3D assistant character")}
     >
-      <CicaCanvas3D
-        key={retryKey}
-        mood={mood}
-        waveNonce={waveNonce}
-        isTyping={isTyping}
-        reducedMotion={reducedMotion}
-        onReady={onReady}
-        onError={onError}
-      />
+      <Cica3DErrorBoundary key={retryKey} onError={onError}>
+        <CicaCanvas3D
+          mood={mood}
+          waveNonce={waveNonce}
+          isTyping={isTyping}
+          reducedMotion={reducedMotion}
+          onReady={onReady}
+          onError={onError}
+        />
+      </Cica3DErrorBoundary>
       {!ready && (
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-card/60 backdrop-blur-[2px]">
           <span className="grid size-10 animate-pulse place-items-center rounded-full bg-primary/15 text-primary">
