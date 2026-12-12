@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from .db import FrameRow, ProductRow
 from .models import USER_PRODUCT_PREFIX, Category, Product, RoutineFrame, StoredFrame
-from .labels import ACTIVE
+from .labels import ACTIVE, CATEGORY
 from .scoring.analysis import analyze
 from .scoring.kb import fold_vietnamese, is_trace, match_active, normalize_inci, one_percent_line
 
@@ -42,12 +42,23 @@ def _apply(row: ProductRow, product: Product) -> None:
     row.search_text = search_text(product)
 
 
+# Everyday Vietnamese names for a product type, beyond its label in CATEGORY.
+CATEGORY_ALIASES: dict[Category, tuple[str, ...]] = {
+    Category.cleanser: ("srm",),
+    Category.toner: ("nước hoa hồng",),
+    Category.sunscreen: ("kcn",),
+}
+
+
 def search_text(product: Product) -> str:
-    """What the search box matches: brand, name, and the actives the product really contains
-    (their names in both languages and as written on the label), so "kojic" or "lưu huỳnh"
-    finds products that don't say it in their name. Traces don't count, as in scoring."""
+    """What the search box matches: brand, name, the product type and the actives the product
+    really contains (their names in both languages and as written on the label), so "kojic",
+    "lưu huỳnh" or "sữa rửa mặt cerave" find products that don't say it in their name. Traces
+    don't count, as in scoring."""
     analysis = analyze(product)
     words = [product.brand, product.name]
+    words.extend(dict.__getitem__(CATEGORY, product.category))
+    words.extend(CATEGORY_ALIASES.get(product.category, ()))
     for cls in analysis.active_classes:
         words.extend(dict.__getitem__(ACTIVE, cls))
     line = one_percent_line(product.ingredients)

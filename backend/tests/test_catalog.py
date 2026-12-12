@@ -84,3 +84,16 @@ def test_search_finds_products_by_the_actives_they_contain():
     assert "lactic acid" not in text and "aha" not in text.split()  # a trace is not searchable
     sulfur = make_product("s", "treatment", ["Sulfur 10%", "Zinc Oxide"], name="Spot Cream")
     assert "luu huynh" in search_text(sulfur)
+
+
+def test_search_finds_products_by_their_type_in_vietnamese(client):
+    # Product names are mostly English, so "kem chống nắng" used to find almost nothing.
+    sunscreens = client.get("/products", params={"category": "sunscreen", "limit": 1}).json()["total"]
+    assert client.get("/products", params={"q": "kem chống nắng", "limit": 1}).json()["total"] == sunscreens
+    assert client.get("/products", params={"q": "kem chong nang", "limit": 1}).json()["total"] == sunscreens
+    items = client.get("/products", params={"q": "sữa rửa mặt cerave"}).json()["items"]
+    assert items and all(p["brand"] == "CeraVe" and p["category"] == "cleanser" for p in items)
+    # "Nước hoa hồng" is the everyday name for toner; a rose micellar water may match too.
+    toners = client.get("/products", params={"category": "toner", "limit": 1}).json()["total"]
+    found = client.get("/products", params={"q": "nước hoa hồng", "category": "toner", "limit": 1}).json()["total"]
+    assert found == toners
