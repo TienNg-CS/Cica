@@ -779,6 +779,26 @@ def test_openrouter_cross_encoder_rerank_uses_single_key(monkeypatch):
     assert reranked[0]["rerank_score"] == 0.91
 
 
+def test_auto_bilingual_language_detection_in_chat(client):
+    # 1. Pure English question while UI is Vietnamese (?lang=vi) -> answers in English
+    r_en = client.post("/ai/chat?lang=vi", json={"message": "What is the gold price today?"}).json()
+    assert r_en["refusal"] is True
+    assert "knowledge base" in r_en["reply"].lower()
+
+    # 2. Vietnamese question while UI is English (?lang=en) -> answers in Vietnamese
+    r_vi = client.post("/ai/chat?lang=en", json={"message": "Giá vàng hôm nay bao nhiêu?"}).json()
+    assert r_vi["refusal"] is True
+    assert "kho kiến thức" in r_vi["reply"].lower()
+
+    # 3. Unaccented Vietnamese stays Vietnamese even when UI is English
+    assert service.detect_message_lang("retinol dung chung voi bha duoc khong", fallback="en") == "vi"
+
+    # 4. Bare INCI name respects the UI language fallback
+    assert service.detect_message_lang("Niacinamide", fallback="en") == "en"
+    assert service.detect_message_lang("Niacinamide", fallback="vi") == "vi"
+
+
+
 
 def test_openrouter_cross_encoder_rerank(monkeypatch):
     rag_store.reset_rerank_cooldown()
