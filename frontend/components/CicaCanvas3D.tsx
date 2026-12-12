@@ -343,6 +343,8 @@ export default function CicaCanvas3D({
     let doubleBlinkTimer: number | null = null;
 
     // Procedural expression & gaze state
+    const preProceduralQuats = new Map<THREE.Object3D, THREE.Quaternion>();
+    let hasProceduralOffsets = false;
     let pointerDown: PointerPoint | null = null;
     let isDragging = false;
     let pointerActive = false;
@@ -354,8 +356,51 @@ export default function CicaCanvas3D({
     const tempEuler = new THREE.Euler(0, 0, 0, "YXZ");
     const tempQuat = new THREE.Quaternion();
 
+    const restoreProceduralBones = () => {
+      if (!hasProceduralOffsets) return;
+      preProceduralQuats.forEach((quat, bone) => {
+        bone.quaternion.copy(quat);
+      });
+      hasProceduralOffsets = false;
+    };
+
+    const snapshotProceduralBones = () => {
+      const list = [
+        bones.head,
+        bones.neck,
+        bones.spine1,
+        bones.spine2,
+        bones.leftShoulder,
+        bones.rightShoulder,
+        bones.rightArm,
+        bones.rightForeArm,
+      ];
+      for (const bone of list) {
+        if (!bone) continue;
+        const existing = preProceduralQuats.get(bone);
+        if (existing) {
+          existing.copy(bone.quaternion);
+        } else {
+          preProceduralQuats.set(bone, bone.quaternion.clone());
+        }
+      }
+    };
+
     triggerNodRef.current = () => {
       nodElapsed = 0;
+    };
+
+    const ensureIdleActive = (fadeInSeconds = FADE_DURATION) => {
+      if (!idleAction) return;
+      idleAction.enabled = true;
+      idleAction.setLoop(THREE.LoopRepeat, Infinity);
+      idleAction.setEffectiveTimeScale(1);
+      idleAction.setEffectiveWeight(1);
+      if (fadeInSeconds > 0) {
+        idleAction.reset().fadeIn(fadeInSeconds).play();
+      } else {
+        idleAction.reset().play();
+      }
     };
 
     const playBodyClip = (clip: CicaBodyClip | null, loop: "once" | "repeat", clampWhenFinished: boolean) => {
@@ -367,6 +412,9 @@ export default function CicaCanvas3D({
           fadingBodyAction = activeBodyAction;
           activeBodyAction.fadeOut(FADE_DURATION);
           activeBodyAction = null;
+          ensureIdleActive(FADE_DURATION);
+        } else if (idleAction && !idleAction.isRunning()) {
+          ensureIdleActive(0.2);
         }
         return;
       }
@@ -396,6 +444,9 @@ export default function CicaCanvas3D({
         prev.fadeOut(FADE_DURATION);
         next.fadeIn(FADE_DURATION).play();
       } else {
+        if (idleAction && idleAction.isRunning()) {
+          idleAction.fadeOut(0.22);
+        }
         next.fadeIn(0.22).play();
       }
       activeBodyAction = next;
@@ -574,11 +625,16 @@ export default function CicaCanvas3D({
             fadingBodyAction = finishedAction;
             finishedAction.fadeOut(0.4);
             activeBodyAction = null;
+            ensureIdleActive(0.4);
           }
         });
 
         const initial = selectBodyClip(moodRef.current, reducedMotionRef.current);
-        playBodyClip(initial.clip, initial.loop, initial.clampWhenFinished);
+        if (initial.clip) {
+          playBodyClip(initial.clip, initial.loop, initial.clampWhenFinished);
+        } else {
+          ensureIdleActive(0);
+        }
         scheduleNextBlink();
         callbacksRef.current.onReady?.();
       },
@@ -610,6 +666,9 @@ export default function CicaCanvas3D({
       const delta = Math.min(clock.getDelta(), 0.05);
       const elapsed = clock.elapsedTime;
 
+      // Always restore clean mixer pose before stepping mixer so procedural offsets NEVER compound across frames.
+      restoreProceduralBones();
+
       if (mixer) {
         mixer.update(delta);
         if (fadingBodyAction && fadingBodyAction.getEffectiveWeight() <= 0.001) {
@@ -618,10 +677,13 @@ export default function CicaCanvas3D({
         }
       }
 
+      snapshotProceduralBones();
+
       const hasWeightedBodyMotion =
         activeBodyAction !== null || (fadingBodyAction !== null && fadingBodyAction.getEffectiveWeight() > 0.001);
 
       if (!reducedMotionRef.current) {
+        hasProceduralOffsets = true;
         const currentMood = moodRef.current;
         const smooth = Math.min(1, delta * 6);
 
