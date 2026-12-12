@@ -22,7 +22,7 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/35373155/
 - **Chế độ ăn & Mụn**: Tổng quan hệ thống 34 nghiên cứu của **Meixiong J et al. (*JAAD Int* 2022 — `PMID:35373155`)** khẳng định thực phẩm **chỉ số/tải lượng đường huyết cao (*High-GI/GL*: trà sữa, bánh ngọt, nước ngọt, tinh bột tinh chế)** kích thích trục `Insulin / IGF-1 / Androgen` làm tăng bã nhờn và nặng mụn (có hỗ trợ từ RCT). Phân tích gộp 14 nghiên cứu (**78.529 người**) của **Juhl CR et al. (*Nutrients* 2018 — `PMID:30096883`)** cũng ghi nhận mối liên hệ giữa **sữa bò** *(đặc biệt sữa ít béo/tách béo `OR = 1.32` và uống `≥ 1 ly/ngày` `OR = 1.41–1.43`, kể cả Whey tăng cơ)* với tỷ lệ mụn. *(Lưu ý: giảm đường tinh luyện hoặc thử đổi sữa hạt/đạm thực vật 4–6 tuần mang tính **hỗ trợ theo cơ địa**, không thay thế chăm sóc da chuẩn)*.
 - **Thiếu ngủ, Thức khuya & Stress (Cortisol)**: Nghiên cứu của **Oyetakin-White P et al. (*Clin Exp Dermatol* 2015 — `PMID:25266053`)** cho thấy người ngủ kém mạn tính (`≤ 5 giờ/đêm`) có TEWL cao hơn, lão hóa nội sinh rõ hơn và **tốc độ phục hồi hàng rào sau 72 giờ kém hơn ~30%**; nghiên cứu tiến cứu của **Lyu F et al. (*Int J Dermatol* 2023 — `PMID:36759891`)** xác nhận stress và lo âu trực tiếp làm suy yếu hàng rào da, **tăng tiết dầu tỷ lệ thuận mức lo âu** và làm nặng quầng thâm mắt. Ngủ đủ **7–8 giờ/đêm** và tối giản routine những tuần căng thẳng giúp da ổn định rõ rệt.
 
-## 3. Chăm sóc vùng Mắt, Môi, Cổ & Dày sừng nang lông (Keratosis Pilaris)
+## 4. Chăm sóc vùng Mắt, Môi, Cổ & Dày sừng nang lông (Keratosis Pilaris)
 - **Quầng thâm & Bọng mắt (`LT18`) — Phân biệt 4 nguyên nhân**: Tổng quan của **Sawant & Khan (*Dermatol Ther* 2020 — `PMID:32472659`)** ghi nhận các hoạt chất bôi phối hợp như `Caffeine`, `Alpha-Arbutin`, `Niacinamide`, `Azelaic`, `Lactic Acid`, `Retinol dịu` giúp cải thiện đáng kể quầng thâm mắt tùy cơ chế:
   1. *Bọng mắt sưng sáng do ứ dịch*: Dùng **`Caffeine (1–5%)`** + chườm mát nhẹ.
   2. *Quầng thâm xanh tím mạch máu / da mỏng*: Dùng **`Vitamin K / Haloxyl`**, `Peptides`, `Bakuchiol` (hoặc Retinal mắt rất thấp).
@@ -31,12 +31,12 @@ source_url: https://pubmed.ncbi.nlm.nih.gov/35373155/
 - **Vùng cổ & Môi (`LT19`)**: Da cổ mỏng và ít tuyến dầu → **bắt buộc dưỡng ẩm và bôi KCN xuống cổ**, dùng Retinoid/Acid vùng cổ rất nhẹ hoặc cách ngày. Môi khóa ẩm tối bằng `Petrolatum / Ceramide / Shea Butter` và dùng son dưỡng có SPF khi ra nắng gắt.
 - **Dày sừng nang lông (*Keratosis Pilaris* — "da gà" ở cánh tay, đùi, mông)**: Tổng quan của **Dampa E (*Cureus* 2025 — `PMID:41631232`)** xác nhận cơ chế là tăng sừng giữ nút keratin tại lỗ nang lông trên nền hàng rào khô; lựa chọn OTC đầu tay gồm **nhóm tiêu sừng dịu (`AHA Lactic/Glycolic`, `BHA`, `Urea`)** kết hợp dưỡng ẩm phục hồi hằng ngày, tuyệt đối không kỳ cọ mạnh bằng đá bọt/xơ mướp gây đỏ viêm nặng thêm.
 
-## 4. Skincare theo Độ tuổi (Dậy thì, Sau 25 tuổi) & Nam giới
+## 5. Skincare theo Độ tuổi (Dậy thì, Sau 25 tuổi) & Nam giới
 - **Tuổi dậy thì (12–18 tuổi)**: Tối giản sạch – ẩm – chống nắng (`SRM pH 5.5 + Dưỡng ẩm thoáng + KCN`) và thêm chấm mụn/kiềm dầu êm nếu có mụn; **không cần chạy theo Retinol hay Peel mạnh** khi da đang tự tái tạo rất nhanh.
 - **Từ 25 tuổi trở đi**: Collagen giảm ~1%/năm → tập trung KCN UVA cao + chống oxy hóa sáng (`Vitamin C / Peptides`) + bắt đầu làm quen `Retinol/Retinal` hoặc `Bakuchiol`.
 - **Nam giới**: Da thường dày hơn và tiết nhiều bã nhờn hơn ~20–30%, hay có vi tổn thương sau cạo râu → ưu tiên kết cấu gel/serum thấm nhanh, làm dịu sau cạo râu (`B5, Rau má, Ectoin`) và KCN ráo không nâng tông.
 
-## 5. Bóc trần 10 Lầm tưởng Skincare phổ biến tại Việt Nam
+## 6. Bóc trần 10 Lầm tưởng Skincare phổ biến tại Việt Nam
 1. **"Chấm kem đánh răng lên mụn cho mau xẹp"**: **SAI & HẠI** — Fluoride, bạc hà nồng và SLS gây bỏng hóa chất và thâm đậm hơn.
 2. **"Rửa mặt nước chanh / đắp baking soda cho trắng sạch mụn"**: **SAI** — Chanh (`pH ~2`) kèm furocoumarins gây bỏng nắng sạm nám; baking soda (`pH ~9`) phá nát màng acid.
 3. **"Chườm đá lạnh / xông nước nóng đóng mở lỗ chân lông"**: **SAI** — Lỗ chân lông không có cơ vòng nên không tự đóng mở; nước nóng giãn mạch, đá lạnh dễ bỏng lạnh.
