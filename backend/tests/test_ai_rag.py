@@ -644,3 +644,113 @@ def test_all_55_otc_actives_find_real_catalog_products(client, query):
     res = client.post("/ai/chat", json={"message": query}).json()
     assert res["intent"] == "product_handoff", f"Expected product_handoff for {query!r}, got {res['intent']}"
     assert len(res["products"]) >= 1, f"No products returned for {query!r}"
+
+
+# ---------------------------------------------------------------- real dense cache fast-load & cross-encoder reranker
+
+
+def test_dense_cache_loads_synchronously_on_first_search(monkeypatch, store, tmp_path):
+    _with_key(monkeypatch)
+
+    def embed(request):
+        batch = json.loads(request.content)["input"]
+        return httpx.Response(200, json={"data": [{"index": i, "embedding": [1.0, float(i % 5)]} for i in range(len(batch))]})
+
+    http = httpx.Client(transport=httpx.MockTransport(embed))
+    assert store.build_dense_index(client=http) is True
+
+    # A freshly instantiated store must load the existing disk cache synchronously on request #1
+    # (only 1 network call for the query embedding, NOT a corpus build).
+    fresh = HybridRagStore(load_kb())
+    query_calls = []
+
+    def query_only(request):
+        batch = json.loads(request.content)["input"]
+        query_calls.append(len(batch))
+        return httpx.Response(200, json={"data": [{"index": 0, "embedding": [1.0, 2.0]}]})
+
+    res = fresh.search("Phân biệt purging với breakout?", client=httpx.Client(transport=httpx.MockTransport(query_only)))
+    assert res["dense_used"] is True
+    assert fresh.dense_ready is True
+    assert query_calls == [1]
+
+
+def test_cohere_cross_encoder_rerank_reorders_and_scores(monkeypatch):
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="cohere-test", jina_api_key="", ai_rerank_provider="auto")
+    hits = [
+        {"doc_id": "KB-A#s1", "title": "A", "section": "S1", "body": "Doc A", "content": "Doc A", "doc_type": "d", "rrf_score": 0.04},
+        {"doc_id": "KB-B#s1", "title": "B", "section": "S2", "body": "Doc B", "content": "Doc B", "doc_type": "d", "rrf_score": 0.03},
+        {"doc_id": "KB-C#s1", "title": "C", "section": "S3", "body": "Doc C", "content": "Doc C", "doc_type": "d", "rrf_score": 0.02},
+    ]
+    seen_urls = []
+
+    def mock_cohere(request: httpx.Request) -> httpx.Response:
+        seen_urls.append(str(request.url))
+        assert request.headers["Authorization"] == "Bearer cohere-test"
+        body = json.loads(request.content)
+        assert body["model"] == rag_store.DEFAULT_COHERE_RERANK_MODEL
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {"index": 2, "relevance_score": 0.9412},
+                    {"index": 0, "relevance_score": 0.6123},
+                ]
+            },
+        )
+
+    reranked, provider = rag_store.cross_encoder_rerank(
+        "test query", hits, top_n=2, client=httpx.Client(transport=httpx.MockTransport(mock_cohere))
+    )
+    assert provider == "cohere"
+    assert seen_urls == [rag_store.COHERE_RERANK_URL]
+    assert [h["doc_id"] for h in reranked] == ["KB-C#s1", "KB-A#s1"]
+    assert reranked[0]["rerank_score"] == 0.9412
+
+
+def test_jina_cross_encoder_rerank_and_cooldown_fallback(monkeypatch):
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="", jina_api_key="jina-test", ai_rerank_provider="auto")
+    hits = [
+        {"doc_id": "KB-A#s1", "title": "A", "section": "S1", "body": "Doc A", "content": "Doc A", "doc_type": "d", "rrf_score": 0.04},
+        {"doc_id": "KB-B#s1", "title": "B", "section": "S2", "body": "Doc B", "content": "Doc B", "doc_type": "d", "rrf_score": 0.03},
+    ]
+
+    def mock_jina_ok(request: httpx.Request) -> httpx.Response:
+        assert str(request.url) == rag_store.JINA_RERANK_URL
+        body = json.loads(request.content)
+        assert body["model"] == rag_store.DEFAULT_JINA_RERANK_MODEL
+        return httpx.Response(200, json={"results": [{"index": 1, "relevance_score": 0.88}]})
+
+    reranked, provider = rag_store.cross_encoder_rerank(
+        "test query", hits, top_n=2, client=httpx.Client(transport=httpx.MockTransport(mock_jina_ok))
+    )
+    assert provider == "jina"
+    assert reranked[0]["doc_id"] == "KB-B#s1"
+    assert reranked[0]["rerank_score"] == 0.88
+
+    # On HTTP 500, fall back to original RRF order and enter cooldown so next call skips network.
+    calls = []
+
+    def mock_jina_fail(request: httpx.Request) -> httpx.Response:
+        calls.append(request)
+        return httpx.Response(500)
+
+    http_fail = httpx.Client(transport=httpx.MockTransport(mock_jina_fail))
+    fb1, p1 = rag_store.cross_encoder_rerank("test query", hits, top_n=2, client=http_fail)
+    fb2, p2 = rag_store.cross_encoder_rerank("test query", hits, top_n=2, client=http_fail)
+    assert p1 is None and p2 is None
+    assert [h["doc_id"] for h in fb1] == ["KB-A#s1", "KB-B#s1"]
+    assert len(calls) == 1
+    rag_store.reset_rerank_cooldown()
+
+
+def test_ai_meta_reports_rerank_provider_and_dense_status(monkeypatch, client):
+    _with_key(monkeypatch, cohere_api_key="cohere-key", ai_rerank_provider="auto")
+    meta = client.get("/ai/meta").json()
+    assert meta["ai_embedding_enabled"] is True
+    assert meta["ai_rerank_enabled"] is True
+    assert meta["ai_rerank_provider"] == "cohere"
+    assert "dense_index_ready" in meta
+
