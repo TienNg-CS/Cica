@@ -118,7 +118,9 @@ export function useProfileSections(profile: Profile, onChange: (profile: Profile
     options.map((o) => ({ ...o, hint: hints[o.value] && pick(hints[o.value]), icon: OPTION_ICONS[o.value] }));
   const labelOf = (options: { value: string; label: string }[], v: string) => options.find((o) => o.value === v)?.label ?? v;
   const none = t("Chưa chọn", "None");
-  const avoidCount = profile.allergens.length + profile.avoid_actives.length + profile.avoid_ingredients.length;
+  // Fragrance is its own flag, not part of `allergens`, but the quiz offers it in the same list.
+  const avoidCount =
+    (profile.avoid_fragrance ? 1 : 0) + profile.allergens.length + profile.avoid_actives.length + profile.avoid_ingredients.length;
 
   return [
     {
