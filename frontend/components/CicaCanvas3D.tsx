@@ -238,7 +238,7 @@ export default function CicaCanvas3D({
     renderer.setSize(width, height, false);
 
     const camera = new THREE.PerspectiveCamera(32, width / height, 0.1, 20);
-    camera.position.set(0, 0.78, 2.55);
+    camera.position.set(0, 0.75, 2.86);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableZoom = false;
@@ -247,7 +247,7 @@ export default function CicaCanvas3D({
     controls.dampingFactor = 0.08;
     controls.minPolarAngle = Math.PI * 0.34;
     controls.maxPolarAngle = Math.PI * 0.56;
-    controls.target.set(0, 0.66, 0);
+    controls.target.set(0, 0.68, 0);
     controls.update();
     // OrbitControls sets touchAction="none" in its constructor; re-allow vertical page scroll on touch devices.
     renderer.domElement.style.touchAction = "pan-y";
@@ -748,6 +748,34 @@ export default function CicaCanvas3D({
           tempEuler,
           tempQuat,
         );
+
+        // Keep right hand cleanly outside Cica's chibi cheek & leaf hat while Wave_One_Hand plays
+        const waveAction = bodyActions.Wave_One_Hand;
+        if (waveAction && (activeBodyAction === waveAction || fadingBodyAction === waveAction)) {
+          const duration = waveAction.getClip().duration || 4.1;
+          const progress = THREE.MathUtils.clamp(waveAction.time / duration, 0, 1);
+          // Smooth bell curve: 0 at arm-down start/end, 1 across the raised waving middle
+          const envelope = Math.min(1, Math.sin(progress * Math.PI) * 1.65);
+          const clearance = envelope * waveAction.getEffectiveWeight();
+          if (clearance > 0.005) {
+            applyBoneEulerOffset(
+              bones.rightArm,
+              -0.32 * clearance,
+              -0.32 * clearance,
+              0,
+              tempEuler,
+              tempQuat,
+            );
+            applyBoneEulerOffset(
+              bones.rightForeArm,
+              -0.52 * clearance,
+              0,
+              0.14 * clearance,
+              tempEuler,
+              tempQuat,
+            );
+          }
+        }
 
         // Subtle thoughtful right-arm gesture while AI is researching
         if (thinkingWeight > 0.005 && !hasWeightedBodyMotion) {
