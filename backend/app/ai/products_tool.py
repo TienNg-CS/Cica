@@ -11,6 +11,7 @@ catalog data into the RAG vector store:
 
 from __future__ import annotations
 
+import functools
 import re
 from dataclasses import dataclass, field
 from typing import Any
@@ -27,6 +28,7 @@ from ..scoring import allergens, analyze, kb
 from ..scoring.allergens import Avoid
 from ..scoring.analysis import ProductAnalysis
 from .knowledge import COMPARE_CUES, INTERACTION_CUES, detect_actives, has_cue
+from .solver import LT_TO_CATEGORY
 
 # ---------------------------------------------------------------------------
 # Mappings between natural language, 55-active IDs, LT codes, and DB Enums
@@ -94,26 +96,57 @@ EXTRA_ACTIVE_CLASS_CUES: list[tuple[ActiveClass, tuple[str, ...]]] = [
     (ActiveClass.sulfur, ("sulfur", "sulphur", "luu huynh")),
 ]
 
-# Map CP-SAT LT step code -> DB Category
-LT_TO_CATEGORY: dict[str, Category] = {
-    "LT01": Category.makeup_remover,
-    "LT02": Category.makeup_remover,
-    "LT03": Category.cleanser,
-    "LT04": Category.treatment,
-    "LT05": Category.treatment,
-    "LT06": Category.treatment,
-    "LT07": Category.toner,
-    "LT08": Category.toner,
-    "LT09": Category.toner,
-    "LT10": Category.essence,
-    "LT11": Category.serum,
-    "LT12": Category.serum,
-    "LT13": Category.treatment,
-    "LT14": Category.treatment,
-    "LT15": Category.moisturizer,
-    "LT17": Category.sunscreen,
-    "LT18": Category.eye_cream,
-}
+# Actives from the 55-active table (plus popular INCI actives) not mapped to ActiveClass enum,
+# matched directly against Full INCI ingredients/names so users can still search products for them.
+EXTRA_INCI_ACTIVES: list[tuple[str, tuple[str, ...], tuple[str, ...]]] = [
+    ("Ectoin", ("ectoin",), ("ectoin",)),
+    ("Squalane", ("squalane",), ("squalane",)),
+    ("Urea", ("urea",), ("urea",)),
+    ("PDRN", ("pdrn", "ca hoi", "sodium dna"), ("sodium dna", "pdrn")),
+    ("Exosome", ("exosome",), ("exosome",)),
+    ("Ốc sên (Snail)", ("oc sen", "snail", "mucin"), ("snail secretion filtrate", "snail")),
+    ("Collagen", ("collagen",), ("collagen",)),
+    ("Ferulic Acid", ("ferulic",), ("ferulic",)),
+    ("SymWhite 377", ("symwhite", "377"), ("phenylethyl resorcinol",)),
+    ("Resveratrol", ("resveratrol",), ("resveratrol",)),
+    ("Astaxanthin", ("astaxanthin",), ("astaxanthin",)),
+    ("Keo ong (Propolis)", ("keo ong", "propolis"), ("propolis",)),
+    ("Tràm trà (Tea Tree)", ("tram tra", "tea tree"), ("melaleuca", "tea tree")),
+    ("Diếp cá (Heartleaf)", ("diep ca", "heartleaf"), ("houttuynia",)),
+    ("Galactomyces", ("galactomyces",), ("galactomyces",)),
+    ("Bifida", ("bifida",), ("bifida",)),
+    ("Enzyme", ("enzyme", "papain", "bromelain"), ("papain", "bromelain")),
+    ("Spicule (Vi kim)", ("spicule", "vi kim", "reedle"), ("hydrolyzed sponge", "spicule")),
+    ("Caffeine", ("caffeine",), ("caffeine",)),
+]
+
+
+@functools.lru_cache(maxsize=2048)
+def _analyze_signature(
+    pid: str,
+    ingredients: tuple[str, ...],
+    actives: tuple[tuple[str, float | None], ...],
+) -> ProductAnalysis:
+    dummy = Product(
+        id=pid,
+        name=pid,
+        brand="cached",
+        category=Category.serum,
+        ingredients=list(ingredients),
+        actives=[],
+    )
+    from ..models import ActiveSpec
+
+    dummy.actives = [ActiveSpec(name=ActiveClass(n), percent=pct) for n, pct in actives]
+    return analyze(dummy)
+
+
+def _analyze_cached(p: Product) -> ProductAnalysis:
+    return _analyze_signature(
+        p.id,
+        tuple(p.ingredients),
+        tuple((a.name.value, a.percent) for a in p.actives),
+    )
 
 BRAND_SHORT_ALIASES: dict[str, str] = {
     "lrp": "La Roche-Posay",
@@ -231,6 +264,8 @@ class ParsedProductQuery:
     wants_lip: bool = False
     wants_lash: bool = False
     textures: list[Texture] = field(default_factory=list)
+    inci_terms: list[tuple[str, tuple[str, ...]]] = field(default_factory=list)
+    actives_any: bool = False
 
 
 # Masks are filed under other categories (mostly moisturizer); they are recommended only when asked for.
@@ -411,15 +446,23 @@ def parse_product_query(
     for cls, cues in EXTRA_ACTIVE_CLASS_CUES:
         if has_cue(list(cues), folded) and cls not in pq.actives:
             pq.actives.append(cls)
+    for label_txt, cues, inci_keys in EXTRA_INCI_ACTIVES:
+        if has_cue(list(cues), folded):
+            entry = (label_txt, inci_keys)
+            if entry not in pq.inci_terms:
+                pq.inci_terms.append(entry)
+    pq.actives_any = bool(re.search(r"\b(?:hoac|hay|or)\b", folded))
 
-    # Skin type (message overrides profile)
-    if re.search(r"\b(da dau|oily)\b", folded):
+    # Skin type (message overrides profile; guard 'da đầu' scalp vs 'da dầu' oily skin)
+    folded_face = re.sub(r"\bda\s+đầu\b", " ", message.lower())
+    folded_face = kb.fold_vietnamese(folded_face)
+    if re.search(r"\b(da dau|nhon|oily)\b", folded_face):
         pq.skin_type = SkinType.oily
-    elif re.search(r"\b(da kho|dry skin|dry)\b", folded):
+    elif re.search(r"\b(da kho|dry skin|dry)\b", folded_face):
         pq.skin_type = SkinType.dry
-    elif re.search(r"\b(hon hop|combination)\b", folded):
+    elif re.search(r"\b(hon hop|combination)\b", folded_face):
         pq.skin_type = SkinType.combination
-    elif re.search(r"\b(da thuong|normal)\b", folded):
+    elif re.search(r"\b(da thuong|normal)\b", folded_face):
         pq.skin_type = SkinType.normal
     elif profile is not None:
         pq.skin_type = profile.skin_type
@@ -483,7 +526,10 @@ def parse_product_query(
         for b in pq.brands
         for tok in re.findall(r"[a-z0-9]+", kb.fold_vietnamese(b))
     }
-    pq.raw_terms = [t for t in tokens if len(t) >= 2 and t not in stop and t not in brand_tokens and not t.endswith("k")]
+    pq.raw_terms = [
+        t for t in tokens
+        if len(t) >= 2 and t not in stop and t not in brand_tokens and not re.fullmatch(r"\d+k", t)
+    ]
 
     return pq
 
@@ -651,7 +697,7 @@ def _match_specific_products(
             score += term_hits * 2.5
 
         if pq.actives:
-            a = analyze(p)
+            a = _analyze_cached(p)
             act_hits = sum(1 for c in pq.actives if c in a.active_classes)
             score += act_hits * 3.0
 
@@ -673,6 +719,19 @@ def _match_specific_products(
                     picked.append(p)
                     break
         if picked:
+            return picked
+
+    # If comparing/combining multiple products without explicit brand names, keep distinct brands first.
+    if not pq.brands and (pq.is_compare or pq.is_combine_check):
+        picked: list[Product] = []
+        seen_brands: set[str] = set()
+        for _, p in scored:
+            if p.brand not in seen_brands:
+                seen_brands.add(p.brand)
+                picked.append(p)
+            if len(picked) >= 3:
+                break
+        if len(picked) >= 2:
             return picked
 
     return [p for _, p in scored[:4]]
@@ -697,17 +756,20 @@ def handle_product_query(
     pq = parse_product_query(message, catalog_brands, profile=profile)
     avoid = Avoid.of(profile) if profile else Avoid()
 
-    # Pure "chấm điểm routine có sẵn" with NO category/brand/active/price filter -> clean handoff to Builder
+    # Pure "chấm điểm routine có sẵn" with NO category/brand/active/price/product-name filter -> clean handoff to Builder
+    has_specific_query = len(pq.raw_terms) >= 2 and (pq.is_audit_or_review or pq.is_compare or pq.is_combine_check)
     if not (
         pq.categories
         or pq.brands
         or pq.actives
+        or pq.inci_terms
         or pq.max_price
         or pq.min_price
         or pq.exclude_flags
         or pq.wants_mask
         or pq.wants_lip
         or pq.wants_lash
+        or has_specific_query
     ):
         return {
             "mode": "handoff",
@@ -725,7 +787,7 @@ def handle_product_query(
         }
 
     # --- MODE A: Specific Product Full-INCI Audit / Head-to-Head Comparison (Cách 3) ---
-    if pq.brands and (pq.is_audit_or_review or pq.is_compare or pq.is_combine_check):
+    if (pq.brands or len(pq.raw_terms) >= 2) and (pq.is_audit_or_review or pq.is_compare or pq.is_combine_check):
         matched = _match_specific_products(all_products, pq)
         if matched:
             cards: list[dict[str, Any]] = []
@@ -733,7 +795,7 @@ def handle_product_query(
             all_analyses: list[tuple[Product, ProductAnalysis]] = []
 
             for p in matched[:3]:
-                a = analyze(p)
+                a = _analyze_cached(p)
                 all_analyses.append((p, a))
                 fit, reasons, warns = _score_product_fit(
                     p,
@@ -807,29 +869,75 @@ def handle_product_query(
             }
 
     # --- MODE B: Live DB Product Search & Recommendation (Cách 1) ---
-    def search_all(f: catalog.Filters) -> tuple[list[Product], int]:
-        # Every match is scored, not only the first page (the catalog sorts by brand name).
-        found, _ = catalog.search(session, f, limit=len(all_products), offset=0)
+    analyzed_all: list[tuple[Product, ProductAnalysis]] = [(p, _analyze_cached(p)) for p in all_products]
+
+    def _matches_inci_terms(p: Product, any_mode: bool) -> bool:
+        if not pq.inci_terms:
+            return True
+        hay = " ".join(p.ingredients).lower() + " " + p.name.lower()
+        hits = [any(k in hay for k in keys) for _, keys in pq.inci_terms]
+        return any(hits) if (any_mode or len(hits) > 1 and pq.actives_any) else all(hits)
+
+    def search_all(
+        f: catalog.Filters,
+        *,
+        actives_any: bool = False,
+        include_inci: bool = True,
+    ) -> tuple[list[tuple[Product, ProductAnalysis]], int]:
+        check_f = (
+            catalog.Filters(
+                categories=f.categories,
+                brands=f.brands,
+                skin_type=f.skin_type,
+                actives=[] if actives_any else f.actives,
+                exclude=f.exclude,
+                min_price=f.min_price,
+                max_price=f.max_price,
+                avoid=f.avoid,
+            )
+            if actives_any
+            else f
+        )
+        matched_pairs: list[tuple[Product, ProductAnalysis]] = []
+        brand_set = set(check_f.brands)
+        cat_set = set(check_f.categories)
+        for p, a in analyzed_all:
+            if cat_set and p.category not in cat_set:
+                continue
+            if brand_set and p.brand not in brand_set:
+                continue
+            if check_f.min_price is not None and (p.price_vnd is None or p.price_vnd < check_f.min_price):
+                continue
+            if check_f.max_price is not None and (p.price_vnd is None or p.price_vnd > check_f.max_price):
+                continue
+            if actives_any and f.actives and not (set(f.actives) & a.active_classes):
+                continue
+            if not catalog._matches(p, a, check_f):
+                continue
+            if include_inci and not _matches_inci_terms(p, any_mode=actives_any):
+                continue
+            matched_pairs.append((p, a))
+
         if pq.wants_lip:
-            found = [p for p in found if is_lip_care(p)]
+            matched_pairs = [(p, a) for p, a in matched_pairs if is_lip_care(p)]
         elif pq.wants_lash:
-            found = [p for p in found if is_lash_care(p)]
+            matched_pairs = [(p, a) for p, a in matched_pairs if is_lash_care(p)]
         else:
-            found = [
-                p for p in found
+            matched_pairs = [
+                (p, a) for p, a in matched_pairs
                 if is_mask(p) == pq.wants_mask
                 and not (pq.wants_mask and is_patch(p))
                 and not is_lip_care(p)
                 and not is_lash_care(p)
             ]
         if pq.wants_exfoliant and not pq.actives and not pq.wants_lip:
-            # 'Tẩy tế bào chết' should not return spot gels that share the treatment category.
-            exfoliants = [p for p in found if is_exfoliant(p, analyze(p))]
-            found = exfoliants or found
+            exfoliants = [(p, a) for p, a in matched_pairs if is_exfoliant(p, a)]
+            matched_pairs = exfoliants or matched_pairs
         if pq.textures:
-            tex_hits = [p for p in found if p.texture in pq.textures]
-            found = tex_hits or found
-        return found, len(found)
+            tex_hits = [(p, a) for p, a in matched_pairs if p.texture in pq.textures]
+            matched_pairs = tex_hits or matched_pairs
+        matched_pairs.sort(key=lambda pair: (kb.fold_vietnamese(pair[0].brand), kb.fold_vietnamese(pair[0].name)))
+        return matched_pairs, len(matched_pairs)
 
     filters = catalog.Filters(
         categories=pq.categories,
@@ -841,11 +949,37 @@ def handle_product_query(
         max_price=pq.max_price,
         avoid=avoid,
     )
-    candidates, total = search_all(filters)
+    candidates, total = search_all(filters, actives_any=pq.actives_any)
+
+    # If user listed multiple actives/INCI terms without 'hoặc' and zero bottles contain ALL of them, retry with ANY.
+    if not candidates and not pq.actives_any and (len(pq.actives) >= 2 or len(pq.inci_terms) >= 2):
+        candidates, total = search_all(filters, actives_any=True)
+
+    # If user asked for both an ActiveClass AND an extra INCI term (e.g. 'PDRN hoặc Bakuchiol'), allow matching either.
+    if not candidates and pq.actives and pq.inci_terms and pq.actives_any:
+        cand_act, _ = search_all(filters, actives_any=True, include_inci=False)
+        f_inci_only = catalog.Filters(
+            categories=pq.categories,
+            brands=pq.brands,
+            skin_type=pq.skin_type,
+            actives=[],
+            exclude=pq.exclude_flags,
+            min_price=pq.min_price,
+            max_price=pq.max_price,
+            avoid=avoid,
+        )
+        cand_inci, _ = search_all(f_inci_only, actives_any=True, include_inci=True)
+        seen_ids: set[str] = set()
+        merged: list[tuple[Product, ProductAnalysis]] = []
+        for p, a in [*cand_inci, *cand_act]:
+            if p.id not in seen_ids:
+                seen_ids.add(p.id)
+                merged.append((p, a))
+        candidates, total = merged, len(merged)
 
     # Graceful relaxation if strict filters returned 0 results
     relaxed_note = ""
-    if not candidates and (pq.actives or pq.skin_type or pq.max_price):
+    if not candidates and (pq.actives or pq.inci_terms or pq.skin_type or pq.max_price):
         relaxed = catalog.Filters(
             categories=pq.categories,
             brands=pq.brands,
@@ -853,7 +987,7 @@ def handle_product_query(
             exclude=pq.exclude_flags,
             avoid=avoid,
         )
-        candidates, total = search_all(relaxed)
+        candidates, total = search_all(relaxed, actives_any=True)
         if candidates:
             relaxed_note = (
                 " *(Mình đã nới nhẹ điều kiện giá/loại da để tìm các lựa chọn an toàn gần nhất còn khớp dị ứng của bạn.)*"
@@ -861,8 +995,34 @@ def handle_product_query(
                 else " *(Relaxed price/skin-type slightly while keeping your allergy filters intact.)*"
             )
 
-    if not candidates and pq.brands:
-        # Brand name asked, maybe category didn't match exact SKU
+    if not candidates and pq.brands and (pq.categories or pq.actives or pq.inci_terms):
+        # Brand requested doesn't carry that category/active -> drop brand BEFORE dropping category/active!
+        relaxed_no_brand = catalog.Filters(
+            categories=pq.categories,
+            skin_type=pq.skin_type,
+            actives=pq.actives,
+            exclude=pq.exclude_flags,
+            max_price=pq.max_price,
+            avoid=avoid,
+        )
+        candidates, total = search_all(relaxed_no_brand, actives_any=True)
+        if not candidates:
+            relaxed_no_brand_loose = catalog.Filters(
+                categories=pq.categories,
+                actives=pq.actives,
+                exclude=pq.exclude_flags,
+                avoid=avoid,
+            )
+            candidates, total = search_all(relaxed_no_brand_loose, actives_any=True)
+        if candidates:
+            brand_txt = ", ".join(pq.brands)
+            relaxed_note = (
+                f" *(Kho hiện chưa có đúng dòng sản phẩm bạn tìm của {brand_txt}, nên mình gợi ý các lựa chọn phù hợp nhất từ hãng khác còn khớp tiêu chí & dị ứng của bạn.)*"
+                if lang == "vi"
+                else f" *(Our catalog has no exact match for that category/active from {brand_txt}, so here are the best matching alternatives from other brands.)*"
+            )
+
+    if not candidates and pq.brands and not (pq.categories or pq.actives or pq.inci_terms):
         relaxed_b = catalog.Filters(brands=pq.brands, avoid=avoid)
         candidates, total = search_all(relaxed_b)
 
@@ -879,8 +1039,7 @@ def handle_product_query(
         }
 
     ranked: list[tuple[int, dict[str, Any]]] = []
-    for p in candidates:
-        a = analyze(p)
+    for p, a in candidates:
         fit, reasons, warns = _score_product_fit(
             p,
             a,
@@ -895,11 +1054,20 @@ def handle_product_query(
             has_fungal_acne=has_fungal_acne,
             lang=lang,
         )
+        if pq.inci_terms:
+            hay_inci = " ".join(p.ingredients).lower() + " " + p.name.lower()
+            matched_labels = [lbl for lbl, keys in pq.inci_terms if any(k in hay_inci for k in keys)]
+            if matched_labels:
+                fit = min(100, fit + 10)
+                reasons.insert(
+                    0,
+                    (f"Chứa đúng thành phần cần tìm: {', '.join(matched_labels)}" if lang == "vi" else f"Contains target ingredient(s): {', '.join(matched_labels)}"),
+                )
         # Mild boost if extra name tokens match
         if pq.raw_terms:
             hay = kb.fold_vietnamese(f"{p.name} {p.brand}")
             fit = min(100, fit + min(6, sum(3 for t in pq.raw_terms if t in hay)))
-        card = to_product_card_dict(p, a, fit_score=fit, fit_reasons=reasons, allergen_warnings=warns, lang=lang)
+        card = to_product_card_dict(p, a, fit_score=fit, fit_reasons=reasons[:3], allergen_warnings=warns, lang=lang)
         ranked.append((fit, card))
 
     ranked.sort(key=lambda kv: (-kv[0], kv[1]["price_vnd"] or 9_999_999))
@@ -926,6 +1094,8 @@ def handle_product_query(
         filter_bits.append(", ".join(pq.brands))
     if pq.actives:
         filter_bits.append(", ".join(_lbl(L.ACTIVE, a, a.value, lang) for a in pq.actives))
+    if pq.inci_terms:
+        filter_bits.append(", ".join(lbl for lbl, _ in pq.inci_terms))
     if pq.max_price:
         filter_bits.append(f"≤ {_format_vnd(pq.max_price)}")
     if "fragrance" in pq.exclude_flags:
@@ -992,10 +1162,16 @@ def attach_products_to_routine_card(
 
     # Pre-analyze catalog once for fast multi-step matching
     analyzed_by_cat: dict[Category, list[tuple[Product, ProductAnalysis]]] = {}
+    clay_masks: list[tuple[Product, ProductAnalysis]] = []
     for p in all_products:
-        if is_mask(p) or is_lip_care(p) or is_lash_care(p):
+        if is_lip_care(p) or is_lash_care(p):
             continue
-        analyzed_by_cat.setdefault(p.category, []).append((p, analyze(p)))
+        a = _analyze_cached(p)
+        if is_mask(p):
+            if any(k in kb.fold_vietnamese(p.name) for k in ("dat set", "clay", "kaolin", "bentonite")) and not is_patch(p):
+                clay_masks.append((p, a))
+            continue
+        analyzed_by_cat.setdefault(p.category, []).append((p, a))
 
     # Count distinct product slots to compute reasonable per-step budget guideline
     unique_slots: set[tuple[str, int | None]] = set()
@@ -1017,7 +1193,10 @@ def attach_products_to_routine_card(
             return []
 
         target_cls = SOLVER_ID_TO_ACTIVE_CLASS.get(active_id) if active_id is not None else None
-        pool = list(analyzed_by_cat.get(cat, []))
+        if lt == "LT16" and clay_masks:
+            pool = list(clay_masks)
+        else:
+            pool = list(analyzed_by_cat.get(cat, []))
         # For treatment/serum steps with a specific active, search both serum and treatment categories
         if cat in (Category.serum, Category.treatment) and target_cls is not None:
             other = Category.treatment if cat == Category.serum else Category.serum
