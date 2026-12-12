@@ -175,3 +175,68 @@ def test_ai_ml_health_and_meta_endpoints_expose_phase2_and_phase3_telemetry(tmp_
         assert meta["ml_models"]["intent_classifier"]["loaded"] is True
     finally:
         app.dependency_overrides.pop(get_session, None)
+
+
+def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one():
+    from app.ai.service import AiChatRequest, ChatTurn, handle_chat
+    from app.db import UserStateRow
+    from app.models import Concern, Profile, Sensitivity, SkinType
+    from tests.eval_stress_loop import _build_test_session
+
+    db, uid, _ = _build_test_session()
+    try:
+        prof = Profile(
+            skin_type=SkinType.oily,
+            sensitivity=Sensitivity.high,
+            concerns=[Concern.acne, Concern.pores],
+            avoid_fragrance=True,
+            budget_vnd=1_000_000,
+        )
+        # 1. Aspirin/Salicylate allergy + barrier damage question must answer via PubMed RAG, NOT paused routine builder
+        r1 = handle_chat(
+            AiChatRequest(
+                message="Nếu dị ứng Aspirin/Salicylate hoặc da đang đỏ kích ứng do vỡ hàng rào thì dùng gì cậu",
+                profile=prof,
+            ),
+            db,
+        )
+        assert r1.intent == "knowledge_qa"
+        assert r1.refusal is False
+        assert any(c.doc_id.startswith("KB-TRBL-01") for c in r1.citations)
+
+        # 2. Repeated-letter greeting 'Alloo' must route to chitchat, never refusal
+        r2 = handle_chat(AiChatRequest(message="Alloo", profile=prof), db)
+        assert r2.intent == "chitchat"
+        assert r2.refusal is False
+
+        # 3. Signed-in user with Skin Quiz saved in DB UserStateRow (even when request.profile=None)
+        st = db.get(UserStateRow, uid)
+        if st is None:
+            db.add(UserStateRow(user_id=uid, profile=prof.model_dump(mode="json")))
+        else:
+            st.profile = prof.model_dump(mode="json")
+        db.commit()
+
+        r3 = handle_chat(AiChatRequest(message="Tìm cho srm hợp cho da tớ", profile=None), db, user_id=uid)
+        assert r3.intent == "product_handoff"
+        assert len(r3.products) >= 1
+        assert "Skin Quiz" in r3.reply
+
+        # 4. Follow-up narrowing to 1 single best product must carry over cleanser + Skin Quiz and return 1 top pick
+        r4 = handle_chat(
+            AiChatRequest(
+                message="Tìm 1 sản phẩm hợp nhất thì sao cậu",
+                history=[
+                    ChatTurn(role="user", text="Tìm cho srm hợp cho da tớ"),
+                    ChatTurn(role="assistant", text=r3.reply),
+                ],
+                profile=None,
+            ),
+            db,
+            user_id=uid,
+        )
+        assert r4.intent == "product_handoff"
+        assert r4.refusal is False
+        assert len(r4.products) == 1
+    finally:
+        db.close()

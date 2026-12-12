@@ -260,14 +260,14 @@ export function AiClient({
         setRoutine(localRoutine);
       }
     }
-    if (initialProfile) return;
     const local = loadProfile();
-    if (local) setProfile(local);
+    if (!initialProfile && local) setProfile(local);
     if (!signedIn) return;
     api
       .getState()
       .then((st) => {
         if (st.profile) setProfile(st.profile);
+        else if (local) setProfile(local);
         if (st.routine) setRoutine(st.routine);
       })
       .catch(() => undefined);

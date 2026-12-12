@@ -1272,6 +1272,14 @@ def handle_product_query(
         card = to_product_card_dict(p, a, fit_score=fit, fit_reasons=reasons[:3], allergen_warnings=warns, lang=lang)
         ranked.append((fit + sem_boost, fit, card))
 
+    pick_one = bool(
+        re.search(
+            r"\b(?:(?:1|mot)\s+(?:san pham|chai|loai|tuyp|mon|cai|product)|hop nhat|phu hop nhat|tot nhat|duy nhat|chon\s+1|top\s*1|best one|pick one|single best)\b",
+            kb.fold_vietnamese(message),
+        )
+    )
+    max_cards = 1 if pick_one else 5
+
     ranked.sort(key=lambda kv: (-kv[0], -kv[1], kv[2]["price_vnd"] or 9_999_999))
     # Brand diversity: max 2 per brand when user didn't filter to a single brand
     top_cards: list[dict[str, Any]] = []
@@ -1282,7 +1290,7 @@ def handle_product_query(
             continue
         brand_counts[b] = brand_counts.get(b, 0) + 1
         top_cards.append(card)
-        if len(top_cards) >= 5:
+        if len(top_cards) >= max_cards:
             break
 
     lines = [
@@ -1298,19 +1306,35 @@ def handle_product_query(
         filter_bits.append(", ".join(_lbl(L.ACTIVE, a, a.value, lang) for a in pq.actives))
     if pq.inci_terms:
         filter_bits.append(", ".join(lbl for lbl, _ in pq.inci_terms))
+    if pq.skin_type is not None:
+        filter_bits.append(_lbl(L.SKIN_TYPE, pq.skin_type, pq.skin_type.value, lang))
     if pq.max_price:
         filter_bits.append(f"≤ {_format_vnd(pq.max_price)}")
     if "fragrance" in pq.exclude_flags:
         filter_bits.append("không hương liệu" if lang == "vi" else "fragrance-free")
 
     criteria_txt = " • ".join(filter_bits) if filter_bits else ("hồ sơ da của bạn" if lang == "vi" else "your skin profile")
-    fallback_reply = (
-        f"Mình tìm thấy **{total} sản phẩm** khớp tiêu chí ({criteria_txt}) trong kho dữ liệu — dưới đây là **{len(top_cards)} lựa chọn nổi bật nhất** đã quét Full INCI & lọc dị ứng:{relaxed_note}\n\n"
-        + "\n".join(lines)
-        if lang == "vi"
-        else f"Found **{total} matching product(s)** ({criteria_txt}) in our live catalog — here are the top **{len(top_cards)} INCI-verified picks**:{relaxed_note}\n\n"
-        + "\n".join(lines)
+    profile_source_note = (
+        " (đã tự động lọc theo **Hồ sơ Skin Quiz** của bạn)"
+        if (profile is not None and lang == "vi")
+        else (" (automatically matched to your **Skin Quiz profile**)" if profile is not None else "")
     )
+    if pick_one and top_cards:
+        fallback_reply = (
+            f"Dựa trên tiêu chí ({criteria_txt}){profile_source_note}, đây là **1 lựa chọn phù hợp nhất** trong {total} sản phẩm khớp kho dữ liệu:{relaxed_note}\n\n"
+            + "\n".join(lines)
+            if lang == "vi"
+            else f"Based on ({criteria_txt}){profile_source_note}, here is the **#1 best match** out of {total} catalog products:{relaxed_note}\n\n"
+            + "\n".join(lines)
+        )
+    else:
+        fallback_reply = (
+            f"Mình tìm thấy **{total} sản phẩm** khớp tiêu chí ({criteria_txt}){profile_source_note} — dưới đây là **{len(top_cards)} lựa chọn nổi bật nhất** đã quét Full INCI & lọc dị ứng:{relaxed_note}\n\n"
+            + "\n".join(lines)
+            if lang == "vi"
+            else f"Found **{total} matching product(s)** ({criteria_txt}){profile_source_note} — here are the top **{len(top_cards)} INCI-verified picks**:{relaxed_note}\n\n"
+            + "\n".join(lines)
+        )
     return {
         "mode": "product_search",
         "products": top_cards,
