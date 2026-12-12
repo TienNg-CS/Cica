@@ -743,19 +743,36 @@ export function AiClient({
                     <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
                       <ClipboardListIcon className="size-4" />
                     </span>
-                    <div className="grid gap-0.5">
-                      <p className="text-sm font-semibold text-foreground">
-                        {t("Muốn AI cá nhân hóa chuẩn xác theo nền da của bạn?", "Want personalized answers tailored to your skin?")}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        {t("Trả lời 6 câu Skin Quiz (loại da, độ nhạy cảm, mối lo, kinh nghiệm, ngân sách & dị ứng), dùng chung với hồ sơ da của bạn.", "Answer the 6-question Skin Quiz (skin type, sensitivity, concerns, experience, budget & allergies), shared with your skin profile.")}
-                      </p>
-                    </div>
+                    {/* With a saved profile, say which one the answers use instead of asking for the quiz again. */}
+                    {profile ? (
+                      <div className="grid gap-0.5" data-testid="ai-profile-banner">
+                        <p className="text-sm font-semibold text-foreground">
+                          {t("AI đang trả lời theo hồ sơ da của bạn", "Answers use your skin profile")}
+                        </p>
+                        <p className="text-xs text-muted-foreground">{profileSummary(profile)}</p>
+                      </div>
+                    ) : (
+                      <div className="grid gap-0.5">
+                        <p className="text-sm font-semibold text-foreground">
+                          {t("Muốn AI cá nhân hóa chuẩn xác theo nền da của bạn?", "Want personalized answers tailored to your skin?")}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {t("Trả lời 6 câu Skin Quiz (loại da, độ nhạy cảm, mối lo, kinh nghiệm, ngân sách & dị ứng), dùng chung với hồ sơ da của bạn.", "Answer the 6-question Skin Quiz (skin type, sensitivity, concerns, experience, budget & allergies), shared with your skin profile.")}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                  <Button type="button" size="sm" onClick={() => setQuizOpen(true)}>
-                    <SparklesIcon className="size-3.5" />
-                    {t("Bắt đầu Skin Quiz", "Start Skin Quiz")}
-                  </Button>
+                  {profile ? (
+                    <Button type="button" size="sm" variant="outline" className="bg-card" onClick={() => setQuizOpen(true)}>
+                      <ClipboardListIcon className="size-3.5 text-primary" />
+                      {t("Cập nhật Skin Quiz", "Update Skin Quiz")}
+                    </Button>
+                  ) : (
+                    <Button type="button" size="sm" onClick={() => setQuizOpen(true)}>
+                      <SparklesIcon className="size-3.5" />
+                      {t("Bắt đầu Skin Quiz", "Start Skin Quiz")}
+                    </Button>
+                  )}
                 </div>
 
                 <div className="grid gap-2.5 sm:grid-cols-2" data-testid="ai-suggestions">
