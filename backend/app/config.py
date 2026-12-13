@@ -60,6 +60,10 @@ class Settings:
     # as Render's free plan block outgoing SMTP ports. The sender is SMTP_FROM, which must be a
     # sender verified in Brevo.
     brevo_api_key: str = os.getenv("BREVO_API_KEY", "")
+    # Mailjet HTTP API (API key + secret key), the same idea as Brevo. Used when Brevo is not set;
+    # SMTP_FROM must be a sender address validated in Mailjet.
+    mailjet_api_key: str = os.getenv("MAILJET_API_KEY", "")
+    mailjet_secret_key: str = os.getenv("MAILJET_SECRET_KEY", "")
     # Reading product labels from photos (OpenRouter). Photo reading is off when the key is empty.
     openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "")
     label_reader_model: str = os.getenv("LABEL_READER_MODEL", "google/gemini-3.8-flash")

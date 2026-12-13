@@ -5,7 +5,7 @@
 | Frontend (Next.js, thư mục `frontend/`) | Vercel | Hobby (miễn phí) |
 | Backend (FastAPI, thư mục `backend/`) | Render, cấu hình sẵn trong `render.yaml` | Free |
 | Database (PostgreSQL) | Supabase | Free |
-| Email (mã xác minh, đặt lại mật khẩu) | Brevo, gửi qua HTTP API | Free (300 email/ngày) |
+| Email (mã xác minh, đặt lại mật khẩu) | Mailjet, gửi qua HTTP API | Free (khoảng 200 email/ngày) |
 
 Deploy từ nhánh `main`. Làm theo đúng thứ tự dưới đây, vì bước sau cần địa chỉ của bước trước.
 
@@ -22,15 +22,17 @@ Phải dùng **Session pooler**, không dùng *Direct connection*: kết nối t
 
 Không cần tạo bảng bằng tay: backend tự chạy migration và nạp danh mục sản phẩm mỗi lần khởi động.
 
-## 2. Brevo (email)
+## 2. Mailjet (email)
 
-1. Đăng ký tài khoản Brevo.
-2. **Senders, Domains & Dedicated IPs → Senders → Add a sender**: nhập tên `SkinRoutine` và email nhóm dùng để gửi (ví dụ một địa chỉ Gmail), rồi bấm link xác nhận Brevo gửi tới email đó.
-3. **SMTP & API → API Keys → Generate a new API key**. Copy key (bắt đầu bằng `xkeysib-`); key chỉ hiện một lần.
+1. Đăng ký tài khoản Mailjet, chọn gói Free.
+2. Xác nhận email người gửi: **Account settings → Senders & Domains → Add a sender address**. Nhập email nhóm dùng để gửi (ví dụ một địa chỉ Gmail), rồi bấm link xác nhận Mailjet gửi tới email đó.
+3. Lấy key: **Account settings → API Key Management**. Copy **API Key** và **Secret Key**. Secret Key có thể chỉ hiện một lần; lỡ mất thì tạo lại.
 
-Không dùng Gmail SMTP: gói Free của Render chặn các cổng SMTP (25, 465, 587), mail sẽ không đi. Brevo gửi qua HTTPS nên không bị chặn.
+Không dùng Gmail SMTP: gói Free của Render chặn các cổng SMTP (25, 465, 587), mail sẽ không đi. Mailjet gửi qua HTTPS nên không bị chặn.
 
-Email gửi từ địa chỉ `@gmail.com` qua Brevo đôi khi vào mục Spam. Khi test, nhớ xem cả Spam. Muốn chắc chắn hơn thì xác minh một tên miền riêng trong Brevo.
+Email gửi từ địa chỉ `@gmail.com` qua Mailjet có thể vào mục Spam. Khi test, nhớ xem cả Spam. Tài khoản Mailjet mới đôi khi bị xét duyệt trước khi được gửi; nếu Mailjet báo vậy, làm theo hướng dẫn của họ.
+
+Code cũng hỗ trợ Brevo: đặt `BREVO_API_KEY` thay cho hai key Mailjet.
 
 ## 3. Render (backend)
 
@@ -40,7 +42,8 @@ Email gửi từ địa chỉ `@gmail.com` qua Brevo đôi khi vào mục Spam. 
    | Biến | Giá trị |
    |---|---|
    | `DATABASE_URL` | Chuỗi Session pooler ở bước 1 |
-   | `BREVO_API_KEY` | Key ở bước 2 |
+   | `MAILJET_API_KEY` | API Key ở bước 2 |
+   | `MAILJET_SECRET_KEY` | Secret Key ở bước 2 |
    | `SMTP_FROM` | `SkinRoutine <email-sender-đã-xác-minh@gmail.com>` |
    | `GOOGLE_CLIENT_ID` | Client ID của Google Sign-in (để trống thì tắt đăng nhập Google) |
    | `OPENROUTER_API_KEY` | Không bắt buộc. Để trống thì AI vẫn trả lời từ tài liệu, chỉ không có AI viết lại câu trả lời và không đọc nhãn từ ảnh |
@@ -68,11 +71,11 @@ Email gửi từ địa chỉ `@gmail.com` qua Brevo đôi khi vào mục Spam. 
 - Làm quiz, vào Routine builder, thử trang AI.
 - Đăng xuất rồi đăng nhập lại: routine vẫn còn, tức là database Supabase đang hoạt động.
 
-Nếu không nhận được mail: Render → **Logs**, tìm dòng `Brevo refused email`. Brevo ghi rõ lý do, thường là sender chưa xác minh hoặc API key sai.
+Nếu không nhận được mail: Render → **Logs**, tìm dòng `Mailjet refused email`. Mailjet ghi rõ lý do, thường là sender chưa xác nhận hoặc key sai.
 
 ## Lưu ý khi dùng gói miễn phí
 
 - **Render Free ngủ** sau khoảng 15 phút không có request; lần mở đầu tiên sau đó phải chờ khoảng 1 phút. Trước khi demo, mở trang vài phút trước.
 - **Supabase Free tạm dừng project** nếu lâu không dùng; vào dashboard bấm *Restore* là chạy lại.
-- **Brevo Free**: 300 email mỗi ngày.
+- **Mailjet Free**: khoảng 200 email mỗi ngày.
 - Backend chạy **một tiến trình** (lệnh khởi động trong `render.yaml`): AI giữ chỉ mục tìm kiếm và giới hạn số lần gọi mô hình mỗi ngày trong bộ nhớ. Đừng thêm `--workers`.

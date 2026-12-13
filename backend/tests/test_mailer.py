@@ -71,3 +71,57 @@ def test_without_brevo_or_smtp_prints_to_log(monkeypatch, capsys):
     mailer.send("user@example.com", "Subject here", "Body here")
 
     assert "Body here" in capsys.readouterr().out
+
+
+class _JsonResp(_Resp):
+    def __init__(self, status_code: int, data: dict):
+        super().__init__(status_code, str(data))
+        self._data = data
+
+    def json(self):
+        return self._data
+
+
+def test_mailjet_used_when_keys_set(monkeypatch):
+    calls = []
+
+    def fake_post(url, json, auth, timeout):
+        calls.append((url, json, auth))
+        return _JsonResp(200, {"Messages": [{"Status": "success"}]})
+
+    _use(monkeypatch, brevo_api_key="", mailjet_api_key="pub", mailjet_secret_key="sec",
+         smtp_from="SkinRoutine <team@example.com>", smtp_host="smtp.example.com")
+    monkeypatch.setattr(httpx, "post", fake_post)
+    monkeypatch.setattr(mailer.smtplib, "SMTP", lambda *a, **k: (_ for _ in ()).throw(AssertionError("SMTP must not be used")))
+
+    mailer.send("user@example.com", "Mã xác minh", "123456")
+
+    assert calls == [(
+        mailer.MAILJET_URL,
+        {"Messages": [{
+            "From": {"Email": "team@example.com", "Name": "SkinRoutine"},
+            "To": [{"Email": "user@example.com"}],
+            "Subject": "Mã xác minh",
+            "TextPart": "123456",
+        }]},
+        ("pub", "sec"),
+    )]
+
+
+def test_mailjet_error_is_logged_not_raised(monkeypatch, caplog):
+    _use(monkeypatch, brevo_api_key="", mailjet_api_key="pub", mailjet_secret_key="s3cr3t-value", smtp_from="team@example.com")
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: _JsonResp(200, {"Messages": [{"Status": "error", "Errors": ["sender not validated"]}]}))
+
+    mailer.send("user@example.com", "s", "b")
+
+    assert "Mailjet refused" in caplog.text
+    assert "s3cr3t-value" not in caplog.text
+
+
+def test_mailjet_needs_both_keys(monkeypatch, capsys):
+    _use(monkeypatch, brevo_api_key="", mailjet_api_key="pub", mailjet_secret_key="", smtp_host="")
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: (_ for _ in ()).throw(AssertionError("no HTTP call expected")))
+
+    mailer.send("user@example.com", "Subject", "Body text")
+
+    assert "Body text" in capsys.readouterr().out
