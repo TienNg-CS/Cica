@@ -125,3 +125,33 @@ def test_mailjet_needs_both_keys(monkeypatch, capsys):
     mailer.send("user@example.com", "Subject", "Body text")
 
     assert "Body text" in capsys.readouterr().out
+
+
+def test_resend_used_first_when_key_set(monkeypatch):
+    calls = []
+
+    def fake_post(url, json, headers, timeout):
+        calls.append((url, json, headers))
+        return _Resp(200, '{"id":"x"}')
+
+    _use(monkeypatch, resend_api_key="re_test", brevo_api_key="brevo", mailjet_api_key="pub", mailjet_secret_key="sec",
+         smtp_from="SkinRoutine <no-reply@skinroutine.id.vn>")
+    monkeypatch.setattr(httpx, "post", fake_post)
+
+    mailer.send("user@example.com", "Mã xác minh", "123456")
+
+    assert calls == [(
+        mailer.RESEND_URL,
+        {"from": "SkinRoutine <no-reply@skinroutine.id.vn>", "to": ["user@example.com"], "subject": "Mã xác minh", "text": "123456"},
+        {"Authorization": "Bearer re_test"},
+    )]
+
+
+def test_resend_refusal_is_logged_not_raised(monkeypatch, caplog):
+    _use(monkeypatch, resend_api_key="re_s3cr3t", smtp_from="no-reply@skinroutine.id.vn")
+    monkeypatch.setattr(httpx, "post", lambda *a, **k: _Resp(403, '{"message":"The domain is not verified"}'))
+
+    mailer.send("user@example.com", "s", "b")
+
+    assert "domain is not verified" in caplog.text
+    assert "re_s3cr3t" not in caplog.text

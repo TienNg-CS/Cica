@@ -24,13 +24,11 @@ services:
         sync: false
       - key: CORS_ORIGINS
         sync: false
-      # Email through Mailjet's HTTP API: Render's free plan blocks SMTP ports.
-      # (Brevo works too: set BREVO_API_KEY instead of these two.)
-      - key: MAILJET_API_KEY
+      # Email through Resend's HTTP API: Render's free plan blocks SMTP ports.
+      # (Brevo or Mailjet work too: BREVO_API_KEY, or MAILJET_API_KEY + MAILJET_SECRET_KEY.)
+      - key: RESEND_API_KEY
         sync: false
-      - key: MAILJET_SECRET_KEY
-        sync: false
-      # A sender validated in Mailjet, e.g. SkinRoutine <yourname@gmail.com>.
+      # An address on the domain verified in Resend, e.g. SkinRoutine <no-reply@yourdomain.id.vn>.
       - key: SMTP_FROM
         sync: false
       - key: GOOGLE_CLIENT_ID

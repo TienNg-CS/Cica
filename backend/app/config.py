@@ -60,6 +60,8 @@ class Settings:
     # as Render's free plan block outgoing SMTP ports. The sender is SMTP_FROM, which must be a
     # sender verified in Brevo.
     brevo_api_key: str = os.getenv("BREVO_API_KEY", "")
+    # Resend HTTP API key (re_...). Used first when set; SMTP_FROM must use a domain verified in Resend.
+    resend_api_key: str = os.getenv("RESEND_API_KEY", "")
     # Mailjet HTTP API (API key + secret key), the same idea as Brevo. Used when Brevo is not set;
     # SMTP_FROM must be a sender address validated in Mailjet.
     mailjet_api_key: str = os.getenv("MAILJET_API_KEY", "")
