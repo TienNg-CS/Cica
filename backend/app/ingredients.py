@@ -384,9 +384,10 @@ def explain_one(
     declared: dict[ActiveClass, float | None],
     avoid: Avoid | None = None,
     line: int | None = None,
-    spf: bool = True,
+    spf: bool | None = None,
 ) -> IngredientInfo:
-    """`position` is 0-based; the result uses 1-based positions like a label.
+    """`position` is 0-based; the result uses 1-based positions like a label. `spf` says whether the
+    product is a sunscreen or sold with an SPF (None: a single ingredient looked up on its own).
 
     `line` is the index of the ~1% line on this label (kb.one_percent_line), if known.
     """
@@ -441,10 +442,18 @@ def explain_one(
         flags=flags,
         notes=notes,
     )
-    if active is not None and active.cls == ActiveClass.uv_filter and not spf:
+    if active is not None and active.cls == ActiveClass.uv_filter and spf is False:
         # Same rule as the scorer: a UV filter outside a sunscreen or SPF product is not a sunscreen.
         pass
-    elif active is not None and kb.is_trace(active.cls, position, line, declared, raw):
+    elif active is not None and spf is True and active.cls in kb.LOW_DOSE_IN_SUNSCREEN and kb.is_trace(active.cls, position, line, declared, raw, True):
+        info.irritation = 0
+        info.notes.append(T(
+            f"Trong kem chống nắng, {ACTIVE[active.cls]} chỉ có lượng nhỏ (làm mịn, chống oxy hoá hoặc chỉnh pH), "
+            "không phải để tẩy da chết hay trị liệu, nên không được tính khi chấm điểm routine.",
+            f"In a sunscreen, {ACTIVE[active.cls]} is only a small amount (texture, antioxidant or pH), "
+            "not an exfoliating or treatment dose, so it doesn't count when scoring the routine.",
+        ))
+    elif active is not None and kb.is_trace(active.cls, position, line, declared, raw, spf is True):
         # Same rule as the scorer: a pinch near the end of the list is not a treatment.
         info.irritation = 0
         info.notes.append(T(
@@ -464,6 +473,6 @@ def explain_one(
 def explain(product: ProductOut, avoid: Avoid | None = None) -> ProductDetail:
     declared = {spec.name: spec.percent for spec in product.actives}
     line = kb.one_percent_line(product.ingredients)
-    spf = product.category == Category.sunscreen or kb.SPF_NAME.search(product.name.lower()) is not None
+    spf = kb.is_spf_product(product.category.value, product.name)
     details = [explain_one(raw, i, declared, avoid, line, spf) for i, raw in enumerate(product.ingredients) if raw.strip()]
     return ProductDetail(**product.model_dump(), ingredient_details=details, roles={k: ROLE_LABELS[k] for k in ROLE_LABELS})
