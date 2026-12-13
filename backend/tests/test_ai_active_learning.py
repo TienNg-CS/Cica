@@ -323,5 +323,11 @@ def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one(
         assert r16.intent == "product_handoff"
         assert "Full INCI" in r16.reply
         assert "chấm điểm toàn bộ routine" not in r16.reply.lower()
+
+        # 17. Inflammatory acne question ending in 'cậu' ('Da bị mụn viêm thì làm gì cậu') must answer with AAD 2024 protocol, not Routine Builder handoff
+        r17 = handle_chat(AiChatRequest(message="Da bị mụn viêm thì làm gì cậu", profile=prof), db)
+        assert r17.intent == "knowledge_qa"
+        assert r17.refusal is False
+        assert any(c.doc_id.startswith("KB-SCI-03") for c in r17.citations)
     finally:
         db.close()

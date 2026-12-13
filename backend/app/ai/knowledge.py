@@ -180,7 +180,7 @@ ROUTINE_EXPLICIT_CUES = [
 # A message shaped like a question ('... là sao?', 'how do I ...') asks for an explanation, even
 # when it names a skin type or goal; it should not silently turn into a generated routine.
 QUESTION_CUES = [
-    "la sao", "the nao", "lam sao", "tai sao", "vi sao", "co nen", "co can", "co phai", "khac gi",
+    "la sao", "the nao", "lam sao", "lam gi", "tai sao", "vi sao", "co nen", "co can", "co phai", "khac gi",
     "how ", "what ", "why ", "is my ", "should i ", "do i ", "can i ", " vs ", "difference",
     " bao nhieu ", " khi nao ", " kieu gi ", " cho nao ", " duoc khong ", " la gi ",
 ]
@@ -856,9 +856,16 @@ def infer_doc_types(text: str, intent: str, mentioned_actives: list[int]) -> set
     return selected
 
 
+_TRAILING_VOCATIVES = frozenset(
+    {"cau", "ban", "cica", "bot", "ad", "shop", "em", "anh", "chi", "nha", "nhe", "a", "vay", "the", "ha", "hen", "oi"}
+)
+
+
 def is_question(text: str) -> bool:
     folded = f" {fold_vietnamese(text)} "
     words = re.findall(r"[a-z0-9]+", folded)
+    while len(words) > 1 and words[-1] in _TRAILING_VOCATIVES:
+        words.pop()
     return (
         text.strip().endswith("?")
         or bool(words and words[-1] in QUESTION_ENDINGS)
