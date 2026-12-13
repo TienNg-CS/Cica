@@ -408,6 +408,20 @@ _LEAKED_SCRATCHPAD = re.compile(
 )
 
 
+# Reasoning models (e.g. Gemini 3.x Flash) may still spend hidden "thinking"
+# tokens out of max_tokens even with effort "none", which truncates the visible
+# answer mid-sentence. Callers pass the visible budget they want; we add
+# headroom (only tokens actually generated are billed).
+_REASONING_HEADROOM_TOKENS = 1536
+
+
+_LOW_REASONING: dict[str, Any] = {"reasoning": {"effort": "low", "exclude": True}}
+
+
+def _token_budget(max_tokens: int) -> int:
+    return max_tokens + _REASONING_HEADROOM_TOKENS
+
+
 def _sanitize_llm_output(raw: str | None) -> str | None:
     """Strip leaked reasoning blocks and reject truncated/scratchpad model outputs."""
     if not isinstance(raw, str):
@@ -440,7 +454,7 @@ def _openrouter_chat(
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": user_prompt},
         ],
-        "max_tokens": max_tokens,
+        "max_tokens": _token_budget(max_tokens),
         "temperature": temperature,
     }
     body = {**base_body, "reasoning": {"effort": "none", "exclude": True}}
@@ -453,7 +467,10 @@ def _openrouter_chat(
     try:
         resp = http.post(OPENROUTER_URL, json=body, headers=headers, timeout=timeout)
         if resp.status_code == 400:
-            # Some OpenRouter providers reject the `reasoning` field; retry once without it.
+            # Some models (e.g. Gemini 3.x) cannot disable thinking; retry with low effort.
+            resp = http.post(OPENROUTER_URL, json={**base_body, **_LOW_REASONING}, headers=headers, timeout=timeout)
+        if resp.status_code == 400:
+            # Some providers reject the `reasoning` field entirely; retry once without it.
             resp = http.post(OPENROUTER_URL, json=base_body, headers=headers, timeout=timeout)
         if resp.status_code != 200:
             log.warning("OpenRouter chat returned HTTP %s", resp.status_code)
@@ -461,6 +478,9 @@ def _openrouter_chat(
         data = resp.json()
         choice = (data.get("choices") or [{}])[0]
         content = (choice.get("message") or {}).get("content")
+        if choice.get("finish_reason") == "length":
+            log.warning("OpenRouter output truncated (finish_reason=length); discarding")
+            return None
         cleaned = _sanitize_llm_output(content)
         if not cleaned:
             log.warning("OpenRouter output rejected after sanitization (possible reasoning leak)")
@@ -481,14 +501,17 @@ def _openrouter_chat_stream(
     temperature: float = 0.15,
     timeout: float = 30.0,
     client: httpx.Client | None = None,
+    meta: dict[str, Any] | None = None,
 ) -> Iterator[str]:
-    """Stream raw text deltas directly from OpenRouter (`stream: true`)."""
+    """Stream raw text deltas directly from OpenRouter (`stream: true`).
+
+    If `meta` is given, `meta["finish_reason"]` is set from the final chunk."""
     if not settings.openrouter_api_key:
         return
     body: dict[str, Any] = {
         "model": settings.ai_chat_model,
         "messages": messages,
-        "max_tokens": max_tokens,
+        "max_tokens": _token_budget(max_tokens),
         "temperature": temperature,
         "stream": True,
         "reasoning": {"effort": "none", "exclude": True},
@@ -499,43 +522,56 @@ def _openrouter_chat_stream(
         "X-Title": "SkinRoutine AI Stream",
     }
     http = client or httpx.Client(timeout=timeout)
+    no_reasoning = {k: v for k, v in body.items() if k != "reasoning"}
+    attempts = [body, {**no_reasoning, **_LOW_REASONING}, no_reasoning]
     try:
-        with http.stream("POST", OPENROUTER_URL, json=body, headers=headers, timeout=timeout) as resp:
-            if resp.status_code != 200:
-                log.warning("OpenRouter stream returned HTTP %s", resp.status_code)
+        for attempt_no, attempt_body in enumerate(attempts):
+            with http.stream("POST", OPENROUTER_URL, json=attempt_body, headers=headers, timeout=timeout) as resp:
+                if resp.status_code == 400 and attempt_no < len(attempts) - 1:
+                    continue
+                if resp.status_code != 200:
+                    log.warning("OpenRouter stream returned HTTP %s", resp.status_code)
+                    return
+                yield from _iter_stream_tokens(resp, meta)
                 return
-            in_think = False
-            for raw_line in resp.iter_lines():
-                line = raw_line.strip()
-                if not line or not line.startswith("data:"):
-                    continue
-                payload_str = line[5:].strip()
-                if payload_str == "[DONE]":
-                    break
-                try:
-                    chunk = json.loads(payload_str)
-                except Exception:
-                    continue
-                delta = ((chunk.get("choices") or [{}])[0]).get("delta") or {}
-                token = delta.get("content")
-                if not isinstance(token, str) or not token:
-                    continue
-                if "<think>" in token.lower():
-                    in_think = True
-                    token = token.split("<think>", 1)[0]
-                if in_think:
-                    if "</think>" in token.lower():
-                        in_think = False
-                        token = token.split("</think>", 1)[1]
-                    else:
-                        continue
-                if token:
-                    yield token
     except Exception as exc:
         log.warning("OpenRouter stream skipped: %s", exc)
     finally:
         if client is None:
             http.close()
+
+
+def _iter_stream_tokens(resp: httpx.Response, meta: dict[str, Any] | None) -> Iterator[str]:
+    in_think = False
+    for raw_line in resp.iter_lines():
+        line = raw_line.strip()
+        if not line or not line.startswith("data:"):
+            continue
+        payload_str = line[5:].strip()
+        if payload_str == "[DONE]":
+            break
+        try:
+            chunk = json.loads(payload_str)
+        except Exception:
+            continue
+        first = (chunk.get("choices") or [{}])[0]
+        if meta is not None and first.get("finish_reason"):
+            meta["finish_reason"] = first["finish_reason"]
+        delta = first.get("delta") or {}
+        token = delta.get("content")
+        if not isinstance(token, str) or not token:
+            continue
+        if "<think>" in token.lower():
+            in_think = True
+            token = token.split("<think>", 1)[0]
+        if in_think:
+            if "</think>" in token.lower():
+                in_think = False
+                token = token.split("</think>", 1)[1]
+            else:
+                continue
+        if token:
+            yield token
 
 
 _PROFILE_SKIN_LABELS: dict[str, tuple[str, str]] = {
@@ -2252,10 +2288,16 @@ def stream_chat_events(
             msgs.append({"role": t.role, "content": t.text[:180]})
         msgs.append({"role": "user", "content": request.message})
         acc: list[str] = []
-        for tok in _openrouter_chat_stream(msgs, max_tokens=260, temperature=0.7, timeout=12.0, client=http_client):
+        stream_meta: dict[str, Any] = {}
+        for tok in _openrouter_chat_stream(
+            msgs, max_tokens=260, temperature=0.7, timeout=12.0, client=http_client, meta=stream_meta
+        ):
             acc.append(tok)
             yield _sse_event("delta", {"text": tok})
         cleaned = _sanitize_llm_output("".join(acc))
+        if stream_meta.get("finish_reason") == "length":
+            log.warning("OpenRouter chitchat stream truncated (finish_reason=length); falling back")
+            cleaned = None
         if cleaned:
             yield _sse_event("done", AiChatResponse(intent="chitchat", reply=cleaned, llm_used=True).model_dump())
             return
