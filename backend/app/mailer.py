@@ -1,15 +1,39 @@
-"""Outgoing email. Without SMTP settings, messages are written to the server log (development)."""
+"""Outgoing email: the Brevo HTTP API when BREVO_API_KEY is set, else SMTP. With neither, messages
+are written to the server log (development)."""
 
 import logging
 import smtplib
 from email.message import EmailMessage
+from email.utils import parseaddr
+
+import httpx
 
 from .config import settings
 
 log = logging.getLogger("skincare.mailer")
 
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
+
+
+def _send_brevo(to: str, subject: str, body: str, client: httpx.Client | None = None) -> None:
+    name, address = parseaddr(settings.smtp_from)
+    sender = {"email": address, **({"name": name} if name else {})}
+    payload = {"sender": sender, "to": [{"email": to}], "subject": subject, "textContent": body}
+    headers = {"api-key": settings.brevo_api_key, "accept": "application/json"}
+    try:
+        http = client or httpx
+        resp = http.post(BREVO_URL, json=payload, headers=headers, timeout=15)
+        if resp.status_code >= 300:
+            # Brevo explains the problem in the body (unverified sender, bad key, ...). Never log the key.
+            log.error("Brevo refused email to %s: HTTP %s %s", to, resp.status_code, resp.text[:300])
+    except httpx.HTTPError:
+        log.exception("Could not send email to %s through Brevo", to)
+
 
 def send(to: str, subject: str, body: str) -> None:
+    if settings.brevo_api_key:
+        _send_brevo(to, subject, body)
+        return
     if not settings.smtp_host:
         # Development: no mail server configured. Print so the developer can click the link.
         log.warning("SMTP not configured; email to %s\nSubject: %s\n\n%s", to, subject, body)
