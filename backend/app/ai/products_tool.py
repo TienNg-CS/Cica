@@ -22,7 +22,7 @@ from sqlalchemy.orm import Session
 from .. import catalog, labels as L
 from ..db import ProductRow
 from ..i18n import Lang, T
-from ..models import ActiveClass, AllergenGroup, Category, Product, Profile, Sensitivity, SkinType, Texture
+from ..models import ActiveClass, AllergenGroup, Category, Makeup, Product, Profile, Sensitivity, SkinType, Texture
 from ..repository import _to_model
 from ..scoring import allergens, analyze, kb
 from ..scoring.allergens import Avoid
@@ -1235,6 +1235,16 @@ def handle_product_query(
         else {}
     )
 
+    folded_msg_rank = kb.fold_vietnamese(message)
+    wants_oil_balm_for_makeup = (
+        Category.makeup_remover in pq.categories
+        and not re.search(r"\b(?:micellar|nuoc tay trang|cleansing water)\b", folded_msg_rank)
+        and (
+            bool(re.search(r"\b(?:co make|make ?up|makeup|trang diem|chong troi|waterproof|khang nuoc|dam)\b", folded_msg_rank))
+            or bool(profile is not None and profile.makeup in (Makeup.daily, Makeup.heavy))
+        )
+    )
+
     ranked: list[tuple[int, int, dict[str, Any]]] = []
     for p, a in candidates:
         fit, reasons, warns = _score_product_fit(
@@ -1251,6 +1261,28 @@ def handle_product_query(
             has_fungal_acne=has_fungal_acne,
             lang=lang,
         )
+        if wants_oil_balm_for_makeup and p.category == Category.makeup_remover:
+            p_name_f = kb.fold_vietnamese(p.name)
+            is_oil_or_balm = (
+                p.texture == Texture.oil
+                or bool(re.search(r"\b(?:oil|balm|dau tay trang|sap tay trang|sherbet|melting|cleansing oil|cleansing balm)\b", p_name_f))
+            )
+            is_eye_only = bool(re.search(r"\b(?:mascara remover|eye.*lip|mat.*moi)\b", p_name_f))
+            is_water_micellar = bool(re.search(r"\b(?:micellar|cleansing water|nuoc tay trang)\b", p_name_f))
+            if is_oil_or_balm and not is_eye_only:
+                fit = min(100, fit + 18)
+                reasons.insert(
+                    0,
+                    (
+                        "Dầu/sáp tẩy trang hòa tan tốt lớp makeup & KCN chống nước (nhớ nhũ hóa kỹ)"
+                        if lang == "vi"
+                        else "Cleansing oil/balm dissolves makeup & waterproof UV thoroughly (emulsify well)"
+                    ),
+                )
+            elif is_eye_only:
+                fit = max(20, fit - 28)
+            elif is_water_micellar:
+                fit = max(30, fit - 18)
         if pq.inci_terms:
             hay_inci = " ".join(p.ingredients).lower() + " " + p.name.lower()
             matched_labels = [lbl for lbl, keys in pq.inci_terms if any(k in hay_inci for k in keys)]
