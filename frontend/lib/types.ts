@@ -149,6 +149,24 @@ export interface ProductPage {
   total: number;
 }
 
+/** One reason behind a product's skin-fit score; negative deltas are drawbacks. */
+export interface FitNote {
+  delta: number;
+  text: string;
+}
+
+/** A catalog product with how well it suits the current skin profile on its own (0-100). */
+export interface RankedProduct extends Product {
+  fit: number;
+  fit_grade: string;
+  fit_notes: FitNote[];
+}
+
+export interface RankedProductPage {
+  items: RankedProduct[];
+  total: number;
+}
+
 export interface Fix {
   label: string;
   pm_days: Record<string, number[]>;

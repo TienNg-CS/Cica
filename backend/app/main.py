@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from . import account, ai, ai_chats, auth, avatars, catalog, ingredients, label_reads, labels, mailer, repository, user_products
@@ -36,6 +37,7 @@ from .models import (
 )
 from .scoring import UnknownProductsError, analyze, score
 from .scoring.allergens import Avoid
+from .scoring.scorer import grade
 
 
 def to_out(product: Product, custom: bool = False) -> ProductOut:
@@ -144,6 +146,33 @@ def products(
     )
     items, total = catalog.search(session, filters, limit=limit, offset=offset)
     return ProductPage(items=[to_out(p) for p in items], total=total)
+
+
+class ProductsForRequest(BaseModel):
+    profile: Profile
+
+
+@app.post("/products/for-me", response_model=catalog.RankedProductPage)
+def products_for_me(
+    request: ProductsForRequest,
+    q: str | None = Query(default=None, max_length=100),
+    category: list[Category] = Query(default=[], description="Một hoặc nhiều loại sản phẩm"),
+    limit: int = Query(default=30, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+    session: Session = Depends(get_session),
+) -> catalog.RankedProductPage:
+    """Catalog search for the routine builder: products that suit this skin profile come first,
+    each with its skin-fit score (0-100) and the main reasons for it."""
+    filters = catalog.Filters(q=q, categories=category)
+    page, total = catalog.search_for(session, filters, request.profile, limit=limit, offset=offset)
+    items = [
+        catalog.RankedProduct(
+            **to_out(p).model_dump(), fit=fit, fit_grade=grade(fit),
+            fit_notes=[catalog.FitNote(delta=d, text=text) for d, text in notes],
+        )
+        for p, fit, notes in page
+    ]
+    return catalog.RankedProductPage(items=items, total=total)
 
 
 @app.get("/products/facets", response_model=catalog.Facets)

@@ -537,7 +537,7 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
       >
       <div className="grid items-start gap-5 lg:grid-cols-[18rem_minmax(0,1fr)] xl:grid-cols-[18rem_minmax(0,1fr)_21rem]">
         <div className="min-w-0 lg:sticky lg:top-20">
-          <ProductSearch category={category} onCategoryChange={setCategory} routine={routine} onAdd={add} weather={profile.weather} />
+          <ProductSearch category={category} onCategoryChange={setCategory} routine={routine} onAdd={add} weather={profile.weather} profile={profile} />
         </div>
 
         <div className="grid min-w-0 gap-5">
