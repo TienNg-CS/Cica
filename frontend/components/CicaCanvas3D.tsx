@@ -20,6 +20,8 @@ export interface CicaFlightTelemetry {
   vy: number;
   /** Normalized buoyancy height in [-1, 1] (+1 = highest, -1 = lowest) */
   bob: number;
+  /** Rest facing yaw in radians (imperative 60fps channel — zero React re-renders) */
+  facingYaw?: number;
 }
 
 export interface CicaCanvas3DProps {
@@ -699,9 +701,10 @@ export default function CicaCanvas3D({
       const flightYawOffset = reducedMotionRef.current ? 0 : THREE.MathUtils.clamp(flight.vx * 0.0014, -0.42, 0.42);
 
       // Smoothly combine flight facing yaw + velocity banking/pitch + interactive 360° user spin
-      const targetYaw = (reducedMotionRef.current ? 0 : facingYawRef.current + flightYawOffset) + spinYawRef.current;
+      const baseFacingYaw = flight.facingYaw ?? facingYawRef.current;
+      const targetYaw = (reducedMotionRef.current ? 0 : baseFacingYaw + flightYawOffset) + spinYawRef.current;
       const targetPitch = spinPitchRef.current + flightPitchGoal;
-      const rotLerp = Math.min(1, delta * 7.5);
+      const rotLerp = Math.min(1, delta * 5.2);
       currentFacingYaw = THREE.MathUtils.lerp(currentFacingYaw, targetYaw, rotLerp);
       currentPitch = THREE.MathUtils.lerp(currentPitch, targetPitch, rotLerp);
       currentRoll = THREE.MathUtils.lerp(currentRoll, bankRollGoal, rotLerp);

@@ -56,7 +56,6 @@ export function CicaFloatingCompanion({
   const [sparkleBurstNonce, setSparkleBurstNonce] = useState(0);
   const [bubbleText, setBubbleText] = useState<BilingualText | null>(null);
   const [bubbleVisible, setBubbleVisible] = useState(false);
-  const [facingYaw, setFacingYaw] = useState(-0.22);
   const [spinYaw, setSpinYaw] = useState(0);
   const [spinPitch, setSpinPitch] = useState(0);
   const [isSpinning, setIsSpinning] = useState(false);
@@ -71,7 +70,8 @@ export function CicaFloatingCompanion({
   const posRef = useRef<PointerPoint>({ x: 0, y: 0 });
   const velRef = useRef<{ vx: number; vy: number }>({ vx: 0, vy: 0 });
   const targetRef = useRef<PointerPoint>({ x: 0, y: 0 });
-  const flightTelemetryRef = useRef<CicaFlightTelemetry>({ vx: 0, vy: 0, bob: 0 });
+  const smoothTargetRef = useRef<PointerPoint>({ x: 0, y: 0 });
+  const flightTelemetryRef = useRef<CicaFlightTelemetry>({ vx: 0, vy: 0, bob: 0, facingYaw: -0.22 });
   const initializedRef = useRef(false);
   const waypointIdxRef = useRef(0);
   const movingRef = useRef(false);
@@ -195,13 +195,13 @@ export function CicaFloatingCompanion({
       const perch = computeReplyPerch(vp, sz);
       if (perch) {
         targetRef.current = perch;
-        setFacingYaw(-0.34);
+        flightTelemetryRef.current.facingYaw = -0.34;
       }
     };
 
-    glideToReply();
-    // Re-check once smooth-scroll finishes so Cica lands accurately beside the scrolled reply
-    const settleTimer = window.setTimeout(glideToReply, 340);
+    // Wait briefly when streaming starts/finishes so chat scroll settles before aiming once
+    const delayMs = mood === "replied" ? 220 : 120;
+    const settleTimer = window.setTimeout(glideToReply, delayMs);
     return () => window.clearTimeout(settleTimer);
   }, [isReplying, mood, visible]);
 
@@ -220,7 +220,7 @@ export function CicaFloatingCompanion({
         y: rect.top - sz.height * 0.78,
       };
       targetRef.current = clampFloatPosition(desired, vp, sz);
-      setFacingYaw(-0.32);
+      flightTelemetryRef.current.facingYaw = -0.32;
     } else {
       const waypoints = computeFloatWaypoints(vp, sz);
       targetRef.current = waypoints[0];
@@ -243,10 +243,12 @@ export function CicaFloatingCompanion({
       if (!initializedRef.current) {
         posRef.current = { ...waypoints[0] };
         targetRef.current = { ...waypoints[0] };
+        smoothTargetRef.current = { ...waypoints[0] };
         initializedRef.current = true;
       } else {
         posRef.current = clampFloatPosition(posRef.current, vp, sz);
         targetRef.current = clampFloatPosition(targetRef.current, vp, sz);
+        smoothTargetRef.current = clampFloatPosition(smoothTargetRef.current, vp, sz);
       }
     };
 
@@ -318,54 +320,76 @@ export function CicaFloatingCompanion({
 
     let rafId = 0;
     let lastTs = performance.now();
-    let lastYawUpdate = 0;
+    let bobPhase = 0;
+    let currentBobSpeed = 1.75;
+    let currentBankDeg = 0;
+    const MAX_SPEED = 360;
 
     const tick = (now: number) => {
       rafId = window.requestAnimationFrame(tick);
-      const dt = Math.min((now - lastTs) / 1000, 0.05);
+      const dt = Math.min((now - lastTs) / 1000, 0.033);
       lastTs = now;
       const tSec = now / 1000;
 
       const el = wrapperRef.current;
       if (!el) return;
 
+      // Continuously integrate bob phase so switching mood never causes a sudden vertical phase jump
+      const targetBobSpeed = moodRef.current === "thinking" ? 2.45 : 1.7;
+      currentBobSpeed += (targetBobSpeed - currentBobSpeed) * Math.min(1, dt * 3.5);
+      bobPhase += dt * currentBobSpeed;
+
       // Continuous organic figure-8 hover drift so Cica always feels weightless & buoyant
-      const driftX = movingRef.current ? 0 : Math.sin(tSec * 0.62) * 11;
-      const driftY = movingRef.current ? 0 : Math.sin(tSec * 1.24) * 6;
-      const bobNorm = movingRef.current ? 0 : Math.sin(tSec * (moodRef.current === "thinking" ? 2.6 : 1.75));
-      const bobY = bobNorm * 10;
+      const driftX = movingRef.current ? 0 : Math.sin(tSec * 0.58) * 10;
+      const driftY = movingRef.current ? 0 : Math.sin(tSec * 1.16) * 5.5;
+      const bobNorm = movingRef.current ? 0 : Math.sin(bobPhase);
+      const bobY = bobNorm * 9;
 
       if (!movingRef.current) {
-        // Underdamped spring physics: smooth takeoff, curved arc glide, gentle braking overshoot
+        // Low-pass filter target changes so mid-flight redirects curve smoothly without snapping
+        const targetEase = 1 - Math.exp(-3.4 * dt);
+        smoothTargetRef.current.x += (targetRef.current.x - smoothTargetRef.current.x) * targetEase;
+        smoothTargetRef.current.y += (targetRef.current.y - smoothTargetRef.current.y) * targetEase;
+
+        // Critically-damped glide: silky takeoff, gentle arc, zero bouncy overshoot
         const isEager = moodRef.current === "thinking" || moodRef.current === "replied" || isTypingRef.current || isReplyingRef.current;
-        const stiffness = isEager ? 4.4 : 2.5;
-        const damping = isEager ? 3.5 : 2.75;
-        const goalX = targetRef.current.x + driftX;
-        const goalY = targetRef.current.y + driftY;
+        const stiffness = isEager ? 3.0 : 2.2;
+        const damping = isEager ? 3.55 : 3.05;
+        const goalX = smoothTargetRef.current.x + driftX;
+        const goalY = smoothTargetRef.current.y + driftY;
         const ax = (goalX - posRef.current.x) * stiffness - velRef.current.vx * damping;
         const ay = (goalY - posRef.current.y) * stiffness - velRef.current.vy * damping;
         velRef.current.vx += ax * dt;
         velRef.current.vy += ay * dt;
+
+        // Soft max speed cap so long vertical hops feel graceful like floating in air
+        const speed = Math.hypot(velRef.current.vx, velRef.current.vy);
+        if (speed > MAX_SPEED) {
+          const s = MAX_SPEED / speed;
+          velRef.current.vx *= s;
+          velRef.current.vy *= s;
+        }
+
         posRef.current.x += velRef.current.vx * dt;
         posRef.current.y += velRef.current.vy * dt;
 
-        if (now - lastYawUpdate > 160) {
-          lastYawUpdate = now;
-          const restYaw = posRef.current.x < window.innerWidth * 0.45 ? 0.24 : -0.22;
-          setFacingYaw(restYaw);
+        // Update facing yaw imperatively (zero React re-renders!)
+        if (!isTypingRef.current && !isReplyingRef.current && moodRef.current !== "replied") {
+          flightTelemetryRef.current.facingYaw = posRef.current.x < window.innerWidth * 0.45 ? 0.24 : -0.22;
         }
       } else {
         velRef.current.vx = 0;
         velRef.current.vy = 0;
       }
 
-      // Feed live velocity & buoyancy height directly to the 3D scene for 3D banking, halo & pearl trail
+      // Feed live velocity & buoyancy height directly to the 3D scene for 3D banking, halo & skincare orbit
       flightTelemetryRef.current.vx = velRef.current.vx;
       flightTelemetryRef.current.vy = velRef.current.vy;
       flightTelemetryRef.current.bob = -bobNorm; // +1 when visually highest (bobY negative)
 
-      const bankDeg = Math.max(-5, Math.min(5, velRef.current.vx * 0.012));
-      el.style.transform = `translate3d(${(posRef.current.x).toFixed(1)}px, ${(posRef.current.y + bobY).toFixed(1)}px, 0) rotate(${bankDeg.toFixed(2)}deg)`;
+      const targetBankDeg = Math.max(-4.5, Math.min(4.5, velRef.current.vx * 0.011));
+      currentBankDeg += (targetBankDeg - currentBankDeg) * Math.min(1, dt * 6.5);
+      el.style.transform = `translate3d(${posRef.current.x.toFixed(2)}px, ${(posRef.current.y + bobY).toFixed(2)}px, 0) rotate(${currentBankDeg.toFixed(2)}deg)`;
     };
 
     rafId = window.requestAnimationFrame(tick);
@@ -437,6 +461,7 @@ export function CicaFloatingCompanion({
     );
     posRef.current = next;
     targetRef.current = next;
+    smoothTargetRef.current = next;
   };
 
   const handleMovePointerUp = () => {
@@ -521,7 +546,6 @@ export function CicaFloatingCompanion({
                 overrideClip={overrideClip}
                 overrideNonce={overrideNonce}
                 sparkleBurstNonce={sparkleBurstNonce}
-                facingYaw={facingYaw}
                 spinYaw={spinYaw}
                 spinPitch={spinPitch}
                 flightRef={flightTelemetryRef}
