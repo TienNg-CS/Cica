@@ -168,6 +168,8 @@ Thêm câu mới: viết cả hai ngôn ngữ ở cùng một chỗ. `tests/test
 
 `GET /products/facets` trả về số sản phẩm theo từng loại, thương hiệu, hoạt chất và khoảng giá để dựng bộ lọc. Trang `/products` giữ bộ lọc trên URL (chia sẻ link và nút Back đều đúng), có nút "Lọc theo hồ sơ da", và trên điện thoại bộ lọc mở trong một ngăn trượt.
 
+`POST /products/for-me` là ô tìm kiếm trong Routine builder: gửi `{"profile": ...}` trong body, cùng `q`, `category`, `limit`, `offset` như trên. Sản phẩm hợp với làn da nhất đứng đầu, mỗi sản phẩm kèm `fit` (0-100, cùng con số "Độ hợp da" khi đã thêm vào routine), `fit_grade` và tối đa 3 lý do trong `fit_notes`. Trong builder, nút **Xếp theo: Hợp da nhất / Tên A–Z** đổi giữa hai cách xếp.
+
 ## Sản phẩm tự thêm
 
 Không tìm thấy sản phẩm đang dùng, người dùng bấm **"Thêm sản phẩm của bạn"** (dưới ô tìm của Routine builder, ở đầu trang Kho sản phẩm, hoặc ở Tài khoản → Sản phẩm của tôi). Có hai cách:
