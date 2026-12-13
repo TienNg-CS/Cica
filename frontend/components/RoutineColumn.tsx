@@ -332,8 +332,14 @@ export function RoutineColumn({
                           <WandSparklesIcon />
                           {fixFor(conflicts)!.remove?.length
                             ? t("Bỏ khỏi routine", "Remove from routine")
-                            : fixFor(conflicts)!.move_to_pm.length
-                              ? t("Chuyển sang tối", "Move to evening")
+                            : fixFor(conflicts)!.move_to_am?.length
+                              ? routine.am.includes(id)
+                                ? t("Bỏ khỏi buổi tối", "Remove from evening")
+                                : t("Chuyển sang sáng", "Move to morning")
+                              : fixFor(conflicts)!.move_to_pm.length
+                              ? routine.pm.includes(id)
+                                ? t("Bỏ khỏi buổi sáng", "Remove from morning")
+                                : t("Chuyển sang tối", "Move to evening")
                               : t("Tách sang ngày khác", "Split across nights")}
                         </Button>
                       )}

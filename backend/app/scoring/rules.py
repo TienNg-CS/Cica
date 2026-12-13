@@ -161,3 +161,41 @@ SINGLE_PER_SESSION = {
 DUPLICATE_CATEGORY_PENALTY = 15
 
 MAX_STEPS_PER_SESSION = 7
+
+
+@dataclass(frozen=True)
+class SessionRule:
+    """A product type that only makes sense in one session."""
+
+    belongs: str  # "am" | "pm": the only session it should be used in
+    code: str
+    severity: str
+    penalty: int  # on the structure criterion
+    product_penalty: int  # on the product's own "fits the routine" score
+    message_vi: str
+    message_en: str
+
+    @property
+    def message(self) -> str:
+        return T(self.message_vi, self.message_en)
+
+
+# Product types used in the wrong session. Sunscreen at night does nothing (there is no UV to
+# block) and usually means it is missing from the morning, where it matters most; a makeup
+# remover in the morning removes makeup nobody slept in.
+SESSION_RULES: dict[Category, SessionRule] = {
+    Category.sunscreen: SessionRule(
+        "am", "sunscreen_pm", "warning", 15, 25,
+        "{name} là kem chống nắng: buổi tối không có tia UV nên dùng không có tác dụng, còn khiến da bí và khó làm sạch. "
+        "Kem chống nắng chỉ dùng buổi sáng, là bước cuối cùng.",
+        "{name} is a sunscreen: there is no UV at night, so it does nothing there and only clogs the skin "
+        "and makes cleansing harder. Use sunscreen in the morning, as the last step.",
+    ),
+    Category.makeup_remover: SessionRule(
+        "pm", "makeup_remover_am", "info", 5, 10,
+        "{name} là tẩy trang: buổi sáng chưa có lớp trang điểm hay kem chống nắng nào để tẩy, chỉ cần rửa mặt nhẹ. "
+        "Dùng tẩy trang vào buổi tối.",
+        "{name} is a makeup remover: in the morning there is no makeup or sunscreen to remove, a gentle cleanse is enough. "
+        "Use it in the evening.",
+    ),
+}

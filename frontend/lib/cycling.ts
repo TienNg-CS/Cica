@@ -75,6 +75,15 @@ export function applyFix(routine: Routine, fix: Fix, products: Record<string, Pr
       next.pm.splice(at, 0, id);
     }
   }
+  for (const id of fix.move_to_am ?? []) {
+    next.pm = next.pm.filter((x) => x !== id);
+    delete next.pm_days?.[id];
+    if (!next.am.includes(id)) {
+      let at = next.am.length;
+      while (at > 0 && rank(next.am[at - 1]) > rank(id)) at--;
+      next.am.splice(at, 0, id);
+    }
+  }
   for (const [id, days] of Object.entries(fix.pm_days)) next = withDays(next, id, days);
   for (const id of fix.remove ?? []) {
     next.am = next.am.filter((x) => x !== id);
@@ -119,6 +128,9 @@ export function nightType(ids: string[], products: Record<string, Product>): Nig
 }
 
 /** Conflict issues that involve a product in a session, for highlighting. */
+/** Issues about one product being used at the wrong time, shown on that product's card. */
+const ITEM_TIMING_CODES = new Set(["retinoid_am", "aha_am", "irritation_overload", "sunscreen_pm", "makeup_remover_am"]);
+
 export function conflictsFor(issues: Issue[], id: string, session: "am" | "pm"): Issue[] {
   return issues.filter(
     (i) =>
@@ -126,7 +138,7 @@ export function conflictsFor(issues: Issue[], id: string, session: "am" | "pm"):
       // An allergy applies wherever the product is used.
       (i.code === "allergen" ||
         (i.session === session &&
-          (isConflictCode(i.code) || i.code === "retinoid_am" || i.code === "irritation_overload"))),
+          (isConflictCode(i.code) || ITEM_TIMING_CODES.has(i.code)))),
   );
 }
 
@@ -141,6 +153,12 @@ export function shortConflict(issue: Issue, id: string, products: Record<string,
     switch (issue.code) {
       case "retinoid_am":
         return "Retinoids break down in sunlight; use it in the evening.";
+      case "aha_am":
+        return "AHA makes skin sun-sensitive; use it in the evening.";
+      case "sunscreen_pm":
+        return "Sunscreen does nothing at night; use it in the morning.";
+      case "makeup_remover_am":
+        return "Nothing to remove in the morning; use it in the evening.";
       case "irritation_overload":
         return others ? `With ${others} (${when}): too many irritating products.` : `Too many irritating products (${when}).`;
       case "duplicate_active":
@@ -153,6 +171,12 @@ export function shortConflict(issue: Issue, id: string, products: Record<string,
   switch (issue.code) {
     case "retinoid_am":
       return "Retinoid kém bền dưới nắng, nên dùng buổi tối.";
+    case "aha_am":
+      return "AHA làm da nhạy nắng, nên dùng buổi tối.";
+    case "sunscreen_pm":
+      return "Buổi tối không có nắng, kem chống nắng chỉ dùng buổi sáng.";
+    case "makeup_remover_am":
+      return "Buổi sáng chưa có gì để tẩy trang, nên dùng buổi tối.";
     case "irritation_overload":
       return others ? `Cùng ${when} với ${others}: quá nhiều chất dễ kích ứng.` : `Quá nhiều chất dễ kích ứng ${when}.`;
     case "duplicate_active":
