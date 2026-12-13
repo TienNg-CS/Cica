@@ -322,6 +322,14 @@ export default function CicaCanvas3D({
       };
     });
     let orbitAngle = 0;
+    let propSpinTime = 0;
+    let bobPhaseTime = 0;
+    let currentOrbitSpeed = 0.65;
+    let currentSpinMult = 1.0;
+    let currentBobFreq = 1.9;
+    let currentBobAmp = 0.055;
+    let currentOrbitScale = 1.0;
+    let currentThinkLift = 0;
 
     const propLoader = new GLTFLoader();
     for (const item of skincareItems) {
@@ -585,7 +593,6 @@ export default function CicaCanvas3D({
       rafId = window.requestAnimationFrame(animate);
 
       const delta = Math.min(clock.getDelta(), 0.05);
-      const elapsed = clock.elapsedTime;
 
       if (hasGazeOffset) {
         preGazeQuats.forEach((q, b) => b.quaternion.copy(q));
@@ -623,25 +630,32 @@ export default function CicaCanvas3D({
       glowMesh.scale.set(haloScale, haloScale, 1);
       glowMat.opacity = glowTex ? THREE.MathUtils.lerp(0.95, 0.46, (flight.bob + 1) * 0.5) : 0.16;
 
-      // Animate 3 mini 3D skincare products floating in orbit around Cica
+      // Animate 3 mini 3D skincare products floating in orbit around Cica (rev up smoothly when thinking!)
       if (reducedMotionRef.current) {
         skincareOrbitGroup.visible = false;
       } else {
         skincareOrbitGroup.visible = true;
         const isThinking = moodRef.current === "thinking";
-        const orbitSpeed = isThinking ? 1.75 : 0.68;
-        orbitAngle += delta * orbitSpeed;
+        const ramp = Math.min(1, delta * 3.8);
+        currentOrbitSpeed = THREE.MathUtils.lerp(currentOrbitSpeed, isThinking ? 4.2 : 0.65, ramp);
+        currentSpinMult = THREE.MathUtils.lerp(currentSpinMult, isThinking ? 3.2 : 1.0, ramp);
+        currentBobFreq = THREE.MathUtils.lerp(currentBobFreq, isThinking ? 4.6 : 1.9, ramp);
+        currentBobAmp = THREE.MathUtils.lerp(currentBobAmp, isThinking ? 0.09 : 0.055, ramp);
+        currentOrbitScale = THREE.MathUtils.lerp(currentOrbitScale, isThinking ? 1.07 : 1.0, ramp);
+        currentThinkLift = THREE.MathUtils.lerp(currentThinkLift, isThinking ? 0.06 : 0, ramp);
+
+        orbitAngle += delta * currentOrbitSpeed;
+        propSpinTime += delta * currentSpinMult;
+        bobPhaseTime += delta * currentBobFreq;
 
         for (const item of skincareItems) {
           const theta = orbitAngle + item.baseAngle;
-          const bobAmp = isThinking ? 0.085 : 0.055;
-          const bobFreq = isThinking ? 3.2 : 1.9;
           item.pivot.position.set(
-            Math.cos(theta) * ORBIT_RADIUS_X,
-            item.baseY + altitudeLift + Math.sin(elapsed * bobFreq + item.bobPhase) * bobAmp,
-            Math.sin(theta) * ORBIT_RADIUS_Z,
+            Math.cos(theta) * ORBIT_RADIUS_X * currentOrbitScale,
+            item.baseY + altitudeLift + currentThinkLift + Math.sin(bobPhaseTime + item.bobPhase) * currentBobAmp,
+            Math.sin(theta) * ORBIT_RADIUS_Z * currentOrbitScale,
           );
-          item.pivot.rotation.y = elapsed * item.spinSpeed + item.bobPhase;
+          item.pivot.rotation.y = propSpinTime * item.spinSpeed + item.bobPhase;
         }
       }
 
