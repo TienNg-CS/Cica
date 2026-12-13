@@ -355,10 +355,14 @@ def run_react_agent(
                 "messages": messages,
                 "tools": AGENT_TOOLS,
                 "tool_choice": "auto",
-                "max_tokens": 700,
+                "max_tokens": 700 + 1536,  # headroom for hidden reasoning tokens
                 "temperature": 0.15,
+                "reasoning": {"effort": "low", "exclude": True},
             }
             resp = http.post(OPENROUTER_URL, json=body, headers=headers, timeout=25.0)
+            if resp.status_code == 400:
+                body.pop("reasoning", None)
+                resp = http.post(OPENROUTER_URL, json=body, headers=headers, timeout=25.0)
             if resp.status_code != 200:
                 log.warning("OpenRouter ReAct call returned HTTP %s", resp.status_code)
                 return None
