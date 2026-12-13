@@ -112,3 +112,60 @@ def test_how_to_fix_follows_the_problem_asked_before(session):
 def test_question_about_it_stays_on_the_active_asked_before(session, question):
     res, _ = _talk(session, "Retinol là gì?", question)
     assert res.citations and res.citations[0].doc_id.startswith(("KB-ACT-01", "ACT-01"))
+
+
+# ------------------------------------------------------------------ fixes from the chat eval
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "bầu bí có dùng BHA được không ạ",
+        "Nốt ruồi trên má to ra nhanh và hay chảy máu",
+        "My mole is growing and itchy",
+        "mình bị chàm ở má có dùng retinol dc ko",
+    ],
+)
+def test_red_flags_stop(text):
+    from app.ai.knowledge import detect_medical_stop
+
+    assert detect_medical_stop(text)[0] is not None
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "đốm nâu trên má lan rộng ra",
+        "nặn mụn bị chảy máu",
+        "da mình bị chậm lành",
+        "Bị châm chích thì sao?",
+        "chấm mụn bằng gì",
+        "không bị chàm đâu, chỉ khô thôi",
+    ],
+)
+def test_ordinary_words_do_not_stop(text):
+    from app.ai.knowledge import detect_medical_stop
+
+    assert detect_medical_stop(text)[0] is None
+
+
+def test_knowledge_question_after_products_starts_a_new_topic(session):
+    res, _ = _talk(session, "Gợi ý sữa rửa mặt cho da khô", "Mụn nấm là gì?")
+    assert not res.products and res.citations[0].doc_id.startswith("KB-SCI-03")
+
+
+def test_bold_lines_of_a_document_answer_are_not_products(session):
+    res, _ = _talk(session, "Vitamin C nên dùng sáng hay tối?", "Bị châm chích thì sao?")
+    assert not res.products and res.intent != "product_handoff"
+
+
+def test_english_follow_ups(session):
+    res, _ = _talk(session, "Suggest a sunscreen for oily skin", "Any under 200k?")
+    assert res.products and all(p.category == "sunscreen" and p.price_vnd <= 200_000 for p in res.products)
+    res, _ = _talk(session, "What is niacinamide?", "Can I use it with vitamin C?")
+    assert res.intent == "interaction_qa"
+
+
+def test_comparing_two_kinds_is_a_question_not_a_search(session):
+    res, _ = _talk(session, "kcn vat ly vs hoa hoc cai nao tot hon z")
+    assert res.intent == "knowledge_qa" and res.citations[0].doc_id.startswith("KB-SCI-02")

@@ -256,6 +256,8 @@ DOMAIN_PHRASES: list[str] = [
     "skin", "skincare", "duong da", "cham soc da", "chong nang", "trang diem", "lot da", "dep da",
     "mun",
     "do dau nhieu", "bong dau", "da mat",
+    # Shiny, greasy skin ('đổ dầu bóng loáng'); 'đổ dầu' alone also folds from 'đỏ đau'.
+    "dau bong", "bong loang", "bong nhon", "da bong", "nhon rit", "dau nhon",
 ]
 # Tags, aliases and bridge cues that are ordinary words outside skincare ('nam' is also 'năm',
 # 'kem' is also ice cream), so they must not count as evidence on their own.

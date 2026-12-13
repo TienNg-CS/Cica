@@ -38,11 +38,16 @@ _GENERIC_WORDS = frozenset(
     is it can i use in the morning night what about how long much does do with for my skin ok safe
     cheaper one which second first third last this that a an to and or of should will be are too
     more less often times day week any there instead then so also still yes
+    under below over around about than price budget cost costs vnd ones options something got have has
     """.split()
 )
 # Words that describe skin: they narrow a question, they are not its topic ('Da nhạy cảm dùng được không?').
 _SKIN_WORDS = frozenset(
     "da dau kho hon hop thuong nhay cam mun an nhon thieu yeu oily dry combination normal sensitive acne prone".split()
+)
+_KNOWLEDGE_QUESTION_RE = re.compile(
+    r"\b(?:la gi|la sao|tai sao|vi sao|sao lai|nguyen nhan|co tac dung gi|tac dung la gi|co tac hai|co hai|"
+    r"khac nhau|khac gi|phan biet|co nen|co phai|what is|what are|why|what causes|difference)\b"
 )
 _FOLLOWUP_OPENERS = re.compile(r"^(?:con|vay|the|the con|vay con|what about|how about|and)\b")
 _FOLLOWUP_PHRASES = (
@@ -70,7 +75,12 @@ _EXCLUDE_TEXT_RE = re.compile(
     r"\b(?:khong huong lieu|khong mui|khong con|khong tinh dau|khong sls|khong sulfate|khong bit tac|"
     r"fragrance[- ]?free|alcohol[- ]?free|non[- ]?comedogenic)\b"
 )
-_PRODUCT_LINE_RE = re.compile(r"^\s*[-•*]\s*\*\*(.+?)\s+[—-]\s+(.+?)\*\*", re.MULTILINE)
+# A product line of a product answer: '- **Brand — Name** (80.000đ, ...)'. The price right after the
+# bold name tells it apart from bold lines in document answers ('- **`#15 Vitamin C` & ...**: ...').
+_PRODUCT_LINE_RE = re.compile(
+    r"^\s*[-•*]\s*\*\*([^*`\n]{1,60}?)\s+—\s+([^*`\n]{1,160}?)\*\*\s*\((?:[^)\n]*?\d[\d.,]*\s*(?:đ|vnd|₫))",
+    re.MULTILINE,
+)
 
 
 def _tokens(folded: str) -> list[str]:
@@ -271,6 +281,12 @@ def resolve_product_followup(
                 return ProductFollowup(query=f"review {message}", pinned_ids=[ctx.last_product_ids[i] for i in idx])
             names = " và ".join(ctx.last_product_names[i] for i in idx)
             return ProductFollowup(query=f"review {names} {message}")
+
+    # A knowledge question ('Mụn nấm là gì?', 'Tại sao ...?') after a product answer starts a new topic.
+    if current_intent != "product_handoff" and _KNOWLEDGE_QUESTION_RE.search(folded) and not (
+        _CHEAPER_RE.search(folded) or _PRICIER_RE.search(folded) or _PRICE_TEXT_RE.search(folded)
+    ):
+        return None
 
     previous_product_turn = shown_before or ctx.category_cue is not None
     if current_intent != "product_handoff" and not (previous_product_turn and followup):
