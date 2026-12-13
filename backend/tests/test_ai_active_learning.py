@@ -304,5 +304,30 @@ def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one(
         # 13. Routine-frame handoff no longer mentions paused/disabled notice
         r13 = handle_chat(AiChatRequest(message="Lên khung routine cho da dầu mụn", profile=prof), db)
         assert "tạm đóng" not in r13.reply.lower()
+
+        # 14. Enzyme product query prioritizes dedicated enzyme exfoliants/powder washes over spot gels
+        assert all("spot" not in p.name.lower() for p in r5.products)
+        assert any(k in r5.products[0].name.lower() for k in ("peeling", "enzyme", "powder"))
+
+        # 15. Branded cleanser lookup works for both exact ('bibala') and 1-edit typo ('bibola')
+        r15a = handle_chat(AiChatRequest(message="Cậu biết sửa rửa mặt bibola hong", profile=prof), db)
+        assert r15a.intent == "product_handoff"
+        assert any(p.brand == "Bibala" for p in r15a.products)
+
+        r15b = handle_chat(AiChatRequest(message="Sửa rửa mặt của bibala á cậu", profile=prof), db)
+        assert r15b.intent == "product_handoff"
+        assert any(p.brand == "Bibala" for p in r15b.products)
+
+        # 16. Catalog overview query ('Kho sản phẩm của chúng ta có gì cậu') returns real category breakdown, not Routine Builder handoff
+        r16 = handle_chat(AiChatRequest(message="Kho sản phẩm của chúng ta có gì cậu", profile=prof), db)
+        assert r16.intent == "product_handoff"
+        assert "Full INCI" in r16.reply
+        assert "chấm điểm toàn bộ routine" not in r16.reply.lower()
+
+        # 17. Inflammatory acne question ending in 'cậu' ('Da bị mụn viêm thì làm gì cậu') must answer with AAD 2024 protocol, not Routine Builder handoff
+        r17 = handle_chat(AiChatRequest(message="Da bị mụn viêm thì làm gì cậu", profile=prof), db)
+        assert r17.intent == "knowledge_qa"
+        assert r17.refusal is False
+        assert any(c.doc_id.startswith("KB-SCI-03") for c in r17.citations)
     finally:
         db.close()

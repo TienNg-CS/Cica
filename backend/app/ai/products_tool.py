@@ -443,6 +443,50 @@ def _extract_brands(folded: str, catalog_brands: list[str]) -> list[str]:
         if re.search(rf"(?<![a-z0-9]){re.escape(fb)}(?![a-z0-9])", folded_plain):
             found.append(canonical)
 
+    # 3. 1-edit-distance fuzzy match for single-word brands (len >= 5), e.g. 'bibola' -> 'Bibala'
+    if not found:
+        _fuzzy_stop = {
+            "khong", "duong", "chong", "thang", "nhung", "thanh", "trong", "nguoi",
+            "nhieu", "truoc", "nhung", "serum", "toner", "clean", "cream", "water",
+            "suaruamat", "kemduong", "taytrang",
+        }
+        q_words = [w for w in folded_plain.split() if len(w) >= 5 and w not in _fuzzy_stop]
+        if q_words:
+            single_brands = [
+                (fb, canonical)
+                for fb, canonical in db_by_folded.items()
+                if " " not in fb and len(fb) >= 5
+            ]
+            for qw in q_words:
+                for fb, canonical in single_brands:
+                    if abs(len(qw) - len(fb)) > 1:
+                        continue
+                    # Fast 1-edit-distance check (sub / ins / del)
+                    if len(qw) == len(fb):
+                        diffs = sum(1 for a, b in zip(qw, fb) if a != b)
+                        if diffs == 1 and qw[0] == fb[0]:
+                            found.append(canonical)
+                            break
+                    else:
+                        shorter, longer = (qw, fb) if len(qw) < len(fb) else (fb, qw)
+                        if shorter[0] != longer[0]:
+                            continue
+                        i = j = edits = 0
+                        while i < len(shorter) and j < len(longer):
+                            if shorter[i] == longer[j]:
+                                i += 1
+                                j += 1
+                            else:
+                                edits += 1
+                                if edits > 1:
+                                    break
+                                j += 1
+                        if edits <= 1:
+                            found.append(canonical)
+                            break
+                if found:
+                    break
+
     return found
 
 
@@ -844,7 +888,7 @@ def handle_product_query(
     pq = parse_product_query(message, catalog_brands, profile=profile)
     avoid = Avoid.of(profile) if profile else Avoid()
 
-    # Pure "chấm điểm routine có sẵn" with NO category/brand/active/price/product-name filter -> clean handoff to Builder
+    # Pure "chấm điểm routine có sẵn" or catalog-overview query with NO category/brand/active/price/product-name filter
     has_specific_query = len(pq.raw_terms) >= 2 and (pq.is_audit_or_review or pq.is_compare or pq.is_combine_check)
     if not (
         pq.categories
@@ -860,6 +904,46 @@ def handle_product_query(
         or pq.wants_lash
         or has_specific_query
     ):
+        folded_msg = kb.fold_vietnamese(message)
+        is_catalog_overview = bool(
+            re.search(
+                r"\b(?:kho san pham|trong kho|kho hang|catalog|cua chung ta|co nhung gi|co gi|co bao nhieu|nhung nhom nao|nhung loai nao|gom nhung)\b",
+                folded_msg,
+            )
+        )
+        if is_catalog_overview:
+            from collections import Counter
+
+            cat_counts = Counter(p.category for p in all_products)
+            cat_lines = [
+                f"- **{_lbl(L.CATEGORY, cat, cat.value, lang)}**: {cnt} {'sản phẩm' if lang == 'vi' else 'products'}"
+                for cat, cnt in cat_counts.most_common()
+            ]
+            prices = [p.price_vnd for p in all_products if p.price_vnd and p.price_vnd > 0]
+            min_p = _format_vnd(min(prices)) if prices else "N/A"
+            max_p = _format_vnd(max(prices)) if prices else "N/A"
+            top_brands = ", ".join(b for b, _ in Counter(p.brand for p in all_products).most_common(8))
+            reply_vi = (
+                f"Kho dữ liệu hiện có **{catalog_count} sản phẩm Full INCI** từ **{len(catalog_brands)} thương hiệu** "
+                f"(giá từ **{min_p} – {max_p}**), chia theo các nhóm chính:\n\n"
+                + "\n".join(cat_lines)
+                + f"\n\nMột số hãng tiêu biểu: *{top_brands}*...\n"
+                "Bạn muốn mình lọc theo **nhóm sản phẩm**, **hoạt chất**, **ngân sách** hay **chấm hợp da theo Skin Quiz** nào?"
+            )
+            reply_en = (
+                f"Our live catalog currently holds **{catalog_count} Full-INCI products** across **{len(catalog_brands)} brands** "
+                f"(priced **{min_p} – {max_p}**), organized into:\n\n"
+                + "\n".join(cat_lines)
+                + f"\n\nPopular brands include *{top_brands}*...\n"
+                "Tell me a **category**, **active**, or **budget** to filter products tailored to your Skin Quiz!"
+            )
+            return {
+                "mode": "catalog_overview",
+                "products": [],
+                "grounded_facts": "\n".join(cat_lines),
+                "fallback_reply": reply_vi if lang == "vi" else reply_en,
+            }
+
         return {
             "mode": "handoff",
             "products": [],
@@ -1245,6 +1329,11 @@ def handle_product_query(
         )
     )
 
+    wants_enzyme_exfoliant = (
+        ActiveClass.enzyme in pq.actives
+        and not re.search(r"\b(?:cham mun|spot|acne gel)\b", folded_msg_rank)
+    )
+
     ranked: list[tuple[int, int, dict[str, Any]]] = []
     for p, a in candidates:
         fit, reasons, warns = _score_product_fit(
@@ -1283,6 +1372,27 @@ def handle_product_query(
                 fit = max(20, fit - 28)
             elif is_water_micellar:
                 fit = max(30, fit - 18)
+        if wants_enzyme_exfoliant:
+            p_name_f = kb.fold_vietnamese(p.name)
+            is_enzyme_exf = bool(
+                re.search(
+                    r"\b(?:peeling|peel|enzyme|powder wash|powder cleanser|cleansing powder|washing powder|microfoliant|milkfoliant|rice polish)\b",
+                    p_name_f,
+                )
+            )
+            is_spot_prod = bool(re.search(r"\b(?:spot|cham mun)\b", p_name_f))
+            if is_enzyme_exf and not is_spot_prod:
+                fit = min(100, fit + 16)
+                reasons.insert(
+                    0,
+                    (
+                        "Tẩy tế bào chết / rửa mặt Enzyme sinh học chuyên biệt, dịu nhẹ không hạt vật lý"
+                        if lang == "vi"
+                        else "Dedicated enzymatic exfoliant / enzyme powder wash — gentle, non-abrasive"
+                    ),
+                )
+            elif is_spot_prod:
+                fit = max(25, fit - 20)
         if pq.inci_terms:
             hay_inci = " ".join(p.ingredients).lower() + " " + p.name.lower()
             matched_labels = [lbl for lbl, keys in pq.inci_terms if any(k in hay_inci for k in keys)]
