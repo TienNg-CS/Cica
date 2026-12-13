@@ -58,6 +58,7 @@ from .rag_store import (
     resolve_rerank_provider,
 )
 from .react_agent import run_react_agent
+from . import followup
 from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
 from .product_semantic import get_product_semantic_ranker
 from .solver import (
@@ -80,6 +81,8 @@ OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
 class ChatTurn(BaseModel):
     role: Literal["user", "assistant"]
     text: str
+    # Products the assistant showed in this turn, in display order ('cái thứ 2' points into it).
+    product_ids: list[str] = Field(default_factory=list, max_length=10)
 
 
 class InlineChoice(BaseModel):
@@ -708,7 +711,9 @@ def _rewrite_query_for_rag(
     if len(words) > 16:
         return base_query
     folded = fold_vietnamese(message)
-    is_followup = any(cue in folded for cue in (*FOLLOWUP_CUES, *_EXTRA_MULTITURN_REWRITE_CUES))
+    is_followup = any(cue in folded for cue in (*FOLLOWUP_CUES, *_EXTRA_MULTITURN_REWRITE_CUES)) or followup.is_followup(
+        message, history
+    )
     if not is_followup:
         return base_query
 
@@ -932,6 +937,21 @@ FOLLOWUP_CUES = (
 )
 
 
+def _prefer_hits_mentioning(hits: list[dict], active_ids: list[int]) -> list[dict]:
+    """Stable reorder: hits naming one of ``active_ids`` in their title or section first, then those
+    naming it in their text, then the rest."""
+    wanted = set(active_ids)
+
+    def rank(h: dict) -> int:
+        if wanted.intersection(detect_actives(f"{h.get('title', '')}\n{h.get('section', '')}")):
+            return 0
+        if wanted.intersection(detect_actives(h.get("body", h.get("content", ""))[:2000])):
+            return 1
+        return 2
+
+    return sorted(hits, key=rank)
+
+
 def _resolve_followup_context(
     message: str,
     history: list[ChatTurn],
@@ -943,7 +963,9 @@ def _resolve_followup_context(
         return mentioned_now, message
 
     folded = fold_vietnamese(message)
-    is_followup = len(folded.split()) <= 14 and any(cue in folded for cue in FOLLOWUP_CUES)
+    is_followup = (len(folded.split()) <= 14 and any(cue in folded for cue in FOLLOWUP_CUES)) or (
+        not mentioned_now and followup.is_followup(message, history)
+    )
     wants_pair_from_prev = len(mentioned_now) == 1 and (
         has_cue(INTERACTION_CUES, folded) or has_cue(COMPARE_CUES, folded)
     )
@@ -971,8 +993,13 @@ def _resolve_followup_context(
         elif not eff_actives:
             eff_actives = prior_actives[:2]
 
-    if prior_actives and not mentioned_now:
-        ctx_names = " ".join(kb.names[a] for a in prior_actives[:2])
+    # The earlier question itself is the best search context ('Tại sao KCN bị vón cục?' + 'Khắc phục
+    # thế nào?'); an active detected in it ('kem chống nắng' -> UV filters) is not.
+    topic_query = followup.knowledge_followup_query(message, history) if not mentioned_now else None
+    if topic_query:
+        rag_query = topic_query
+    elif prior_actives and not mentioned_now:
+        ctx_names = " ".join(re.sub(r"^#\d+\s+", "", kb.names[a]) for a in prior_actives[:2])
         rag_query = f"{ctx_names} {message}".strip()
     elif not mentioned_now and prior_user_msgs:
         rag_query = f"{prior_user_msgs[0]} {message}".strip()
@@ -2369,7 +2396,11 @@ def _handle_chat_inner(
     if offer_accepted is not None:
         intent, mentioned_now, rag_query = offer_accepted
 
-    product_followup_query = _resolve_product_followup(request.message, request.history, intent)
+    product_followup = followup.resolve_product_followup(request.message, request.history, intent, session)
+    product_followup_query = product_followup.query if product_followup else None
+    if product_followup is None and intent != "product_handoff":
+        # Older cue-based carry-over, for phrasings the context resolver does not cover.
+        product_followup_query = _resolve_product_followup(request.message, request.history, intent)
     if product_followup_query is not None:
         intent = "product_handoff"
 
@@ -2679,6 +2710,7 @@ def _handle_chat_inner(
             has_fungal_acne=eff_fungal,
             lang=lang,
             http_client=http_client,
+            pinned_product_ids=product_followup.pinned_ids if product_followup else None,
         )
         cards_out = [AiProductCardOut(**c) for c in prod_res.get("products", [])]
         profile_ctx_prod = format_profile_context(eff_profile_global, lang)
@@ -2897,6 +2929,12 @@ def _handle_chat_inner(
                 if is_diet_passage(f"{h.get('section', '')}\n{h.get('body', h['content'])}")
                 and (not food or any(f in fold_vietnamese(h.get("body", h["content"])) for f in food))
             ]
+
+        # A follow-up that names no active of its own ('Dùng buổi sáng được không?' after 'Retinol là
+        # gì?') is about the active carried from the earlier turn: passages that mention it go first.
+        carried = [a for a in mentioned_now if a not in mentioned_raw]
+        if hits and carried and not mentioned_raw:
+            hits = _prefer_hits_mentioning(hits, carried)
 
         # Reranker Confidence Gate + CRAG Pass 2B (unfiltered full-corpus rescue or anti-hallucination reject)
         if hits and not oral and rerank_prov in CROSS_ENCODER_PROVIDERS and len(hits) > 1:
