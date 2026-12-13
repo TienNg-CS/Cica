@@ -221,6 +221,8 @@ Không có key OpenRouter thì trợ lý vẫn chạy: trả nguyên đoạn tà
 
 Đánh giá chất lượng tìm kiếm: `cd backend && python tests/eval_rag_52.py` (bộ câu gốc, bộ câu diễn đạt khác + tiếng Anh, và câu lạc đề).
 
+Đánh giá toàn bộ khung chat: `cd backend && python tests/eval_chat.py` chạy 99 ca qua `handle_chat` như trình duyệt gọi (câu không dấu, teencode, câu dài, tiếng Anh, an toàn y khoa, lạc đề, tìm sản phẩm có ràng buộc giá/loại da/thành phần, hội thoại nhiều lượt) và in tỉ lệ đạt từng nhóm, Hit@1/Hit@3/MRR của trích dẫn, tỉ lệ từ chối nhầm, chặn y khoa nhầm, cùng danh sách ca trượt. Ca nào gần trùng câu hỏi đã dùng để dựng index (`section_questions.json`) được liệt kê riêng và có chỉ số `pass_rate_no_leak` không tính chúng. `tests/test_eval_gate.py` (chạy cùng `pytest` và GitHub Actions) báo lỗi khi một chỉ số tụt quá 0,02 so với `tests/eval_baseline.json`; sau khi cải thiện có chủ đích thì chạy `python tests/eval_chat.py --update-baseline`.
+
 ## Tài khoản
 
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/google` trả về `token`; gửi kèm header `Authorization: Bearer <token>`.
