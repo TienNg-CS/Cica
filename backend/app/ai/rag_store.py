@@ -936,7 +936,7 @@ JINA_RERANK_URL = "https://api.jina.ai/v1/rerank"
 OPENROUTER_RERANK_URL = "https://openrouter.ai/api/v1/rerank"
 DEFAULT_COHERE_RERANK_MODEL = "rerank-multilingual-v3.0"
 DEFAULT_JINA_RERANK_MODEL = "jina-reranker-v2-base-multilingual"
-DEFAULT_OPENROUTER_RERANK_MODEL = "cohere/rerank-4-fast"
+DEFAULT_OPENROUTER_RERANK_MODEL = "cohere/rerank-5-fast"
 RERANK_RETRY_AFTER_S = 300.0
 RERANK_MIN_CONFIDENCE = 0.15
 RERANK_NOISE_FLOOR = 0.08
@@ -1045,8 +1045,9 @@ _rerank_failed_at: dict[str, float] = {}
 
 
 def reset_rerank_cooldown() -> None:
-    """Clear cross-encoder reranker failure cooldown (useful in tests or diagnostics)."""
+    """Clear cross-encoder reranker failure cooldown and rerank cache (useful in tests or diagnostics)."""
     _rerank_failed_at.clear()
+    _rerank_cache.clear()
 
 
 def resolve_rerank_provider() -> str:
