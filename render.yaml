@@ -1,0 +1,37 @@
+# Render Blueprint for the FastAPI backend. The frontend runs on Vercel and the database on
+# Supabase; see docs/deploy.md for the whole setup.
+services:
+  - type: web
+    name: skinroutine-api
+    runtime: python
+    plan: free
+    # Closest Render region to Vietnam; create the Supabase project in Singapore too.
+    region: singapore
+    branch: main
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    # Migrations and the catalog seed run on every start: both are safe to repeat. One process
+    # only: the AI keeps its search index and daily call budget in memory.
+    startCommand: alembic upgrade head && python -m scripts.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      # Supabase > Connect > Session pooler (port 5432). Not the direct connection: it is IPv6
+      # only and Render cannot reach it.
+      - key: DATABASE_URL
+        sync: false
+      # The Vercel address, e.g. https://skinroutine.vercel.app (links in emails point there).
+      - key: FRONTEND_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      # Email through Brevo's HTTP API: Render's free plan blocks SMTP ports.
+      - key: BREVO_API_KEY
+        sync: false
+      # A sender verified in Brevo, e.g. SkinRoutine <yourname@gmail.com>.
+      - key: SMTP_FROM
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      # Optional: AI wording, embeddings and photo label reading. Empty turns them off.
+      - key: OPENROUTER_API_KEY
+        sync: false
