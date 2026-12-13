@@ -329,5 +329,14 @@ def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one(
         assert r17.intent == "knowledge_qa"
         assert r17.refusal is False
         assert any(c.doc_id.startswith("KB-SCI-03") for c in r17.citations)
+
+        # 18. Dynamic 298-brand catalog routing: 'Candid có retinol không' & 'Revision Retinol xài tốt không'
+        r18a = handle_chat(AiChatRequest(message="Candid có retinol không", profile=prof), db)
+        assert r18a.intent == "product_handoff"
+        assert any(p.brand == "Candid" and "retinol" in p.name.lower() for p in r18a.products)
+
+        r18b = handle_chat(AiChatRequest(message="Revision Retinol xài tốt không", profile=prof), db)
+        assert r18b.intent == "product_handoff"
+        assert any(p.brand == "Revision Skincare" for p in r18b.products)
     finally:
         db.close()
