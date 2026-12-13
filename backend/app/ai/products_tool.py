@@ -443,6 +443,17 @@ def _extract_brands(folded: str, catalog_brands: list[str]) -> list[str]:
         if re.search(rf"(?<![a-z0-9]){re.escape(fb)}(?![a-z0-9])", folded_plain):
             found.append(canonical)
 
+    # 2b. First-token match for multi-word brands (e.g. 'revision' -> 'Revision Skincare')
+    if not found:
+        from .knowledge import _COMMON_NON_BRAND_WORDS
+
+        for fb, canonical in sorted(db_by_folded.items(), key=lambda kv: -len(kv[0])):
+            parts = fb.split()
+            if len(parts) >= 2 and len(parts[0]) >= 5 and parts[0] not in _COMMON_NON_BRAND_WORDS:
+                if re.search(rf"(?<![a-z0-9]){re.escape(parts[0])}(?![a-z0-9])", folded_plain):
+                    if canonical not in found:
+                        found.append(canonical)
+
     # 3. 1-edit-distance fuzzy match for single-word brands (len >= 5), e.g. 'bibola' -> 'Bibala'
     if not found:
         _fuzzy_stop = {

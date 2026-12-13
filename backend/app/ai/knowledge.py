@@ -10,6 +10,7 @@ Fixes applied after 7-layer RAG audit:
 
 from __future__ import annotations
 
+import functools
 import re
 from typing import Any
 
@@ -332,6 +333,43 @@ PRODUCT_SEARCH_BLOCKERS = [
     "why", "what is", "how to", "how long", "how much", "difference", "before or after",
 ]
 _NAO_NOT_WHICH = re.compile(r"\b(?:khi|luc|the|nao cung|bao gio)\s+nao\b")
+
+
+_COMMON_NON_BRAND_WORDS = frozenset(
+    {
+        "simple", "fresh", "good", "pure", "skin", "care", "plus", "true", "bare", "dear",
+        "love", "home", "zero", "rich", "mild", "soft", "glow", "calm", "base", "drop",
+        "real", "make", "some", "acne", "acnes", "vita", "medi", "herb", "rice", "milk",
+        "tree", "leaf", "aqua", "cell", "gold", "pink", "blue", "dark", "tone", "best",
+        "fine", "well", "free", "life", "more", "less", "only", "many", "most", "very",
+        "natural", "nature", "organic", "beauty", "clinic", "secret", "origin", "white",
+    }
+)
+
+
+@functools.lru_cache(maxsize=1)
+def _catalog_brand_cues() -> list[str]:
+    """Dynamically index all distinct brands from the live seed catalog for intent routing."""
+    try:
+        from ..repository import load_seed
+
+        brands = {p.brand for p in load_seed() if p.brand}
+    except Exception:
+        return []
+    cues: set[str] = set()
+    for b in brands:
+        fb = fold_vietnamese(b).strip()
+        if not fb:
+            continue
+        plain = " ".join(re.sub(r"[^a-z0-9\s]", " ", fb).split())
+        if len(fb) >= 4 and fb not in _COMMON_NON_BRAND_WORDS:
+            cues.add(fb)
+        if len(plain) >= 4 and plain not in _COMMON_NON_BRAND_WORDS:
+            cues.add(plain)
+        parts = plain.split()
+        if len(parts) >= 2 and len(parts[0]) >= 5 and parts[0] not in _COMMON_NON_BRAND_WORDS:
+            cues.add(parts[0])
+    return sorted(cues, key=len, reverse=True)
 
 
 def _category_cues() -> list[str]:
@@ -922,7 +960,7 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     ):
         has_explicit_routine = False
     has_audit_cue = has_cue(PRODUCT_AUDIT_EXPLICIT_CUES, folded)
-    has_product_cue = has_cue(PRODUCT_HANDOFF_CUES, folded)
+    has_product_cue = has_cue(PRODUCT_HANDOFF_CUES, folded) or has_cue(_catalog_brand_cues(), folded)
     # General INCI reading education ('Đọc bảng thành phần cần tránh chất kích ứng nào?') is knowledge_qa,
     # NOT a branded product audit, when no specific product/brand is named.
     if has_audit_cue and has_cue(["doc bang thanh phan", "nhom chat de kich ung"], folded):
