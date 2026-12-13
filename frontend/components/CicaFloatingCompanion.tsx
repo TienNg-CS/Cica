@@ -1,9 +1,10 @@
 "use client";
 
-import { EyeOffIcon, LeafIcon, PinIcon, SparklesIcon, WindIcon } from "lucide-react";
+import { EyeOffIcon, LeafIcon, MoveIcon, PinIcon, RotateCcwIcon, SparklesIcon, WindIcon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
+import type { CicaFlightTelemetry } from "@/components/CicaCanvas3D";
 import { Button } from "@/components/ui/button";
 import {
   cicaStatusCopy,
@@ -52,22 +53,30 @@ export function CicaFloatingCompanion({
   const [overrideNonce, setOverrideNonce] = useState(0);
   const [bubbleText, setBubbleText] = useState<BilingualText | null>(null);
   const [bubbleVisible, setBubbleVisible] = useState(false);
-  const [facingYaw, setFacingYaw] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
+  const [facingYaw, setFacingYaw] = useState(-0.22);
+  const [spinYaw, setSpinYaw] = useState(0);
+  const [spinPitch, setSpinPitch] = useState(0);
+  const [isSpinning, setIsSpinning] = useState(false);
+  const [isMoving, setIsMoving] = useState(false);
 
   const wrapperRef = useRef<HTMLDivElement>(null);
   const pokeCountRef = useRef(0);
   const lastCelebrationRef = useRef(celebrationNonce);
   const bubbleTimerRef = useRef<number | null>(null);
 
-  // Floating physics refs (imperative DOM transform for silky 60fps with zero React re-renders)
+  // Floating spring-physics refs (imperative DOM transform for silky 60fps with zero React re-renders)
   const posRef = useRef<PointerPoint>({ x: 0, y: 0 });
+  const velRef = useRef<{ vx: number; vy: number }>({ vx: 0, vy: 0 });
   const targetRef = useRef<PointerPoint>({ x: 0, y: 0 });
+  const flightTelemetryRef = useRef<CicaFlightTelemetry>({ vx: 0, vy: 0, bob: 0 });
   const initializedRef = useRef(false);
   const waypointIdxRef = useRef(0);
-  const draggingRef = useRef(false);
-  const dragStartPointerRef = useRef<PointerPoint | null>(null);
-  const dragStartPosRef = useRef<PointerPoint>({ x: 0, y: 0 });
+  const movingRef = useRef(false);
+  const moveStartPointerRef = useRef<PointerPoint | null>(null);
+  const moveStartPosRef = useRef<PointerPoint>({ x: 0, y: 0 });
+  const spinningRef = useRef(false);
+  const spinStartPointerRef = useRef<PointerPoint | null>(null);
+  const spinStartAnglesRef = useRef<{ yaw: number; pitch: number }>({ yaw: 0, pitch: 0 });
   const roamingRef = useRef(roaming);
   const moodRef = useRef(mood);
   const isTypingRef = useRef(isTyping);
@@ -84,9 +93,16 @@ export function CicaFloatingCompanion({
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  const reducedMotion = shouldReduceCicaMotion(osReducedMotion, prefs.motion);
+  // Pass reducedMotion=false to 3D canvas so Cica's 8 animations, facial expressions & serum pearls
+  // always play when visible; users can Park or Hide Cica directly from her hover bar.
+  const reducedMotion = false;
   const reducedMotionRef = useRef(reducedMotion);
   reducedMotionRef.current = reducedMotion;
+
+  // Keep prefs reference available for future preferences without freezing Cica into a statue
+  void osReducedMotion;
+  void prefs.motion;
+  void shouldReduceCicaMotion;
 
   const showBubble = (copy: BilingualText, durationMs = 4600) => {
     setBubbleText(copy);
@@ -165,7 +181,7 @@ export function CicaFloatingCompanion({
     initPosition();
 
     const pickNextWaypoint = () => {
-      if (draggingRef.current || !roamingRef.current || reducedMotionRef.current) return;
+      if (movingRef.current || spinningRef.current || !roamingRef.current || reducedMotionRef.current) return;
       const vp = { width: window.innerWidth, height: window.innerHeight };
       const sz = getWidgetSize();
       const waypoints = computeFloatWaypoints(vp, sz);
@@ -181,7 +197,18 @@ export function CicaFloatingCompanion({
       targetRef.current = waypoints[waypointIdxRef.current];
     };
 
-    const patrolInterval = window.setInterval(pickNextWaypoint, 9500);
+    let patrolTimer: number | null = null;
+    const scheduleNextPatrol = (delayMs?: number) => {
+      if (patrolTimer !== null) window.clearTimeout(patrolTimer);
+      const wait = delayMs ?? Math.round(5200 + Math.random() * 3200);
+      patrolTimer = window.setTimeout(() => {
+        pickNextWaypoint();
+        scheduleNextPatrol();
+      }, wait);
+    };
+
+    // Start first gentle glide 1.5s after entering /ai, then drift organically on random intervals
+    scheduleNextPatrol(1500);
     const onResize = () => initPosition();
     window.addEventListener("resize", onResize);
 
@@ -198,74 +225,79 @@ export function CicaFloatingCompanion({
       const el = wrapperRef.current;
       if (!el) return;
 
-      let bankDeg = 0;
-      if (!draggingRef.current) {
-        const speed = moodRef.current === "thinking" ? 2.4 : 1.35;
-        const factor = reducedMotionRef.current ? 1 : Math.min(1, dt * speed);
-        const dx = targetRef.current.x - posRef.current.x;
-        const dy = targetRef.current.y - posRef.current.y;
-        posRef.current.x += dx * factor;
-        posRef.current.y += dy * factor;
+      // Continuous organic figure-8 hover drift so Cica always feels weightless & buoyant
+      const driftX = movingRef.current ? 0 : Math.sin(tSec * 0.62) * 11;
+      const driftY = movingRef.current ? 0 : Math.sin(tSec * 1.24) * 6;
+      const bobNorm = movingRef.current ? 0 : Math.sin(tSec * (moodRef.current === "thinking" ? 2.6 : 1.75));
+      const bobY = bobNorm * 10;
 
-        if (!reducedMotionRef.current) {
-          bankDeg = Math.max(-6, Math.min(6, dx * 0.025));
-          if (now - lastYawUpdate > 140) {
-            lastYawUpdate = now;
-            const desiredYaw = Math.abs(dx) > 12 ? (dx > 0 ? 0.34 : -0.34) : posRef.current.x < window.innerWidth * 0.45 ? 0.2 : -0.16;
-            setFacingYaw(desiredYaw);
-          }
+      if (!movingRef.current) {
+        // Underdamped spring physics: smooth takeoff, curved arc glide, gentle braking overshoot
+        const stiffness = moodRef.current === "thinking" ? 4.4 : 2.5;
+        const damping = moodRef.current === "thinking" ? 3.5 : 2.75;
+        const goalX = targetRef.current.x + driftX;
+        const goalY = targetRef.current.y + driftY;
+        const ax = (goalX - posRef.current.x) * stiffness - velRef.current.vx * damping;
+        const ay = (goalY - posRef.current.y) * stiffness - velRef.current.vy * damping;
+        velRef.current.vx += ax * dt;
+        velRef.current.vy += ay * dt;
+        posRef.current.x += velRef.current.vx * dt;
+        posRef.current.y += velRef.current.vy * dt;
+
+        if (now - lastYawUpdate > 160) {
+          lastYawUpdate = now;
+          const restYaw = posRef.current.x < window.innerWidth * 0.45 ? 0.24 : -0.22;
+          setFacingYaw(restYaw);
         }
+      } else {
+        velRef.current.vx = 0;
+        velRef.current.vy = 0;
       }
 
-      const bobY =
-        reducedMotionRef.current || draggingRef.current
-          ? 0
-          : Math.sin(tSec * (moodRef.current === "thinking" ? 2.8 : 1.85)) * 7;
+      // Feed live velocity & buoyancy height directly to the 3D scene for 3D banking, halo & pearl trail
+      flightTelemetryRef.current.vx = velRef.current.vx;
+      flightTelemetryRef.current.vy = velRef.current.vy;
+      flightTelemetryRef.current.bob = -bobNorm; // +1 when visually highest (bobY negative)
 
-      el.style.transform = `translate3d(${Math.round(posRef.current.x)}px, ${Math.round(posRef.current.y + bobY)}px, 0) rotate(${bankDeg.toFixed(2)}deg)`;
+      const bankDeg = Math.max(-5, Math.min(5, velRef.current.vx * 0.012));
+      el.style.transform = `translate3d(${(posRef.current.x).toFixed(1)}px, ${(posRef.current.y + bobY).toFixed(1)}px, 0) rotate(${bankDeg.toFixed(2)}deg)`;
     };
 
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.clearInterval(patrolInterval);
+      if (patrolTimer !== null) window.clearTimeout(patrolTimer);
       window.removeEventListener("resize", onResize);
     };
   }, [visible]);
 
   if (!visible) return null;
 
-  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+  // Dragging directly on Cica spins her smoothly in full 360-degree 3D; short click pokes her!
+  const handleSpinPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
-    draggingRef.current = true;
-    setIsDragging(true);
-    dragStartPointerRef.current = { x: e.clientX, y: e.clientY };
-    dragStartPosRef.current = { ...posRef.current };
+    spinningRef.current = true;
+    setIsSpinning(true);
+    spinStartPointerRef.current = { x: e.clientX, y: e.clientY };
+    spinStartAnglesRef.current = { yaw: spinYaw, pitch: spinPitch };
   };
 
-  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current || !dragStartPointerRef.current) return;
-    const dx = e.clientX - dragStartPointerRef.current.x;
-    const dy = e.clientY - dragStartPointerRef.current.y;
-    const mobile = window.innerWidth < 768;
-    const sz = mobile ? { width: 132, height: 164 } : { width: 176, height: 218 };
-    const next = clampFloatPosition(
-      { x: dragStartPosRef.current.x + dx, y: dragStartPosRef.current.y + dy },
-      { width: window.innerWidth, height: window.innerHeight },
-      sz,
-    );
-    posRef.current = next;
-    targetRef.current = next;
+  const handleSpinPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!spinningRef.current || !spinStartPointerRef.current) return;
+    const dx = e.clientX - spinStartPointerRef.current.x;
+    const dy = e.clientY - spinStartPointerRef.current.y;
+    setSpinYaw(spinStartAnglesRef.current.yaw + dx * 0.014);
+    setSpinPitch(Math.max(-0.35, Math.min(0.35, spinStartAnglesRef.current.pitch + dy * 0.008)));
   };
 
-  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (!draggingRef.current) return;
-    const start = dragStartPointerRef.current;
-    draggingRef.current = false;
-    setIsDragging(false);
-    dragStartPointerRef.current = null;
+  const handleSpinPointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!spinningRef.current) return;
+    const start = spinStartPointerRef.current;
+    spinningRef.current = false;
+    setIsSpinning(false);
+    spinStartPointerRef.current = null;
 
     if (start && isClickNotDrag(start, { x: e.clientX, y: e.clientY }, 8)) {
       const reaction = selectPokeReaction(pokeCountRef.current);
@@ -273,10 +305,41 @@ export function CicaFloatingCompanion({
       setOverrideClip(reaction.clip);
       setOverrideNonce((n) => n + 1);
       showBubble(reaction.line, 4400);
-    } else {
-      // User intentionally dragged Cica to a new spot: park her there so she doesn't drift away immediately
-      setRoaming(false);
     }
+  };
+
+  // Dedicated move handle on the pill lets user drag Cica to any corner of the screen
+  const handleMovePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    movingRef.current = true;
+    setIsMoving(true);
+    moveStartPointerRef.current = { x: e.clientX, y: e.clientY };
+    moveStartPosRef.current = { ...posRef.current };
+  };
+
+  const handleMovePointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!movingRef.current || !moveStartPointerRef.current) return;
+    const dx = e.clientX - moveStartPointerRef.current.x;
+    const dy = e.clientY - moveStartPointerRef.current.y;
+    const mobile = window.innerWidth < 768;
+    const sz = mobile ? { width: 132, height: 164 } : { width: 176, height: 218 };
+    const next = clampFloatPosition(
+      { x: moveStartPosRef.current.x + dx, y: moveStartPosRef.current.y + dy },
+      { width: window.innerWidth, height: window.innerHeight },
+      sz,
+    );
+    posRef.current = next;
+    targetRef.current = next;
+  };
+
+  const handleMovePointerUp = () => {
+    if (!movingRef.current) return;
+    movingRef.current = false;
+    setIsMoving(false);
+    moveStartPointerRef.current = null;
+    setRoaming(false);
   };
 
   const handleRetry = () => {
@@ -309,15 +372,15 @@ export function CicaFloatingCompanion({
           </div>
         )}
 
-        {/* Frameless 3D floating stage (no box border!) */}
+        {/* Frameless 3D floating stage — drag directly to spin 360° in 3D, click to poke! */}
         <div
           role="button"
           tabIndex={0}
-          aria-label={t("Nhân vật Cica 3D — bấm để tương tác hoặc kéo để di chuyển", "Cica 3D companion — click to interact or drag to move")}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={handlePointerUp}
-          onPointerCancel={handlePointerUp}
+          aria-label={t("Nhân vật Cica 3D — kéo để xoay 360°, bấm để tương tác", "Cica 3D companion — drag to spin 360°, click to interact")}
+          onPointerDown={handleSpinPointerDown}
+          onPointerMove={handleSpinPointerMove}
+          onPointerUp={handleSpinPointerUp}
+          onPointerCancel={handleSpinPointerUp}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
@@ -330,7 +393,7 @@ export function CicaFloatingCompanion({
           }}
           className={cn(
             "pointer-events-auto relative h-[164px] w-[132px] touch-none select-none md:h-[218px] md:w-[176px]",
-            isDragging ? "cursor-grabbing scale-[1.03]" : "cursor-grab",
+            isSpinning || isMoving ? "cursor-grabbing scale-[1.03]" : "cursor-grab",
             "transition-transform duration-150 focus-visible:rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
           )}
         >
@@ -353,6 +416,9 @@ export function CicaFloatingCompanion({
                 overrideClip={overrideClip}
                 overrideNonce={overrideNonce}
                 facingYaw={facingYaw}
+                spinYaw={spinYaw}
+                spinPitch={spinPitch}
+                flightRef={flightTelemetryRef}
                 reducedMotion={reducedMotion}
                 onReady={() => setReady(true)}
                 onError={setErrorReason}
@@ -368,13 +434,27 @@ export function CicaFloatingCompanion({
           )}
         </div>
 
-        {/* Subtle hover pill controls: Float/Park + Hide */}
+        {/* Subtle hover pill controls: Move handle + Float/Park + Reset angle + Hide */}
         <div
           className={cn(
-            "pointer-events-auto mt-0.5 flex items-center gap-1 rounded-full border border-border/70 bg-card/88 px-1.5 py-0.5 shadow-sm backdrop-blur-md transition-opacity duration-200",
+            "pointer-events-auto mt-0.5 flex items-center gap-0.5 rounded-full border border-border/70 bg-card/90 px-1.5 py-0.5 shadow-sm backdrop-blur-md transition-opacity duration-200",
             "opacity-85 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100",
           )}
         >
+          <Button
+            type="button"
+            size="icon"
+            variant="ghost"
+            onPointerDown={handleMovePointerDown}
+            onPointerMove={handleMovePointerMove}
+            onPointerUp={handleMovePointerUp}
+            onPointerCancel={handleMovePointerUp}
+            className="size-6 cursor-move touch-none rounded-full text-muted-foreground hover:text-foreground"
+            aria-label={t("Kéo di chuyển vị trí Cica", "Drag to move Cica")}
+            title={t("Kéo để dắt Cica sang chỗ khác", "Drag to move Cica")}
+          >
+            <MoveIcon className="size-3" />
+          </Button>
           <Button
             type="button"
             size="sm"
@@ -386,6 +466,22 @@ export function CicaFloatingCompanion({
             {roaming ? <PinIcon className="size-3" /> : <WindIcon className="size-3 text-primary" />}
             <span>{roaming ? t("Đậu yên", "Park") : t("Bay tự do", "Float")}</span>
           </Button>
+          {(Math.abs(spinYaw) > 0.05 || Math.abs(spinPitch) > 0.05) && (
+            <Button
+              type="button"
+              size="icon"
+              variant="ghost"
+              className="size-6 rounded-full text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                setSpinYaw(0);
+                setSpinPitch(0);
+              }}
+              aria-label={t("Xoay Cica về chính diện", "Reset Cica angle")}
+              title={t("Xoay về chính diện", "Reset angle")}
+            >
+              <RotateCcwIcon className="size-3" />
+            </Button>
+          )}
           <Button
             type="button"
             size="icon"

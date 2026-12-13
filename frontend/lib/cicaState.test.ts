@@ -98,10 +98,11 @@ test("isCicaHeadBoneName matches both v5 Head and legacy Mixamo head bone names"
   assert.equal(isCicaHeadBoneName("Neck"), false);
 });
 
-test("shouldReduceCicaMotion honors both OS prefers-reduced-motion and in-app prefs.motion", () => {
+test("shouldReduceCicaMotion honors explicit in-app prefs.motion without freezing on OS battery-saver flags", () => {
   assert.equal(shouldReduceCicaMotion(false, "system"), false);
-  assert.equal(shouldReduceCicaMotion(true, "system"), true);
+  assert.equal(shouldReduceCicaMotion(true, "system"), false);
   assert.equal(shouldReduceCicaMotion(false, "reduce"), true);
+  assert.equal(shouldReduceCicaMotion(true, "reduce"), true);
 });
 
 test("computeFloatWaypoints keeps every waypoint inside viewport bounds", () => {
