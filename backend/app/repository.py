@@ -1,5 +1,6 @@
 """Database access: conversion between ORM rows and Pydantic models."""
 
+from functools import lru_cache
 import json
 import uuid
 from pathlib import Path
@@ -8,12 +9,46 @@ from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from .db import FrameRow, ProductRow
+from .i18n import Lang, get_lang
 from .models import USER_PRODUCT_PREFIX, Category, Product, RoutineFrame, StoredFrame
 from .labels import ACTIVE
 from .scoring.analysis import analyze
 from .scoring.kb import fold_vietnamese, is_trace, match_active, normalize_inci, one_percent_line
 
 SEED_PATH = Path(__file__).parent / "data" / "products.seed.json"
+
+
+@lru_cache(maxsize=1)
+def _product_i18n_en(path: Path = SEED_PATH) -> dict[str, tuple[str | None, str | None]]:
+    """Lookup map {product_id: (name_en, size_en)} loaded from the catalog seed."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    out: dict[str, tuple[str | None, str | None]] = {}
+    for item in data.get("products", []):
+        name_en = item.get("name_en")
+        size_en = item.get("size_en")
+        if name_en or size_en:
+            out[item["id"]] = (name_en, size_en)
+    return out
+
+
+def localized_name(product: Product, lang: Lang | None = None) -> str:
+    """Return the product's English name when lang=='en' and a translation exists."""
+    effective = lang or get_lang()
+    if effective == "en":
+        entry = _product_i18n_en().get(product.id)
+        if entry and entry[0]:
+            return entry[0]
+    return product.name
+
+
+def localized_size(product: Product, lang: Lang | None = None) -> str | None:
+    """Return the product's English unit/size when lang=='en' and a translation exists."""
+    effective = lang or get_lang()
+    if effective == "en":
+        entry = _product_i18n_en().get(product.id)
+        if entry and entry[1]:
+            return entry[1]
+    return product.size
 
 
 def _to_model(row: ProductRow) -> Product:
@@ -48,6 +83,9 @@ def search_text(product: Product) -> str:
     finds products that don't say it in their name. Traces don't count, as in scoring."""
     analysis = analyze(product)
     words = [product.brand, product.name]
+    en_entry = _product_i18n_en().get(product.id)
+    if en_entry and en_entry[0]:
+        words.append(en_entry[0])
     for cls in analysis.active_classes:
         words.extend(dict.__getitem__(ACTIVE, cls))
     line = one_percent_line(product.ingredients)

@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from .db import ProductRow
 from .models import ActiveClass, Category, Concern, Product, ProductOut, Profile, SkinType
-from .repository import _to_model
+from .repository import _to_model, localized_name
 from .scoring import analyze
 from .scoring import kb
 from .scoring.analysis import ProductAnalysis
@@ -94,7 +94,7 @@ def _found(session: Session, f: Filters) -> list[Product]:
 
 
 def _by_name(p: Product) -> tuple[str, str]:
-    return kb.fold_vietnamese(p.brand), kb.fold_vietnamese(p.name)
+    return kb.fold_vietnamese(p.brand), kb.fold_vietnamese(localized_name(p))
 
 
 def search(session: Session, f: Filters, limit: int, offset: int) -> tuple[list[Product], int]:
