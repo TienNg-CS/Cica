@@ -188,7 +188,7 @@ export default function CicaCanvas3D({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.14;
+    renderer.toneMappingExposure = 1.24;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
@@ -205,37 +205,37 @@ export default function CicaCanvas3D({
     camera.position.set(0, 0.72, 2.85);
     camera.lookAt(0, 0.67, 0);
 
-    // 3-point sculptural lighting for unmistakable 3D volume + vibrant colors
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xa8cbbd, 1.25);
+    // 3-point sculptural lighting tuned for lush, vivid chibi colors & clear 3D volume
+    const hemiLight = new THREE.HemisphereLight(0xfffef8, 0xb9e5d5, 1.42);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffdf6, 2.05);
+    const keyLight = new THREE.DirectionalLight(0xfffef6, 2.25);
     keyLight.position.set(2.2, 3.0, 2.3);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xd9f5ec, 0.72);
-    fillLight.position.set(-2.4, 1.2, 1.4);
+    const fillLight = new THREE.DirectionalLight(0xe4fbf3, 0.92);
+    fillLight.position.set(-2.4, 1.2, 1.5);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0x45b899, 1.45);
+    const rimLight = new THREE.DirectionalLight(0x3ecfa6, 1.6);
     rimLight.position.set(-1.1, 2.2, -2.4);
     scene.add(rimLight);
 
     const applyThemeLighting = () => {
       if (isDarkTheme()) {
-        hemiLight.color.setHex(0xe8fbf4);
-        hemiLight.groundColor.setHex(0x162d2e);
-        hemiLight.intensity = 1.18;
-        keyLight.intensity = 2.1;
-        fillLight.intensity = 0.68;
-        rimLight.intensity = 1.65;
+        hemiLight.color.setHex(0xeefdf7);
+        hemiLight.groundColor.setHex(0x1b3738);
+        hemiLight.intensity = 1.32;
+        keyLight.intensity = 2.3;
+        fillLight.intensity = 0.86;
+        rimLight.intensity = 1.8;
       } else {
-        hemiLight.color.setHex(0xffffff);
-        hemiLight.groundColor.setHex(0xa8cbbd);
-        hemiLight.intensity = 1.25;
-        keyLight.intensity = 2.05;
-        fillLight.intensity = 0.72;
-        rimLight.intensity = 1.45;
+        hemiLight.color.setHex(0xfffef8);
+        hemiLight.groundColor.setHex(0xb9e5d5);
+        hemiLight.intensity = 1.42;
+        keyLight.intensity = 2.25;
+        fillLight.intensity = 0.92;
+        rimLight.intensity = 1.6;
       }
     };
     applyThemeLighting();
@@ -401,13 +401,15 @@ export default function CicaCanvas3D({
             for (const mat of mats) {
               if (mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
                 const std = mat as THREE.MeshStandardMaterial;
-                std.customProgramCacheKey = () => "cica-vibrant-v5";
+                std.roughness = Math.min(std.roughness, 0.78);
+                std.customProgramCacheKey = () => "cica-vibrant-v6";
                 std.onBeforeCompile = (shader) => {
                   shader.fragmentShader = shader.fragmentShader.replace(
                     "#include <map_fragment>",
                     `#include <map_fragment>
                     float cicaLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-                    diffuseColor.rgb = clamp(mix(vec3(cicaLuma), diffuseColor.rgb, 1.18) * 1.04, 0.0, 1.0);`,
+                    vec3 cicaSat = max(mix(vec3(cicaLuma), diffuseColor.rgb, 1.34), vec3(0.0));
+                    diffuseColor.rgb = clamp(pow(cicaSat, vec3(0.95)) * 1.06, 0.0, 1.0);`,
                   );
                 };
                 std.needsUpdate = true;
