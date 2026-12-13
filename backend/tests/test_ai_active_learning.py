@@ -317,5 +317,11 @@ def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one(
         r15b = handle_chat(AiChatRequest(message="Sửa rửa mặt của bibala á cậu", profile=prof), db)
         assert r15b.intent == "product_handoff"
         assert any(p.brand == "Bibala" for p in r15b.products)
+
+        # 16. Catalog overview query ('Kho sản phẩm của chúng ta có gì cậu') returns real category breakdown, not Routine Builder handoff
+        r16 = handle_chat(AiChatRequest(message="Kho sản phẩm của chúng ta có gì cậu", profile=prof), db)
+        assert r16.intent == "product_handoff"
+        assert "Full INCI" in r16.reply
+        assert "chấm điểm toàn bộ routine" not in r16.reply.lower()
     finally:
         db.close()
