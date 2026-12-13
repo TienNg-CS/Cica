@@ -51,6 +51,7 @@ export function CicaFloatingCompanion({
 
   const [overrideClip, setOverrideClip] = useState<CicaClipName | null>(null);
   const [overrideNonce, setOverrideNonce] = useState(0);
+  const [sparkleBurstNonce, setSparkleBurstNonce] = useState(0);
   const [bubbleText, setBubbleText] = useState<BilingualText | null>(null);
   const [bubbleVisible, setBubbleVisible] = useState(false);
   const [facingYaw, setFacingYaw] = useState(-0.22);
@@ -126,7 +127,7 @@ export function CicaFloatingCompanion({
     };
   }, []);
 
-  // Update speech bubble automatically on meaningful mood changes
+  // Update speech bubble & trigger 3D sparkle burst automatically on meaningful mood changes
   useEffect(() => {
     if (!visible) return;
     if (mood === "thinking") {
@@ -135,17 +136,19 @@ export function CicaFloatingCompanion({
       showBubble(cicaStatusCopy("alert"), 6500);
     } else if (mood === "replied") {
       showBubble(cicaStatusCopy("replied"), 4200);
+      setSparkleBurstNonce((n) => n + 1);
     } else if (mood === "greeting") {
       showBubble(cicaStatusCopy("greeting"), 4800);
     }
   }, [mood, visible]);
 
-  // Play Cica Happy when user completes Skin Quiz or starts a fresh celebration
+  // Play Cica Happy + sparkle burst when user completes Skin Quiz or starts a fresh celebration
   useEffect(() => {
     if (celebrationNonce === lastCelebrationRef.current) return;
     lastCelebrationRef.current = celebrationNonce;
     setOverrideClip("Cica Happy");
     setOverrideNonce((n) => n + 1);
+    setSparkleBurstNonce((n) => n + 1);
     showBubble(
       {
         vi: "Tuyệt vời! Cica đã ghi nhớ hồ sơ làn da của cậu rồi!",
@@ -154,6 +157,28 @@ export function CicaFloatingCompanion({
       4800,
     );
   }, [celebrationNonce]);
+
+  // Immediately glide Cica close to the chat composer when the user starts typing
+  useEffect(() => {
+    if (!visible || !isTyping || typeof window === "undefined") return;
+    if (movingRef.current || spinningRef.current || !roamingRef.current || reducedMotionRef.current) return;
+
+    const vp = { width: window.innerWidth, height: window.innerHeight };
+    const sz = window.innerWidth < 768 ? { width: 132, height: 164 } : { width: 176, height: 218 };
+    const composer = document.querySelector<HTMLElement>("[data-cica-composer]");
+    if (composer) {
+      const rect = composer.getBoundingClientRect();
+      const desired = {
+        x: rect.right - sz.width * 0.42,
+        y: rect.top - sz.height * 0.78,
+      };
+      targetRef.current = clampFloatPosition(desired, vp, sz);
+      setFacingYaw(-0.32);
+    } else {
+      const waypoints = computeFloatWaypoints(vp, sz);
+      targetRef.current = waypoints[0];
+    }
+  }, [isTyping, visible]);
 
   // Free-roam floating loop across the /ai viewport
   useEffect(() => {
@@ -186,10 +211,20 @@ export function CicaFloatingCompanion({
       const sz = getWidgetSize();
       const waypoints = computeFloatWaypoints(vp, sz);
 
-      // When typing, gently park near the bottom-right next to the composer
+      // When typing, stay perched cozily next to the chat composer
       if (isTypingRef.current) {
-        waypointIdxRef.current = 0;
-        targetRef.current = waypoints[0];
+        const composer = document.querySelector<HTMLElement>("[data-cica-composer]");
+        if (composer) {
+          const rect = composer.getBoundingClientRect();
+          targetRef.current = clampFloatPosition(
+            { x: rect.right - sz.width * 0.42, y: rect.top - sz.height * 0.78 },
+            vp,
+            sz,
+          );
+        } else {
+          waypointIdxRef.current = 0;
+          targetRef.current = waypoints[0];
+        }
         return;
       }
 
@@ -233,8 +268,9 @@ export function CicaFloatingCompanion({
 
       if (!movingRef.current) {
         // Underdamped spring physics: smooth takeoff, curved arc glide, gentle braking overshoot
-        const stiffness = moodRef.current === "thinking" ? 4.4 : 2.5;
-        const damping = moodRef.current === "thinking" ? 3.5 : 2.75;
+        const isEager = moodRef.current === "thinking" || isTypingRef.current;
+        const stiffness = isEager ? 4.4 : 2.5;
+        const damping = isEager ? 3.5 : 2.75;
         const goalX = targetRef.current.x + driftX;
         const goalY = targetRef.current.y + driftY;
         const ax = (goalX - posRef.current.x) * stiffness - velRef.current.vx * damping;
@@ -415,6 +451,7 @@ export function CicaFloatingCompanion({
                 isTyping={isTyping}
                 overrideClip={overrideClip}
                 overrideNonce={overrideNonce}
+                sparkleBurstNonce={sparkleBurstNonce}
                 facingYaw={facingYaw}
                 spinYaw={spinYaw}
                 spinPitch={spinPitch}

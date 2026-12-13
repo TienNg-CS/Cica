@@ -1197,7 +1197,7 @@ export function AiClient({
         </div>
 
         <div className="border-t bg-card px-4 pt-3 pb-3 sm:px-6">
-          <form className="mx-auto max-w-3xl" onSubmit={submit}>
+          <form data-cica-composer="true" className="mx-auto max-w-3xl" onSubmit={submit}>
             <div className="flex items-end gap-2 rounded-2xl border bg-background p-1.5 pl-3 shadow-2xs transition-all focus-within:border-primary/60 focus-within:ring-3 focus-within:ring-ring/20">
               <Textarea
                 rows={1}
