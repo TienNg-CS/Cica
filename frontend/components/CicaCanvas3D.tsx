@@ -27,6 +27,7 @@ export interface CicaCanvas3DProps {
   isTyping?: boolean;
   overrideClip?: CicaClipName | null;
   overrideNonce?: number;
+  sparkleBurstNonce?: number;
   facingYaw?: number;
   spinYaw?: number;
   spinPitch?: number;
@@ -154,6 +155,7 @@ export default function CicaCanvas3D({
   isTyping = false,
   overrideClip = null,
   overrideNonce = 0,
+  sparkleBurstNonce = 0,
   facingYaw = 0,
   spinYaw = 0,
   spinPitch = 0,
@@ -175,7 +177,9 @@ export default function CicaCanvas3D({
   callbacksRef.current = { onReady, onError };
 
   const playClipRef = useRef<((clip: CicaClipName, loop: "once" | "repeat", paused: boolean) => void) | null>(null);
+  const triggerSparkleBurstRef = useRef<(() => void) | null>(null);
   const lastOverrideNonceRef = useRef<number>(overrideNonce);
+  const lastSparkleNonceRef = useRef<number>(sparkleBurstNonce);
 
   useEffect(() => {
     facingYawRef.current = facingYaw;
@@ -201,6 +205,14 @@ export default function CicaCanvas3D({
       playClipRef.current?.(overrideClip, "once", false);
     }
   }, [overrideClip, overrideNonce]);
+
+  useEffect(() => {
+    if (sparkleBurstNonce === lastSparkleNonceRef.current || sparkleBurstNonce <= 0) return;
+    lastSparkleNonceRef.current = sparkleBurstNonce;
+    if (!reducedMotionRef.current) {
+      triggerSparkleBurstRef.current?.();
+    }
+  }, [sparkleBurstNonce]);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -381,6 +393,80 @@ export default function CicaCanvas3D({
         },
       );
     }
+
+    // 3D Sparkle Confetti Fountain triggered when Cica finishes replying or celebrates Skin Quiz
+    const SPARKLE_COLORS = [0x18a874, 0x76d63b, 0xf5b82e, 0xf46e8a, 0x1bb8b8];
+    const sparkleGroup = new THREE.Group();
+    scene.add(sparkleGroup);
+    const sparkleGemGeo = new THREE.OctahedronGeometry(0.024, 0);
+    const sparkleShardGeo = new THREE.TetrahedronGeometry(0.019, 0);
+    const sparkleMaterials = SPARKLE_COLORS.map(
+      (hex) =>
+        new THREE.MeshStandardMaterial({
+          color: hex,
+          emissive: hex,
+          emissiveIntensity: 0.45,
+          roughness: 0.16,
+          metalness: 0.35,
+          envMap: studioEnvTex,
+          envMapIntensity: 1.35,
+        }),
+    );
+
+    interface SparkleParticle {
+      mesh: THREE.Mesh;
+      vx: number;
+      vy: number;
+      vz: number;
+      rotX: number;
+      rotY: number;
+      life: number;
+      maxLife: number;
+      baseScale: number;
+    }
+
+    const sparkleParticles: SparkleParticle[] = Array.from({ length: 28 }, (_, idx) => {
+      const geo = idx % 3 === 0 ? sparkleShardGeo : sparkleGemGeo;
+      const mat = sparkleMaterials[idx % sparkleMaterials.length];
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.visible = false;
+      sparkleGroup.add(mesh);
+      return {
+        mesh,
+        vx: 0,
+        vy: 0,
+        vz: 0,
+        rotX: 0,
+        rotY: 0,
+        life: 10,
+        maxLife: 1,
+        baseScale: 1,
+      };
+    });
+
+    const triggerSparkleBurst = () => {
+      for (let i = 0; i < sparkleParticles.length; i++) {
+        const p = sparkleParticles[i];
+        const angle = (i / sparkleParticles.length) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+        const radialSpeed = 0.48 + Math.random() * 0.65;
+        p.mesh.position.set(
+          Math.cos(angle) * 0.08,
+          0.66 + Math.random() * 0.24,
+          Math.sin(angle) * 0.08,
+        );
+        p.vx = Math.cos(angle) * radialSpeed;
+        p.vy = 0.62 + Math.random() * 0.78;
+        p.vz = Math.sin(angle) * radialSpeed;
+        p.rotX = (Math.random() - 0.5) * 11;
+        p.rotY = (Math.random() - 0.5) * 11;
+        p.life = 0;
+        p.maxLife = 1.05 + Math.random() * 0.45;
+        p.baseScale = 0.75 + Math.random() * 0.65;
+        p.mesh.scale.setScalar(0.01);
+        p.mesh.visible = true;
+      }
+    };
+    triggerSparkleBurstRef.current = triggerSparkleBurst;
 
     const modelGroup = new THREE.Group();
     scene.add(modelGroup);
@@ -659,6 +745,30 @@ export default function CicaCanvas3D({
         }
       }
 
+      // Animate active 3D sparkle burst particles (zero idle work when finished)
+      for (const p of sparkleParticles) {
+        if (!p.mesh.visible) continue;
+        p.life += delta;
+        if (p.life >= p.maxLife) {
+          p.mesh.visible = false;
+          continue;
+        }
+        const drag = Math.exp(-1.6 * delta);
+        p.vx *= drag;
+        p.vz *= drag;
+        p.vy = p.vy * drag - 1.95 * delta;
+        p.mesh.position.x += p.vx * delta;
+        p.mesh.position.y += p.vy * delta;
+        p.mesh.position.z += p.vz * delta;
+        p.mesh.rotation.x += p.rotX * delta;
+        p.mesh.rotation.y += p.rotY * delta;
+        const progress = p.life / p.maxLife;
+        const envelope = Math.sin(progress * Math.PI);
+        const twinkle = 0.8 + 0.35 * Math.sin(p.life * 26);
+        const s = Math.max(0.001, p.baseScale * envelope * twinkle);
+        p.mesh.scale.set(s, s * 1.25, s);
+      }
+
       // Gentle cursor gaze on Neck + Head without compounding
       if (!reducedMotionRef.current && (headBone || neckBone)) {
         if (headBone) preGazeQuats.set(headBone, headBone.quaternion.clone());
@@ -714,6 +824,7 @@ export default function CicaCanvas3D({
     return () => {
       cancelled = true;
       playClipRef.current = null;
+      triggerSparkleBurstRef.current = null;
       if (blinkTimer !== null) window.clearTimeout(blinkTimer);
       window.cancelAnimationFrame(rafId);
       resizeObserver.disconnect();
