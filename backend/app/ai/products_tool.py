@@ -888,7 +888,7 @@ def handle_product_query(
     pq = parse_product_query(message, catalog_brands, profile=profile)
     avoid = Avoid.of(profile) if profile else Avoid()
 
-    # Pure "chấm điểm routine có sẵn" with NO category/brand/active/price/product-name filter -> clean handoff to Builder
+    # Pure "chấm điểm routine có sẵn" or catalog-overview query with NO category/brand/active/price/product-name filter
     has_specific_query = len(pq.raw_terms) >= 2 and (pq.is_audit_or_review or pq.is_compare or pq.is_combine_check)
     if not (
         pq.categories
@@ -904,6 +904,46 @@ def handle_product_query(
         or pq.wants_lash
         or has_specific_query
     ):
+        folded_msg = kb.fold_vietnamese(message)
+        is_catalog_overview = bool(
+            re.search(
+                r"\b(?:kho san pham|trong kho|kho hang|catalog|cua chung ta|co nhung gi|co gi|co bao nhieu|nhung nhom nao|nhung loai nao|gom nhung)\b",
+                folded_msg,
+            )
+        )
+        if is_catalog_overview:
+            from collections import Counter
+
+            cat_counts = Counter(p.category for p in all_products)
+            cat_lines = [
+                f"- **{_lbl(L.CATEGORY, cat, cat.value, lang)}**: {cnt} {'sản phẩm' if lang == 'vi' else 'products'}"
+                for cat, cnt in cat_counts.most_common()
+            ]
+            prices = [p.price_vnd for p in all_products if p.price_vnd and p.price_vnd > 0]
+            min_p = _format_vnd(min(prices)) if prices else "N/A"
+            max_p = _format_vnd(max(prices)) if prices else "N/A"
+            top_brands = ", ".join(b for b, _ in Counter(p.brand for p in all_products).most_common(8))
+            reply_vi = (
+                f"Kho dữ liệu hiện có **{catalog_count} sản phẩm Full INCI** từ **{len(catalog_brands)} thương hiệu** "
+                f"(giá từ **{min_p} – {max_p}**), chia theo các nhóm chính:\n\n"
+                + "\n".join(cat_lines)
+                + f"\n\nMột số hãng tiêu biểu: *{top_brands}*...\n"
+                "Bạn muốn mình lọc theo **nhóm sản phẩm**, **hoạt chất**, **ngân sách** hay **chấm hợp da theo Skin Quiz** nào?"
+            )
+            reply_en = (
+                f"Our live catalog currently holds **{catalog_count} Full-INCI products** across **{len(catalog_brands)} brands** "
+                f"(priced **{min_p} – {max_p}**), organized into:\n\n"
+                + "\n".join(cat_lines)
+                + f"\n\nPopular brands include *{top_brands}*...\n"
+                "Tell me a **category**, **active**, or **budget** to filter products tailored to your Skin Quiz!"
+            )
+            return {
+                "mode": "catalog_overview",
+                "products": [],
+                "grounded_facts": "\n".join(cat_lines),
+                "fallback_reply": reply_vi if lang == "vi" else reply_en,
+            }
+
         return {
             "mode": "handoff",
             "products": [],
