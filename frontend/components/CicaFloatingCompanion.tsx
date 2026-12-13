@@ -29,6 +29,7 @@ const CicaCanvas3D = dynamic(() => import("@/components/CicaCanvas3D"), {
 export interface CicaFloatingCompanionProps {
   mood: CicaMood;
   isTyping: boolean;
+  isReplying?: boolean;
   celebrationNonce: number;
   visible: boolean;
   onHide: () => void;
@@ -37,6 +38,7 @@ export interface CicaFloatingCompanionProps {
 export function CicaFloatingCompanion({
   mood,
   isTyping,
+  isReplying = false,
   celebrationNonce,
   visible,
   onHide,
@@ -81,9 +83,11 @@ export function CicaFloatingCompanion({
   const roamingRef = useRef(roaming);
   const moodRef = useRef(mood);
   const isTypingRef = useRef(isTyping);
+  const isReplyingRef = useRef(isReplying);
   roamingRef.current = roaming;
   moodRef.current = mood;
   isTypingRef.current = isTyping;
+  isReplyingRef.current = isReplying;
 
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
@@ -158,6 +162,49 @@ export function CicaFloatingCompanion({
     );
   }, [celebrationNonce]);
 
+  // Compute a cozy perch right next to the latest AI reply bubble without covering its text
+  const computeReplyPerch = (vp: { width: number; height: number }, sz: { width: number; height: number }): PointerPoint | null => {
+    const replyEl = document.querySelector<HTMLElement>("[data-cica-latest-reply='true']");
+    if (!replyEl) return null;
+    const rect = replyEl.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+
+    const fitsOnRight = rect.right + 10 + sz.width <= vp.width - 12;
+    const desired: PointerPoint = fitsOnRight
+      ? {
+          x: rect.right + 10,
+          y: Math.max(84, Math.min(rect.top - 16, vp.height - sz.height - 120)),
+        }
+      : {
+          x: rect.right - sz.width * 0.85,
+          y: Math.max(84, Math.min(rect.top - sz.height * 0.65, vp.height - sz.height - 135)),
+        };
+    return clampFloatPosition(desired, vp, sz);
+  };
+
+  // Glide Cica up to the latest chat reply bubble while streaming and when she finishes replying
+  useEffect(() => {
+    if (!visible || typeof window === "undefined") return;
+    if (!isReplying && mood !== "replied") return;
+    if (movingRef.current || spinningRef.current || !roamingRef.current || reducedMotionRef.current) return;
+
+    const glideToReply = () => {
+      if (movingRef.current || spinningRef.current || !roamingRef.current || reducedMotionRef.current) return;
+      const vp = { width: window.innerWidth, height: window.innerHeight };
+      const sz = window.innerWidth < 768 ? { width: 132, height: 164 } : { width: 176, height: 218 };
+      const perch = computeReplyPerch(vp, sz);
+      if (perch) {
+        targetRef.current = perch;
+        setFacingYaw(-0.34);
+      }
+    };
+
+    glideToReply();
+    // Re-check once smooth-scroll finishes so Cica lands accurately beside the scrolled reply
+    const settleTimer = window.setTimeout(glideToReply, 340);
+    return () => window.clearTimeout(settleTimer);
+  }, [isReplying, mood, visible]);
+
   // Immediately glide Cica close to the chat composer when the user starts typing
   useEffect(() => {
     if (!visible || !isTyping || typeof window === "undefined") return;
@@ -210,6 +257,28 @@ export function CicaFloatingCompanion({
       const vp = { width: window.innerWidth, height: window.innerHeight };
       const sz = getWidgetSize();
       const waypoints = computeFloatWaypoints(vp, sz);
+
+      // While replying / right after replying, stay perched beside the latest AI message bubble
+      if (isReplyingRef.current || moodRef.current === "replied") {
+        const replyEl = document.querySelector<HTMLElement>("[data-cica-latest-reply='true']");
+        if (replyEl) {
+          const rect = replyEl.getBoundingClientRect();
+          if (rect.width > 0 && rect.height > 0) {
+            const fitsOnRight = rect.right + 10 + sz.width <= vp.width - 12;
+            const desired = fitsOnRight
+              ? {
+                  x: rect.right + 10,
+                  y: Math.max(84, Math.min(rect.top - 16, vp.height - sz.height - 120)),
+                }
+              : {
+                  x: rect.right - sz.width * 0.85,
+                  y: Math.max(84, Math.min(rect.top - sz.height * 0.65, vp.height - sz.height - 135)),
+                };
+            targetRef.current = clampFloatPosition(desired, vp, sz);
+            return;
+          }
+        }
+      }
 
       // When typing, stay perched cozily next to the chat composer
       if (isTypingRef.current) {
@@ -268,7 +337,7 @@ export function CicaFloatingCompanion({
 
       if (!movingRef.current) {
         // Underdamped spring physics: smooth takeoff, curved arc glide, gentle braking overshoot
-        const isEager = moodRef.current === "thinking" || isTypingRef.current;
+        const isEager = moodRef.current === "thinking" || moodRef.current === "replied" || isTypingRef.current || isReplyingRef.current;
         const stiffness = isEager ? 4.4 : 2.5;
         const damping = isEager ? 3.5 : 2.75;
         const goalX = targetRef.current.x + driftX;

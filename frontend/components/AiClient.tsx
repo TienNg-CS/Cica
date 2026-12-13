@@ -923,6 +923,9 @@ export function AiClient({
                       ? [...visibleList.slice(0, visibleIdx)].reverse().find((x) => x.role === "user")?.text ?? ""
                       : "";
                   const fb = feedbackMap[m.id];
+                  const isLatestAssistant =
+                    m.role === "assistant" &&
+                    visibleList.slice(visibleIdx + 1).every((x) => x.role !== "assistant");
                   return (
                   <div
                     key={m.id}
@@ -948,6 +951,7 @@ export function AiClient({
                       )}
                     >
                       <div
+                        data-cica-latest-reply={isLatestAssistant ? "true" : undefined}
                         className={cn(
                           "rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap",
                           m.role === "user"
@@ -1241,6 +1245,7 @@ export function AiClient({
       <CicaFloatingCompanion
         mood={cicaMood}
         isTyping={isUserTyping}
+        isReplying={streamingMsgId !== null}
         celebrationNonce={celebrationNonce}
         visible={cicaVisible}
         onHide={() => setCicaVisible(false)}
