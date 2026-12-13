@@ -18,6 +18,8 @@ export interface CicaCanvas3DProps {
   overrideClip?: CicaClipName | null;
   overrideNonce?: number;
   facingYaw?: number;
+  spinYaw?: number;
+  spinPitch?: number;
   reducedMotion: boolean;
   onReady?: () => void;
   onError?: (reason: string) => void;
@@ -109,6 +111,8 @@ export default function CicaCanvas3D({
   overrideClip = null,
   overrideNonce = 0,
   facingYaw = 0,
+  spinYaw = 0,
+  spinPitch = 0,
   reducedMotion,
   onReady,
   onError,
@@ -118,6 +122,8 @@ export default function CicaCanvas3D({
   const isTypingRef = useRef<boolean>(isTyping);
   const reducedMotionRef = useRef<boolean>(reducedMotion);
   const facingYawRef = useRef<number>(facingYaw);
+  const spinYawRef = useRef<number>(spinYaw);
+  const spinPitchRef = useRef<number>(spinPitch);
   const callbacksRef = useRef({ onReady, onError });
   callbacksRef.current = { onReady, onError };
 
@@ -127,6 +133,11 @@ export default function CicaCanvas3D({
   useEffect(() => {
     facingYawRef.current = facingYaw;
   }, [facingYaw]);
+
+  useEffect(() => {
+    spinYawRef.current = spinYaw;
+    spinPitchRef.current = spinPitch;
+  }, [spinYaw, spinPitch]);
 
   useEffect(() => {
     moodRef.current = mood;
@@ -181,37 +192,37 @@ export default function CicaCanvas3D({
     camera.position.set(0, 0.72, 2.85);
     camera.lookAt(0, 0.67, 0);
 
-    // 3-point studio lighting tuned for vibrant aloe-green chibi aesthetics
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xcbe3da, 1.55);
+    // 3-point sculptural lighting for unmistakable 3D volume + vibrant colors
+    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xa8cbbd, 1.25);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffdf8, 1.75);
-    keyLight.position.set(1.8, 2.8, 2.5);
+    const keyLight = new THREE.DirectionalLight(0xfffdf6, 2.05);
+    keyLight.position.set(2.2, 3.0, 2.3);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xe6faf3, 0.85);
-    fillLight.position.set(-2.0, 1.4, 1.8);
+    const fillLight = new THREE.DirectionalLight(0xd9f5ec, 0.72);
+    fillLight.position.set(-2.4, 1.2, 1.4);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0x5fc2a6, 1.15);
-    rimLight.position.set(-0.8, 2.0, -2.2);
+    const rimLight = new THREE.DirectionalLight(0x45b899, 1.45);
+    rimLight.position.set(-1.1, 2.2, -2.4);
     scene.add(rimLight);
 
     const applyThemeLighting = () => {
       if (isDarkTheme()) {
         hemiLight.color.setHex(0xe8fbf4);
-        hemiLight.groundColor.setHex(0x1b3435);
-        hemiLight.intensity = 1.38;
-        keyLight.intensity = 1.88;
-        fillLight.intensity = 0.8;
-        rimLight.intensity = 1.4;
+        hemiLight.groundColor.setHex(0x162d2e);
+        hemiLight.intensity = 1.18;
+        keyLight.intensity = 2.1;
+        fillLight.intensity = 0.68;
+        rimLight.intensity = 1.65;
       } else {
         hemiLight.color.setHex(0xffffff);
-        hemiLight.groundColor.setHex(0xcbe3da);
-        hemiLight.intensity = 1.55;
-        keyLight.intensity = 1.75;
-        fillLight.intensity = 0.85;
-        rimLight.intensity = 1.1;
+        hemiLight.groundColor.setHex(0xa8cbbd);
+        hemiLight.intensity = 1.25;
+        keyLight.intensity = 2.05;
+        fillLight.intensity = 0.72;
+        rimLight.intensity = 1.45;
       }
     };
     applyThemeLighting();
@@ -237,16 +248,16 @@ export default function CicaCanvas3D({
     glowMesh.position.y = 0.01;
     scene.add(glowMesh);
 
-    // 3 tiny glowing serum droplets orbiting softly around Cica
-    const dropletGeo = new THREE.SphereGeometry(0.032, 12, 12);
+    // 3 glossy 3D serum pearls orbiting in front of and behind Cica for crisp 3D depth
+    const dropletGeo = new THREE.SphereGeometry(0.044, 16, 16);
     const dropletMat = new THREE.MeshStandardMaterial({
-      color: 0x7ae3c4,
-      emissive: 0x3ba88b,
-      emissiveIntensity: 0.45,
-      roughness: 0.15,
-      metalness: 0.1,
+      color: 0x4cc7a6,
+      emissive: 0x267a65,
+      emissiveIntensity: 0.35,
+      roughness: 0.12,
+      metalness: 0.15,
       transparent: true,
-      opacity: 0.82,
+      opacity: 0.88,
     });
     const droplets: THREE.Mesh[] = [0, 1, 2].map(() => {
       const m = new THREE.Mesh(dropletGeo, dropletMat);
@@ -273,6 +284,7 @@ export default function CicaCanvas3D({
     const tempEuler = new THREE.Euler(0, 0, 0, "YXZ");
     const tempQuat = new THREE.Quaternion();
     let currentFacingYaw = 0;
+    let currentPitch = 0;
 
     // Lightweight blink fallback only for clips that don't have baked morph tracks (Wave, Nod)
     let blinkTimer: number | null = null;
@@ -472,13 +484,16 @@ export default function CicaCanvas3D({
         mixer.update(delta);
       }
 
-      // Smoothly turn body slightly toward flight direction
-      const targetFacing = reducedMotionRef.current ? 0 : facingYawRef.current;
-      currentFacingYaw = THREE.MathUtils.lerp(currentFacingYaw, targetFacing, Math.min(1, delta * 5));
+      // Smoothly combine flight facing yaw + interactive 360-degree user spin & vertical tilt
+      const targetYaw = (reducedMotionRef.current ? 0 : facingYawRef.current) + spinYawRef.current;
+      const targetPitch = spinPitchRef.current;
+      currentFacingYaw = THREE.MathUtils.lerp(currentFacingYaw, targetYaw, Math.min(1, delta * 9));
+      currentPitch = THREE.MathUtils.lerp(currentPitch, targetPitch, Math.min(1, delta * 9));
       modelGroup.rotation.y = currentFacingYaw;
+      modelGroup.rotation.x = currentPitch;
 
-      // Subtle orbiting skincare serum droplets
-      const dropletSpeed = moodRef.current === "thinking" ? 2.2 : 0.85;
+      // Orbiting skincare serum pearls passing in front of and behind Cica
+      const dropletSpeed = moodRef.current === "thinking" ? 2.2 : 0.9;
       droplets.forEach((d, idx) => {
         if (reducedMotionRef.current) {
           d.visible = false;
@@ -486,11 +501,11 @@ export default function CicaCanvas3D({
         }
         d.visible = true;
         const angle = elapsed * dropletSpeed + idx * ((Math.PI * 2) / 3);
-        const radius = 0.52 + idx * 0.05;
+        const radius = 0.56 + idx * 0.05;
         d.position.set(
           Math.cos(angle) * radius,
-          0.32 + idx * 0.24 + Math.sin(elapsed * 2.1 + idx * 1.7) * 0.08,
-          Math.sin(angle) * radius * 0.65,
+          0.32 + idx * 0.25 + Math.sin(elapsed * 2.1 + idx * 1.7) * 0.08,
+          Math.sin(angle) * radius * 0.78,
         );
       });
 
