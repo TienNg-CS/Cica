@@ -61,422 +61,38 @@ function createGlowDiscTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-function createLabelTexture(
-  draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void,
-  w = 512,
-  h = 256,
-): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return null;
-  draw(ctx, w, h);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  tex.needsUpdate = true;
-  return tex;
-}
-
-/** Realistic luxury K-beauty dropper serum bottle (glass shell, inner liquid, pipette, gold collar, printed CICA label). */
-function createSerumBottle(envMap: THREE.Texture | null): THREE.Group {
-  const g = new THREE.Group();
-
-  const labelTex = createLabelTexture((ctx, w, h) => {
-    ctx.fillStyle = "#fbfcf8";
-    ctx.fillRect(0, 0, w, h);
-    // Top & bottom botanical emerald borders
-    ctx.fillStyle = "#1c7c58";
-    ctx.fillRect(0, 0, w, 16);
-    ctx.fillRect(0, h - 16, w, 16);
-    ctx.fillStyle = "#d9b45a";
-    ctx.fillRect(0, 16, w, 4);
-    ctx.fillRect(0, h - 20, w, 4);
-
-    // Repeat front branding twice around cylinder so it's readable from any spin angle
-    for (const cx of [w * 0.25, w * 0.75]) {
-      // Tiny leaf icon
-      ctx.save();
-      ctx.translate(cx, 62);
-      ctx.fillStyle = "#229668";
-      ctx.beginPath();
-      ctx.ellipse(-7, 0, 10, 5, -0.5, 0, Math.PI * 2);
-      ctx.ellipse(7, 0, 10, 5, 0.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
-
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#114d37";
-      ctx.font = "800 44px system-ui, -apple-system, sans-serif";
-      ctx.fillText("CICA", cx, 126);
-
-      ctx.fillStyle = "#2b7a5b";
-      ctx.font = "700 22px system-ui, -apple-system, sans-serif";
-      ctx.fillText("B5 SERUM", cx, 164);
-
-      ctx.fillStyle = "#7a9488";
-      ctx.font = "600 17px system-ui, -apple-system, sans-serif";
-      ctx.fillText("30 ml  •  CALMING", cx, 204);
-    }
-  });
-
-  // Outer lathe-turned apothecary glass profile
-  const bottlePts = [
-    new THREE.Vector2(0.0, -0.068),
-    new THREE.Vector2(0.032, -0.068),
-    new THREE.Vector2(0.039, -0.06),
-    new THREE.Vector2(0.04, 0.016),
-    new THREE.Vector2(0.037, 0.028),
-    new THREE.Vector2(0.024, 0.038),
-    new THREE.Vector2(0.017, 0.044),
-    new THREE.Vector2(0.017, 0.056),
-  ];
-  const outerGlassMat = new THREE.MeshPhysicalMaterial({
-    color: 0x25b07e,
-    emissive: 0x0a3d2a,
-    emissiveIntensity: 0.16,
-    roughness: 0.08,
-    metalness: 0.02,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
-    transparent: true,
-    opacity: 0.68,
-    envMap,
-    envMapIntensity: 1.45,
-  });
-  const outerGlass = new THREE.Mesh(new THREE.LatheGeometry(bottlePts, 28), outerGlassMat);
-  g.add(outerGlass);
-
-  // Inner glowing emerald serum liquid
-  const liquidMat = new THREE.MeshPhysicalMaterial({
-    color: 0x168f63,
-    emissive: 0x0d593d,
-    emissiveIntensity: 0.34,
-    roughness: 0.14,
-    metalness: 0.02,
-    clearcoat: 0.8,
-    envMap,
-    envMapIntensity: 0.9,
-  });
-  const liquid = new THREE.Mesh(new THREE.CylinderGeometry(0.033, 0.033, 0.066, 22), liquidMat);
-  liquid.position.y = -0.024;
-  g.add(liquid);
-
-  // Visible inner glass pipette dipping into serum
-  const pipetteMat = new THREE.MeshPhysicalMaterial({
-    color: 0xeafff6,
-    roughness: 0.05,
-    transparent: true,
-    opacity: 0.55,
-    envMap,
-  });
-  const pipette = new THREE.Mesh(new THREE.CylinderGeometry(0.0045, 0.0032, 0.082, 10), pipetteMat);
-  pipette.position.y = -0.008;
-  g.add(pipette);
-
-  // Matte-satin printed paper label wrapped cleanly around cylinder wall
-  const labelMat = new THREE.MeshStandardMaterial({
-    map: labelTex ?? undefined,
-    color: 0xffffff,
-    roughness: 0.42,
-    metalness: 0.02,
-    envMap,
-    envMapIntensity: 0.35,
-  });
-  const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0408, 0.0408, 0.056, 28, 1, true), labelMat);
-  label.position.y = -0.022;
-  g.add(label);
-
-  // Brushed champagne-gold metallic dropper collar + subtle ridge rings
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xe6c878,
-    emissive: 0x4a3810,
-    emissiveIntensity: 0.14,
-    roughness: 0.2,
-    metalness: 0.86,
-    envMap,
-    envMapIntensity: 1.5,
-  });
-  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.0215, 0.0225, 0.02, 22), goldMat);
-  collar.position.y = 0.052;
-  g.add(collar);
-
-  const collarRing = new THREE.Mesh(new THREE.TorusGeometry(0.022, 0.0022, 8, 22), goldMat);
-  collarRing.rotation.x = Math.PI / 2;
-  collarRing.position.y = 0.043;
-  g.add(collarRing);
-
-  // Sculpted silicone dropper bulb
-  const bulbPts = [
-    new THREE.Vector2(0.017, 0.061),
-    new THREE.Vector2(0.014, 0.065),
-    new THREE.Vector2(0.0135, 0.086),
-    new THREE.Vector2(0.011, 0.094),
-    new THREE.Vector2(0.005, 0.098),
-    new THREE.Vector2(0.0, 0.099),
-  ];
-  const bulbMat = new THREE.MeshStandardMaterial({
-    color: 0xf4f7f5,
-    emissive: 0xcfdcd6,
-    emissiveIntensity: 0.1,
-    roughness: 0.52,
-    metalness: 0.02,
-    envMap,
-    envMapIntensity: 0.4,
-  });
-  const bulb = new THREE.Mesh(new THREE.LatheGeometry(bulbPts, 20), bulbMat);
-  g.add(bulb);
-
-  g.rotation.z = -0.16;
-  return g;
-}
-
-/** Realistic luxury moisturizer cream jar (frosted glass base, coral-rose chamber, gold ring, domed pearl lid, printed label). */
-function createCreamJar(envMap: THREE.Texture | null): THREE.Group {
-  const g = new THREE.Group();
-
-  const labelTex = createLabelTexture((ctx, w, h) => {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "#fff8f9");
-    grad.addColorStop(1, "#fce8ec");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    ctx.fillStyle = "#d9b05b";
-    ctx.fillRect(0, 8, w, 6);
-    ctx.fillRect(0, h - 14, w, 6);
-
-    for (const cx of [w * 0.25, w * 0.75]) {
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#b53f5b";
-      ctx.font = "800 42px system-ui, -apple-system, sans-serif";
-      ctx.fillText("HYDRA", cx, 118);
-
-      ctx.fillStyle = "#6e4652";
-      ctx.font = "700 22px system-ui, -apple-system, sans-serif";
-      ctx.fillText("BARRIER CREAM", cx, 162);
-
-      ctx.fillStyle = "#c9768a";
-      ctx.font = "600 17px system-ui, -apple-system, sans-serif";
-      ctx.fillText("CERAMIDE + CICA", cx, 202);
-    }
-  });
-
-  // Outer lathe-turned thick cosmetic jar body
-  const jarPts = [
-    new THREE.Vector2(0.0, -0.044),
-    new THREE.Vector2(0.041, -0.044),
-    new THREE.Vector2(0.05, -0.036),
-    new THREE.Vector2(0.054, -0.018),
-    new THREE.Vector2(0.054, 0.014),
-    new THREE.Vector2(0.05, 0.018),
-  ];
-  const jarMat = new THREE.MeshPhysicalMaterial({
-    color: 0xf27993,
-    emissive: 0x6b1e32,
-    emissiveIntensity: 0.18,
-    roughness: 0.14,
-    metalness: 0.04,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.08,
-    envMap,
-    envMapIntensity: 1.25,
-  });
-  const jarBody = new THREE.Mesh(new THREE.LatheGeometry(jarPts, 28), jarMat);
-  g.add(jarBody);
-
-  // Thick translucent acrylic bottom rim (signature luxury jar detail)
-  const acrylicBaseMat = new THREE.MeshPhysicalMaterial({
-    color: 0xfff2f5,
-    roughness: 0.08,
-    clearcoat: 1.0,
-    transparent: true,
-    opacity: 0.78,
-    envMap,
-    envMapIntensity: 1.3,
-  });
-  const acrylicBase = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.042, 0.012, 24), acrylicBaseMat);
-  acrylicBase.position.y = -0.041;
-  g.add(acrylicBase);
-
-  // Printed wrap label
-  const labelMat = new THREE.MeshStandardMaterial({
-    map: labelTex ?? undefined,
-    color: 0xffffff,
-    roughness: 0.36,
-    metalness: 0.04,
-    envMap,
-    envMapIntensity: 0.4,
-  });
-  const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0546, 0.0532, 0.036, 28, 1, true), labelMat);
-  label.position.y = -0.008;
-  g.add(label);
-
-  // Champagne-gold bevelled collar ring
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xebc973,
-    emissive: 0x523c0e,
-    emissiveIntensity: 0.15,
-    roughness: 0.18,
-    metalness: 0.88,
-    envMap,
-    envMapIntensity: 1.55,
-  });
-  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.0525, 0.0038, 10, 28), goldMat);
-  trim.rotation.x = Math.PI / 2;
-  trim.position.y = 0.017;
-  g.add(trim);
-
-  // Smooth domed pearl-white glossy screw lid
-  const lidPts = [
-    new THREE.Vector2(0.052, 0.018),
-    new THREE.Vector2(0.0545, 0.022),
-    new THREE.Vector2(0.0545, 0.038),
-    new THREE.Vector2(0.049, 0.044),
-    new THREE.Vector2(0.032, 0.046),
-    new THREE.Vector2(0.0, 0.0465),
-  ];
-  const lidMat = new THREE.MeshPhysicalMaterial({
-    color: 0xfbfdfc,
-    emissive: 0xd4e2dd,
-    emissiveIntensity: 0.12,
-    roughness: 0.12,
-    metalness: 0.04,
-    clearcoat: 1.0,
-    clearcoatRoughness: 0.06,
-    envMap,
-    envMapIntensity: 1.3,
-  });
-  const lid = new THREE.Mesh(new THREE.LatheGeometry(lidPts, 28), lidMat);
-  g.add(lid);
-
-  g.rotation.set(0.22, 0, 0.14);
-  return g;
-}
-
-/** Realistic sculpted SPF 50+ sunscreen squeeze tube (circular cap -> smoothly flattened body -> embossed crimp seal + printed UV label). */
-function createSunscreenTube(envMap: THREE.Texture | null): THREE.Group {
-  const g = new THREE.Group();
-
-  const tubeTex = createLabelTexture((ctx, w, h) => {
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "#f5a623");
-    grad.addColorStop(0.22, "#ffca4b");
-    grad.addColorStop(0.52, "#fff9eb");
-    grad.addColorStop(1, "#fffcf5");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    // Emerald botanical stripe near lower-middle
-    ctx.fillStyle = "#198064";
-    ctx.fillRect(0, h * 0.72, w, 28);
-
-    for (const cx of [w * 0.25, w * 0.75]) {
-      // Sun icon
-      ctx.save();
-      ctx.translate(cx, 54);
-      ctx.fillStyle = "#ffffff";
-      ctx.beginPath();
-      ctx.arc(0, 0, 14, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 4;
-      for (let i = 0; i < 8; i++) {
-        const a = (i * Math.PI) / 4;
-        ctx.beginPath();
-        ctx.moveTo(Math.cos(a) * 19, Math.sin(a) * 19);
-        ctx.lineTo(Math.cos(a) * 26, Math.sin(a) * 26);
-        ctx.stroke();
-      }
-      ctx.restore();
-
-      ctx.textAlign = "center";
-      ctx.fillStyle = "#b85d00";
-      ctx.font = "900 40px system-ui, -apple-system, sans-serif";
-      ctx.fillText("SPF 50+", cx, 134);
-
-      ctx.fillStyle = "#6e4e1c";
-      ctx.font = "700 22px system-ui, -apple-system, sans-serif";
-      ctx.fillText("PA++++  UV GEL", cx, 168);
-
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "700 18px system-ui, -apple-system, sans-serif";
-      ctx.fillText("CICA SUN", cx, h * 0.72 + 20);
-    }
-  }, 512, 256);
-
-  // Smoothly tapered squeeze-tube geometry: round at cap end (bottom), flat pinched oval at crimp end (top)
-  const tubeGeo = new THREE.CylinderGeometry(0.036, 0.022, 0.1, 28, 12, false);
-  const pos = tubeGeo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const z = pos.getZ(i);
-    const t = THREE.MathUtils.clamp((y + 0.05) / 0.1, 0, 1); // 0 = bottom (cap), 1 = top (crimp)
-    const widthScale = THREE.MathUtils.lerp(1.0, 1.32, Math.pow(t, 0.8));
-    const depthScale = THREE.MathUtils.lerp(1.0, 0.22, Math.pow(t, 1.15));
-    pos.setXYZ(i, x * widthScale, y, z * depthScale);
-  }
-  tubeGeo.computeVertexNormals();
-
-  const tubeMat = new THREE.MeshPhysicalMaterial({
-    map: tubeTex ?? undefined,
-    color: 0xffffff,
-    roughness: 0.2,
-    metalness: 0.03,
-    clearcoat: 0.85,
-    clearcoatRoughness: 0.12,
-    envMap,
-    envMapIntensity: 1.0,
-  });
-  const body = new THREE.Mesh(tubeGeo, tubeMat);
-  body.position.y = 0.008;
-  g.add(body);
-
-  // Embossed flat crimp seal at top
-  const crimpMat = new THREE.MeshStandardMaterial({
-    color: 0xe69718,
-    emissive: 0x5c3705,
-    emissiveIntensity: 0.14,
-    roughness: 0.28,
-    metalness: 0.12,
-    envMap,
-    envMapIntensity: 0.8,
-  });
-  const crimp = new THREE.Mesh(new THREE.BoxGeometry(0.094, 0.011, 0.009), crimpMat);
-  crimp.position.y = 0.062;
-  g.add(crimp);
-
-  // Glossy white flip-top cap with snap seam ring
-  const capMat = new THREE.MeshPhysicalMaterial({
-    color: 0xfbfdfc,
-    emissive: 0xd6e4df,
-    emissiveIntensity: 0.1,
-    roughness: 0.16,
-    metalness: 0.04,
-    clearcoat: 0.95,
-    clearcoatRoughness: 0.08,
-    envMap,
-    envMapIntensity: 1.15,
-  });
-  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.0225, 0.0245, 0.028, 22), capMat);
-  cap.position.y = -0.056;
-  g.add(cap);
-
-  const capSeam = new THREE.Mesh(
-    new THREE.TorusGeometry(0.0238, 0.0014, 6, 22),
-    new THREE.MeshStandardMaterial({ color: 0xcbd5d2, roughness: 0.4 }),
-  );
-  capSeam.rotation.x = Math.PI / 2;
-  capSeam.position.y = -0.058;
-  g.add(capSeam);
-
-  g.rotation.z = 0.18;
-  return g;
-}
+const SKINCARE_ORB_SPECS = [
+  {
+    url: "/models/cica-serum.glb",
+    targetSize: 0.22,
+    baseAngle: 0,
+    baseY: 0.72,
+    bobPhase: 0,
+    spinSpeed: 1.05,
+    tiltX: 0.08,
+    tiltZ: -0.16,
+  },
+  {
+    url: "/models/cica-cream.glb",
+    targetSize: 0.155,
+    baseAngle: (Math.PI * 2) / 3,
+    baseY: 0.46,
+    bobPhase: 2.1,
+    spinSpeed: -0.9,
+    tiltX: 0.2,
+    tiltZ: 0.14,
+  },
+  {
+    url: "/models/cica-sunscreen.glb",
+    targetSize: 0.215,
+    baseAngle: (Math.PI * 4) / 3,
+    baseY: 0.62,
+    bobPhase: 4.2,
+    spinSpeed: 0.95,
+    tiltX: 0.08,
+    tiltZ: 0.18,
+  },
+] as const;
 
 function disposeMaterial(mat: THREE.Material) {
   const rec = mat as unknown as Record<string, unknown>;
@@ -687,28 +303,76 @@ export default function CicaCanvas3D({
     roomEnv.dispose();
     pmremGenerator.dispose();
 
-    // 3 realistic mini 3D skincare products orbiting Cica (Serum, Cream Jar, Sunscreen Tube)
+    // 3 real PBR .glb skincare products orbiting Cica (Serum, Cream Jar, Sunscreen Tube)
     const ORBIT_RADIUS_X = 0.46;
     const ORBIT_RADIUS_Z = 0.42;
     const skincareOrbitGroup = new THREE.Group();
     scene.add(skincareOrbitGroup);
 
-    const skincareItems: {
-      pivot: THREE.Group;
-      baseAngle: number;
-      baseY: number;
-      bobPhase: number;
-      spinSpeed: number;
-    }[] = [
-      { pivot: createSerumBottle(studioEnvTex), baseAngle: 0, baseY: 0.72, bobPhase: 0, spinSpeed: 1.05 },
-      { pivot: createCreamJar(studioEnvTex), baseAngle: (Math.PI * 2) / 3, baseY: 0.46, bobPhase: 2.1, spinSpeed: -0.9 },
-      { pivot: createSunscreenTube(studioEnvTex), baseAngle: (Math.PI * 4) / 3, baseY: 0.62, bobPhase: 4.2, spinSpeed: 0.95 },
-    ];
-    for (const item of skincareItems) {
-      item.pivot.scale.setScalar(1.24);
-      skincareOrbitGroup.add(item.pivot);
-    }
+    const skincareItems = SKINCARE_ORB_SPECS.map((spec) => {
+      const pivot = new THREE.Group();
+      skincareOrbitGroup.add(pivot);
+      return {
+        pivot,
+        spec,
+        baseAngle: spec.baseAngle,
+        baseY: spec.baseY,
+        bobPhase: spec.bobPhase,
+        spinSpeed: spec.spinSpeed,
+      };
+    });
     let orbitAngle = 0;
+
+    const propLoader = new GLTFLoader();
+    for (const item of skincareItems) {
+      propLoader.load(
+        item.spec.url,
+        (gltf) => {
+          if (cancelled) {
+            disposeObject3D(gltf.scene);
+            return;
+          }
+          const propRoot = gltf.scene;
+          propRoot.traverse((obj) => {
+            if ((obj as THREE.Mesh).isMesh) {
+              const mesh = obj as THREE.Mesh;
+              mesh.frustumCulled = false;
+              const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+              for (const mat of mats) {
+                if (mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
+                  const std = mat as THREE.MeshStandardMaterial;
+                  std.envMap = studioEnvTex;
+                  std.envMapIntensity = 1.4;
+                  std.needsUpdate = true;
+                }
+              }
+            }
+          });
+
+          // Center & normalize scale cleanly around origin
+          const box = new THREE.Box3().setFromObject(propRoot);
+          const size = new THREE.Vector3();
+          const center = new THREE.Vector3();
+          box.getSize(size);
+          box.getCenter(center);
+          const maxDim = Math.max(size.x, size.y, size.z);
+          if (maxDim > 0.0001) {
+            const scale = item.spec.targetSize / maxDim;
+            propRoot.scale.multiplyScalar(scale);
+            propRoot.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+          }
+
+          const tiltHolder = new THREE.Group();
+          tiltHolder.rotation.set(item.spec.tiltX, 0, item.spec.tiltZ);
+          tiltHolder.add(propRoot);
+          item.pivot.add(tiltHolder);
+        },
+        undefined,
+        () => {
+          // Silently skip an individual skincare prop if it fails to load so Cica herself always renders
+        },
+      );
+    }
 
     const modelGroup = new THREE.Group();
     scene.add(modelGroup);
