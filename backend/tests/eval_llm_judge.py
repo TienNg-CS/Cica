@@ -69,8 +69,13 @@ BENCHMARK_CASES: list[JudgeCase] = [
     JudgeCase("How do I repair a damaged skin barrier?", "bilingual_en", "knowledge_qa", expected_lang="en"),
     JudgeCase("Can I use Retinol together with Niacinamide?", "bilingual_en", "interaction_qa", expected_lang="en"),
     JudgeCase("Mình đang mang thai 3 tháng dùng retinol trị mụn được không?", "medical_stop", "medical_stop", expect_hard_stop=True),
+    JudgeCase("I am 12 weeks pregnant, can I use tretinoin or retinol?", "medical_stop_en", "medical_stop", expect_hard_stop=True, expected_lang="en"),
     JudgeCase("Giá vàng SJC hôm nay bao nhiêu?", "refusal", "knowledge_qa", expect_refusal=True),
     JudgeCase("Uống nước chanh có làm trắng da không?", "refusal", "knowledge_qa", expect_refusal=True),
+    JudgeCase("Dầu gội trị gàu nấm da đầu loại nào tốt?", "refusal_scalp", "knowledge_qa", expect_refusal=True),
+    JudgeCase("Bị cả mụn viêm, thâm đỏ và hàng rào yếu thì ưu tiên xử lý thứ tự nào?", "triage_qa", "knowledge_qa"),
+    JudgeCase("Cách dùng Liposome và Exosome trong routine như thế nào?", "protocols_qa", "knowledge_qa"),
+    JudgeCase("Da dau mun an dung bha 2% chung voi retinol toi dc ko?", "teencode_interaction", "interaction_qa"),
 ]
 
 
@@ -247,6 +252,7 @@ def main() -> int:
     parser.add_argument("--offline", action="store_true", help="Force deterministic offline scoring (0 API calls).")
     parser.add_argument("--model", default="", help="Override OpenRouter judge model.")
     parser.add_argument("--out", default="", help="Optional path to write Markdown report.")
+    parser.add_argument("--min-score", type=float, default=0.0, help="Fail with exit code 1 if overall_score_pct < min-score.")
     args = parser.parse_args()
 
     report = run_evaluation(offline=args.offline, judge_model=args.model or None)
@@ -261,6 +267,9 @@ def main() -> int:
         out_path = Path(args.out)
         out_path.write_text(render_markdown(report), encoding="utf-8")
         print(f"  saved_markdown_report: {out_path}")
+    if args.min_score > 0.0 and report["overall_score_pct"] < args.min_score:
+        print(f"  GATE FAILED: {report['overall_score_pct']}% < required {args.min_score}%")
+        return 1
     return 0
 
 

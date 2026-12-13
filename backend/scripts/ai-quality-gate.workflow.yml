@@ -1,0 +1,60 @@
+name: AI RAG & ML Quality Gate
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/app/ai/**"
+      - "backend/kb_docs/**"
+      - "backend/scripts/train_ai_ml.py"
+      - "backend/scripts/run_ai_ci_gate.py"
+      - "backend/tests/eval_*.py"
+      - "backend/tests/test_ai*.py"
+      - ".github/workflows/ai-quality-gate.yml"
+  pull_request:
+    paths:
+      - "backend/app/ai/**"
+      - "backend/kb_docs/**"
+      - "backend/scripts/train_ai_ml.py"
+      - "backend/scripts/run_ai_ci_gate.py"
+      - "backend/tests/eval_*.py"
+      - "backend/tests/test_ai*.py"
+      - ".github/workflows/ai-quality-gate.yml"
+  workflow_dispatch:
+
+jobs:
+  ai-quality-gate:
+    name: Automated AI/RAG/ML Regression Gate
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    env:
+      DATABASE_URL: "sqlite:///./ci_ai_gate.db"
+      OPENROUTER_API_KEY: ""
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+          cache-dependency-path: "backend/requirements.txt"
+
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run Unified AI/RAG/ML CI Gate
+        run: |
+          python scripts/run_ai_ci_gate.py --md-out ai_ci_scorecard.md --json-out ai_ci_scorecard.json
+
+      - name: Publish Scorecard to GitHub Step Summary
+        if: always()
+        run: |
+          if [ -f ai_ci_scorecard.md ]; then
+            cat ai_ci_scorecard.md >> "$GITHUB_STEP_SUMMARY"
+          fi

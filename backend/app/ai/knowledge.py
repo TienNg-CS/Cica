@@ -10,6 +10,7 @@ Fixes applied after 7-layer RAG audit:
 
 from __future__ import annotations
 
+import functools
 import re
 from typing import Any
 
@@ -127,7 +128,7 @@ ACTIVE_ALIASES: list[tuple[str, int]] = [
 ]
 
 PREGNANCY_PATTERNS = [
-    r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b", r"\bmang bau\b",
+    r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b", r"\bmang bau\b", r"\bco em be\b",
     r"\bco thai\b(?!\s+do\b)",  # not 'có thái độ'
     r"\bbau (?:duoc )?\d+ (?:thang|tuan)\b", r"\bsap sinh\b",
     r"\bcho con bu\b", r"\bem be.*bu\b", r"\bpregnant\b", r"\bpregnancy\b",
@@ -152,7 +153,8 @@ DISEASE_PATTERNS = [
 ]
 
 INTERACTION_CUES = [
-    "dung chung", "ket hop", "xung dot", "mix", "chung voi", "cung luc", "cung buoi",
+    "dung chung", "xai chung", "boi chung", "thoa chung", "xai cung", "boi cung",
+    "ket hop", "xung dot", "mix", "chung voi", "cung luc", "cung buoi",
     "co hop khong", "duoc khong", "xong boi", "together", "combine", "conflict", "layer",
 ]
 
@@ -179,7 +181,7 @@ ROUTINE_EXPLICIT_CUES = [
 # A message shaped like a question ('... là sao?', 'how do I ...') asks for an explanation, even
 # when it names a skin type or goal; it should not silently turn into a generated routine.
 QUESTION_CUES = [
-    "la sao", "the nao", "lam sao", "tai sao", "vi sao", "co nen", "co can", "co phai", "khac gi",
+    "la sao", "the nao", "lam sao", "lam gi", "tai sao", "vi sao", "co nen", "co can", "co phai", "khac gi",
     "how ", "what ", "why ", "is my ", "should i ", "do i ", "can i ", " vs ", "difference",
     " bao nhieu ", " khi nao ", " kieu gi ", " cho nao ", " duoc khong ", " la gi ",
 ]
@@ -210,11 +212,12 @@ EDUCATIONAL_QA_CUES = [
     "slugging", "vaseline", "may led", "den led", "may rua mat", "dien di", "xit khoang",
     "mat na ngu", "mat na giay", "mat na dat set", "dau duong", "facial oil", "sunstick", "microdart", "ket cau",
     "do hai ben ma", "do ma", "hay bi do", "ung do",
+    "di ung aspirin", "salicylate", "vo hang rao", "ton thuong hang rao", "do kich ung",
     "why ", "difference between", "how long", "what is ", "purging vs",
 ]
 
 CHITCHAT_PATTERNS = [
-    r"^\s*(?:xin\s+chao+|chao+(?:\s+buoi\s+(?:sang|chieu|toi))?|he+l+o+|hi+|he+y+|alo+|yo+|good\s+morning|good\s+afternoon|good\s+evening|cau\s+oi+|ban\s+oi+|bot\s+oi+|ad\s+oi+|shop\s+oi+|cica\s+oi+)(?:\s+(?:ban|cau|ad|bot|shop|cica|em|anh|chi|moi\s+nguoi|nha+|nhe+|oi+|ne+|a|ha|hen))*\b[!?.,~\s]*$",
+    r"^\s*(?:xin\s+chao+|chao+(?:\s+buoi\s+(?:sang|chieu|toi))?|h+e+l+o+|h+i+|h+e+y+|a+l+o+(?:\s+a+l+o+)?|yo+|e+h+e+m+|cau\s+oi+|ban\s+oi+|bot\s+oi+|ad\s+oi+|shop\s+oi+|cica\s+oi+|good\s+morning|good\s+afternoon|good\s+evening)(?:\s+(?:ban|cau|ad|bot|shop|cica|em|anh|chi|moi\s+nguoi|nha+|nhe+|oi+|ne+|a|ha|hen))*\b[!?.,~\s]*$",
     r"^\s*(?:(?:ok+e*(?:la)?|oki+|da+|vang+|um+|uhm+|haha+|hehe+|hihi+|kkk+)\s+)?(?:cam\s+on+|thank\s+you|thanks|tks|tk|ok+e*(?:la)?|oki+|da\s+hieu|hieu\s+roi|da+|vang+|um+|uhm+|haha+|hehe+|hihi+|kkk+|tuyet\s+voi|hay\s+qua|gioi\s+qua)\b[^?]{0,30}$",
     r"^\s*(?:tam\s+biet|bye+|goodbye|hen\s+gap\s+lai)\b[^?]{0,20}$",
     r"\b(ban la ai|cau la ai|ban ten(?: la)? gi|cau ten(?: la)? gi|ten (?:ban|cau|em|bot|ai)(?: la)? gi|goi (?:ban|cau) la gi|ban co phai (?:ai|bot)|cau co phai (?:ai|bot)|ban la (?:ai|bot|nguoi|may|cica)|cau la (?:ai|bot|nguoi|may|cica)|ban lam duoc(?: nhung)? gi|cau lam duoc(?: nhung)? gi|ban giup duoc(?: nhung)? gi|cau giup duoc(?: nhung)? gi|co chuc nang gi|huong dan su dung|who are you|what is your name|what's your name|your name|what can you do|are you (?:an )?ai)\b",
@@ -276,7 +279,8 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
 
 PRODUCT_AUDIT_EXPLICIT_CUES = [
     "cham diem routine", "check inci", "check kich ung", "kiem tra san pham",
-    "bang thanh phan", "review san pham", "san pham nao", "mua chai nao", "loai nao tot",
+    "bang thanh phan", "review san pham", "review thanh phan", "review chai",
+    "soi thanh phan", "check thanh phan", "san pham nao", "mua chai nao", "loai nao tot",
     "goi y sua rua mat", "goi y srm", "goi y kem chong nang", "goi y kcn", "goi y serum",
     "goi y kem duong", "goi y toner", "goi y tay trang", "goi y san pham", "de xuat san pham",
     "tim sua rua mat", "tim srm", "tim kem chong nang", "tim kcn", "tim serum",
@@ -290,6 +294,7 @@ PRODUCT_AUDIT_EXPLICIT_CUES = [
 
 PRODUCT_HANDOFF_CUES = [
     *PRODUCT_AUDIT_EXPLICIT_CUES,
+    "dupe", "ban dupe",
     "cerave", "paula's choice", "paulas choice", "paula", "la roche", "laroche", "lrp",
     "obagi", "the ordinary", "bioderma", "klairs", "cosrx", "anessa", "skin1004",
     "eucerin", "cocoon", "svr", "martiderm", "zo skin", "garnier", "loreal",
@@ -330,6 +335,43 @@ PRODUCT_SEARCH_BLOCKERS = [
 _NAO_NOT_WHICH = re.compile(r"\b(?:khi|luc|the|nao cung|bao gio)\s+nao\b")
 
 
+_COMMON_NON_BRAND_WORDS = frozenset(
+    {
+        "simple", "fresh", "good", "pure", "skin", "care", "plus", "true", "bare", "dear",
+        "love", "home", "zero", "rich", "mild", "soft", "glow", "calm", "base", "drop",
+        "real", "make", "some", "acne", "acnes", "vita", "medi", "herb", "rice", "milk",
+        "tree", "leaf", "aqua", "cell", "gold", "pink", "blue", "dark", "tone", "best",
+        "fine", "well", "free", "life", "more", "less", "only", "many", "most", "very",
+        "natural", "nature", "organic", "beauty", "clinic", "secret", "origin", "white",
+    }
+)
+
+
+@functools.lru_cache(maxsize=1)
+def _catalog_brand_cues() -> list[str]:
+    """Dynamically index all distinct brands from the live seed catalog for intent routing."""
+    try:
+        from ..repository import load_seed
+
+        brands = {p.brand for p in load_seed() if p.brand}
+    except Exception:
+        return []
+    cues: set[str] = set()
+    for b in brands:
+        fb = fold_vietnamese(b).strip()
+        if not fb:
+            continue
+        plain = " ".join(re.sub(r"[^a-z0-9\s]", " ", fb).split())
+        if len(fb) >= 4 and fb not in _COMMON_NON_BRAND_WORDS:
+            cues.add(fb)
+        if len(plain) >= 4 and plain not in _COMMON_NON_BRAND_WORDS:
+            cues.add(plain)
+        parts = plain.split()
+        if len(parts) >= 2 and len(parts[0]) >= 5 and parts[0] not in _COMMON_NON_BRAND_WORDS:
+            cues.add(parts[0])
+    return sorted(cues, key=len, reverse=True)
+
+
 def _category_cues() -> list[str]:
     from .products_tool import CATEGORY_CUES  # products_tool imports this module
 
@@ -356,7 +398,15 @@ def is_product_search(text: str, signals: dict[str, Any]) -> bool:
     if has_cue(_category_cues(), folded):
         if "budget_vnd" in signals or "skin_type" in signals or "sensitivity" in signals:
             return True
-        return has_cue(PRODUCT_SEEKING_CUES, _NAO_NOT_WHICH.sub(" ", folded))
+        if has_cue(PRODUCT_SEEKING_CUES, _NAO_NOT_WHICH.sub(" ", folded)):
+            return True
+        # Asking about a product category of a specific brand ('Cậu biết sửa rửa mặt bibola hong', 'Sửa rửa mặt của bibala á cậu')
+        if (
+            not has_cue(EDUCATIONAL_QA_CUES, folded)
+            and re.search(r"\b(?:biet|co biet|cua|hang|brand)\b", folded)
+        ):
+            return True
+        return False
 
     # Active-only product request without category noun ('Các PDRN hợp với mình', 'Gợi ý Retinol cho người mới')
     if (
@@ -366,6 +416,14 @@ def is_product_search(text: str, signals: dict[str, Any]) -> bool:
         and len(detect_actives(text)) <= 1
         and _has_active_or_inci_cue(text)
         and has_cue(ACTIVE_PRODUCT_SEEKING_CUES, _NAO_NOT_WHICH.sub(" ", folded))
+    ):
+        return True
+    # General profile-based product request without naming a category ('Tìm 1 sản phẩm hợp với da tớ nhất', 'Gợi ý 1 sản phẩm cho da mình')
+    if (
+        not has_cue(["routine", "chu trinh", "len lich", "skin cycling"], folded)
+        and re.search(r"\b(?:tim|goi y|de xuat|chon giup|chon cho|mua|recommend|suggest|find)\b", folded)
+        and re.search(r"\b(?:san pham|sp|chai|product)\b", folded)
+        and re.search(r"\b(?:hop|cho da|da to|da minh|da cua|my skin|for my skin|tot nhat|best)\b", folded)
     ):
         return True
     return False
@@ -447,10 +505,10 @@ _NEGATION_BEFORE = re.compile(
     r"\s+(?:(?:dang|bi|co|la|phai|con|minh|toi|em|da|bao gio|been|be|currently|mun\s+boc|mun\s+an|hay|hoac|va|ma\s+chi)\s+){0,5}$"
 )
 _PAST_RESOLVED_BEFORE = re.compile(
-    r"(?<![a-z0-9])(?:tung bi|truoc day|hoi xua|nam ngoai|truoc kia)\s+(?:co\s+|bi\s+)?(?:[a-z0-9]+\s+){0,3}$"
+    r"(?<![a-z0-9])(?:tung bi|truoc day|hoi xua|hoi nam ngoai|nam ngoai|truoc kia|da tung)\s+(?:co\s+|bi\s+)?(?:[a-z0-9]+\s+){0,3}$"
 )
 _RESOLVED_AFTER = re.compile(
-    r"^\s*(?:[a-z0-9]+\s+){0,4}(?:nhung\s+(?:gio\s+)?(?:da\s+)?(?:het|khoi)|da\s+(?:het|khoi)|het\s+roi|khoi\s+roi|khoi\s+han)\b"
+    r"^\s*(?:[a-z0-9]+\s+){0,4}(?:nhung\s+(?:gio\s+)?(?:da\s+)?(?:het|khoi)|da\s+(?:het|khoi)|het\s+roi|khoi\s+roi|khoi\s+han|(?:gio\s+)?(?:da\s+)?(?:sinh(?:\s+xong|\s+roi)?|cai\s+sua|ngung\s+cho\s+con\s+bu|het\s+cho\s+con\s+bu))\b"
 )
 _THIRD_PERSON_BEFORE = re.compile(
     r"(?<![a-z0-9])(?:(?:em|chi|anh|ban|vo|chong|me)(?:\s+(?:gai|trai|dau|re))?(?:\s+minh|\s+toi)?|co\s+ay|chi\s+ay|ban\s+ay)(?:\s+(?:dang|moi|cung|bi))*\s+$"
@@ -489,7 +547,12 @@ def detect_medical_stop(text: str) -> tuple[str | None, str | None]:
     without_negated = re.sub(NEGATED_PREGNANCY, " ", folded)
     has_self_denial = re.search(NEGATED_PREGNANCY, folded) is not None
     has_self_contrast = _SELF_CONTRAST_CLAUSE.search(folded) is not None
-    if _mentions(PREGNANCY_PATTERNS, without_negated, skip_third_person=has_self_denial or has_self_contrast):
+    if _mentions(
+        PREGNANCY_PATTERNS,
+        without_negated,
+        allow_past_resolved=True,
+        skip_third_person=has_self_denial or has_self_contrast,
+    ):
         return (
             "HARD_STOP_MEDICAL",
             "Bạn đang mang thai hoặc cho con bú — để đảm bảo an toàn tuyệt đối cho mẹ và bé, hệ thống không tự kê routine đặc trị. Bạn nên tham khảo trực tiếp bác sĩ sản khoa hoặc bác sĩ da liễu nhé.",
@@ -706,7 +769,10 @@ def extract_profile_signals(text: str) -> dict[str, Any]:
         signals["budget_vnd"] = int(m_k.group(1)) * 1_000
 
     # Barrier & Fungal flags
-    if re.search(r"\b(vo hang rao|ton thuong hang rao|rat do|cham chich|bong troc dau|barrier)\b", folded):
+    if re.search(
+        r"\b(vo hang rao|ton thuong hang rao|do rat|rat do|bong rat|da rat|da mong do|cham chich|bong troc dau|bong troc sau peel|bong troc sau laser|barrier)\b",
+        folded,
+    ):
         signals["has_barrier_damage"] = True
     if re.search(r"\b(mun nam|malassezia|li ti ngua|ngua khi do mo hoi|fungal)\b", folded):
         signals["has_fungal_acne"] = True
@@ -766,7 +832,8 @@ _INGESTION_CUES = re.compile(
     r"|che do an|ca phe|coffee|drink\w*|eat|eats|eating|diet\w*|supplement\w*)(?![a-z0-9])"
 )
 _DIET_PASSAGE_TERMS = re.compile(
-    r"(?<![a-z0-9])(?:che do an|an uong|thuc pham|duong huyet|high-gi|sua bo|whey|nuoc ngot|tra sua)(?![a-z0-9])"
+    r"(?<![a-z0-9])(?:che do an|an uong|thuc pham|duong huyet|high-gi|sua bo|whey|nuoc ngot|tra sua"
+    r"|cow'?s milk|dairy|glycemic|dietary|sugars?)(?![a-z0-9])"
 )
 
 
@@ -786,6 +853,12 @@ _MASCOT_CICA_ADDRESS = re.compile(
 def is_chitchat(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> bool:
     """Detect greetings, thanks, farewells, and assistant capability intros (routed to Direct LLM, no RAG)."""
     folded = fold_vietnamese(text).strip()
+    # Pure emoticon / emoji reactions (':))))', ':D', '^^', '<3', '😂', '👍') -> friendly chitchat, never refusal
+    if re.match(
+        r"^\s*(?:[:;=8xX][-^']?[)D(pP3/\\|]+|\^[_.\-]?\^|<3+|[\U0001F300-\U0001FAFF\u2600-\u27BF]+)\s*$",
+        (text or "").strip(),
+    ):
+        return True
     eff_actives = mentioned_actives
     if mentioned_actives == [34] and _MASCOT_CICA_ADDRESS.search(folded):
         eff_actives = detect_actives(_MASCOT_CICA_ADDRESS.sub(" ", folded))
@@ -822,9 +895,16 @@ def infer_doc_types(text: str, intent: str, mentioned_actives: list[int]) -> set
     return selected
 
 
+_TRAILING_VOCATIVES = frozenset(
+    {"cau", "ban", "cica", "bot", "ad", "shop", "em", "anh", "chi", "nha", "nhe", "a", "vay", "the", "ha", "hen", "oi"}
+)
+
+
 def is_question(text: str) -> bool:
     folded = f" {fold_vietnamese(text)} "
     words = re.findall(r"[a-z0-9]+", folded)
+    while len(words) > 1 and words[-1] in _TRAILING_VOCATIVES:
+        words.pop()
     return (
         text.strip().endswith("?")
         or bool(words and words[-1] in QUESTION_ENDINGS)
@@ -847,20 +927,41 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     if is_chitchat(text, mentioned_actives, signals):
         return "chitchat"
 
-    # Scalp/hair queries ('gàu', 'da đầu', 'rụng tóc') belong to out-of-corpus refusal in knowledge_qa,
-    # never facial routine_advisory.
-    if re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội)\b", text.lower()) and not re.search(
-        r"\b(?:da\s+mặt|kcn|kem\s+chống\s+nắng|serum|retinol|bha|aha)\b", text.lower()
-    ):
+    # Scalp/hair queries ('gàu', 'da đầu', 'rụng tóc', 'dầu gội') belong to out-of-corpus refusal in knowledge_qa,
+    # never facial routine_advisory or product_handoff. Note: unaccented 'da dau' is ambiguous with 'da dầu',
+    # so only unambiguous unaccented hair/scalp terms are matched on folded text.
+    is_scalp_query = bool(
+        re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội)\b", text.lower())
+        or re.search(r"\b(?:dau\s+goi|tri\s+gau|nam\s+da\s+dau|rung\s+toc|toc\s+bet|shampoo|dandruff|scalp)\b", folded)
+    ) and not re.search(
+        r"\b(?:da\s+mat|kcn|kem\s+chong\s+nang|serum|retinol|bha|aha)\b", folded
+    )
+    if is_scalp_query:
         return "knowledge_qa"
 
     has_interaction_cue = has_cue(INTERACTION_CUES, folded)
     has_compare_cue = has_cue(COMPARE_CUES, folded)
     # 'tác dụng gì' (what does it do) contains 'dụng gì' but is not asking what to use.
-    has_explicit_routine = has_cue(ROUTINE_EXPLICIT_CUES, re.sub(r"\btac dung\b", " ", folded))
+    folded_no_tac_dung = re.sub(r"\btac dung\b", " ", folded)
+    has_explicit_routine = has_cue(ROUTINE_EXPLICIT_CUES, folded_no_tac_dung)
+    has_strict_routine_word = has_cue(
+        ["routine", "chu trinh", "len lich", "skin cycling", "bat dau tu dau", "toi gian", "khung routine"],
+        folded,
+    )
     has_edu_cue = has_cue(EDUCATIONAL_QA_CUES, folded)
+    # Clinical allergy / barrier / active-substitution / climate questions
+    # ("Nếu không dùng BHA thì dùng gì cậu", "Nếu dị ứng Aspirin hoặc vỡ hàng rào thì dùng gì", "Thời tiết nóng ẩm thì cần làm gì")
+    # contain generic 'dùng gì' but are educational clinical Q&A, NOT a request to spawn a full AM/PM Routine Builder.
+    if has_explicit_routine and not has_strict_routine_word and (
+        has_edu_cue
+        or bool(mentioned_actives)
+        or bool(signals.get("allergies"))
+        or bool(signals.get("has_barrier_damage"))
+        or bool(signals.get("weather"))
+    ):
+        has_explicit_routine = False
     has_audit_cue = has_cue(PRODUCT_AUDIT_EXPLICIT_CUES, folded)
-    has_product_cue = has_cue(PRODUCT_HANDOFF_CUES, folded)
+    has_product_cue = has_cue(PRODUCT_HANDOFF_CUES, folded) or has_cue(_catalog_brand_cues(), folded)
     # General INCI reading education ('Đọc bảng thành phần cần tránh chất kích ứng nào?') is knowledge_qa,
     # NOT a branded product audit, when no specific product/brand is named.
     if has_audit_cue and has_cue(["doc bang thanh phan", "nhom chat de kich ung"], folded):
@@ -908,5 +1009,14 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     if len(mentioned_actives) == 1:
         return "active_qa"
 
-    # 6. General skincare Q&A routed through Hybrid RAG store
+    # 6. Supervised ML Intent fallback for ambiguous colloquial queries (never overrides Layer-1 safety)
+    from .ml_intent import get_intent_classifier
+
+    ml_clf = get_intent_classifier()
+    if ml_clf is not None:
+        pred = ml_clf.predict(text, active_count=len(mentioned_actives))
+        if pred.confidence >= 0.78 and pred.label in ("product_handoff", "chitchat"):
+            return pred.label
+
+    # 7. General skincare Q&A routed through Hybrid RAG store
     return "knowledge_qa"

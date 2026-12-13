@@ -149,6 +149,24 @@ export interface ProductPage {
   total: number;
 }
 
+/** One reason behind a product's skin-fit score; negative deltas are drawbacks. */
+export interface FitNote {
+  delta: number;
+  text: string;
+}
+
+/** A catalog product with how well it suits the current skin profile on its own (0-100). */
+export interface RankedProduct extends Product {
+  fit: number;
+  fit_grade: string;
+  fit_notes: FitNote[];
+}
+
+export interface RankedProductPage {
+  items: RankedProduct[];
+  total: number;
+}
+
 export interface Fix {
   label: string;
   pm_days: Record<string, number[]>;
@@ -383,6 +401,10 @@ export interface AiProductCardData {
   fit_reasons: string[];
   inci_count: number;
   step_lt: string | null;
+  dupe_similarity?: number | null;
+  dupe_of?: string | null;
+  shared_ingredients?: string[];
+  price_savings_vnd?: number | null;
 }
 
 export interface AiRoutineStep {
@@ -451,6 +473,7 @@ export interface AiChatRequest {
   message: string;
   history: AiChatTurn[];
   profile?: Profile | null;
+  routine?: Routine | null;
   weather?: AiWeather;
   level?: number;
   existing_actives?: number[];
@@ -471,6 +494,7 @@ export interface AiChatResponse {
   citations: AiCitation[];
   products?: AiProductCardData[];
   inline_prompt: AiInlinePrompt | null;
+  tools_used?: string[];
   llm_used: boolean;
 }
 
@@ -533,6 +557,7 @@ export interface AiChatStoredMessage {
   citations?: AiCitation[];
   products?: AiProductCardData[];
   inlinePrompt?: AiInlinePrompt | null;
+  toolsUsed?: string[];
 }
 
 export interface AiChatSummary {

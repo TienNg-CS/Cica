@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Human-reviewed active-learning corrections mined from ai_feedback (rating = -1). Merged automatically by scripts/train_ai_ml.py with held-out regression gates.",
+  "intent_examples": [],
+  "rag_pairs": []
+}

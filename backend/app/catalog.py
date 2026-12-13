@@ -15,11 +15,12 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from .db import ProductRow
-from .models import ActiveClass, Category, Concern, Product, SkinType
-from .repository import _to_model
+from .models import ActiveClass, Category, Concern, Product, ProductOut, Profile, SkinType
+from .repository import _to_model, localized_name
 from .scoring import analyze
 from .scoring import kb
 from .scoring.analysis import ProductAnalysis
+from .scoring.scorer import fit_details
 
 Flag = Literal["fragrance", "drying_alcohol", "essential_oil", "comedogenic", "harsh_surfactant"]
 Sort = Literal["name", "price_asc", "price_desc"]
@@ -87,15 +88,58 @@ def _matches(p: Product, a: ProductAnalysis, f: Filters) -> bool:
     return True
 
 
-def search(session: Session, f: Filters, limit: int, offset: int) -> tuple[list[Product], int]:
+def _found(session: Session, f: Filters) -> list[Product]:
     rows = session.scalars(_base_query(f)).all()
-    found = [p for p in (_to_model(r) for r in rows) if _matches(p, analyze(p), f)]
+    return [p for p in (_to_model(r) for r in rows) if _matches(p, analyze(p), f)]
+
+
+def _by_name(p: Product) -> tuple[str, str]:
+    return kb.fold_vietnamese(p.brand), kb.fold_vietnamese(localized_name(p))
+
+
+def search(session: Session, f: Filters, limit: int, offset: int) -> tuple[list[Product], int]:
+    found = _found(session, f)
     if f.sort == "name":
-        found.sort(key=lambda p: (kb.fold_vietnamese(p.brand), kb.fold_vietnamese(p.name)))
+        found.sort(key=_by_name)
     else:
         missing = float("inf") if f.sort == "price_asc" else float("-inf")
         found.sort(key=lambda p: p.price_vnd if p.price_vnd is not None else missing, reverse=f.sort == "price_desc")
     return found[offset : offset + limit], len(found)
+
+
+# ---------------------------------------------------------------- ranked for one person
+
+MAX_FIT_NOTES = 3
+
+
+class FitNote(BaseModel):
+    delta: int
+    text: str
+
+
+class RankedProduct(ProductOut):
+    """A catalog product with how well it suits one skin profile on its own (0-100)."""
+
+    fit: int
+    fit_grade: str
+    fit_notes: list[FitNote]
+
+
+class RankedProductPage(BaseModel):
+    items: list[RankedProduct]
+    total: int
+
+
+def search_for(session: Session, f: Filters, profile: Profile, limit: int, offset: int) -> tuple[list[tuple[Product, int, list[tuple[int, str]]]], int]:
+    """Products matching the filters, best fit for this profile first.
+
+    Uses the same per-product fit as the routine score ("Skin fit"), so the number shown in the
+    search list is the one the product gets once it is in the routine. Ties keep name order.
+    """
+    scored = [(p, *fit_details(analyze(p), profile)) for p in _found(session, f)]
+    scored.sort(key=lambda item: (-item[1], _by_name(item[0])))
+    page = [(p, fit, sorted(notes, key=lambda n: -abs(n[0]))[:MAX_FIT_NOTES]) for p, fit, notes in scored[offset : offset + limit]]
+    return page, len(scored)
 
 
 class FacetCount(BaseModel):
