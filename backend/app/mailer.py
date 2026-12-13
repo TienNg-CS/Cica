@@ -1,5 +1,6 @@
-"""Outgoing email: the Brevo HTTP API when BREVO_API_KEY is set, else SMTP. With neither, messages
-are written to the server log (development)."""
+"""Outgoing email, through the first one configured: the Brevo HTTP API, the Mailjet HTTP API, SMTP.
+With none, messages are written to the server log (development). The HTTP APIs work on hosts that
+block SMTP ports, such as Render's free plan."""
 
 import logging
 import smtplib
@@ -30,9 +31,39 @@ def _send_brevo(to: str, subject: str, body: str, client: httpx.Client | None = 
         log.exception("Could not send email to %s through Brevo", to)
 
 
+MAILJET_URL = "https://api.mailjet.com/v3.1/send"
+
+
+def _send_mailjet(to: str, subject: str, body: str) -> None:
+    name, address = parseaddr(settings.smtp_from)
+    sender = {"Email": address, **({"Name": name} if name else {})}
+    payload = {"Messages": [{"From": sender, "To": [{"Email": to}], "Subject": subject, "TextPart": body}]}
+    try:
+        resp = httpx.post(
+            MAILJET_URL,
+            json=payload,
+            auth=(settings.mailjet_api_key, settings.mailjet_secret_key),
+            timeout=15,
+        )
+        status = ""
+        if resp.status_code < 300:
+            try:
+                status = resp.json()["Messages"][0]["Status"]
+            except (ValueError, KeyError, IndexError, TypeError):
+                status = ""
+        if resp.status_code >= 300 or status != "success":
+            # Mailjet explains the problem in the body (sender not validated, bad keys, ...).
+            log.error("Mailjet refused email to %s: HTTP %s %s", to, resp.status_code, resp.text[:300])
+    except httpx.HTTPError:
+        log.exception("Could not send email to %s through Mailjet", to)
+
+
 def send(to: str, subject: str, body: str) -> None:
     if settings.brevo_api_key:
         _send_brevo(to, subject, body)
+        return
+    if settings.mailjet_api_key and settings.mailjet_secret_key:
+        _send_mailjet(to, subject, body)
         return
     if not settings.smtp_host:
         # Development: no mail server configured. Print so the developer can click the link.
