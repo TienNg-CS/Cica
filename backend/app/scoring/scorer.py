@@ -5,6 +5,7 @@ give the same result, and changing any product or any profile field simply
 means calling it again. No database, network or LLM access happens here.
 """
 
+import re
 from collections import defaultdict
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -341,10 +342,15 @@ def _disp(product: Product) -> str:
 def _allergens(ctx: _Ctx) -> None:
     """One danger issue per product that contains something on the person's avoid list."""
     avoid = allergens.Avoid.of(ctx.profile)
-    if not avoid:
+    # Fragrance is its own profile flag, but the quiz lists it with the allergens, so it warns the same way.
+    avoid_fragrance = ctx.profile.avoid_fragrance
+    if not avoid and not avoid_fragrance:
         return
     for pid, a in ctx.analyses.items():
         hits = allergens.find(a.product, avoid)
+        if avoid_fragrance and a.fragrance:
+            found_in = [raw for raw in a.product.ingredients if kb.normalize_inci(raw) in kb.FRAGRANCE]
+            hits.insert(0, allergens.Hit(T("Hương liệu", "Fragrance"), found_in))
         if not hits:
             continue
         name = _disp(a.product)
@@ -562,6 +568,22 @@ def _split_fix(ctx: _Ctx, a: ProductAnalysis, b: ProductAnalysis, kind: str) -> 
     )
 
 
+def _conflict_message(matched: list[rules.ConflictRule]) -> str:
+    """One text for every rule two products break: each risk once, then the advice once.
+
+    A retinoid next to an AHA/BHA/PHA peel breaks three rules, two of which share the same
+    message; listed separately they read as three warnings about one pair.
+    """
+    risks: list[str] = []
+    advice: list[str] = []
+    for rule in matched:
+        first, *rest = re.split(r"(?<=\.)\s+", rule.message.strip())
+        if first not in risks:
+            risks.append(first)
+        advice.extend(s for s in rest if s not in advice)
+    return " ".join(risks + advice)
+
+
 def _conflicts(ctx: _Ctx) -> CriterionScore:
     findings = _Findings(ctx)
     for session in ctx.sessions:
@@ -569,15 +591,20 @@ def _conflicts(ctx: _Ctx) -> CriterionScore:
         classes = {a.id: rules.conflict_classes(a) for a in leave_on}
         for i, a in enumerate(leave_on):
             for b in leave_on[i + 1 :]:
-                for rule in rules.CONFLICT_RULES:
-                    if not rule.matches(classes[a.id], classes[b.id]):
-                        continue
-                    found = findings.add(
-                        (rule.code, session.kind, a.id, b.id), session,
-                        severity=rule.severity, code=rule.code, ids=[a.id, b.id], penalty=rule.penalty,
-                        text=lambda when, a=a, b=b, rule=rule: _cap(f"{when}: {_disp(a.product)} + {_disp(b.product)}. {rule.message}"),
-                    )
-                    found.fix = _split_fix(ctx, a, b, session.kind)
+                matched = [r for r in rules.CONFLICT_RULES if r.matches(classes[a.id], classes[b.id])]
+                if not matched:
+                    continue
+                # One issue per pair, named after its most serious rule; the penalty stays the sum.
+                main = max(matched, key=lambda r: (r.severity == "danger", r.penalty))
+                found = findings.add(
+                    ("pair", session.kind, a.id, b.id), session,
+                    severity=main.severity, code=main.code, ids=[a.id, b.id],
+                    penalty=sum(r.penalty for r in matched),
+                    text=lambda when, a=a, b=b, matched=matched: _cap(
+                        f"{when}: {_disp(a.product)} + {_disp(b.product)}. {_conflict_message(matched)}"
+                    ),
+                )
+                found.fix = _split_fix(ctx, a, b, session.kind)
         for cls in sorted(kb.STRONG_ACTIVES | rules.SAME_CLASS_RULES.keys(), key=lambda c: c.value):
             holders = [a for a in leave_on if cls in a.actives]
             if len(holders) < 2:

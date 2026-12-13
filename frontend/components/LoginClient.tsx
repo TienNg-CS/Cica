@@ -385,11 +385,6 @@ export function LoginClient() {
                     {mode === "login" ? t("Đăng nhập", "Sign in") : t("Tạo tài khoản", "Create account")}
                   </Button>
 
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden="true">
-                    <span className="h-px flex-1 bg-border" />
-                    {t("hoặc", "or")}
-                    <span className="h-px flex-1 bg-border" />
-                  </div>
                   <GoogleSignIn onSuccess={() => undefined} onError={setError} />
                 </form>
               )}

@@ -1,8 +1,8 @@
 "use client";
 
 import { useDraggable } from "@dnd-kit/core";
-import { GripVerticalIcon, PackagePlusIcon, PlusIcon, SearchIcon, ThermometerSunIcon, TriangleAlertIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { GripVerticalIcon, PackagePlusIcon, PlusIcon, SearchIcon, SearchXIcon, ThermometerSunIcon, TriangleAlertIcon } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { AddProductDialog } from "@/components/AddProductDialog";
 import { ProductInciDialog } from "@/components/catalog/ProductInci";
@@ -29,6 +29,9 @@ type SortMode = "fit" | "name";
 interface Props {
   category: string;
   onCategoryChange: (category: string) => void;
+  /** The search words; kept by the builder so a suggested product type can clear them. */
+  query: string;
+  onQueryChange: (query: string) => void;
   routine: Routine;
   onAdd: (product: Product, session: Session) => void;
   /** The skin profile's climate: textures are marked as suiting it or not. */
@@ -41,9 +44,9 @@ function isRanked(p: Product): p is RankedProduct {
   return typeof (p as RankedProduct).fit === "number";
 }
 
-export function ProductSearch({ category, onCategoryChange, routine, onAdd, weather = "hot_humid", profile }: Props) {
+export function ProductSearch({ category, onCategoryChange, query, onQueryChange, routine, onAdd, weather = "hot_humid", profile }: Props) {
   const { meta, label } = useMeta();
-  const [query, setQuery] = useState("");
+  const chipsRef = useRef<HTMLDivElement>(null);
   const [items, setItems] = useState<Product[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -101,6 +104,21 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
   };
 
   const categories = [{ value: "", label: t("Tất cả", "All") }, ...(meta?.categories ?? [])];
+  const categoryLabel = categories.find((o) => o.value === category)?.label ?? category;
+  const nothingFound = !loading && !error && total === 0 && mine.length === 0;
+
+  // The chips scroll sideways; bring the chosen type into view so a filter set from elsewhere
+  // (a "Tìm kem chống nắng" button) is never hidden off to the right.
+  useEffect(() => {
+    const row = chipsRef.current;
+    const chip = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (!row || !chip) return;
+    const rowBox = row.getBoundingClientRect();
+    const chipBox = chip.getBoundingClientRect();
+    if (chipBox.left < rowBox.left || chipBox.right > rowBox.right) {
+      row.scrollBy({ left: chipBox.left - rowBox.left - (rowBox.width - chipBox.width) / 2, behavior: "smooth" });
+    }
+  }, [category, meta]);
 
   return (
     <Card className="flex min-h-0 flex-col gap-0 overflow-hidden py-0 lg:h-[calc(100dvh-6.5rem)]" aria-labelledby="search-heading">
@@ -117,10 +135,11 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
         </div>
         <div className="relative">
           <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input type="search" placeholder={t("Tên, thương hiệu hoặc hoạt chất...", "Name, brand or active...")} className="h-9 pl-8" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={t("Tìm sản phẩm", "Search products")} />
+          <Input type="search" placeholder={t("Tên, thương hiệu hoặc hoạt chất...", "Name, brand or active...")} className="h-9 pl-8" value={query} onChange={(e) => onQueryChange(e.target.value)} aria-label={t("Tìm sản phẩm", "Search products")} />
         </div>
         {/* Product types as quick chips; scrolls sideways in the narrow column. */}
         <div
+          ref={chipsRef}
           role="group"
           aria-label={t("Lọc theo loại sản phẩm", "Filter by product type")}
           className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
@@ -175,7 +194,7 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
         </p>
       </div>
 
-      <ul className="grid max-h-[55dvh] min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start gap-px overflow-x-hidden overflow-y-auto overscroll-contain bg-border lg:max-h-none">
+      <ul className="grid max-h-[55dvh] min-h-0 flex-1 grid-cols-[minmax(0,1fr)] content-start divide-y overflow-x-hidden overflow-y-auto overscroll-contain bg-card lg:max-h-none">
         {mine.length > 0 && (
           <li className="bg-muted/60 px-4 py-1.5 text-xs font-semibold text-muted-foreground">{t("Sản phẩm của bạn", "Your products")}</li>
         )}
@@ -188,6 +207,30 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
         {items.map((p) => (
           <ProductRow key={p.id} product={p} routine={routine} onAdd={onAdd} onOpen={setSelected} weather={weather} />
         ))}
+        {nothingFound && (
+          <li className="grid justify-items-start gap-2 bg-card px-4 py-5 text-sm" data-testid="search-empty">
+            <SearchXIcon className="size-5 text-muted-foreground" aria-hidden="true" />
+            <p className="text-muted-foreground">
+              {query.trim() && category
+                ? t(`Không có sản phẩm nào khớp “${query.trim()}” trong mục ${categoryLabel}.`, `No ${categoryLabel} matches “${query.trim()}”.`)
+                : query.trim()
+                  ? t(`Không có sản phẩm nào khớp “${query.trim()}”.`, `Nothing matches “${query.trim()}”.`)
+                  : t(`Chưa có sản phẩm nào trong mục ${categoryLabel}.`, `No products in ${categoryLabel} yet.`)}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {category && (
+                <Button size="sm" variant="outline" onClick={() => onCategoryChange("")}>
+                  {t("Tìm trong tất cả loại", "Search all types")}
+                </Button>
+              )}
+              {query.trim() && (
+                <Button size="sm" variant="outline" onClick={() => onQueryChange("")}>
+                  {t("Xoá từ khoá", "Clear search")}
+                </Button>
+              )}
+            </div>
+          </li>
+        )}
         {items.length < total && (
           <li className="bg-card p-2">
             <Button variant="ghost" className="w-full" onClick={loadMore} disabled={loading}>
@@ -197,11 +240,11 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
         )}
       </ul>
       <div className="grid gap-1.5 border-t px-4 py-3">
-        {!loading && !error && total === 0 && mine.length === 0 && (
+        {nothingFound && (
           <p className="text-sm text-muted-foreground">{t("Không thấy sản phẩm? Thêm sản phẩm của bạn.", "Can't find your product? Add it yourself.")}</p>
         )}
         <Button
-          variant={!loading && !error && total === 0 && mine.length === 0 ? "default" : "outline"}
+          variant={nothingFound ? "default" : "outline"}
           className="w-full"
           onClick={() => setAdding(true)}
         >

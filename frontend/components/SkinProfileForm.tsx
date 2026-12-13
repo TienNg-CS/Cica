@@ -102,7 +102,13 @@ export interface ProfileSection {
  * The skin profile questions, in order. The account page shows them all at once
  * (SkinProfileForm); the quiz shows them one at a time.
  */
-export function useProfileSections(profile: Profile, onChange: (profile: Profile) => void, size: "md" | "lg" = "md"): ProfileSection[] {
+export function useProfileSections(
+  profile: Profile,
+  onChange: (profile: Profile) => void,
+  size: "md" | "lg" = "md",
+  /** One-choice questions to show with nothing picked yet: a first quiz should not answer for the person. */
+  unpicked: (id: ProfileSectionId) => boolean = () => false,
+): ProfileSection[] {
   const { meta } = useMeta();
   const { t, pick } = useI18n();
   if (!meta) return [];
@@ -118,7 +124,9 @@ export function useProfileSections(profile: Profile, onChange: (profile: Profile
     options.map((o) => ({ ...o, hint: hints[o.value] && pick(hints[o.value]), icon: OPTION_ICONS[o.value] }));
   const labelOf = (options: { value: string; label: string }[], v: string) => options.find((o) => o.value === v)?.label ?? v;
   const none = t("Chưa chọn", "None");
-  const avoidCount = profile.allergens.length + profile.avoid_actives.length + profile.avoid_ingredients.length;
+  // Fragrance is its own flag, not part of `allergens`, but the quiz offers it in the same list.
+  const avoidCount =
+    (profile.avoid_fragrance ? 1 : 0) + profile.allergens.length + profile.avoid_actives.length + profile.avoid_ingredients.length;
 
   return [
     {
@@ -131,7 +139,7 @@ export function useProfileSections(profile: Profile, onChange: (profile: Profile
         <ChoiceCards
           name="skin_type"
           size={size}
-          value={profile.skin_type}
+          value={unpicked("skin_type") ? "" : profile.skin_type}
           onChange={(v) => update({ skin_type: v as Profile["skin_type"] })}
           options={withExtras(meta.skin_types, SKIN_HINTS)}
         />
@@ -148,7 +156,7 @@ export function useProfileSections(profile: Profile, onChange: (profile: Profile
           name="sensitivity"
           size={size}
           columns={3}
-          value={profile.sensitivity}
+          value={unpicked("sensitivity") ? "" : profile.sensitivity}
           onChange={(v) => update({ sensitivity: v as Profile["sensitivity"] })}
           options={withExtras(meta.sensitivities, SENSITIVITY_HINTS)}
         />
@@ -165,7 +173,7 @@ export function useProfileSections(profile: Profile, onChange: (profile: Profile
           name="weather"
           size={size}
           columns={3}
-          value={profile.weather}
+          value={unpicked("weather") ? "" : profile.weather}
           onChange={(v) => update({ weather: v as Profile["weather"] })}
           options={withExtras(meta.weathers, WEATHER_HINTS)}
         />
@@ -181,7 +189,7 @@ export function useProfileSections(profile: Profile, onChange: (profile: Profile
         <ChoiceCards
           name="makeup"
           size={size}
-          value={profile.makeup}
+          value={unpicked("makeup") ? "" : profile.makeup}
           onChange={(v) => update({ makeup: v as Profile["makeup"] })}
           options={withExtras(meta.makeups, MAKEUP_HINTS)}
         />
@@ -206,7 +214,7 @@ export function useProfileSections(profile: Profile, onChange: (profile: Profile
           name="experience"
           size={size}
           columns={3}
-          value={profile.experience}
+          value={unpicked("experience") ? "" : profile.experience}
           onChange={(v) => update({ experience: v as Profile["experience"] })}
           options={withExtras(meta.experiences, EXPERIENCE_HINTS)}
         />
