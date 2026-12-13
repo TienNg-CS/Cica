@@ -22,6 +22,7 @@ import type {
   Product,
   ProductDetail,
   ProductPage,
+  RankedProductPage,
   Profile,
   RegisterPendingResponse,
   Routine,
@@ -96,6 +97,21 @@ export const api = {
     }
     if (!search.has("limit")) search.set("limit", "20");
     return request<ProductPage>(`/products?${search}`, { signal });
+  },
+
+  /** Product search for the builder: best fit for this skin profile first, each with its score. */
+  productsForMe: (
+    profile: Profile,
+    params: { q?: string; category?: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ) => {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined || value === null || value === "") continue;
+      search.set(key, String(value));
+    }
+    if (!search.has("limit")) search.set("limit", "20");
+    return request<RankedProductPage>(`/products/for-me?${search}`, { method: "POST", body: JSON.stringify({ profile }), signal });
   },
 
   facets: () => request<Facets>("/products/facets"),
