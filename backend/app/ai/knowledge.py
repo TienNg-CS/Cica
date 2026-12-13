@@ -360,7 +360,15 @@ def is_product_search(text: str, signals: dict[str, Any]) -> bool:
     if has_cue(_category_cues(), folded):
         if "budget_vnd" in signals or "skin_type" in signals or "sensitivity" in signals:
             return True
-        return has_cue(PRODUCT_SEEKING_CUES, _NAO_NOT_WHICH.sub(" ", folded))
+        if has_cue(PRODUCT_SEEKING_CUES, _NAO_NOT_WHICH.sub(" ", folded)):
+            return True
+        # Asking about a product category of a specific brand ('Cậu biết sửa rửa mặt bibola hong', 'Sửa rửa mặt của bibala á cậu')
+        if (
+            not has_cue(EDUCATIONAL_QA_CUES, folded)
+            and re.search(r"\b(?:biet|co biet|cua|hang|brand)\b", folded)
+        ):
+            return True
+        return False
 
     # Active-only product request without category noun ('Các PDRN hợp với mình', 'Gợi ý Retinol cho người mới')
     if (

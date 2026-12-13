@@ -304,5 +304,18 @@ def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one(
         # 13. Routine-frame handoff no longer mentions paused/disabled notice
         r13 = handle_chat(AiChatRequest(message="Lên khung routine cho da dầu mụn", profile=prof), db)
         assert "tạm đóng" not in r13.reply.lower()
+
+        # 14. Enzyme product query prioritizes dedicated enzyme exfoliants/powder washes over spot gels
+        assert all("spot" not in p.name.lower() for p in r5.products)
+        assert any(k in r5.products[0].name.lower() for k in ("peeling", "enzyme", "powder"))
+
+        # 15. Branded cleanser lookup works for both exact ('bibala') and 1-edit typo ('bibola')
+        r15a = handle_chat(AiChatRequest(message="Cậu biết sửa rửa mặt bibola hong", profile=prof), db)
+        assert r15a.intent == "product_handoff"
+        assert any(p.brand == "Bibala" for p in r15a.products)
+
+        r15b = handle_chat(AiChatRequest(message="Sửa rửa mặt của bibala á cậu", profile=prof), db)
+        assert r15b.intent == "product_handoff"
+        assert any(p.brand == "Bibala" for p in r15b.products)
     finally:
         db.close()
