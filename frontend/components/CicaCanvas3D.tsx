@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -12,6 +12,15 @@ import {
   type CicaMood,
 } from "@/lib/cicaState";
 
+export interface CicaFlightTelemetry {
+  /** Horizontal screen velocity in px/s */
+  vx: number;
+  /** Vertical screen velocity in px/s */
+  vy: number;
+  /** Normalized buoyancy height in [-1, 1] (+1 = highest, -1 = lowest) */
+  bob: number;
+}
+
 export interface CicaCanvas3DProps {
   mood: CicaMood;
   isTyping?: boolean;
@@ -20,6 +29,7 @@ export interface CicaCanvas3DProps {
   facingYaw?: number;
   spinYaw?: number;
   spinPitch?: number;
+  flightRef?: MutableRefObject<CicaFlightTelemetry>;
   reducedMotion: boolean;
   onReady?: () => void;
   onError?: (reason: string) => void;
@@ -113,6 +123,7 @@ export default function CicaCanvas3D({
   facingYaw = 0,
   spinYaw = 0,
   spinPitch = 0,
+  flightRef,
   reducedMotion,
   onReady,
   onError,
@@ -124,6 +135,8 @@ export default function CicaCanvas3D({
   const facingYawRef = useRef<number>(facingYaw);
   const spinYawRef = useRef<number>(spinYaw);
   const spinPitchRef = useRef<number>(spinPitch);
+  const flightSourceRef = useRef<MutableRefObject<CicaFlightTelemetry> | undefined>(flightRef);
+  flightSourceRef.current = flightRef;
   const callbacksRef = useRef({ onReady, onError });
   callbacksRef.current = { onReady, onError };
 
@@ -264,6 +277,7 @@ export default function CicaCanvas3D({
       scene.add(m);
       return m;
     });
+    const dropletLag = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
 
     const modelGroup = new THREE.Group();
     scene.add(modelGroup);
@@ -285,6 +299,7 @@ export default function CicaCanvas3D({
     const tempQuat = new THREE.Quaternion();
     let currentFacingYaw = 0;
     let currentPitch = 0;
+    let currentRoll = 0;
 
     // Lightweight blink fallback only for clips that don't have baked morph tracks (Wave, Nod)
     let blinkTimer: number | null = null;
@@ -484,27 +499,53 @@ export default function CicaCanvas3D({
         mixer.update(delta);
       }
 
-      // Smoothly combine flight facing yaw + interactive 360-degree user spin & vertical tilt
-      const targetYaw = (reducedMotionRef.current ? 0 : facingYawRef.current) + spinYawRef.current;
-      const targetPitch = spinPitchRef.current;
-      currentFacingYaw = THREE.MathUtils.lerp(currentFacingYaw, targetYaw, Math.min(1, delta * 9));
-      currentPitch = THREE.MathUtils.lerp(currentPitch, targetPitch, Math.min(1, delta * 9));
+      // Read live 60fps flight velocity & altitude buoyancy without triggering React re-renders
+      const flight = flightSourceRef.current?.current ?? { vx: 0, vy: 0, bob: 0 };
+      const speedMag = Math.hypot(flight.vx, flight.vy);
+      const bankRollGoal = reducedMotionRef.current ? 0 : THREE.MathUtils.clamp(-flight.vx * 0.00052, -0.22, 0.22);
+      const flightPitchGoal = reducedMotionRef.current
+        ? 0
+        : THREE.MathUtils.clamp(speedMag * 0.00028 + flight.vy * 0.00022, -0.14, 0.16);
+      const flightYawOffset = reducedMotionRef.current ? 0 : THREE.MathUtils.clamp(flight.vx * 0.0014, -0.42, 0.42);
+
+      // Smoothly combine flight facing yaw + velocity banking/pitch + interactive 360° user spin
+      const targetYaw = (reducedMotionRef.current ? 0 : facingYawRef.current + flightYawOffset) + spinYawRef.current;
+      const targetPitch = spinPitchRef.current + flightPitchGoal;
+      const rotLerp = Math.min(1, delta * 7.5);
+      currentFacingYaw = THREE.MathUtils.lerp(currentFacingYaw, targetYaw, rotLerp);
+      currentPitch = THREE.MathUtils.lerp(currentPitch, targetPitch, rotLerp);
+      currentRoll = THREE.MathUtils.lerp(currentRoll, bankRollGoal, rotLerp);
       modelGroup.rotation.y = currentFacingYaw;
       modelGroup.rotation.x = currentPitch;
+      modelGroup.rotation.z = currentRoll;
 
-      // Orbiting skincare serum pearls passing in front of and behind Cica
-      const dropletSpeed = moodRef.current === "thinking" ? 2.2 : 0.9;
+      // Subtle internal 3D altitude lift & reactive ground halo (shrinks & softens as Cica rises)
+      const altitudeLift = reducedMotionRef.current ? 0 : (flight.bob + 1) * 0.032;
+      modelGroup.position.y = altitudeLift;
+      const haloScale = THREE.MathUtils.lerp(1.12, 0.78, (flight.bob + 1) * 0.5);
+      glowMesh.scale.set(haloScale, haloScale, 1);
+      glowMat.opacity = glowTex ? THREE.MathUtils.lerp(0.95, 0.46, (flight.bob + 1) * 0.5) : 0.16;
+
+      // Orbiting skincare serum pearls with wind-lag trail streaming behind flight velocity
+      const dropletSpeed = moodRef.current === "thinking" ? 2.2 : 0.95;
+      const trailX = THREE.MathUtils.clamp(-flight.vx * 0.0014, -0.42, 0.42);
+      const trailY = THREE.MathUtils.clamp(flight.vy * 0.0011, -0.24, 0.24);
       droplets.forEach((d, idx) => {
         if (reducedMotionRef.current) {
           d.visible = false;
           return;
         }
         d.visible = true;
+        const lagFactor = 0.65 + idx * 0.45;
+        const lagLerp = Math.min(1, delta * (4.5 - idx * 0.8));
+        dropletLag[idx].x = THREE.MathUtils.lerp(dropletLag[idx].x, trailX * lagFactor, lagLerp);
+        dropletLag[idx].y = THREE.MathUtils.lerp(dropletLag[idx].y, trailY * lagFactor, lagLerp);
+
         const angle = elapsed * dropletSpeed + idx * ((Math.PI * 2) / 3);
         const radius = 0.56 + idx * 0.05;
         d.position.set(
-          Math.cos(angle) * radius,
-          0.32 + idx * 0.25 + Math.sin(elapsed * 2.1 + idx * 1.7) * 0.08,
+          Math.cos(angle) * radius + dropletLag[idx].x,
+          0.32 + altitudeLift + idx * 0.25 + Math.sin(elapsed * 2.1 + idx * 1.7) * 0.08 + dropletLag[idx].y,
           Math.sin(angle) * radius * 0.78,
         );
       });
