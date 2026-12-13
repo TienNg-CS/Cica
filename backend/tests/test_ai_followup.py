@@ -108,6 +108,16 @@ def test_how_to_fix_follows_the_problem_asked_before(session):
     assert res.citations and res.citations[0].doc_id.startswith("KB-TRBL-01")
 
 
+def test_ingredients_to_avoid_follow_the_problem_asked_before(session):
+    res, _ = _talk(session, "Mụn nấm là gì?", "Nên tránh những thành phần nào?")
+    assert any(c.doc_id.startswith(("KB-SCI-03", "KB-ACT-06")) for c in res.citations[:3])
+
+
+def test_when_to_restart_an_active_follows_the_procedure_said_before(session):
+    res, _ = _talk(session, "Mình vừa đi laser về", "Mấy ngày thì được dùng retinol lại?")
+    assert any(c.doc_id.startswith("KB-RTN-03") for c in res.citations[:3])
+
+
 @pytest.mark.parametrize("question", ["Dùng buổi sáng được không?", "Da nhạy cảm dùng được không?"])
 def test_question_about_it_stays_on_the_active_asked_before(session, question):
     res, _ = _talk(session, "Retinol là gì?", question)
