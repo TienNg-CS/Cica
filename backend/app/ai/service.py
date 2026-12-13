@@ -1468,8 +1468,9 @@ _PRODUCT_FOLLOWUP_SAME_CUES = (
 _ACCEPT_OFFER_RE = re.compile(
     r"^\s*(?:(?:co+|ok+e*|oki+|duoc|vang|da|uhm?|um+|yes|sure|please)\b[,.\s!]*)?"
     r"(?:goi\s+y|chi\s+(?:minh|to|giup)|huong\s+dan|noi\s+(?:ro|them|di)|xem\s+(?:thu|nao)|thu\s+(?:xem|di)|"
+    r"(?:chon\s+|tim\s+|goi\s+y\s+)?(?:1|mot)\s+(?:san\s+pham|sp|chai|cai|loai)|"
     r"co+\s*(?:a|nha|nhe|chu|chứ|di|ik)?|ok+e*|oki+|duoc\s*(?:do|nha|a)?|vang|da|yes|sure|go\s+ahead|tell\s+me)"
-    r"(?:\s+(?:ik+|di|nha+|nhe+|voi|giup|minh|to|cau|ban|cica|a))*\s*[!?.,~\s]*$"
+    r"(?:\s+(?:a|ik+|di|nha+|nhe+|voi|giup|minh|to|cau|ban|cica|thoi|nhé|nha))*\s*[!?.,~\s]*$"
 )
 
 
@@ -1499,7 +1500,12 @@ def _resolve_offer_acceptance(
     tail_f = fold_vietnamese(q_tail)
 
     if any(k in tail_f for k in ("san pham", "chai", "tim ", "chon ")):
-        prod_q = f"Gợi ý sản phẩm {act_names}".strip()
+        one_prefix = (
+            "1 sản phẩm hợp nhất"
+            if re.search(r"\b(?:1|mot)\s+(?:san pham|sp|chai|cai|loai)\b", folded)
+            else "sản phẩm"
+        )
+        prod_q = f"Gợi ý {one_prefix} {act_names}".strip()
         return ("product_handoff", eff_acts, prod_q)
 
     # Routine integration / usage / layering offer -> answer from KB layering & active docs.
@@ -2346,6 +2352,17 @@ def _handle_chat_inner(
     mentioned_raw = detect_actives(request.message)
     mentioned_now, rag_query = _resolve_followup_context(request.message, request.history, mentioned_raw, kb)
     signals_now = extract_profile_signals(request.message)
+    # Actionable climate-skincare queries ("Thời tiết nóng ẩm thì cần làm gì cậu") map to seasonal routine KB,
+    # whereas casual weather remarks ("Thời tiết Sài Gòn nóng ẩm quá") stay untouched and refuse as out-of-corpus.
+    if (
+        signals_now.get("weather")
+        and not mentioned_now
+        and re.search(
+            r"\b(?:can lam gi|nen lam gi|lam gi|dung gi|boi gi|thoa gi|cham soc|cham da|routine|skincare|what should i do)\b",
+            fold_vietnamese(request.message),
+        )
+    ):
+        rag_query = f"{rag_query} dieu chinh routine cham soc da theo mua khi hau"
     intent = classify_intent(request.message, mentioned_now, signals_now)
 
     offer_accepted = _resolve_offer_acceptance(request.message, request.history, kb)
