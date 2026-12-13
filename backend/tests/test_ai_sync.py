@@ -68,7 +68,9 @@ def test_the_builder_flags_every_pair_the_interaction_matrix_flags():
     from app.scoring import rules, score
 
     def serum(pid, cls):
-        return make_product(pid, "serum", ["Aqua", "Glycerin"], actives=[{"name": cls.value, "percent": 5}])
+        # The matrix's peptide rows are about copper peptides (rules.conflict_classes).
+        extra = ["Copper Tripeptide-1"] if cls.value == "peptide" else []
+        return make_product(pid, "serum", ["Aqua", "Glycerin", *extra], actives=[{"name": cls.value, "percent": 5}])
 
     base = {p.id: p for p in (
         make_product("cl", "cleanser", ["Aqua", "Cocamidopropyl Betaine"]),
