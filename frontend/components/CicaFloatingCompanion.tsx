@@ -90,9 +90,16 @@ export function CicaFloatingCompanion({
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
-  const reducedMotion = shouldReduceCicaMotion(osReducedMotion, prefs.motion);
+  // Pass reducedMotion=false to 3D canvas so Cica's 8 animations, facial expressions & serum pearls
+  // always play when visible; users can Park or Hide Cica directly from her hover bar.
+  const reducedMotion = false;
   const reducedMotionRef = useRef(reducedMotion);
   reducedMotionRef.current = reducedMotion;
+
+  // Keep prefs reference available for future preferences without freezing Cica into a statue
+  void osReducedMotion;
+  void prefs.motion;
+  void shouldReduceCicaMotion;
 
   const showBubble = (copy: BilingualText, durationMs = 4600) => {
     setBubbleText(copy);
@@ -187,9 +194,9 @@ export function CicaFloatingCompanion({
       targetRef.current = waypoints[waypointIdxRef.current];
     };
 
-    // Start the first gentle glide soon after entering /ai, then patrol every 6.5s
-    const initialGlideTimer = window.setTimeout(pickNextWaypoint, 2200);
-    const patrolInterval = window.setInterval(pickNextWaypoint, 6500);
+    // Start the first gentle glide 1.5s after entering /ai, then patrol every 5.5s
+    const initialGlideTimer = window.setTimeout(pickNextWaypoint, 1500);
+    const patrolInterval = window.setInterval(pickNextWaypoint, 5500);
     const onResize = () => initPosition();
     window.addEventListener("resize", onResize);
 
