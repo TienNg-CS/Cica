@@ -60,28 +60,24 @@ function createGlowDiscTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-/** Smooth teardrop profile for glossy skincare dewdrops matching Cica's leaf hat. */
-function createDewdropGeometry(): THREE.LatheGeometry {
-  const pts: THREE.Vector2[] = [];
-  const steps = 16;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps; // 0 = bottom, 1 = tip
-    const y = (t - 0.38) * 0.095;
-    const r = Math.sin(t * Math.PI) * (1 - 0.58 * t) * 0.036;
-    pts.push(new THREE.Vector2(Math.max(0.0005, r), y));
-  }
-  return new THREE.LatheGeometry(pts, 18);
-}
-
-/** Crisp 4-point sparkle star matching the sparkles inside Cica's eyes. */
-function createSparkleStarGeometry(outer = 0.036, inner = 0.01): THREE.ShapeGeometry {
+/** Curved 3D botanical leaf geometry with gentle camber so it catches light nicely from every angle. */
+function createLeafGeometry(length = 0.115, width = 0.058): THREE.BufferGeometry {
   const shape = new THREE.Shape();
-  shape.moveTo(0, outer);
-  shape.quadraticCurveTo(inner * 0.35, inner * 0.35, outer, 0);
-  shape.quadraticCurveTo(inner * 0.35, -inner * 0.35, 0, -outer);
-  shape.quadraticCurveTo(-inner * 0.35, -inner * 0.35, -outer, 0);
-  shape.quadraticCurveTo(-inner * 0.35, inner * 0.35, 0, outer);
-  return new THREE.ShapeGeometry(shape, 8);
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo(width * 0.85, length * 0.28, width * 0.72, length * 0.75, 0, length);
+  shape.bezierCurveTo(-width * 0.72, length * 0.75, -width * 0.85, length * 0.28, 0, 0);
+  const geo = new THREE.ShapeGeometry(shape, 10);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const t = y / length;
+    // Gentle arch along the leaf spine + slight cup across the blade
+    const z = Math.sin(t * Math.PI) * 0.016 - Math.abs(x) * 0.16;
+    pos.setZ(i, z);
+  }
+  geo.computeVertexNormals();
+  return geo;
 }
 
 function disposeMaterial(mat: THREE.Material) {
@@ -285,53 +281,66 @@ export default function CicaCanvas3D({
     glowMesh.position.y = 0.01;
     scene.add(glowMesh);
 
-    // 2 glossy translucent dewdrops + 3 twinkling 4-point sparkle stars (compact orbit so never clipped!)
-    const dewdropGeo = createDewdropGeometry();
-    const dewdropMat = new THREE.MeshPhysicalMaterial({
-      color: 0xe6fff5,
-      emissive: 0x52cca8,
-      emissiveIntensity: 0.24,
-      roughness: 0.06,
-      metalness: 0.04,
-      clearcoat: 1,
-      clearcoatRoughness: 0.04,
+    // Tilted 3D Botanical Orbit Ring with 3 sculpted deep-green leaves (crisp on both Light & Dark themes)
+    const ORBIT_RADIUS = 0.45;
+    const orbitTiltGroup = new THREE.Group();
+    orbitTiltGroup.position.set(0, 0.56, 0);
+    orbitTiltGroup.rotation.set(Math.PI * 0.41, 0, -0.22);
+    scene.add(orbitTiltGroup);
+
+    const orbitSpinGroup = new THREE.Group();
+    orbitTiltGroup.add(orbitSpinGroup);
+
+    const ringGeo = new THREE.TorusGeometry(ORBIT_RADIUS, 0.0085, 12, 72);
+    const ringMat = new THREE.MeshStandardMaterial({
+      color: 0x2a8f6f,
+      emissive: 0x1b6e54,
+      emissiveIntensity: 0.38,
+      roughness: 0.24,
+      metalness: 0.35,
       transparent: true,
-      opacity: 0.68,
+      opacity: 0.78,
     });
-    const highlightGeo = new THREE.SphereGeometry(0.0085, 8, 8);
-    const highlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
+    orbitSpinGroup.add(ringMesh);
 
-    const dewdrops: THREE.Group[] = [0, 1].map((idx) => {
-      const g = new THREE.Group();
-      const drop = new THREE.Mesh(dewdropGeo, dewdropMat);
-      const spec = new THREE.Mesh(highlightGeo, highlightMat);
-      spec.position.set(0.01, 0.008, 0.018);
-      g.add(drop, spec);
-      const s = idx === 0 ? 1.0 : 0.82;
-      g.scale.setScalar(s);
-      scene.add(g);
-      return g;
+    const leafGeo = createLeafGeometry(0.115, 0.058);
+    const leafMat = new THREE.MeshStandardMaterial({
+      color: 0x2d8a3e,
+      emissive: 0x134a1e,
+      emissiveIntensity: 0.25,
+      roughness: 0.34,
+      metalness: 0.08,
+      side: THREE.DoubleSide,
+    });
+    const veinGeo = new THREE.CylinderGeometry(0.0024, 0.001, 0.095, 6);
+    const veinMat = new THREE.MeshBasicMaterial({ color: 0x9cf086 });
+
+    const leafAnchors: THREE.Group[] = [0, 1, 2].map((idx) => {
+      const anchor = new THREE.Group();
+      const angle = idx * ((Math.PI * 2) / 3);
+      anchor.position.set(Math.cos(angle) * ORBIT_RADIUS, Math.sin(angle) * ORBIT_RADIUS, 0);
+      // Align leaf tangent along the ring
+      anchor.rotation.z = angle;
+
+      const leafPivot = new THREE.Group();
+      const blade = new THREE.Mesh(leafGeo, leafMat);
+      const vein = new THREE.Mesh(veinGeo, veinMat);
+      vein.position.set(0, 0.05, 0.014);
+      leafPivot.add(blade, vein);
+      leafPivot.rotation.set(0.35, 0.25, -0.15);
+      leafPivot.scale.setScalar(idx === 1 ? 0.88 : 1.04);
+      anchor.add(leafPivot);
+
+      orbitSpinGroup.add(anchor);
+      return leafPivot;
     });
 
-    const starGeo = createSparkleStarGeometry(0.036, 0.009);
-    const starColors = [0xfff4b8, 0x9df5da, 0xfff8d6];
-    const starMats = starColors.map(
-      (hex) =>
-        new THREE.MeshBasicMaterial({
-          color: hex,
-          transparent: true,
-          opacity: 0.92,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        }),
-    );
-    const stars: THREE.Mesh[] = starMats.map((mat) => {
-      const m = new THREE.Mesh(starGeo, mat);
-      scene.add(m);
-      return m;
-    });
-
-    const auraLags = Array.from({ length: 5 }, () => new THREE.Vector3());
+    const ringIdleColor = new THREE.Color(0x2a8f6f);
+    const ringIdleEmissive = new THREE.Color(0x1b6e54);
+    const ringThinkColor = new THREE.Color(0x74b830);
+    const ringThinkEmissive = new THREE.Color(0x528f1e);
+    let orbitAngle = 0;
 
     const modelGroup = new THREE.Group();
     scene.add(modelGroup);
@@ -582,57 +591,32 @@ export default function CicaCanvas3D({
       glowMesh.scale.set(haloScale, haloScale, 1);
       glowMat.opacity = glowTex ? THREE.MathUtils.lerp(0.95, 0.46, (flight.bob + 1) * 0.5) : 0.16;
 
-      // Orbiting glossy dewdrops + twinkling 4-point sparkle stars (kept compact inside canvas with wind-lag trail)
-      const orbitSpeed = moodRef.current === "thinking" ? 1.75 : 0.82;
-      const trailX = THREE.MathUtils.clamp(-flight.vx * 0.0009, -0.22, 0.22);
-      const trailY = THREE.MathUtils.clamp(flight.vy * 0.00075, -0.16, 0.16);
+      // Animate tilted 3D Botanical Orbit Ring + 3 deep-green leaves
+      if (reducedMotionRef.current) {
+        orbitTiltGroup.visible = false;
+      } else {
+        orbitTiltGroup.visible = true;
+        const isThinking = moodRef.current === "thinking";
+        const spinSpeed = isThinking ? 1.95 : 0.78;
+        orbitAngle += delta * spinSpeed;
+        orbitSpinGroup.rotation.z = orbitAngle;
 
-      dewdrops.forEach((drop, idx) => {
-        if (reducedMotionRef.current) {
-          drop.visible = false;
-          return;
-        }
-        drop.visible = true;
-        const lag = auraLags[idx];
-        const lagLerp = Math.min(1, delta * (4.4 - idx * 0.8));
-        lag.x = THREE.MathUtils.lerp(lag.x, trailX * (0.7 + idx * 0.4), lagLerp);
-        lag.y = THREE.MathUtils.lerp(lag.y, trailY * (0.7 + idx * 0.4), lagLerp);
+        // Follow altitude lift & bank subtly with Cica's flight velocity
+        orbitTiltGroup.position.y = 0.56 + altitudeLift;
+        orbitTiltGroup.rotation.x = Math.PI * 0.41 + currentPitch * 0.55;
+        orbitTiltGroup.rotation.z = -0.22 + currentRoll * 0.85;
 
-        const angle = elapsed * orbitSpeed + idx * Math.PI + 0.4;
-        const radius = idx === 0 ? 0.43 : 0.4;
-        drop.position.set(
-          Math.cos(angle) * radius + lag.x,
-          0.34 + altitudeLift + idx * 0.42 + Math.sin(elapsed * 2.0 + idx * 2.1) * 0.065 + lag.y,
-          Math.sin(angle) * radius * 0.72,
-        );
-        drop.rotation.z = Math.sin(elapsed * 1.6 + idx) * 0.16 - lag.x * 0.8;
-      });
+        // Subtle shift to lively lime-gold when AI is thinking
+        const colorLerp = Math.min(1, delta * 4);
+        ringMat.color.lerp(isThinking ? ringThinkColor : ringIdleColor, colorLerp);
+        ringMat.emissive.lerp(isThinking ? ringThinkEmissive : ringIdleEmissive, colorLerp);
 
-      stars.forEach((star, idx) => {
-        if (reducedMotionRef.current) {
-          star.visible = false;
-          return;
-        }
-        star.visible = true;
-        const lag = auraLags[2 + idx];
-        const lagLerp = Math.min(1, delta * (3.8 - idx * 0.5));
-        lag.x = THREE.MathUtils.lerp(lag.x, trailX * (0.85 + idx * 0.35), lagLerp);
-        lag.y = THREE.MathUtils.lerp(lag.y, trailY * (0.85 + idx * 0.35), lagLerp);
-
-        const angle = -elapsed * (orbitSpeed * 0.78) + idx * ((Math.PI * 2) / 3) + 0.9;
-        const radius = 0.39 + (idx % 2) * 0.055;
-        star.position.set(
-          Math.cos(angle) * radius + lag.x,
-          0.44 + altitudeLift + idx * 0.28 + Math.sin(elapsed * 2.5 + idx * 1.9) * 0.075 + lag.y,
-          Math.sin(angle) * radius * 0.7,
-        );
-        // Gentle twinkle in scale & rotation (brighter & livelier when thinking/replied)
-        const twinkleBoost = moodRef.current === "replied" || moodRef.current === "thinking" ? 1.18 : 1;
-        const twinkle = (0.55 + 0.48 * (0.5 + 0.5 * Math.sin(elapsed * 3.8 + idx * 2.2))) * twinkleBoost;
-        star.scale.setScalar(twinkle);
-        star.rotation.z = elapsed * (idx % 2 === 0 ? 0.9 : -0.8) + idx;
-        starMats[idx].opacity = 0.45 + 0.5 * (0.5 + 0.5 * Math.sin(elapsed * 3.8 + idx * 2.2));
-      });
+        // Gentle flutter on each leaf
+        leafAnchors.forEach((pivot, idx) => {
+          pivot.rotation.x = 0.35 + Math.sin(elapsed * 2.8 + idx * 2.1) * 0.18;
+          pivot.rotation.y = 0.25 + Math.cos(elapsed * 2.2 + idx * 1.7) * 0.14;
+        });
+      }
 
       // Gentle cursor gaze on Neck + Head without compounding
       if (!reducedMotionRef.current && (headBone || neckBone)) {
