@@ -1211,6 +1211,19 @@ def handle_product_query(
     if has_barrier_damage and "fragrance" not in eff_exclude:
         eff_exclude.append("fragrance")
 
+    # Specific color/nickname product lookup ('Cậu biết chai Obagi vàng hong') -> don't hide the target bottle behind profile fragrance/budget filters
+    folded_q_nick = kb.fold_vietnamese(message)
+    has_color_nickname = bool(
+        (any("obagi" in b.lower() for b in pq.brands) and re.search(r"\b(?:vang|xanh)\b", folded_q_nick))
+        or (any("bioderma" in b.lower() for b in pq.brands) and re.search(r"\b(?:hong|xanh)\b", folded_q_nick))
+    )
+    if has_color_nickname:
+        if not re.search(r"\b(?:khong huong lieu|khong mui|fragrance[- ]?free)\b", folded_q_nick):
+            eff_exclude = []
+            pq.exclude_flags = []
+        if not re.search(r"\b(?:duoi|under|tam|khoang)\s+\d", folded_q_nick):
+            pq.max_price = None
+
     filters = catalog.Filters(
         categories=pq.categories,
         brands=pq.brands,
@@ -1425,8 +1438,17 @@ def handle_product_query(
         p_name_f2 = kb.fold_vietnamese(p.name)
         nickname_hit = 0
         if "obagi" in kb.fold_vietnamese(p.brand) and re.search(r"\bvang\b", folded_msg_rank):
-            if any(k in p_name_f2 for k in ("professional-c", "professional c", "hat vang")):
-                fit = min(100, fit + 28)
+            if "hat vang" in p_name_f2 or "hydro-drops" in p_name_f2:
+                fit = min(100, fit + 35)
+                nickname_hit = 2
+                reasons.insert(
+                    0,
+                    "Đúng chai 'Obagi vàng' (Daily Hydro-Drops Serum Hạt Vàng)"
+                    if lang == "vi"
+                    else "Exact match for 'Obagi vàng' (Daily Hydro-Drops)",
+                )
+            elif any(k in p_name_f2 for k in ("professional-c", "professional c")):
+                fit = min(100, fit + 20)
                 nickname_hit = 1
         elif "obagi" in kb.fold_vietnamese(p.brand) and re.search(r"\bxanh\b", folded_msg_rank):
             if "clenziderm" in p_name_f2:
