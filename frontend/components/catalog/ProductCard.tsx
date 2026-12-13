@@ -1,5 +1,7 @@
 "use client";
 
+import { ExternalLinkIcon, ShoppingBagIcon } from "lucide-react";
+
 import { Badge } from "@/components/ui/badge";
 import { formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
@@ -30,7 +32,12 @@ export function ProductBadges({ product, max }: { product: Product; max?: number
 export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: () => void }) {
   const { label } = useMeta();
   const { t } = useI18n();
+  const shopee = p.shopee_url?.startsWith("https://") ? p.shopee_url : null;
+  const direct = shopee !== null && (shopee.includes("-i.") || shopee.includes("/product/"));
+  // The Shopee link sits on top of the card, next to the price: a link inside the card's button
+  // would be invalid HTML, and the rest of the card still opens the ingredient list.
   return (
+    <div className="relative h-full">
     <button
       type="button"
       onClick={onOpen}
@@ -74,9 +81,25 @@ export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: 
       <div className="mt-3 flex flex-wrap gap-1.5">
         <ProductBadges product={p} max={3} />
       </div>
-      <p className="num mt-auto pt-4 text-lg font-bold" data-testid="product-price">
+      <p className={`num mt-auto pt-4 text-lg font-bold${shopee ? " pr-32" : ""}`} data-testid="product-price">
         {formatVnd(p.price_vnd)}
       </p>
     </button>
+    {shopee && (
+      <a
+        href={shopee}
+        target="_blank"
+        rel="noopener noreferrer"
+        data-testid="product-shopee"
+        title={direct ? t("Mở trang sản phẩm trên Shopee", "Open the product page on Shopee") : t("Tìm sản phẩm trên Shopee", "Search Shopee for this product")}
+        className="absolute right-4 bottom-4 inline-flex h-8 items-center gap-1.5 rounded-full bg-[#ee4d2d] px-3 text-xs font-semibold text-white shadow-sm transition-colors outline-none hover:bg-[#d73f21] focus-visible:ring-3 focus-visible:ring-[#ee4d2d]/40"
+      >
+        <ShoppingBagIcon className="size-3.5" aria-hidden="true" />
+        {direct ? t("Mua Shopee", "Buy on Shopee") : t("Tìm Shopee", "Find on Shopee")}
+        <ExternalLinkIcon className="size-3 opacity-80" aria-hidden="true" />
+        <span className="sr-only">{t(`: ${p.name} (mở tab mới)`, `: ${p.name} (opens in a new tab)`)}</span>
+      </a>
+    )}
+    </div>
   );
 }
