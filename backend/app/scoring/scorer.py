@@ -387,7 +387,15 @@ def _irritation(ctx: _Ctx) -> CriterionScore:
             continue
         scores.append(_clamp(100 - 15 * (load - tolerance)))
         names = ", ".join(a.product.name for a in heavy)
-        if len(heavy) == 1:
+        if len(heavy) == 1 and session.kind == "pm" and len(session.days) <= 2:
+            # Already used on at most two evenings: "use it less often" would be no advice at all.
+            text = lambda when, name=names, load=load: _cap(T(
+                f"{when}: {name} khá mạnh với làn da của bạn (mức kích ứng {f'{load:g}'.replace('.', ',')}, ngưỡng {tolerance}), "
+                "dù đã dùng thưa. Nên đổi sang bản dịu hơn hoặc nồng độ thấp hơn.",
+                f"{when}: {name} is strong for your skin (irritation {load:g}, limit {tolerance}) even used this rarely. "
+                "Switch to a gentler or lower-strength product.",
+            ))
+        elif len(heavy) == 1:
             text = lambda when, name=names, load=load: _cap(T(
                 f"{when}: riêng {name} đã khá mạnh với làn da của bạn (mức kích ứng {f'{load:g}'.replace('.', ',')}, ngưỡng {tolerance}). "
                 "Nên dùng thưa hơn hoặc chọn sản phẩm dịu hơn.",
@@ -551,10 +559,11 @@ def _conflicts(ctx: _Ctx) -> CriterionScore:
     findings = _Findings(ctx)
     for session in ctx.sessions:
         leave_on = [a for a in _unique(session.items) if not a.rinse_off]
+        classes = {a.id: rules.conflict_classes(a) for a in leave_on}
         for i, a in enumerate(leave_on):
             for b in leave_on[i + 1 :]:
                 for rule in rules.CONFLICT_RULES:
-                    if not rule.matches(a.active_classes, b.active_classes):
+                    if not rule.matches(classes[a.id], classes[b.id]):
                         continue
                     found = findings.add(
                         (rule.code, session.kind, a.id, b.id), session,
