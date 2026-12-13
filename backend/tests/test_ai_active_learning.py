@@ -238,5 +238,54 @@ def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one(
         assert r4.intent == "product_handoff"
         assert r4.refusal is False
         assert len(r4.products) == 1
+
+        # 5. Enzyme product search includes explicit INCI status in grounded reply/facts
+        r5 = handle_chat(AiChatRequest(message="Gợi ý sản phẩm chứa Enzyme sinh học", profile=prof), db)
+        assert r5.intent == "product_handoff"
+        assert len(r5.products) >= 1
+        assert "INCI" in r5.reply
+
+        # 6. Category-less 'Tìm 1 sản phẩm hợp với da tớ nhất' & 'Tìm giúp tớ 1 sản phẩm hợp với da ik cậu'
+        r6 = handle_chat(AiChatRequest(message="Tìm 1 sản phẩm hợp với da tớ nhất lúc này ik cậu", profile=prof), db)
+        assert r6.intent == "product_handoff"
+        assert r6.refusal is False
+        assert len(r6.products) == 1
+
+        r6b = handle_chat(AiChatRequest(message="Tìm giúp tớ 1 sản phẩm hợp với da ik cậu", profile=prof), db)
+        assert r6b.intent == "product_handoff"
+        assert r6b.refusal is False
+        assert len(r6b.products) == 1
+
+        # 7. Offer acceptance '1 sản phẩm á cậu' narrows cleanly to 1 product
+        r7 = handle_chat(
+            AiChatRequest(
+                message="1 sản phẩm á cậu",
+                history=[
+                    ChatTurn(role="user", text="Tìm 1 sản phẩm hợp với da tớ nhất lúc này ik cậu"),
+                    ChatTurn(role="assistant", text="Bạn muốn mình gợi ý sản phẩm cụ thể trong ngân sách ~2 triệu không?"),
+                ],
+                profile=prof,
+            ),
+            db,
+        )
+        assert r7.intent == "product_handoff"
+        assert r7.refusal is False
+        assert len(r7.products) == 1
+
+        # 8. Hot/humid climate skincare question ('Thời tiết nóng ẩm thì cần làm gì cậu') answers from KB, never refuses
+        r8 = handle_chat(AiChatRequest(message="Thời tiết nóng ẩm thì cần làm gì cậu", profile=prof), db)
+        assert r8.intent == "knowledge_qa"
+        assert r8.refusal is False
+        assert len(r8.citations) >= 1
+
+        # 9. Active-substitution question ('Nếu không dùng BHA thì dùng gì cậu') must NOT hit paused routine builder
+        r9 = handle_chat(AiChatRequest(message="Nếu không dùng BHA thì dùng gì cậu", profile=prof), db)
+        assert r9.intent != "routine_advisory"
+        assert r9.refusal is False
+
+        # 10. Pure emoticon ':))))' must route to friendly chitchat, never refusal
+        r10 = handle_chat(AiChatRequest(message=":))))", profile=prof), db)
+        assert r10.intent == "chitchat"
+        assert r10.refusal is False
     finally:
         db.close()

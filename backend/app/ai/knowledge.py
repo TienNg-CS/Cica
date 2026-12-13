@@ -372,6 +372,14 @@ def is_product_search(text: str, signals: dict[str, Any]) -> bool:
         and has_cue(ACTIVE_PRODUCT_SEEKING_CUES, _NAO_NOT_WHICH.sub(" ", folded))
     ):
         return True
+    # General profile-based product request without naming a category ('Tìm 1 sản phẩm hợp với da tớ nhất', 'Gợi ý 1 sản phẩm cho da mình')
+    if (
+        not has_cue(["routine", "chu trinh", "len lich", "skin cycling"], folded)
+        and re.search(r"\b(?:tim|goi y|de xuat|chon giup|chon cho|mua|recommend|suggest|find)\b", folded)
+        and re.search(r"\b(?:san pham|sp|chai|product)\b", folded)
+        and re.search(r"\b(?:hop|cho da|da to|da minh|da cua|my skin|for my skin|tot nhat|best)\b", folded)
+    ):
+        return True
     return False
 
 
@@ -798,6 +806,12 @@ _MASCOT_CICA_ADDRESS = re.compile(
 def is_chitchat(text: str, mentioned_actives: list[int], signals: dict[str, Any]) -> bool:
     """Detect greetings, thanks, farewells, and assistant capability intros (routed to Direct LLM, no RAG)."""
     folded = fold_vietnamese(text).strip()
+    # Pure emoticon / emoji reactions (':))))', ':D', '^^', '<3', '😂', '👍') -> friendly chitchat, never refusal
+    if re.match(
+        r"^\s*(?:[:;=8xX][-^']?[)D(pP3/\\|]+|\^[_.\-]?\^|<3+|[\U0001F300-\U0001FAFF\u2600-\u27BF]+)\s*$",
+        (text or "").strip(),
+    ):
+        return True
     eff_actives = mentioned_actives
     if mentioned_actives == [34] and _MASCOT_CICA_ADDRESS.search(folded):
         eff_actives = detect_actives(_MASCOT_CICA_ADDRESS.sub(" ", folded))
@@ -881,12 +895,15 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
         folded,
     )
     has_edu_cue = has_cue(EDUCATIONAL_QA_CUES, folded)
-    # Clinical allergy / barrier troubleshooting questions ("Nếu dị ứng Aspirin/Salicylate hoặc vỡ hàng rào thì dùng gì?")
+    # Clinical allergy / barrier / active-substitution / climate questions
+    # ("Nếu không dùng BHA thì dùng gì cậu", "Nếu dị ứng Aspirin hoặc vỡ hàng rào thì dùng gì", "Thời tiết nóng ẩm thì cần làm gì")
     # contain generic 'dùng gì' but are educational clinical Q&A, NOT a request to spawn a full AM/PM Routine Builder.
     if has_explicit_routine and not has_strict_routine_word and (
         has_edu_cue
+        or bool(mentioned_actives)
         or bool(signals.get("allergies"))
         or bool(signals.get("has_barrier_damage"))
+        or bool(signals.get("weather"))
     ):
         has_explicit_routine = False
     has_audit_cue = has_cue(PRODUCT_AUDIT_EXPLICIT_CUES, folded)
