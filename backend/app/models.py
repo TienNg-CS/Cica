@@ -355,6 +355,10 @@ class Fix(BaseModel):
     label: str
     pm_days: dict[str, list[int]] = Field(default_factory=dict, description="Đặt lịch tuần mới cho các sản phẩm này")
     move_to_pm: list[str] = Field(default_factory=list, description="Chuyển các sản phẩm này từ sáng sang tối")
+    move_to_am: list[str] = Field(
+        default_factory=list,
+        description="Chuyển các sản phẩm này từ tối sang sáng (nếu buổi sáng đã có thì chỉ bỏ khỏi buổi tối)",
+    )
     remove: list[str] = Field(default_factory=list, description="Bỏ các sản phẩm này khỏi routine")
 
 

@@ -572,6 +572,24 @@ def _move_label(a: ProductAnalysis) -> str:
     return T(f"Chuyển {n} sang buổi tối", f"Move {n} to the evening")
 
 
+def _misplaced(a: ProductAnalysis, kind: str) -> bool:
+    """True when this type of product only belongs in the other session (see rules.SESSION_RULES)."""
+    rule = rules.SESSION_RULES.get(a.product.category)
+    return rule is not None and rule.belongs != kind
+
+
+def _session_fix(ctx: _Ctx, a: ProductAnalysis, belongs: str) -> Fix:
+    """Move a product to the session it belongs in, or just drop it from the wrong one if it is already there."""
+    name = _disp(a.product)
+    if belongs == "am":
+        label = (T(f"Bỏ {name} khỏi buổi tối", f"Remove {name} from the evening") if a.id in ctx.routine.am
+                 else T(f"Chuyển {name} sang buổi sáng", f"Move {name} to the morning"))
+        return Fix(label=label, move_to_am=[a.id])
+    label = (T(f"Bỏ {name} khỏi buổi sáng", f"Remove {name} from the morning") if a.id in ctx.routine.pm
+             else _move_label(a))
+    return Fix(label=label, move_to_pm=[a.id])
+
+
 def _split_fix(ctx: _Ctx, a: ProductAnalysis, b: ProductAnalysis, kind: str) -> Fix:
     """Suggest using two conflicting products on different occasions."""
     if kind == "am":
@@ -681,6 +699,7 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
     photosensitizing = any(
         a.active_classes & kb.PHOTOSENSITIZING for a in ctx.analyses.values() if not a.rinse_off
     )
+    evening_sunscreen = next((a for a in pm_all if a.product.category == Category.sunscreen), None)
     # A moisturizer or other product sold with an SPF also covers the sunscreen step.
     spf_product = next((a for a in am if a.product.category != Category.sunscreen and A.uv_filter in a.actives and not a.rinse_off), None)
     if Category.sunscreen in am_cats:
@@ -689,6 +708,17 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
         spf_name = _disp(spf_product.product)
         reasons.append(T(f"Buổi sáng có {spf_name} (có SPF) thay cho bước chống nắng",
                          f"{spf_name} (with SPF) covers the morning sunscreen step"))
+    elif evening_sunscreen is not None:
+        # The sunscreen is in the routine, just in the wrong place: the morning has no UV protection.
+        name = _disp(evening_sunscreen.product)
+        message = T(f"Buổi sáng chưa có kem chống nắng: {name} đang nằm ở buổi tối, nơi nó không có tác dụng. "
+                    "Chuyển sang buổi sáng, làm bước cuối cùng.",
+                    f"No morning sunscreen: {name} is in the evening, where it does nothing. "
+                    "Move it to the morning, as the last step.")
+        penalty += 40
+        reasons.append(message)
+        ctx.issue("danger", "missing_sunscreen", message, "am", [evening_sunscreen.id],
+                  fix=Fix(label=T(f"Chuyển {name} sang buổi sáng", f"Move {name} to the morning"), move_to_am=[evening_sunscreen.id]))
     elif photosensitizing:
         miss(40, "danger", "missing_sunscreen",
              T("Routine có retinoid hoặc AHA/BHA (làm da nhạy nắng) nhưng buổi sáng chưa có kem chống nắng.",
@@ -702,7 +732,11 @@ def _completeness(ctx: _Ctx) -> CriterionScore:
     # A morning moisturizer is optional: cleanser and sunscreen are the morning essentials (many
     # sunscreens moisturize too). The evening moisturizer is still checked below.
 
-    if am and not am_cats & cleansing:
+    if not am:
+        miss(10, "warning", "empty_am",
+             T("Buổi sáng chưa có sản phẩm nào; tối thiểu nên rửa mặt nhẹ và thoa kem chống nắng.",
+               "No morning products yet; at least rinse or gently cleanse and apply sunscreen."), "am")
+    elif not am_cats & cleansing:
         miss(5, "info", "missing_cleanser",
              T("Buổi sáng nên rửa mặt nhẹ bằng nước hoặc sữa rửa mặt dịu nhẹ.",
                    "Rinse your face in the morning with water or a gentle cleanser."), "am")
@@ -811,7 +845,8 @@ def _structure(ctx: _Ctx) -> CriterionScore:
     findings = _Findings(ctx)
 
     for session in ctx.sessions:
-        items = session.items
+        # A step in the wrong session is reported as such below; its place in the order there is moot.
+        items = [a for a in session.items if not _misplaced(a, session.kind)]
         # layering order: report each step that is out of place once, saying where it belongs
         rank = lambda x: rules.CATEGORY_RANK[x.product.category]
         keep = _longest_in_order(items, rank)
@@ -838,7 +873,7 @@ def _structure(ctx: _Ctx) -> CriterionScore:
             ctx.penalize(a.id, rules.ORDER_PENALTY, T("Đặt sai thứ tự trong routine", "Out of order in the routine"))
 
         # timing
-        for a in _unique(items):
+        for a in _unique(session.items):
             if session.kind == "am" and A.retinoid in a.actives and not a.rinse_off:
                 f = findings.add(("retinoid_am", a.id), session, severity="warning", code="retinoid_am", ids=[a.id], penalty=20,
                                  text=lambda when, a=a: T(f"{_disp(a.product)} chứa retinoid, nên dùng buổi tối vì retinoid kém bền dưới ánh nắng.",
@@ -855,10 +890,15 @@ def _structure(ctx: _Ctx) -> CriterionScore:
                                                          f"{_disp(a.product)} contains AHA; in the morning it makes skin more sun-sensitive. Move it to the evening."))
                 f.fix = Fix(label=_move_label(a), move_to_pm=[a.id])
                 ctx.penalize(a.id, AHA_AM_PENALTY, T("AHA buổi sáng làm da nhạy nắng hơn", "AHA in the morning increases sun sensitivity"))
-            if session.kind == "pm" and a.product.category == Category.sunscreen:
-                findings.add(("sunscreen_pm", a.id), session, severity="info", code="sunscreen_pm", ids=[a.id], penalty=5,
-                             text=lambda when: T("Không cần kem chống nắng vào buổi tối.", "Sunscreen is not needed in the evening."))
-                ctx.penalize(a.id, 10, T("Không cần dùng buổi tối", "Not needed in the evening"))
+            if _misplaced(a, session.kind):
+                rule = rules.SESSION_RULES[a.product.category]
+                f = findings.add(("session_rule", a.id), session, severity=rule.severity, code=rule.code, ids=[a.id],
+                                 penalty=rule.penalty,
+                                 text=lambda when, a=a, rule=rule: rule.message.format(name=_disp(a.product)))
+                f.fix = _session_fix(ctx, a, rule.belongs)
+                ctx.penalize(a.id, rule.product_penalty,
+                             T("Dùng sai buổi: chỉ nên dùng buổi sáng", "Wrong session: morning only") if rule.belongs == "am"
+                             else T("Dùng sai buổi: chỉ nên dùng buổi tối", "Wrong session: evening only"))
 
         # redundant categories
         by_category: dict[Category, list[ProductAnalysis]] = defaultdict(list)

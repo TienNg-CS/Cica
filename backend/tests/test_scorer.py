@@ -491,3 +491,40 @@ def test_overload_advice_on_a_rarely_used_product_is_to_pick_a_gentler_one():
     rare = score(profile, Routine(pm=["cl", "ret", "mo"], pm_days={"ret": [0, 3]}), catalog)
     issue = next(i for i in rare.issues if i.code == "irritation_overload")
     assert "dịu hơn" in issue.message and "thưa hơn" not in issue.message
+
+
+def test_sunscreen_only_in_the_evening_is_danger_with_a_move_fix(oily_profile, catalog):
+    result = score(oily_profile, Routine(am=["cleanser", "moisturizer"], pm=["cleanser", "moisturizer", "sunscreen"]), catalog)
+    missing = next(i for i in result.issues if i.code == "missing_sunscreen")
+    assert missing.severity == "danger"
+    assert missing.fix is not None and missing.fix.move_to_am == ["sunscreen"]
+    wrong = next(i for i in result.issues if i.code == "sunscreen_pm")
+    assert wrong.severity == "warning" and wrong.product_ids == ["sunscreen"]
+    assert result.total < 70
+
+
+def test_sunscreen_in_both_sessions_is_no_longer_a_great_fit(oily_profile, catalog, basic_routine):
+    good = score(oily_profile, basic_routine, catalog)
+    both = score(oily_profile, Routine(am=basic_routine.am, pm=basic_routine.pm + ["sunscreen"]), catalog)
+    assert "sunscreen_pm" in codes(both)
+    assert "missing_sunscreen" not in codes(both)
+    assert both.total < good.total and both.total <= 84
+    fix = next(i.fix for i in both.issues if i.code == "sunscreen_pm")
+    assert fix.move_to_am == ["sunscreen"] and "buổi tối" in fix.label.lower()
+
+
+def test_evening_sunscreen_is_not_reported_as_out_of_order(oily_profile, catalog, basic_routine):
+    result = score(oily_profile, Routine(am=basic_routine.am, pm=["cleanser", "sunscreen", "moisturizer"]), catalog)
+    assert "order" not in codes(result)
+    assert "sunscreen_pm" in codes(result)
+
+
+def test_makeup_remover_in_the_morning_is_noted(oily_profile, catalog, basic_routine):
+    result = score(oily_profile, Routine(am=["remover"] + basic_routine.am, pm=basic_routine.pm), catalog)
+    issue = next(i for i in result.issues if i.code == "makeup_remover_am")
+    assert issue.severity == "info" and issue.fix.move_to_pm == ["remover"]
+
+
+def test_empty_morning_is_flagged(oily_profile, catalog):
+    result = score(oily_profile, Routine(am=[], pm=["cleanser", "moisturizer"]), catalog)
+    assert {"empty_am", "missing_sunscreen"} <= codes(result)

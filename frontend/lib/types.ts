@@ -171,6 +171,8 @@ export interface Fix {
   label: string;
   pm_days: Record<string, number[]>;
   move_to_pm: string[];
+  /** Move from the evening to the morning; if already in the morning, only drop it from the evening. */
+  move_to_am?: string[];
   remove?: string[];
 }
 
