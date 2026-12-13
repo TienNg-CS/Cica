@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.models import Profile, Routine
@@ -83,6 +85,26 @@ def test_retinoid_and_aha_same_night_is_danger(oily_profile, catalog):
     assert criterion(result, "conflicts").score <= 65
     assert result.total <= 69  # danger cap
     assert product(result, "retinol").criteria[1].score < 100
+
+
+def test_one_warning_per_conflicting_pair(oily_profile, catalog):
+    from .conftest import make_product
+
+    # A peel with AHA, BHA and PHA breaks three rules with a retinoid; it used to give three warnings.
+    items = dict(catalog)
+    items["peel"] = make_product("peel", "treatment", ["Aqua", "Glycolic Acid", "Salicylic Acid", "Gluconolactone"],
+                                 actives=[{"name": "aha", "percent": 10}])
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "peel", "retinol", "moisturizer"])
+    result = score(oily_profile, routine, items)
+    pair = [i for i in result.issues if set(i.product_ids) == {"peel", "retinol"} and i.code.startswith("retinoid_")]
+    assert len(pair) == 1
+    issue = pair[0]
+    assert issue.code == "retinoid_aha" and issue.severity == "danger" and issue.fix and issue.fix.pm_days
+    assert "AHA" in issue.message and "BHA" in issue.message and "PHA" in issue.message
+    sentences = re.split(r"(?<=\.)\s+", issue.message)
+    assert len(sentences) == len(set(sentences)), issue.message
+    # Same total penalty as the three rules: 35 + 30 + 10.
+    assert criterion(result, "conflicts").score == 100 - 75
 
 
 def test_splitting_actives_across_sessions_resolves_conflict(oily_profile, catalog):
@@ -406,3 +428,66 @@ def test_every_table_active_maps_to_a_class():
 
     for aid in (20, 24, 38, 41, 42, 43, 46, 48, 50, 52, 54, 55):
         assert aid in ACTIVE_ID_TO_CLASS and ACTIVE_ID_TO_CLASS[aid] == SOLVER_ID_TO_ACTIVE_CLASS[aid]
+
+
+# ---------------------------------------------------------------- false alarms found on the real catalog
+
+
+def _gentle_base():
+    from tests.conftest import make_product
+    return {p.id: p for p in (
+        make_product("cl", "cleanser", ["Aqua", "Glycerin", "Cocamidopropyl Betaine"], texture="gel"),
+        make_product("mo", "moisturizer", ["Aqua", "Glycerin", "Ceramide NP"], texture="lotion"),
+    )}
+
+
+def test_acids_and_retinyl_in_a_sunscreen_are_not_treatments():
+    # Lactic acid as a pH adjuster (EltaMD UV Clear), glycolic/salicylic for texture (Photoderm AKN),
+    # retinyl palmitate as an antioxidant: no "AHA/retinoid in the morning", no skin-cycling count.
+    from tests.conftest import make_product
+    spf = make_product("spf", "sunscreen", [
+        "Water", "Zinc Oxide", "Octinoxate", "Cyclopentasiloxane", "Niacinamide", "Glycerin",
+        "Glycolic Acid", "Salicylic Acid", "Lactic Acid", "Retinyl Palmitate", "Phenoxyethanol",
+    ])
+    catalog = {**_gentle_base(), "spf": spf}
+    result = score(Profile(skin_type="oily", experience="beginner", sensitivity="high"),
+                   Routine(am=["cl", "mo", "spf"], pm=["cl", "mo"]), catalog)
+    bad = {i.code for i in result.issues if i.severity != "info"}
+    assert not bad & {"aha_am", "retinoid_am", "too_many_active_nights", "irritation_overload"}, bad
+    # A sunscreen that states a strength is still taken at its word.
+    strong = make_product("spf2", "sunscreen", ["Water", "Zinc Oxide", "Salicylic Acid 2%"])
+    from app.scoring import analyze
+    assert "bha" in analyze(strong).active_classes
+
+
+def test_retinyl_palmitate_far_down_a_cream_is_a_trace():
+    from tests.conftest import make_product
+    from app.scoring import analyze
+    filler = [f"Filler {i}" for i in range(16)]
+    trace = make_product("c1", "moisturizer", ["Aqua", *filler, "Retinyl Palmitate"])
+    assert "retinoid" not in analyze(trace).active_classes
+    assert "retinoid" in analyze(make_product("c2", "serum", ["Aqua", "Retinyl Palmitate", "Glycerin"])).active_classes
+    # Retinol stays a retinoid wherever it is listed: it works at 0.1%.
+    assert "retinoid" in analyze(make_product("c3", "serum", ["Aqua", *filler, "Retinol"])).active_classes
+
+
+def test_only_copper_peptides_clash_with_acids():
+    from tests.conftest import make_product
+    bha = make_product("bha", "serum", ["Aqua", "Salicylic Acid", "Glycerin"])
+    signal = make_product("sig", "moisturizer", ["Aqua", "Glycerin", "Palmitoyl Tripeptide-1", "Acetyl Hexapeptide-8"])
+    copper = make_product("cu", "serum", ["Aqua", "Glycerin", "Copper Tripeptide-1"])
+    base = _gentle_base()
+    for other, clash in ((signal, False), (copper, True)):
+        catalog = {**base, "bha": bha, other.id: other}
+        result = score(Profile(skin_type="normal"), Routine(pm=["cl", "bha", other.id, "mo"]), catalog)
+        assert ("conflict_bha_peptide" in codes(result)) is clash, other.id
+
+
+def test_overload_advice_on_a_rarely_used_product_is_to_pick_a_gentler_one():
+    from tests.conftest import make_product
+    strong = make_product("ret", "treatment", ["Aqua", "Retinol 1%"], actives=[{"name": "retinoid", "percent": 1}])
+    catalog = {**_gentle_base(), "ret": strong}
+    profile = Profile(skin_type="normal", experience="beginner", sensitivity="high")
+    rare = score(profile, Routine(pm=["cl", "ret", "mo"], pm_days={"ret": [0, 3]}), catalog)
+    issue = next(i for i in rare.issues if i.code == "irritation_overload")
+    assert "dịu hơn" in issue.message and "thưa hơn" not in issue.message

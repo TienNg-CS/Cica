@@ -232,10 +232,33 @@ def one_percent_line(ingredients: list[str]) -> int | None:
 TRACE_POSITION = 15
 
 
-def is_trace(cls: A, position: int, line: int | None, declared: dict, raw: str) -> bool:
-    """A dose-dependent active listed below the ~1% line (or very far down the list), with no
-    strength given anywhere."""
-    if cls not in DOSE_DEPENDENT or cls in declared or inci_percent(raw) is not None:
+# The weakest vitamin A esters. Sunscreens and creams add them as antioxidants in small amounts;
+# far down a label they are not a retinoid treatment (retinol or retinal there still counts).
+WEAK_RETINOID_ESTERS = ("retinyl palmitate", "retinyl acetate")
+
+# Exfoliants and retinoids inside a sunscreen (or a product sold with an SPF) are formulation
+# amounts, not a treatment: an exfoliating acid at working strength needs a low pH that UV filters
+# do not tolerate, and the sun-sensitivity they cause is covered by the product itself. Unless the
+# label gives a strength, they don't make the sunscreen an exfoliant or a retinoid
+# (e.g. lactic acid as a pH adjuster in EltaMD UV Clear, retinyl palmitate in a tinted SPF).
+LOW_DOSE_IN_SUNSCREEN: set[A] = {A.retinoid, A.aha, A.bha, A.pha, A.vitamin_c, A.benzoyl_peroxide, A.sulfur}
+
+
+def is_spf_product(category: str, name: str) -> bool:
+    """A sunscreen, or another product sold with an SPF (a day cream SPF 30, a cushion...)."""
+    return category == "sunscreen" or SPF_NAME.search(name.lower()) is not None
+
+
+def is_trace(cls: A, position: int, line: int | None, declared: dict, raw: str, spf: bool = False) -> bool:
+    """An active present only in a small amount, with no strength given anywhere: a dose-dependent
+    active below the ~1% line (or very far down the list), a weak vitamin A ester likewise, or an
+    exfoliant or retinoid in a sunscreen."""
+    if cls in declared or inci_percent(raw) is not None:
+        return False
+    if spf and cls in LOW_DOSE_IN_SUNSCREEN:
+        return True
+    weak_ester = cls == A.retinoid and normalize_inci(raw).startswith(WEAK_RETINOID_ESTERS)
+    if cls not in DOSE_DEPENDENT and not weak_ester:
         return False
     return (line is not None and position > line) or position >= TRACE_POSITION
 

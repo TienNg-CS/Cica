@@ -159,8 +159,10 @@ export function isCicaHeadBoneName(name: string): boolean {
   return name === "Head" || name === "mixamorigHead" || name === "mixamorig:Head";
 }
 
-export function shouldReduceCicaMotion(osReduced: boolean, prefMotion: string | undefined): boolean {
-  return osReduced || prefMotion === "reduce";
+export function shouldReduceCicaMotion(_osReduced: boolean, prefMotion: string | undefined): boolean {
+  // Only freeze Cica when the user explicitly selects "Reduce motion" in-app preferences;
+  // Windows battery saver / performance settings often report prefers-reduced-motion: reduce by default.
+  return prefMotion === "reduce";
 }
 
 export function clampFloatPosition(

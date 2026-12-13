@@ -3,6 +3,7 @@
 Conflict rules are read from the AI advisor's interaction matrix (see below).
 """
 
+import re
 from dataclasses import dataclass
 
 from ..i18n import T
@@ -118,6 +119,20 @@ def _build_rules() -> tuple[list[ConflictRule], dict[A, ConflictRule]]:
 
 # Checked between two different leave-on products used in the same session.
 CONFLICT_RULES, SAME_CLASS_RULES = _build_rules()
+
+# The matrix's peptide rows (#26 with AHA, BHA and vitamin C) are about copper peptides, which low
+# pH and L-ascorbic acid break apart ("nhất là Copper Peptide"). Signal peptides such as
+# palmitoyl tripeptide-1 or acetyl hexapeptide-8 sit in hundreds of creams at tiny amounts and are
+# not affected, so a peptide only takes part in conflicts when the product has a copper peptide.
+COPPER_PEPTIDE = re.compile(r"copper (?:tri)?peptide|ghk-cu|cu-ghk")
+
+
+def conflict_classes(analysis) -> set[A]:
+    """The active classes of a product as the conflict rules see them."""
+    classes = set(analysis.active_classes)
+    if A.peptide in classes and not any(COPPER_PEPTIDE.search(i.lower()) for i in analysis.product.ingredients):
+        classes.discard(A.peptide)
+    return classes
 
 DUPLICATE_ACTIVE_PENALTY = 15
 

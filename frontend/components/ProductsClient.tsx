@@ -63,7 +63,7 @@ function Catalog({
   initialLoaded = false,
 }: ProductsClientProps) {
   const { label } = useMeta();
-  const { t, pick } = useI18n();
+  const { t, pick, lang } = useI18n();
   const { status } = useAuth();
   const signedIn = status === "signed-in";
   const router = useRouter();
@@ -81,6 +81,7 @@ function Catalog({
   const [sheetOpen, setSheetOpen] = useState(false);
   const lastUrl = useRef(params.toString());
   const skipFirstFetch = useRef(initialLoaded);
+  const lastLang = useRef(lang);
 
   useEffect(() => {
     if (initialFacets) return;
@@ -112,10 +113,11 @@ function Catalog({
       const href = qs ? `${pathname}?${qs}` : pathname;
       if (typingOnly) router.replace(href, { scroll: false });
       else router.push(href, { scroll: false });
-    } else if (skipFirstFetch.current) {
+    } else if (skipFirstFetch.current && lang === lastLang.current) {
       skipFirstFetch.current = false;
       return;
     }
+    lastLang.current = lang;
     skipFirstFetch.current = false;
     const controller = new AbortController();
     const timer = setTimeout(() => {
@@ -138,7 +140,7 @@ function Catalog({
       clearTimeout(timer);
       controller.abort();
     };
-  }, [filters, pathname, router]);
+  }, [filters, lang, pathname, router]);
 
   const loadMore = () => {
     setLoading(true);
