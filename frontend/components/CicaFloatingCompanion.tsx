@@ -187,7 +187,9 @@ export function CicaFloatingCompanion({
       targetRef.current = waypoints[waypointIdxRef.current];
     };
 
-    const patrolInterval = window.setInterval(pickNextWaypoint, 9500);
+    // Start the first gentle glide soon after entering /ai, then patrol every 6.5s
+    const initialGlideTimer = window.setTimeout(pickNextWaypoint, 2200);
+    const patrolInterval = window.setInterval(pickNextWaypoint, 6500);
     const onResize = () => initPosition();
     window.addEventListener("resize", onResize);
 
@@ -206,7 +208,7 @@ export function CicaFloatingCompanion({
 
       let bankDeg = 0;
       if (!movingRef.current) {
-        const speed = moodRef.current === "thinking" ? 2.4 : 1.35;
+        const speed = moodRef.current === "thinking" ? 2.4 : 1.45;
         const factor = reducedMotionRef.current ? 1 : Math.min(1, dt * speed);
         const dx = targetRef.current.x - posRef.current.x;
         const dy = targetRef.current.y - posRef.current.y;
@@ -226,7 +228,7 @@ export function CicaFloatingCompanion({
       const bobY =
         reducedMotionRef.current || movingRef.current
           ? 0
-          : Math.sin(tSec * (moodRef.current === "thinking" ? 2.8 : 1.85)) * 7;
+          : Math.sin(tSec * (moodRef.current === "thinking" ? 2.8 : 2.0)) * 10;
 
       el.style.transform = `translate3d(${Math.round(posRef.current.x)}px, ${Math.round(posRef.current.y + bobY)}px, 0) rotate(${bankDeg.toFixed(2)}deg)`;
     };
@@ -235,6 +237,7 @@ export function CicaFloatingCompanion({
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.clearTimeout(initialGlideTimer);
       window.clearInterval(patrolInterval);
       window.removeEventListener("resize", onResize);
     };
