@@ -622,14 +622,14 @@ def _polish_with_openrouter(
         "- Tuyệt đối KHÔNG tự bịa thêm hoạt chất, KHÔNG gợi ý tên thương hiệu mỹ phẩm ngoài đời.\n"
         "- KHÔNG kê thuốc kê đơn (Tretinoin, Adapalene, Tazarotene, Hydroquinone, Kháng sinh).\n"
         "- Nếu dữ liệu không đủ để trả lời câu hỏi, hãy nói rõ là không đủ thông tin trong kho dữ liệu.\n"
-        "- Trả lời bằng tiếng Việt."
+        "- Tài liệu nguồn viết bằng tiếng Anh; hãy tổng hợp và trả lời tự nhiên bằng tiếng Việt."
         if lang == "vi"
         else "You are a concise, friendly skincare assistant (max 200 words). STRICT RULES:\n"
         "- Use ONLY the VERIFIED DOCUMENTS below and cite [doc_id] when present.\n"
         "- If a USER SKIN PROFILE (from Skin Quiz) is provided, personalize the guidance to their skin type, sensitivity, experience, and allergens while staying strictly grounded in the VERIFIED DOCUMENTS.\n"
         "- NEVER invent actives, brand names, or prescription drugs.\n"
         "- If insufficient information is present, refuse politely rather than guessing.\n"
-        "- The documents are in Vietnamese; answer in English."
+        "- Answer in clear, natural English."
     )
     ctx_parts: list[str] = []
     if profile_context:
@@ -907,10 +907,26 @@ _DIET_QUESTION_WORDS = {
 }
 
 
+_VI_TO_EN_FOOD = {
+    "ngot": "sugar",
+    "duong": "sugar",
+    "sua": "milk",
+    "tra": "sugar",
+    "whey": "whey",
+    "dairy": "dairy",
+}
+
+
 def _food_terms(message: str) -> list[str]:
     from .rag_store import _tokenize
 
-    return [t for t in _tokenize(fold_vietnamese(message)) if len(t) >= 3 and t not in _DIET_QUESTION_WORDS]
+    raw = [t for t in _tokenize(fold_vietnamese(message)) if len(t) >= 3 and t not in _DIET_QUESTION_WORDS]
+    expanded = list(raw)
+    for t in raw:
+        en = _VI_TO_EN_FOOD.get(t)
+        if en and en not in expanded:
+            expanded.append(en)
+    return expanded
 
 
 def _says_more_than_actives(message: str) -> bool:
@@ -1230,12 +1246,6 @@ def _knowledge_answer(
     top = reranked[0]
     cite_tags = " ".join(f"[{h['doc_id']}]" for h in reranked[:2])
     offline_answer = f"**{top['title']}** *({top['section']})* {cite_tags}\n\n{_plain_section(top['content'])}"
-    if lang != "vi":
-        # Without a model there is no translation: say so rather than answer in Vietnamese unannounced.
-        offline_answer = (
-            "*An English summary is not available right now, so here is the matching section of the "
-            "knowledge base (in Vietnamese).*\n\n" + offline_answer
-        )
     return AiChatResponse(
         intent="knowledge_qa",
         reply=polished or offline_answer,
@@ -2837,11 +2847,11 @@ def _handle_chat_inner(
         folded_msg_qa = fold_vietnamese(request.message)
         is_weather_forecast = bool(
             re.search(
-                r"\b(?:du bao thoi tiet|thoi tiet\b.*\b(?:mua|nhiet do|ngay mai|hom nay)|(?:ngay mai|hom nay)\s+co\s+mua)\b",
+                r"\b(?:du bao thoi tiet|thoi tiet\b.*\b(?:mua|nhiet do|ngay mai|hom nay)|(?:ngay mai|hom nay)\s+co\s+mua|weather\b.*\b(?:today|tomorrow|forecast|rain|in\s+[a-z]+))\b",
                 folded_msg_qa,
             )
             and not re.search(
-                r"\b(?:da|skincare|kem|serum|chong nang|kcn|duong am|mun|retinol|bha|aha|routine)\b",
+                r"\b(?:da|skincare|skin|kem|serum|chong nang|kcn|duong am|mun|retinol|bha|aha|routine|sunscreen|moisturizer)\b",
                 folded_msg_qa,
             )
         )

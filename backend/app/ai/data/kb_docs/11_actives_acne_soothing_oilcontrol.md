@@ -1,49 +1,49 @@
 ---
 doc_id: KB-ACT-05
 doc_type: actives_and_layering
-title: Họ Trị mụn OTC, Làm dịu & Kiềm dầu: BPO 2.5%, Lưu huỳnh (Sulfur), HOCl, IPPN/IPMP, Rau má (Cica), Zinc, Đất sét & Hydrocolloid
-tags: [tri mun, bpo, benzoyl peroxide, sulfur, luu huynh, colloidal sulfur, hocl, hypochlorous acid, ippn, ipmp, succinic acid, 4-terpineol, hydrocolloid, dan mun, rau ma, cica, madecassoside, tra xanh, egcg, keo ong, diep ca, tram tra, zinc, kem, dat set, kaolin, bentonite, kiem dau, short contact]
-source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed/AAD)
+title: OTC Acne, Soothing & Oil-Control Actives: BPO 2.5%, Sulfur, HOCl, IPPN/IPMP, Centella Asiatica (Cica), Zinc, Mineral Clays & Hydrocolloid
+tags: [acne treatment, bpo, benzoyl peroxide, sulfur, colloidal sulfur, hocl, hypochlorous acid, ippn, ipmp, succinic acid, 4-terpineol, hydrocolloid, acne patch, centella asiatica, cica, madecassoside, green tea, egcg, propolis, houttuynia, tea tree, zinc, mineral clay, kaolin, bentonite, oil control, short contact, tri mun, luu huynh, dan mun, rau ma, tra xanh, keo ong, diep ca, tram tra, kem, dat set, kiem dau]
+source_type: Academically Verified Compilation (Curated + PubMed/AAD)
 source: Reynolds RV et al. (AAD Acne Guideline, JAAD 2024); Chen YJ et al. (JCD, 2025); Gupta AK, Nicol K (JDD, 2004); Zhang E et al. (Cutis, 2026); Su Z et al. (JCD, 2025); Zhang X et al. (Skin Res Technol, 2023); Chao CM et al. (J Cosmet Sci, 2006); Enshaieh S et al. (IJDVL, 2007); Gupta M et al. (Dermatol Res Pract, 2014)
 source_id: PMID:38300170 | PMID:40814742 | PMID:15303787 | PMID:42868293 | PMID:40682399 | PMID:38009030 | PMID:16688374 | PMID:17314442 | PMID:25120566
 source_url: https://pubmed.ncbi.nlm.nih.gov/42868293/
 ---
 
-## 1. Nhóm Diệt khuẩn, Kháng nấm & Chấm ổ viêm: BPO 2.5%, Lưu huỳnh (Sulfur) & Hydrocolloid
-- **`Benzoyl Peroxide (BPO 2.5% ưu tiên)`**: Là **khuyến cáo mạnh (Strong Recommendation) của Hướng dẫn AAD 2024 (`PMID:38300170`)** cho nhóm **Mụn** (mụn viêm nhẹ–vừa) — giải phóng oxy tiêu diệt trực tiếp vi khuẩn *C. acnes* mà **không gây kháng thuốc**. Nồng độ **`2.5%`** đạt hiệu quả tương đương `5–10%` nhưng ít khô rát hơn hẳn. *(Lưu ý: BPO làm bạc màu vải, khăn mặt và vỏ gối)*.
-- **`Lưu huỳnh (Sulfur / Colloidal Sulfur 3% – 10%)`**: Hai tổng quan của **Chen YJ et al. (*JCD* 2025 — `PMID:40814742`)** và **Gupta & Nicol (*JDD* 2004 — `PMID:15303787`)** khẳng định Lưu huỳnh hội tụ đủ 3 cơ chế **kháng nấm, kháng khuẩn phổ rộng và tiêu sừng nhẹ**, hiệu quả thực chứng trên mụn trứng cá, viêm da tiết bã/mụn nấm *Malassezia* và Rosacea — là **hoạt chất OTC có tác dụng kháng nấm *Malassezia* trực tiếp** và êm hơn BPO.
-- **`Miếng dán Hydrocolloid (OTC)`**: Hút dịch mủ cho nốt mụn chín trắng/vừa vỡ để tạo môi trường ẩm lành thương và ngăn tay sờ gãi *(không dùng kháng sinh bôi kê đơn)*.
+## 1. Antimicrobial, Antifungal & Spot-Treatment Actives: BPO 2.5%, Sulfur & Hydrocolloid
+- **`Benzoyl Peroxide (BPO 2.5% preferred)`**: Carries a **Strong Recommendation in the 2024 AAD Acne Guidelines (`PMID:38300170`)** for **Acne** (mild-to-moderate inflammatory acne) — releases free oxygen radicals that directly eradicate *C. acnes* **without inducing antibiotic resistance**. A **`2.5%`** concentration achieves efficacy comparable to `5–10%` with substantially less dryness and irritation. *(Note: BPO bleaches fabrics, towels, and pillowcases.)*
+- **`Sulfur / Colloidal Sulfur (3%–10%)`**: Two comprehensive reviews by **Chen YJ et al. (*JCD* 2025 — `PMID:40814742`)** and **Gupta & Nicol (*JDD* 2004 — `PMID:15303787`)** confirm that sulfur combines three complementary mechanisms — **antifungal, broad-spectrum antibacterial, and mild keratolytic activity** — with clinical efficacy across acne vulgaris, seborrheic dermatitis / *Malassezia* folliculitis (fungal acne), and rosacea. It serves as a **direct OTC antifungal active against *Malassezia*** and is gentler than BPO.
+- **`Hydrocolloid Patches (OTC)`**: Absorb purulent exudate from mature whiteheads or recently ruptured pustules, creating a moist wound-healing microenvironment and physically preventing picking or scratching *(do not self-prescribe topical prescription antibiotics)*.
 
-## 2. Nhóm Hỗ trợ Kháng khuẩn Dịu: Hypochlorous Acid (HOCl), IPPN, IPMP & Succinic Acid
-- **`Hypochlorous Acid (HOCl 0.018%)`**: Xịt kháng khuẩn sinh lý êm như nước lọc, lý tưởng xịt ngay sau tập gym, đi nắng mồ hôi hoặc tháo khẩu trang (tại bước da trần `Stage 2.1`). Tổng quan **Zhang E et al. (*Cutis* 2026 — `PMID:42868293`)** xác nhận `HOCl` bôi ngoài giúp **diệt *C. acnes*, phá vỡ màng sinh học biofilm và kháng viêm thông qua ức chế NF-κB** với độ êm dịu cao, không gây kháng kháng sinh.
-- **`IPPN`, `IPMP (o-Cymen-5-ol)`, `Succinic Acid` & `4-Terpineol`**: Nhóm chấm giảm sưng mụn và kiểm soát bã nhờn dịu nhẹ, hầu như không gây bong tróc, phù hợp da nhạy cảm (*Đỏ, dễ kích ứng*) hoặc người không dung nạp BPO/Salicylic Acid.
+## 2. Gentle Antimicrobial Support: Hypochlorous Acid (HOCl), IPPN, IPMP & Succinic Acid
+- **`Hypochlorous Acid (HOCl 0.018%)`**: A physiologic antimicrobial mist as gentle as water, ideal immediately after workouts, sweating outdoors, or removing a face mask (applied at the bare-skin step `Stage 2.1`). A review by **Zhang E et al. (*Cutis* 2026 — `PMID:42868293`)** confirms that topical `HOCl` **kills *C. acnes*, disrupts bacterial biofilms, and reduces inflammation via NF-κB inhibition** with high tolerability and no antibiotic resistance risk.
+- **`IPPN`, `IPMP (o-Cymen-5-ol)`, `Succinic Acid` & `4-Terpineol`**: Gentle spot-calming and sebum-regulating actives that rarely cause peeling, making them well-suited for sensitive skin (*Redness, Easily Irritated*) or individuals intolerant of BPO or Salicylic Acid.
 
-## 3. Nhóm Làm dịu Thảo dược & Kiềm dầu: Rau má (Cica), Trà xanh, Diếp cá, Zinc & Đất sét
-- **`Rau má (Centella asiatica / Cica / TECA / Madecassoside)`**: Ức chế viêm NF-κB, hạ đỏ tức thì và giảm TEWL cho *Mụn* viêm, thâm đỏ PIE (*Thâm, sạm*) và *Đỏ, dễ kích ứng* (hàng rào tổn thương). Nghiên cứu lâm sàng tiến cứu trên 88 phụ nữ châu Á có làn da nhạy cảm của **Su Z et al. (*JCD* 2025 — `PMID:40682399`)** ghi nhận công thức phối hợp `Centella asiatica + Ceramide NP + Panthenol` cải thiện rõ các dấu hiệu nhạy cảm và dung nạp an toàn.
-- **`Trà xanh (EGCG) / Keo ong / Ngải cứu / Cam thảo` & `Diếp cá / Tràm trà`**: Diếp cá dùng toàn mặt rất êm cho da nhạy cảm; Tràm trà pha loãng chỉ chấm điểm nốt sưng *(cần patch test dị ứng tinh dầu trước)*.
-- **`Kẽm (Zinc)`**: `Zinc PCA 1%` giúp kiềm dầu êm cho nhóm *Bóng dầu* & *Mụn*; `Zinc Oxide / Zinc Sulfate` làm dịu và vá kích ứng trên vùng da *Đỏ, dễ kích ứng* do vỡ hàng rào.
-- **`Đất sét khoáng (Kaolin / Bentonite)`**: Hấp thụ bã nhờn dư 1–2 lần/tuần vùng chữ T cho *Bóng dầu* và *Lỗ chân lông, mụn đầu đen*, **rửa ngay sau 5–10 phút khi đất sét còn hơi ẩm (trước khi khô nứt kít)**; tránh dùng cho da khô và tuyệt đối không đắp lên nốt mụn viêm đang vỡ.
+## 3. Botanical Soothing & Oil-Control Actives: Centella Asiatica (Cica), Green Tea, Houttuynia, Zinc & Mineral Clays
+- **`Centella Asiatica (Cica / TECA / Madecassoside)`**: Inhibits NF-κB-mediated inflammation, rapidly calms erythema, and reduces TEWL in inflammatory *Acne*, post-inflammatory erythema (PIE; *Hyperpigmentation, Dark Spots*), and *Redness, Easily Irritated* (compromised barrier). A prospective clinical study of 88 Asian women with sensitive skin by **Su Z et al. (*JCD* 2025 — `PMID:40682399`)** demonstrated that a combined formulation of `Centella asiatica + Ceramide NP + Panthenol` significantly improved clinical signs of sensitivity with excellent tolerability.
+- **`Green Tea (EGCG) / Propolis / Mugwort / Licorice` & `Houttuynia Cordata / Tea Tree`**: Houttuynia is gentle enough for full-face use on sensitive skin; diluted Tea Tree should be restricted to pinpoint spot application on swollen lesions *(perform an essential-oil allergy patch test beforehand)*.
+- **`Zinc`**: `Zinc PCA 1%` provides gentle sebum regulation for *Excess Oiliness* and *Acne*; `Zinc Oxide / Zinc Sulfate` soothes and supports barrier repair on *Redness, Easily Irritated* areas caused by barrier disruption.
+- **`Mineral Clays (Kaolin / Bentonite)`**: Absorb excess sebum 1–2 times/week on the T-zone for *Excess Oiliness* and *Enlarged Pores, Blackheads*. **Rinse after 5–10 minutes while the clay is still slightly damp (before it dries and cracks)**; avoid on dry skin and never apply over open or ruptured inflammatory lesions.
 
-## 4. Phối hợp chuẩn (`++ HỢP` / `X TRÁNH`) & Kỹ thuật Short-Contact
-- **Kỹ thuật Short-Contact cho da khô/nhạy cảm**: Với `BPO 2.5%` hoặc `Sulfur`, có thể bôi lớp mỏng lên vùng mụn rồi **rửa sạch sau 5–10 phút**, hoặc chấm gọn **sau lớp kem dưỡng ẩm** để giữ hiệu quả diệt khuẩn mà giảm tối đa khô rát.
-- **`++ HỢP`**: `BPO / Sulfur + Vitamin B5 / Ceramides / Rau má` (giảm khô đỏ rõ rệt) • `Zinc PCA + Niacinamide` (kiềm dầu mịn lỗ chân lông) • `HOCl + Rau má`.
-- **`X TRÁNH` cùng buổi**:
-  - `BPO` kỵ `Retinol / Retinal` và `Vitamin C L-AA` (oxy hóa phá hủy nhau).
-  - `HOCl` tránh cùng buổi với `Vitamin C L-AA` và các chất chống oxy hóa mạnh (`Ferulic, Idebenone, Glutathione`).
-  - Không chồng `Sulfur` cùng buổi với `Retinoids`, `AHA/BHA nồng độ cao` hoặc `BPO` trên da khô/nhạy cảm.
+## 4. Compatibility Pairings (`++ SYNERGISTIC` / `X AVOID`) & Short-Contact Therapy
+- **Short-Contact Therapy for Dry/Sensitive Skin**: With `BPO 2.5%` or `Sulfur`, apply a thin layer over acne-prone areas and **rinse off after 5–10 minutes**, or dab sparingly **over moisturizer** to preserve antimicrobial efficacy while minimizing dryness and stinging.
+- **`++ SYNERGISTIC`**: `BPO / Sulfur + Vitamin B5 / Ceramides / Centella` (markedly reduces dryness and erythema) • `Zinc PCA + Niacinamide` (sebum control and pore refinement) • `HOCl + Centella`.
+- **`X AVOID` in the Same Routine**:
+  - `BPO` is incompatible with `Retinol / Retinal` and `Vitamin C (L-AA)` (oxidative degradation of both actives).
+  - Avoid pairing `HOCl` in the same routine with `Vitamin C (L-AA)` and potent antioxidants (`Ferulic Acid, Idebenone, Glutathione`).
+  - Do not layer `Sulfur` in the same routine with `Retinoids`, `high-strength AHA/BHA`, or `BPO` on dry or sensitive skin.
 
-## 4A. Cách sử dụng Hoạt chất Trị mụn OTC (`#38 Đất sét, #39 Sulfur, #40 BPO, #41 Hydrocolloid, #42 IPPN/IPMP, #43 HOCl`)
-- **`#43 HOCl (0.018%)`**: Xịt **3–5 nhát lên da trần sạch khô (`Tầng 2.1`)** hoặc ngay sau tập gym/tháo khẩu trang; **chờ 1–2 phút cho tự khô ráo** rồi mới đi tiếp serum (`Vitamin C` hoặc dưỡng ẩm).
-- **`#41 Miếng dán Hydrocolloid (OTC)`**: Chỉ dán lên **da trần đã rửa sạch & thấm khô hoàn toàn (`Tầng 2.2`, không bôi toner/serum/BPO trước đó)** cho nốt mụn chín trắng/vừa vỡ (`PMID:16688374`); giữ **6–12 giờ**, bóc nhẹ theo chiều ngang khi miếng dán phồng trắng dịch mủ *(kháng sinh bôi Rx như Clindamycin không tự dùng đơn lẻ)*.
-- **`#40 BPO (2.5% – 5%)` & `#39 Lưu huỳnh (Sulfur 3–10%)`**: *BPO Wash (2.5–4%)* tạo bọt giữ trên da **1–2 phút** rồi xả sạch; *BPO gel 2.5%* hoặc *Sulfur 3–10%* chấm mỏng lên nốt mụn hoặc vùng mụn (`Tầng 5.2`, **tối** nếu sáng dùng Vit C, hoặc **sáng** nếu tối dùng Retinoid), người nhạy cảm áp dụng **Short-Contact rửa sạch sau 5–10 phút** rồi khóa ẩm (`PMID:38300170`, `PMID:40814742`). BPO làm bạc màu vải.
-- **`#42 IPPN / IPMP (Nhật)`**: Chấm lượng mỏng trực tiếp lên nốt mụn viêm đỏ sau serum dịu (`Tầng 5.2`), **2–3 lần/ngày**, tán nhẹ để bôi được dưới kem dưỡng và KCN ban ngày mà không bong tróc.
-- **`#38 Đất sét khoáng (Kaolin / Bentonite)`**: Thoa lớp vừa phải sau SRM (`Tầng 1.4`) vùng chữ T hoặc mặt, **để 5–10 phút và rửa nước ấm ngay khi còn hơi ẩm — KHÔNG chờ khô nứt trắng**, **1–2 lần/tuần** buổi tối (`PMID:38009030`), cấp ẩm ngay sau rửa; tránh da khô và mụn đang vỡ.
+## 4A. Application Guide for OTC Acne Actives (`#38 Mineral Clay, #39 Sulfur, #40 BPO, #41 Hydrocolloid, #42 IPPN/IPMP, #43 HOCl`)
+- **`#43 HOCl (0.018%)`**: Mist **3–5 sprays onto clean, dry bare skin (`Stage 2.1`)** or right after exercising/removing a mask; **allow 1–2 minutes to air-dry completely** before proceeding to serums (`Vitamin C` or hydrating layers).
+- **`#41 Hydrocolloid Patches (OTC)`**: Apply exclusively to **clean, completely dry bare skin (`Stage 2.2`, with no toner, serum, or BPO underneath)** over mature whiteheads or recently ruptured pustules (`PMID:16688374`); leave on for **6–12 hours**, then peel off gently horizontally once the patch turns opaque white with absorbed exudate *(do not self-initiate prescription topical antibiotics such as Clindamycin as monotherapy)*.
+- **`#40 BPO (2.5%–5%)` & `#39 Sulfur (3%–10%)`**: *BPO Wash (2.5%–4%)* — lather and leave on skin for **1–2 minutes** before rinsing thoroughly; *BPO 2.5% gel* or *Sulfur 3%–10%* — dab a thin layer onto individual lesions or acne-prone zones (`Stage 5.2`, **PM** if using Vitamin C in the AM, or **AM** if using a Retinoid in the PM). Sensitive skin types should use **Short-Contact therapy (rinse after 5–10 minutes)** followed by moisturizer (`PMID:38300170`, `PMID:40814742`). Note that BPO bleaches fabrics.
+- **`#42 IPPN / IPMP (Japanese Formulations)`**: Apply a thin layer directly onto inflamed red papules after a soothing serum (`Stage 5.2`), **2–3 times/day**, blending gently so it layers cleanly under moisturizer and daytime sunscreen without flaking.
+- **`#38 Mineral Clay (Kaolin / Bentonite)`**: Apply a moderate layer after facial cleanser (`Stage 1.4`) to the T-zone or full face, **leave for 5–10 minutes, and rinse with lukewarm water while still slightly damp — DO NOT let it dry white and cracked**, **1–2 times/week** in the evening (`PMID:38009030`). Hydrate immediately after rinsing; avoid on dry skin and ruptured acne lesions.
 
-## 4B. Cách sử dụng Hoạt chất Làm dịu & Kiềm dầu (`#34 Rau má, #35 Trà xanh/Keo ong, #36 Tràm trà/Diếp cá, #37 Kẽm`)
-- **`#34 Rau má (Cica)` & `#35 Trà xanh (EGCG) / Keo ong / Ngải cứu / Cam thảo`**: Thoa **Sáng & Tối hằng ngày** ở bước toner/serum dịu (`Tầng 3–4.2`) trên da sạch ẩm (`PMID:40682399`); có thể vỗ 2 lớp hoặc đắp lotion mask dịu 3–5 phút khi da đang đỏ rát PIE.
-- **`#36 Diếp cá vs Tràm trà (Tea Tree Oil)`**: *Diếp cá* dùng êm **toàn mặt Sáng & Tối**; *Tràm trà* **TUYỆT ĐỐI không bôi tinh dầu nguyên chất 100% lên cả mặt** — chỉ dùng sản phẩm đã pha loãng chuẩn (`~5% gel`, `PMID:17314442`) chấm gọn **từng nốt mụn viêm bằng tăm bông** 1–2 lần/ngày sau serum dịu.
-- **`#37 Kẽm (Zinc PCA vs Zinc Oxide)`**: *Serum `Zinc PCA 1%`* thoa **Sáng & Tối** bước `Tầng 4.2` toàn mặt hoặc vùng chữ T để điều tiết dầu (`PMID:25120566`); *Kem `Zinc Oxide`* chấm/thoa làm dịu vùng đỏ kích ứng buổi tối hoặc dùng làm KCN vật lý ban ngày.
+## 4B. Application Guide for Soothing & Oil-Control Actives (`#34 Centella, #35 Green Tea/Propolis, #36 Tea Tree/Houttuynia, #37 Zinc`)
+- **`#34 Centella Asiatica (Cica)` & `#35 Green Tea (EGCG) / Propolis / Mugwort / Licorice`**: Apply **AM & PM daily** as a soothing toner or serum (`Stage 3–4.2`) on clean, damp skin (`PMID:40682399`); may be patted on in 2 layers or used as a calming 3–5 minute lotion mask during erythema/PIE flares.
+- **`#36 Houttuynia Cordata vs. Tea Tree Oil`**: *Houttuynia* is gentle for **full-face AM & PM use**; *Tea Tree Oil* — **NEVER apply undiluted 100% essential oil to the full face**; use only properly diluted formulations (`~5% gel`, `PMID:17314442`) dabbed precisely onto **individual inflamed lesions with a cotton swab** 1–2 times/day after a soothing serum.
+- **`#37 Zinc (Zinc PCA vs. Zinc Oxide)`**: *`Zinc PCA 1%` serum* — apply **AM & PM** at `Stage 4.2` to the full face or T-zone for sebum regulation (`PMID:25120566`); *`Zinc Oxide` cream* — spot-apply or smooth over irritated, erythematous areas at night, or use as a mineral daytime sunscreen.
 
-## Lưu ý an toàn & Cờ đỏ y khoa
-- Mụn bọc/nang sưng cứng đau sâu mức 3 hoặc mụn nấm *Malassezia* không cải thiện sau 2–3 tuần chăm sóc OTC → **ngưng tự tăng liều BPO/Sulfur và đi khám bác sĩ da liễu ngay**.
-- Thận trọng khi dùng `Keo ong (Propolis)` hoặc tinh dầu `Tràm trà` trên người có cơ địa dị ứng thực vật/phấn hoa.
+## Safety Notes & Medical Red Flags
+- Grade 3 deep, painful nodular/cystic acne or *Malassezia* folliculitis that fails to improve after 2–3 weeks of OTC care → **stop escalating BPO/Sulfur doses and consult a dermatologist promptly**.
+- Exercise caution with `Propolis` or `Tea Tree` essential oil in individuals with known plant or pollen allergies.

@@ -354,7 +354,7 @@ QUESTION_WEIGHT = 0.5
 
 # The catch-all "notes and red flags" section of a document mentions a bit of everything, so it
 # only leads when the question is about safety. (Its text is still attached to its siblings.)
-SAFETY_HEADINGS = ("lưu ý an toàn",)
+SAFETY_HEADINGS = ("lưu ý an toàn", "safety notes", "medical red flags")
 SAFETY_CUES = ("an toan", "luu y", "nguy hiem", "bac si", "co do", "co hai", "tac dung phu", "canh bao", "di kham")
 SAFETY_WEIGHT = 0.5
 # How much a match in the section heading, and a two-syllable match, add to the plain BM25 score.
@@ -470,7 +470,13 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
             # Preserve safety/contraindication section as parent_safety on every sibling child chunk
             def _is_safety_heading(h: str) -> bool:
                 hl = h.lower()
-                return any(kw in hl for kw in ("lưu ý", "an toàn", "cảnh báo", "cờ đỏ", "y khoa", "cấm"))
+                return any(
+                    kw in hl
+                    for kw in (
+                        "lưu ý", "an toàn", "cảnh báo", "cờ đỏ", "y khoa", "cấm",
+                        "safety", "red flag", "warning", "contraindication", "medical",
+                    )
+                )
 
             safety_blocks = [
                 f"## {h}\n{txt}"

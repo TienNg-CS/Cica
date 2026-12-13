@@ -1,28 +1,28 @@
 ---
 doc_id: KB-SCI-03
 doc_type: science_mechanisms
-title: Cơ chế & Phân loại 3 nhóm Mụn chính (Mụn không viêm, Mụn viêm chuẩn AAD 2024, Mụn nấm Malassezia) & Sợi bã nhờn
-tags: [mun an, mun dau den, mun dau trang, mun viem, mun mu, mun boc, mun nang, mun nam, malassezia, soi ba nhon, aad 2024, fa-safe, bpo, azelaic, salicylic, sulfur]
-source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed/AAD/DermNet)
+title: Pathophysiology & Classification of Three Primary Acne Entities (Non-Inflammatory, AAD 2024 Inflammatory Acne, Malassezia Folliculitis) & Sebaceous Filaments
+tags: [closed comedones, blackheads, whiteheads, inflammatory acne, pustules, nodules, cysts, fungal acne, malassezia folliculitis, sebaceous filaments, aad 2024, fa-safe, bpo, benzoyl peroxide, azelaic acid, salicylic acid, sulfur, mun an, mun dau den, mun dau trang, mun viem, mun mu, mun boc, mun nang, mun nam, soi ba nhon]
+source_type: Curated Academic Review (PubMed/AAD/DermNet)
 source: Reynolds RV et al. (JAAD 2024 — AAD Acne Guidelines); Martínez-Ortega JI et al. (Cureus 2024); DermNet NZ
 source_id: PMID:38300170 | PMID:39664138
 source_url: https://pubmed.ncbi.nlm.nih.gov/38300170/
 ---
 
-## 1. Phân biệt Mụn đầu đen vs Sợi bã nhờn (Sebaceous Filaments)
-- **Mụn đầu đen (*Open Comedone*)**: Nhân cứng màu đen sậm trồi ở lỗ chân lông, có thể mọc ở cả má, trán, lưng với kích thước không đồng đều — bản chất là nút bã nhờn + tế bào sừng bị oxy hóa trên bề mặt.
-- **Sợi bã nhờn (*Sebaceous Filaments*)**: Các chấm nhỏ li ti màu xám/vàng nhạt **xếp đều tăm tắp ở vùng chữ T (đầu mũi, cánh mũi, cằm)**, sờ phẳng mịn, nặn ra sợi trắng mềm. Đây là cấu trúc sinh lý dẫn dầu bình thường, **không phải bệnh mụn và không thể triệt tiêu vĩnh viễn** — chỉ giữ sạch gọn bằng làm sạch kép, `BHA / LHA`, `Đất sét Kaolin`, `Niacinamide` và `Zinc PCA`.
+## 1. Open Comedones (Blackheads) vs. Sebaceous Filaments
+- **Open Comedones (*Blackheads*)**: Firm, dark-colored plugs protruding from dilated follicles that can appear irregularly across the cheeks, forehead, or back in varying sizes — formed by oxidized sebum and compacted corneocytes at the follicular surface.
+- **Sebaceous Filaments**: Tiny, uniform, grayish or pale-yellow dots **arranged evenly across the T-zone (nasal tip, alae, and chin)** that feel flat and smooth and express a soft white thread when squeezed. These are normal physiological sebum-conducting structures, **not a form of acne, and cannot be permanently eradicated** — manage them cleanly with double cleansing, `BHA / LHA`, `Kaolin Clay`, `Niacinamide`, and `Zinc PCA`.
 
-## 2. Mụn không viêm vs Mụn viêm mức 1–2 theo Hướng dẫn AAD 2024
-- **Mụn không viêm (Mụn ẩn, đầu trắng kín, đầu đen)**: Không sưng đỏ đau. `Zinc PCA` & `Niacinamide` chỉ hỗ trợ kiềm dầu; để sạch mụn ẩn cần ít nhất 1 chất **tiêu sừng (*comedolytic*)** như `LHA (0.3–0.5%)`, `PHA (2–5%)`, `Enzyme`, `Mandelic`, `BHA (0.5–2%)`, `Azelaic Acid` hoặc `Retinal / Retinol` (đánh giá sau 6–8 tuần).
-- **Mụn viêm mức 1–2 (Mụn sẩn đỏ, mụn mủ nhỏ < ~25 nốt)**: Hướng dẫn **AAD 2024 (*JAAD* 2024 — Reynolds et al., `PMID:38300170`, 18 khuyến cáo GRADE)** đưa ra **Khuyến cáo Mạnh (*Strong*)** cho **`Benzoyl Peroxide (BPO 2.5%)`** (diệt *C. acnes* ngang 5–10% mà ít khô rát hơn, không gây kháng thuốc) và **`Topical Retinoids`**, cùng **Khuyến cáo Có điều kiện (*Conditional*)** cho **`Salicylic Acid`** và **`Azelaic Acid`** — ưu tiên phối hợp **đa cơ chế bôi thoa** và tránh lạm dụng kháng sinh đơn trị. Các hỗ trợ OTC êm dịu thêm gồm `Xịt HOCl 0.018%`, `IPPN / IPMP`, `Sulfur 3–10%`, `Rau má Cica`, `Miếng dán Hydrocolloid` (cho nốt có đầu mủ/vừa vỡ).
-- **Cấm tuyệt đối trên mụn viêm**: `Vi kim Spicule`, `AHA Peel mạnh`, `Gel kỳ Gommage` và tự nặn mụn vì làm vỡ thành nang lông, lan viêm và để lại sẹo rỗ.
+## 2. Non-Inflammatory Acne vs. Mild-to-Moderate Inflammatory Acne (AAD 2024 Guidelines)
+- **Non-Inflammatory Acne (Closed Comedones, Whiteheads, Blackheads)**: Free of erythema, swelling, or tenderness. `Zinc PCA` and `Niacinamide` only assist with sebum regulation; clearing comedones requires at least one **comedolytic** agent such as `LHA (0.3–0.5%)`, `PHA (2–5%)`, `Enzymes`, `Mandelic Acid`, `BHA (0.5–2%)`, `Azelaic Acid`, or `Retinal / Retinol` (evaluate response after 6–8 weeks).
+- **Mild-to-Moderate Inflammatory Acne (Grade 1–2: Erythematous Papules, Small Pustules < ~25 Lesions)**: The **AAD 2024 Guidelines (*JAAD* 2024 — Reynolds et al., `PMID:38300170`, 18 GRADE recommendations)** issue **Strong Recommendations** for **`Benzoyl Peroxide (BPO 2.5%)`** (kills *C. acnes* as effectively as 5–10% with significantly less irritation and zero bacterial resistance) and **`Topical Retinoids`**, alongside **Conditional Recommendations** for **`Salicylic Acid`** and **`Azelaic Acid`** — emphasizing **multimodal topical combination therapy** and avoiding antibiotic monotherapy. Gentle OTC adjuncts include `HOCl 0.018% Spray`, `IPPN / IPMP`, `Sulfur 3–10%`, `Centella Asiatica (Cica)`, and `Hydrocolloid Patches` (for drained or surfaced pustules).
+- **Strictly Contraindicated on Inflammatory Acne**: `Spicules`, `High-Strength AHA Peels`, `Gommage Peeling Gels`, and manual self-extraction, as these rupture follicular walls, propagate inflammation, and induce atrophic scarring.
 
-## 3. Mụn nấm Malassezia (Viêm nang lông do nấm men) & Quy tắc FA-Safe
-- **4 dấu hiệu nhận diện điển hình**: Theo **Martínez-Ortega et al. (*Cureus* 2024 — `PMID:39664138`; `DermNet`)**, viêm nang lông do *Malassezia* rất hay bị chẩn đoán nhầm thành mụn vi khuẩn với 4 đặc điểm: (1) Sẩn/mụn mủ nhỏ **đồng dạng 1–2 mm (*monomorphic*)**; (2) Mọc cụm ở **trán, chân tóc, đường quai hàm, ngực, lưng**; (3) **NGỨA** rõ rệt khi đổ mồ hôi, nóng ẩm hoặc sau tập gym; (4) Không đáp ứng kháng sinh/thuốc trị mụn thường, thậm chí nặng thêm.
-- **Cơ chế & Danh mục cấm tuyệt đối (FA-Safe)**: Nấm *Malassezia* chuyển hóa axit béo chuỗi carbon **C11–C24**. Cần tránh hoàn toàn: **Dầu thực vật tự nhiên**, **Dầu tẩy trang chứa dầu/esters C11–C24**, **Lên men nấm (`Galactomyces / Saccharomyces`)** và `Polysorbates / Esters` thuộc chuỗi C11–C24.
-- **Hỗ trợ OTC & Giới hạn điều trị**: Làm sạch mồ hôi nhanh (`Xịt HOCl`), hỗ trợ bằng `Lưu huỳnh Sulfur (3–10% — kháng nấm trực tiếp)`, `BHA dịu FA-Safe`, `Azelaic Acid`, `Zinc PCA`, `Đất sét Kaolin`, `Urea ≤5%`, và dưỡng ẩm thuần FA-Safe (`Squalane tinh khiết`, `HA`, `B5`, `Glycerin`). Nếu sau 2–4 tuần chưa cải thiện rõ, tiêu chuẩn vàng điều trị dứt điểm là thuốc kháng nấm chuyên biệt (`Ketoconazole / Ciclopirox`) theo chỉ định bác sĩ da liễu.
+## 3. Malassezia Folliculitis (Fungal Acne) & FA-Safe Formulation Rules
+- **Four Classic Diagnostic Clues**: According to **Martínez-Ortega et al. (*Cureus* 2024 — `PMID:39664138`; `DermNet`)**, *Malassezia* folliculitis is frequently misdiagnosed as bacterial acne and presents with four hallmark features: (1) Small, **uniform 1–2 mm (*monomorphic*)** papules and pustules; (2) Clustered distribution along the **forehead, hairline, jawline, chest, and upper back**; (3) Marked **pruritus (itching)** triggered by sweating, heat/humidity, or exercise; (4) Failure to respond to — or worsening with — conventional acne antibiotics and topical acne treatments.
+- **Mechanism & Strictly Prohibited Ingredients (FA-Safe Rule)**: *Malassezia* yeast metabolizes fatty acids with carbon chain lengths of **C11–C24**. Completely eliminate: **natural plant oils**, **cleansing oils containing `C11–C24` oils/esters**, **yeast ferments (`Galactomyces / Saccharomyces`)**, and **`Polysorbates / Esters`** within the `C11–C24` carbon chain range.
+- **OTC Support & Therapeutic Limits**: Clear sweat promptly (`HOCl Spray`), and support with `Sulfur (3–10% — direct antifungal activity)`, gentle FA-safe `BHA`, `Azelaic Acid`, `Zinc PCA`, `Kaolin Clay`, `Urea ≤5%`, and strictly FA-safe moisturizers (`pure Squalane`, `HA`, `Vitamin B5`, `Glycerin`). If clear improvement is not seen within 2–4 weeks, the gold-standard curative treatment is prescription targeted antifungals (`Ketoconazole / Ciclopirox`) under a dermatologist's supervision.
 
-## Lưu ý an toàn & Cờ đỏ y khoa
-- **Mụn mức 3 (Mụn bọc, mụn nang sưng to sâu, đau nhức lan rộng, nguy cơ sẹo lõm cao)**: **Hard Stop** — bắt buộc khám bác sĩ da liễu (AAD 2024 — `PMID:38300170`), mỹ phẩm OTC không thể điều trị dứt điểm.
-- Không tự ý mua kháng sinh bôi/uống hoặc `Isotretinoin` khi chưa có đơn bác sĩ.
+## Safety Notes & Medical Red Flags
+- **Severe Acne (Grade 3: Deep, Large, Painful Nodules and Cysts with Widespread Involvement and High Risk of Atrophic Scarring)**: **Hard Stop** — mandatory referral to a board-certified dermatologist (AAD 2024 — `PMID:38300170`); OTC cosmetics cannot resolve nodulocystic acne.
+- Never self-prescribe topical/oral antibiotics or `Isotretinoin` without medical supervision.
