@@ -20,7 +20,7 @@ from .repository import _to_model
 from .scoring import analyze
 from .scoring import kb
 from .scoring.analysis import ProductAnalysis
-from .scoring.scorer import fit_details
+from .scoring.scorer import fit_details, fit_raw
 
 Flag = Literal["fragrance", "drying_alcohol", "essential_oil", "comedogenic", "harsh_surfactant"]
 Sort = Literal["name", "price_asc", "price_desc"]
@@ -137,7 +137,8 @@ def search_for(session: Session, f: Filters, profile: Profile, limit: int, offse
     search list is the one the product gets once it is in the routine. Ties keep name order.
     """
     scored = [(p, *fit_details(analyze(p), profile)) for p in _found(session, f)]
-    scored.sort(key=lambda item: (-item[1], _by_name(item[0])))
+    # Rank on the raw sum: two products can round to the same shown score and still differ.
+    scored.sort(key=lambda item: (-fit_raw(item[2]), _by_name(item[0])))
     page = [(p, fit, sorted(notes, key=lambda n: -abs(n[0]))[:MAX_FIT_NOTES]) for p, fit, notes in scored[offset : offset + limit]]
     return page, len(scored)
 
