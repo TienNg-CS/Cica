@@ -415,6 +415,14 @@ _LEAKED_SCRATCHPAD = re.compile(
 _REASONING_HEADROOM_TOKENS = 1536
 
 
+def _error_snippet(resp: Any) -> str:
+    """Short provider error message for logs (never includes request headers/keys)."""
+    try:
+        return str(getattr(resp, "text", "") or "")[:300]
+    except Exception:
+        return ""
+
+
 _LOW_REASONING: dict[str, Any] = {"reasoning": {"effort": "low", "exclude": True}}
 
 
@@ -473,7 +481,7 @@ def _openrouter_chat(
             # Some providers reject the `reasoning` field entirely; retry once without it.
             resp = http.post(OPENROUTER_URL, json=base_body, headers=headers, timeout=timeout)
         if resp.status_code != 200:
-            log.warning("OpenRouter chat returned HTTP %s", resp.status_code)
+            log.warning("OpenRouter chat returned HTTP %s: %s", resp.status_code, _error_snippet(resp))
             return None
         data = resp.json()
         choice = (data.get("choices") or [{}])[0]
@@ -530,7 +538,8 @@ def _openrouter_chat_stream(
                 if resp.status_code == 400 and attempt_no < len(attempts) - 1:
                     continue
                 if resp.status_code != 200:
-                    log.warning("OpenRouter stream returned HTTP %s", resp.status_code)
+                    resp.read()
+                    log.warning("OpenRouter stream returned HTTP %s: %s", resp.status_code, _error_snippet(resp))
                     return
                 yield from _iter_stream_tokens(resp, meta)
                 return
