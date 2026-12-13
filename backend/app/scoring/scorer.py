@@ -5,6 +5,7 @@ give the same result, and changing any product or any profile field simply
 means calling it again. No database, network or LLM access happens here.
 """
 
+import math
 from collections import defaultdict
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
@@ -321,7 +322,27 @@ def fit_details(a: ProductAnalysis, profile: Profile) -> tuple[int, list[tuple[i
     if matched:
         add(min(15, 5 * len(matched)), T("Hỗ trợ: ", "Helps with: ") + ", ".join(L.CONCERN[c] for c in matched))
 
-    return _clamp(80 + sum(d for d, _ in notes)), notes
+    return _fit_value(fit_raw(notes)), notes
+
+
+# A product with nothing for or against it scores FIT_BASE. Bonuses (maker targets this skin type,
+# texture suits the skin and the climate, actives for the person's concerns) used to add up straight
+# past 100, so dozens of products tied at 100 and the ranking said nothing. Above the base each
+# further bonus now counts for less, so 100 is never reached and better products still rank higher.
+FIT_BASE = 80
+FIT_BONUS_SCALE = 20
+
+
+def fit_raw(notes: list[tuple[int, str]]) -> int:
+    """The base plus every bonus and drawback, before the curve; use it to rank products."""
+    return FIT_BASE + sum(d for d, _ in notes)
+
+
+def _fit_value(raw: int) -> int:
+    if raw <= FIT_BASE:
+        return _clamp(raw)
+    headroom = 100 - FIT_BASE
+    return _clamp(FIT_BASE + headroom * (1 - math.exp(-(raw - FIT_BASE) / FIT_BONUS_SCALE)))
 
 
 def product_fit(a: ProductAnalysis, profile: Profile) -> tuple[int, list[str]]:
