@@ -20,6 +20,8 @@ export interface CicaFlightTelemetry {
   vy: number;
   /** Normalized buoyancy height in [-1, 1] (+1 = highest, -1 = lowest) */
   bob: number;
+  /** Rest facing yaw in radians (imperative 60fps channel — zero React re-renders) */
+  facingYaw?: number;
 }
 
 export interface CicaCanvas3DProps {
@@ -363,6 +365,16 @@ export default function CicaCanvas3D({
                   const std = mat as THREE.MeshStandardMaterial;
                   std.envMap = studioEnvTex;
                   std.envMapIntensity = 1.4;
+                  // Replace expensive multi-pass transmission (which re-renders the whole skinned Cica scene twice per frame)
+                  // with single-pass glossy translucent glass so FPS stays locked at 60fps
+                  const phys = std as THREE.MeshPhysicalMaterial;
+                  if (phys.isMeshPhysicalMaterial && phys.transmission > 0) {
+                    phys.transmission = 0;
+                    phys.transparent = true;
+                    phys.opacity = 0.76;
+                    phys.clearcoat = Math.max(phys.clearcoat, 1.0);
+                    phys.clearcoatRoughness = Math.min(phys.clearcoatRoughness, 0.06);
+                  }
                   std.needsUpdate = true;
                 }
               }
@@ -699,9 +711,10 @@ export default function CicaCanvas3D({
       const flightYawOffset = reducedMotionRef.current ? 0 : THREE.MathUtils.clamp(flight.vx * 0.0014, -0.42, 0.42);
 
       // Smoothly combine flight facing yaw + velocity banking/pitch + interactive 360° user spin
-      const targetYaw = (reducedMotionRef.current ? 0 : facingYawRef.current + flightYawOffset) + spinYawRef.current;
+      const baseFacingYaw = flight.facingYaw ?? facingYawRef.current;
+      const targetYaw = (reducedMotionRef.current ? 0 : baseFacingYaw + flightYawOffset) + spinYawRef.current;
       const targetPitch = spinPitchRef.current + flightPitchGoal;
-      const rotLerp = Math.min(1, delta * 7.5);
+      const rotLerp = Math.min(1, delta * 5.2);
       currentFacingYaw = THREE.MathUtils.lerp(currentFacingYaw, targetYaw, rotLerp);
       currentPitch = THREE.MathUtils.lerp(currentPitch, targetPitch, rotLerp);
       currentRoll = THREE.MathUtils.lerp(currentRoll, bankRollGoal, rotLerp);
@@ -722,10 +735,10 @@ export default function CicaCanvas3D({
       } else {
         skincareOrbitGroup.visible = true;
         const isThinking = moodRef.current === "thinking";
-        const ramp = Math.min(1, delta * 3.8);
-        currentOrbitSpeed = THREE.MathUtils.lerp(currentOrbitSpeed, isThinking ? 4.2 : 0.65, ramp);
-        currentSpinMult = THREE.MathUtils.lerp(currentSpinMult, isThinking ? 3.2 : 1.0, ramp);
-        currentBobFreq = THREE.MathUtils.lerp(currentBobFreq, isThinking ? 4.6 : 1.9, ramp);
+        const ramp = Math.min(1, delta * 4.2);
+        currentOrbitSpeed = THREE.MathUtils.lerp(currentOrbitSpeed, isThinking ? 6.4 : 0.65, ramp);
+        currentSpinMult = THREE.MathUtils.lerp(currentSpinMult, isThinking ? 4.8 : 1.0, ramp);
+        currentBobFreq = THREE.MathUtils.lerp(currentBobFreq, isThinking ? 5.6 : 1.9, ramp);
         currentBobAmp = THREE.MathUtils.lerp(currentBobAmp, isThinking ? 0.09 : 0.055, ramp);
         currentOrbitScale = THREE.MathUtils.lerp(currentOrbitScale, isThinking ? 1.07 : 1.0, ramp);
         currentThinkLift = THREE.MathUtils.lerp(currentThinkLift, isThinking ? 0.06 : 0, ramp);
