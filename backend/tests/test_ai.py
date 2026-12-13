@@ -55,6 +55,11 @@ def test_ai_chat_interaction_retinol_bha_and_bpo_b5(client):
     assert b1["intent"] == "interaction_qa"
     assert b1["interactions"][0]["relation"] == "X TRÁNH"
     assert len(b1["citations"]) >= 1
+    # Without model wording the reply is plain words: no table codes, no solver ids, no repeat of the card.
+    assert "PAIR-55x55" not in b1["reply"] and "#1" not in b1["reply"]
+    assert "**Retinol + BHA (Salicylic)**: tránh dùng chung." in b1["reply"]
+    assert b1["interactions"][0]["mechanism"] not in b1["reply"]
+    assert b1["interactions"][0]["active_a"] == "Retinol" and b1["interactions"][0]["level"] == "Tránh dùng chung"
 
     r2 = client.post("/ai/chat", json={"message": "Chấm BPO kết hợp với vitamin B5 được không?"})
     assert r2.status_code == 200

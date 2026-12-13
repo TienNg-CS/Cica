@@ -240,7 +240,7 @@ def test_follow_up_combines_with_the_active_named_before():
     history = [ChatTurn(role="user", text="Mình đang dùng retinol buổi tối"), ChatTurn(role="assistant", text="Ok")]
     res = handle_chat(AiChatRequest(message="Vậy dùng chung với vitamin C được không?", history=history), session=None)
     assert res.intent == "interaction_qa"
-    assert {res.interactions[0].active_a, res.interactions[0].active_b} == {"#1 Retinol", "#15 Vitamin C"}
+    assert {res.interactions[0].active_a, res.interactions[0].active_b} == {"Retinol", "Vitamin C"}
 
 
 def test_follow_up_ignores_an_active_the_person_said_they_avoid():

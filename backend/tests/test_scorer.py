@@ -1,3 +1,5 @@
+import re
+
 import pytest
 
 from app.models import Profile, Routine
@@ -83,6 +85,26 @@ def test_retinoid_and_aha_same_night_is_danger(oily_profile, catalog):
     assert criterion(result, "conflicts").score <= 65
     assert result.total <= 69  # danger cap
     assert product(result, "retinol").criteria[1].score < 100
+
+
+def test_one_warning_per_conflicting_pair(oily_profile, catalog):
+    from .conftest import make_product
+
+    # A peel with AHA, BHA and PHA breaks three rules with a retinoid; it used to give three warnings.
+    items = dict(catalog)
+    items["peel"] = make_product("peel", "treatment", ["Aqua", "Glycolic Acid", "Salicylic Acid", "Gluconolactone"],
+                                 actives=[{"name": "aha", "percent": 10}])
+    routine = Routine(am=["cleanser", "moisturizer", "sunscreen"], pm=["cleanser", "peel", "retinol", "moisturizer"])
+    result = score(oily_profile, routine, items)
+    pair = [i for i in result.issues if set(i.product_ids) == {"peel", "retinol"} and i.code.startswith("retinoid_")]
+    assert len(pair) == 1
+    issue = pair[0]
+    assert issue.code == "retinoid_aha" and issue.severity == "danger" and issue.fix and issue.fix.pm_days
+    assert "AHA" in issue.message and "BHA" in issue.message and "PHA" in issue.message
+    sentences = re.split(r"(?<=\.)\s+", issue.message)
+    assert len(sentences) == len(set(sentences)), issue.message
+    # Same total penalty as the three rules: 35 + 30 + 10.
+    assert criterion(result, "conflicts").score == 100 - 75
 
 
 def test_splitting_actives_across_sessions_resolves_conflict(oily_profile, catalog):
