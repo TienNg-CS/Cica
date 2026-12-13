@@ -54,7 +54,10 @@ def to_out(product: Product, custom: bool = False) -> ProductOut:
         if present
     ]
     return ProductOut(
-        **product.model_dump(), active_classes=sorted(a.active_classes, key=lambda c: c.value), flags=flags, custom=custom
+        **{**product.model_dump(), "name": repository.localized_name(product), "size": repository.localized_size(product)},
+        active_classes=sorted(a.active_classes, key=lambda c: c.value),
+        flags=flags,
+        custom=custom,
     )
 
 

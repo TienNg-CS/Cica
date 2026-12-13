@@ -89,3 +89,49 @@ def test_score_endpoint_in_english(client):
     body = {"profile": {"skin_type": "oily"}, "routine": {"am": ["cerave-foaming-cleanser"], "pm": []}}
     res = client.post("/score", json=body, headers={"Accept-Language": "en"}).json()
     assert not VIETNAMESE.search(" ".join(i["message"] for i in res["issues"]))
+
+
+_FRENCH_ALLOWED = str.maketrans("", "", "éÉèÈêÊàÀùÙôÔ")
+_CJK_RE = re.compile(r"[\u4e00-\u9fff]")
+
+
+def test_all_catalog_products_have_clean_english_names_and_sizes():
+    from app.repository import load_seed, localized_name, localized_size
+
+    products = load_seed()
+    assert len(products) >= 900
+    with use_lang("en"):
+        for p in products:
+            en_name = localized_name(p)
+            en_size = localized_size(p) or ""
+            # French loanwords on labels (SéBium, Gelée, Crème, Minéral, Lèvres, Éternel) are valid English catalog names.
+            assert not VIETNAMESE.search(en_name.translate(_FRENCH_ALLOWED)), (p.id, en_name)
+            assert not _CJK_RE.search(en_name), (p.id, en_name)
+            assert not VIETNAMESE.search(en_size), (p.id, en_size)
+            assert not any(u in en_size.lower() for u in ("mieng", "ong", "vien")), (p.id, en_size)
+
+
+def test_products_endpoint_switches_language_and_searches_both(client):
+    vi = client.get("/products/9wishes-calm-ampule-serum-chai-xanh-la", headers={"Accept-Language": "vi"}).json()
+    en = client.get("/products/9wishes-calm-ampule-serum-chai-xanh-la", headers={"Accept-Language": "en"}).json()
+    assert vi["name"] == "Calm Ampule Serum (Chai Xanh Lá)"
+    assert en["name"] == "Calm Ampule Serum (Green Bottle)"
+
+    mask_en = client.get("/products/mediheal-teatree-essential-mask-xanh-la?lang=en").json()
+    assert mask_en["name"] == "Teatree Essential Mask (Green)"
+    assert mask_en["size"] == "10 sheets"
+
+    by_en = client.get("/products", params={"q": "green bottle", "lang": "en"}).json()
+    assert any(p["id"] == "9wishes-calm-ampule-serum-chai-xanh-la" for p in by_en["items"])
+
+
+def test_scorer_translates_vietnamese_product_names_in_english(client):
+    body = {
+        "profile": {"skin_type": "oily", "sensitivity": "low", "experience": "beginner"},
+        "routine": {"am": ["cocoon-winter-melon-cleanser"], "pm": ["cocoon-winter-melon-cleanser"]},
+    }
+    res = client.post("/score", json=body, headers={"Accept-Language": "en"}).json()
+    joined = " ".join(
+        [*(i["message"] for i in res["issues"]), *(r for c in res["criteria"] for r in c["reasons"])]
+    )
+    assert not VIETNAMESE.search(joined), joined

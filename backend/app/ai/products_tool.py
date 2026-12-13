@@ -19,11 +19,11 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import catalog, labels as L
+from .. import catalog, labels as L, repository
 from ..db import ProductRow
 from ..i18n import Lang, T
 from ..models import ActiveClass, AllergenGroup, Category, Makeup, Product, Profile, Sensitivity, SkinType, Texture
-from ..repository import _to_model
+from ..repository import _to_model, localized_name, localized_size
 from ..scoring import allergens, analyze, kb
 from ..scoring.allergens import Avoid
 from ..scoring.analysis import ProductAnalysis
@@ -786,13 +786,13 @@ def to_product_card_dict(
     fmap = FLAG_LABELS_VI if lang == "vi" else FLAG_LABELS_EN
     return {
         "id": product.id,
-        "name": product.name,
+        "name": localized_name(product, lang),
         "brand": product.brand,
         "category": product.category.value,
         "category_label": _lbl(L.CATEGORY, product.category, product.category.value, lang),
         "texture": product.texture.value if product.texture else None,
         "price_vnd": product.price_vnd,
-        "size": product.size,
+        "size": localized_size(product, lang),
         "image_url": product.image_url,
         "shopee_url": product.shopee_url,
         "source_url": product.source_url,
@@ -832,7 +832,7 @@ def _match_specific_products(
         if pq.categories and p.category in pq.categories:
             score += 3.0
 
-        haystack = kb.fold_vietnamese(f"{p.brand} {p.name} {p.id}")
+        haystack = kb.fold_vietnamese(f"{p.brand} {p.name} {localized_name(p, 'en')} {p.id}")
         if pq.raw_terms:
             term_hits = sum(1 for t in pq.raw_terms if t in haystack)
             score += term_hits * 2.5
@@ -1003,7 +1003,7 @@ def handle_product_query(
                     top_k=4,
                 )
             if dupes:
-                ref_label = f"{target.brand} {target.name}"
+                ref_label = f"{target.brand} {localized_name(target, lang)}"
                 cards_d: list[dict[str, Any]] = []
                 fact_lines_d: list[str] = []
                 for dm in dupes:
@@ -1041,7 +1041,7 @@ def handle_product_query(
                     )
                     shared_txt = ", ".join(dm.shared_ingredients[:3]) or ("Cùng nhóm hoạt chất" if lang == "vi" else "Same active class")
                     fact_lines_d.append(
-                        f"- **{dm.product.brand} — {dm.product.name}** ({_format_vnd(dm.product.price_vnd)}{save_txt} | "
+                        f"- **{dm.product.brand} — {card['name']}** ({_format_vnd(dm.product.price_vnd)}{save_txt} | "
                         f"Độ tương đồng ML INCI: **{dm.similarity_pct}%** | Hợp da: **{fit}%** | Chung INCI: {shared_txt})"
                     )
                 header_d = (
@@ -1092,7 +1092,7 @@ def handle_product_query(
                 flags_txt = ", ".join(card["flag_labels"]) or ("Không có cờ kích ứng nổi bật" if lang == "vi" else "No major irritant flags")
                 warn_txt = f" | CẢNH BÁO HỒ SƠ: {'; '.join(warns)}" if warns else ""
                 fact_lines.append(
-                    f"- **{p.brand} — {p.name}** ({card['category_label']}, {_format_vnd(p.price_vnd)}, {p.size or 'N/A'}, kết cấu: {p.texture.value if p.texture else 'N/A'}, quét {len(p.ingredients)} chất INCI, điểm hợp da: {fit}/100):\n"
+                    f"- **{p.brand} — {card['name']}** ({card['category_label']}, {_format_vnd(p.price_vnd)}, {card['size'] or 'N/A'}, kết cấu: {p.texture.value if p.texture else 'N/A'}, quét {len(p.ingredients)} chất INCI, điểm hợp da: {fit}/100):\n"
                     f"  • Hoạt chất phát hiện: {acts_txt}\n"
                     f"  • Cờ kích ứng INCI: {flags_txt} (tải kích ứng: {a.irritation_load():.1f}){warn_txt}\n"
                     f"  • Nhận xét hợp da: {'; '.join(reasons)}"

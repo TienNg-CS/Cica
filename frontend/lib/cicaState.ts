@@ -1,8 +1,14 @@
 export type CicaMood = "greeting" | "idle" | "thinking" | "replied" | "alert";
 
-export type CicaBodyClip = "Wave_One_Hand" | "Walking" | "Running";
-
-export const CICA_BLINK_CLIP = "Cica | Blink" as const;
+export type CicaClipName =
+  | "Cica Idle"
+  | "Cica Wave"
+  | "Cica Listen"
+  | "Cica Nod"
+  | "Cica Explain"
+  | "Cica Thinking"
+  | "Cica Happy"
+  | "Cica Shy";
 
 export interface CicaMoodInput {
   thinking: boolean;
@@ -11,31 +17,10 @@ export interface CicaMoodInput {
   justReplied: boolean;
 }
 
-export interface CicaBodyAction {
-  clip: CicaBodyClip | null;
+export interface CicaClipSelection {
+  clip: CicaClipName;
   loop: "once" | "repeat";
-  clampWhenFinished: boolean;
-}
-
-export type CicaMascotSlot = "sidebar" | "compact" | null;
-
-export const CICA_EXPRESSION_KEYS = [
-  "EyeSmile",
-  "MouthClose",
-  "MouthSmile",
-  "MouthO",
-  "BrowThink",
-  "BrowConcern",
-  "EyeWide",
-] as const;
-
-export type CicaExpressionKey = (typeof CICA_EXPRESSION_KEYS)[number];
-export type CicaExpressionWeights = Record<CicaExpressionKey, number>;
-
-export interface CicaExpressionInput {
-  mood: CicaMood;
-  isTyping: boolean;
-  isWaving: boolean;
+  paused: boolean;
 }
 
 export interface PointerPoint {
@@ -43,28 +28,74 @@ export interface PointerPoint {
   y: number;
 }
 
-const STATUS_COPY: Record<CicaMood, { vi: string; en: string }> = {
+export interface BoxSize {
+  width: number;
+  height: number;
+}
+
+export interface BilingualText {
+  vi: string;
+  en: string;
+}
+
+export interface CicaPokeReaction {
+  clip: CicaClipName;
+  line: BilingualText;
+}
+
+const STATUS_COPY: Record<CicaMood, BilingualText> = {
   greeting: {
-    vi: "Cica sẵn sàng hỗ trợ bạn!",
-    en: "Cica is ready to help!",
+    vi: "Chào cậu! Hôm nay da thế nào nè?",
+    en: "Hi! How is your skin feeling today?",
   },
   idle: {
-    vi: "Bấm vào Cica để vẫy tay nhé",
-    en: "Click Cica to say hi",
+    vi: "Bấm vào Cica chơi hoặc hỏi tớ nha!",
+    en: "Tap Cica or ask me anything!",
   },
   thinking: {
-    vi: "Cica đang tra cứu & phân tích...",
-    en: "Cica is researching & analyzing...",
+    vi: "Đợi xíu, Cica đang soi hoạt chất & kho sản phẩm...",
+    en: "Hold on, Cica is researching actives & products...",
   },
   replied: {
-    vi: "Cica gửi gợi ý cho bạn rồi nè!",
+    vi: "Cica giải thích xong rồi nè!",
     en: "Cica has your answer ready!",
   },
   alert: {
-    vi: "Lưu ý an toàn — cần xem kỹ",
-    en: "Safety notice — please review",
+    vi: "Khoan đã, lưu ý an toàn này cần xem kỹ nha!",
+    en: "Hold on — please review this safety notice!",
   },
 };
+
+const POKE_REACTIONS: readonly CicaPokeReaction[] = [
+  {
+    clip: "Cica Wave",
+    line: {
+      vi: "Chào cậu nè! Cần Cica tìm sản phẩm gì không?",
+      en: "Hi there! Want me to look up a product?",
+    },
+  },
+  {
+    clip: "Cica Happy",
+    line: {
+      vi: "Hehe, chăm da đều đặn là da xinh lên liền á!",
+      en: "Hehe, consistent care brings out your best glow!",
+    },
+  },
+  {
+    clip: "Cica Shy",
+    line: {
+      vi: "Á, cậu chọc hoài làm Cica ngại quá đi mất...",
+      en: "Aww, keep poking and you'll make me shy...",
+    },
+  },
+  {
+    clip: "Cica Nod",
+    line: {
+      vi: "Rõ rồi! Cứ hỏi thành phần hay routine nhé!",
+      en: "Got it! Ask me about any active or routine!",
+    },
+  },
+];
 
 export function deriveCicaMood(input: CicaMoodInput): CicaMood {
   if (input.thinking) return "thinking";
@@ -74,17 +105,44 @@ export function deriveCicaMood(input: CicaMoodInput): CicaMood {
   return "idle";
 }
 
-export function selectBodyClip(mood: CicaMood, reducedMotion: boolean): CicaBodyAction {
-  if (reducedMotion) {
-    return { clip: null, loop: "once", clampWhenFinished: false };
+export function selectCicaClip(input: {
+  mood: CicaMood;
+  isTyping: boolean;
+  reducedMotion: boolean;
+}): CicaClipSelection {
+  if (input.reducedMotion) {
+    return { clip: "Cica Idle", loop: "repeat", paused: true };
   }
-  if (mood === "greeting") {
-    return { clip: "Wave_One_Hand", loop: "once", clampWhenFinished: true };
+  switch (input.mood) {
+    case "thinking":
+      return { clip: "Cica Thinking", loop: "repeat", paused: false };
+    case "alert":
+      return { clip: "Cica Listen", loop: "repeat", paused: false };
+    case "replied":
+      return { clip: "Cica Explain", loop: "once", paused: false };
+    case "greeting":
+      return input.isTyping
+        ? { clip: "Cica Listen", loop: "repeat", paused: false }
+        : { clip: "Cica Wave", loop: "once", paused: false };
+    case "idle":
+      return input.isTyping
+        ? { clip: "Cica Listen", loop: "repeat", paused: false }
+        : { clip: "Cica Idle", loop: "repeat", paused: false };
   }
-  return { clip: null, loop: "once", clampWhenFinished: false };
 }
 
-export function cicaStatusCopy(mood: CicaMood): { vi: string; en: string } {
+export function selectPokeReaction(pokeCount: number): CicaPokeReaction {
+  const safeIdx = ((Math.floor(pokeCount) % POKE_REACTIONS.length) + POKE_REACTIONS.length) % POKE_REACTIONS.length;
+  return POKE_REACTIONS[safeIdx];
+}
+
+export function cicaStatusCopy(mood: CicaMood, isTyping = false): BilingualText {
+  if (isTyping && (mood === "idle" || mood === "greeting")) {
+    return {
+      vi: "Cica đang chăm chú lắng nghe cậu nè...",
+      en: "Cica is listening closely...",
+    };
+  }
   return STATUS_COPY[mood];
 }
 
@@ -97,46 +155,49 @@ export function computeNextBlinkDelayMs(random01: number): number {
   return Math.round(3500 + clamped * 2000);
 }
 
-export function selectActiveMascotSlot(isDesktopLg: boolean | null): CicaMascotSlot {
-  if (isDesktopLg === null) return null;
-  return isDesktopLg ? "sidebar" : "compact";
-}
-
 export function isCicaHeadBoneName(name: string): boolean {
-  return name === "mixamorigHead" || name === "mixamorig:Head";
+  return name === "Head" || name === "mixamorigHead" || name === "mixamorig:Head";
 }
 
-export function shouldReduceCicaMotion(osReduced: boolean, prefMotion: string | undefined): boolean {
-  return osReduced || prefMotion === "reduce";
+export function shouldReduceCicaMotion(_osReduced: boolean, prefMotion: string | undefined): boolean {
+  // Only freeze Cica when the user explicitly selects "Reduce motion" in-app preferences;
+  // Windows battery saver / performance settings often report prefers-reduced-motion: reduce by default.
+  return prefMotion === "reduce";
 }
 
-const ZERO_EXPRESSION: CicaExpressionWeights = {
-  EyeSmile: 0,
-  MouthClose: 0,
-  MouthSmile: 0,
-  MouthO: 0,
-  BrowThink: 0,
-  BrowConcern: 0,
-  EyeWide: 0,
-};
+export function clampFloatPosition(
+  pos: PointerPoint,
+  viewport: BoxSize,
+  widget: BoxSize,
+  margin = 12,
+): PointerPoint {
+  const maxX = Math.max(margin, viewport.width - widget.width - margin);
+  const maxY = Math.max(margin, viewport.height - widget.height - margin);
+  return {
+    x: Math.min(maxX, Math.max(margin, pos.x)),
+    y: Math.min(maxY, Math.max(margin, pos.y)),
+  };
+}
 
-export function selectFacialExpression(input: CicaExpressionInput): CicaExpressionWeights {
-  if (input.mood === "alert") {
-    return { ...ZERO_EXPRESSION, BrowConcern: 0.85 };
+export function computeFloatWaypoints(viewport: BoxSize, widget: BoxSize): PointerPoint[] {
+  const margin = 18;
+  const topSafe = 78;
+  const bottomSafe = 112; // stay clear of the chat composer bar
+  const rightX = Math.max(margin, viewport.width - widget.width - margin);
+  const bottomY = Math.max(topSafe, viewport.height - widget.height - bottomSafe);
+  const midY = Math.max(topSafe, Math.round((topSafe + bottomY) * 0.48));
+  const upperY = Math.min(bottomY, topSafe + 24);
+
+  const points: PointerPoint[] = [
+    { x: rightX, y: bottomY },
+    { x: Math.max(margin, rightX - 28), y: midY },
+    { x: rightX, y: upperY },
+  ];
+
+  // On wide desktop screens, Cica can also glide gently over to the lower-left sidebar edge
+  if (viewport.width >= 1024) {
+    points.push({ x: margin + 8, y: bottomY });
   }
-  if (input.mood === "thinking") {
-    return { ...ZERO_EXPRESSION, BrowThink: 0.85 };
-  }
-  if (input.isWaving || input.mood === "replied") {
-    return {
-      ...ZERO_EXPRESSION,
-      EyeSmile: input.mood === "replied" ? 0.85 : 0.72,
-      MouthSmile: input.mood === "replied" ? 0.4 : 0.35,
-      EyeWide: input.isWaving ? 0.12 : 0,
-    };
-  }
-  if (input.isTyping) {
-    return { ...ZERO_EXPRESSION, EyeWide: 0.35 };
-  }
-  return { ...ZERO_EXPRESSION };
+
+  return points.map((p) => clampFloatPosition(p, viewport, widget, margin));
 }

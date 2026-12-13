@@ -356,7 +356,7 @@ QUESTION_WEIGHT = 0.5
 
 # The catch-all "notes and red flags" section of a document mentions a bit of everything, so it
 # only leads when the question is about safety. (Its text is still attached to its siblings.)
-SAFETY_HEADINGS = ("lưu ý an toàn",)
+SAFETY_HEADINGS = ("lưu ý an toàn", "safety notes", "medical red flags")
 SAFETY_CUES = ("an toan", "luu y", "nguy hiem", "bac si", "co do", "co hai", "tac dung phu", "canh bao", "di kham")
 SAFETY_WEIGHT = 0.5
 # How much a match in the section heading, and a two-syllable match, add to the plain BM25 score.
@@ -472,7 +472,13 @@ def _build_chunks(kb: KnowledgeBase) -> list[KnowledgeChunk]:
             # Preserve safety/contraindication section as parent_safety on every sibling child chunk
             def _is_safety_heading(h: str) -> bool:
                 hl = h.lower()
-                return any(kw in hl for kw in ("lưu ý", "an toàn", "cảnh báo", "cờ đỏ", "y khoa", "cấm"))
+                return any(
+                    kw in hl
+                    for kw in (
+                        "lưu ý", "an toàn", "cảnh báo", "cờ đỏ", "y khoa", "cấm",
+                        "safety", "red flag", "warning", "contraindication", "medical",
+                    )
+                )
 
             safety_blocks = [
                 f"## {h}\n{txt}"
@@ -932,7 +938,7 @@ JINA_RERANK_URL = "https://api.jina.ai/v1/rerank"
 OPENROUTER_RERANK_URL = "https://openrouter.ai/api/v1/rerank"
 DEFAULT_COHERE_RERANK_MODEL = "rerank-multilingual-v3.0"
 DEFAULT_JINA_RERANK_MODEL = "jina-reranker-v2-base-multilingual"
-DEFAULT_OPENROUTER_RERANK_MODEL = "cohere/rerank-4-fast"
+DEFAULT_OPENROUTER_RERANK_MODEL = "cohere/rerank-5-fast"
 RERANK_RETRY_AFTER_S = 300.0
 RERANK_MIN_CONFIDENCE = 0.15
 RERANK_NOISE_FLOOR = 0.08
@@ -1041,8 +1047,9 @@ _rerank_failed_at: dict[str, float] = {}
 
 
 def reset_rerank_cooldown() -> None:
-    """Clear cross-encoder reranker failure cooldown (useful in tests or diagnostics)."""
+    """Clear cross-encoder reranker failure cooldown and rerank cache (useful in tests or diagnostics)."""
     _rerank_failed_at.clear()
+    _rerank_cache.clear()
 
 
 def resolve_rerank_provider() -> str:

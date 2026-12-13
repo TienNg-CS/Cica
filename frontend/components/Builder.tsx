@@ -281,6 +281,26 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
     };
   }, [routine, products, myProducts]);
 
+  // 3c. Refresh cached catalog product names/sizes whenever the UI language toggles.
+  useEffect(() => {
+    const catalogIds = Object.keys(products).filter((id) => !isUserProductId(id));
+    if (catalogIds.length === 0) return;
+    let cancelled = false;
+    Promise.allSettled(catalogIds.map((id) => api.product(id))).then((results) => {
+      if (cancelled) return;
+      const refreshed: Record<string, Product> = {};
+      results.forEach((r) => {
+        if (r.status === "fulfilled") refreshed[r.value.id] = r.value;
+      });
+      if (Object.keys(refreshed).length) setProducts((prev) => ({ ...prev, ...refreshed }));
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Only re-fetch existing catalog slots when the selected language changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang]);
+
   // 4. Re-score whenever the profile or the routine changes. Wait for the person's own products,
   //    so a routine holding one that was deleted elsewhere is cleaned before it is scored.
   useEffect(() => {

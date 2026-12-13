@@ -85,9 +85,9 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
       clearTimeout(timer);
       controller.abort();
     };
-    // Fit reasons come back in the chosen language, so ranked results are fetched again when it changes.
+    // Fit reasons and product names come back in the chosen language, so results refresh when it changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [query, category, ranked, profileKey, ranked ? lang : ""]);
+  }, [query, category, ranked, profileKey, lang]);
 
   const loadMore = () => {
     setLoading(true);
