@@ -1933,8 +1933,8 @@ def _handle_routine_doctor(
     score_profile = eff_profile or Profile(skin_type=SkinType.combination)
     res = score_user_routine(score_profile, clean_routine, catalog_map)
 
-    am_names = ", ".join(f"{catalog_map[pid].brand} {catalog_map[pid].name}" for pid in clean_am) or ("Chưa có" if lang == "vi" else "None")
-    pm_names = ", ".join(f"{catalog_map[pid].brand} {catalog_map[pid].name}" for pid in clean_pm) or ("Chưa có" if lang == "vi" else "None")
+    am_names = ", ".join(f"{catalog_map[pid].brand} {repository.localized_name(catalog_map[pid], lang)}" for pid in clean_am) or ("Chưa có" if lang == "vi" else "None")
+    pm_names = ", ".join(f"{catalog_map[pid].brand} {repository.localized_name(catalog_map[pid], lang)}" for pid in clean_pm) or ("Chưa có" if lang == "vi" else "None")
     dangers = [iss for iss in res.issues if iss.severity == "danger"]
     warnings = [iss for iss in res.issues if iss.severity == "warning"]
     infos = [iss for iss in res.issues if iss.severity == "info"]
