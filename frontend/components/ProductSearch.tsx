@@ -13,15 +13,17 @@ import { Input } from "@/components/ui/input";
 import { api, formatVnd } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
 import { useMyProducts } from "@/lib/myProducts";
-import { FLAG_LABELS } from "@/lib/score";
+import { FLAG_LABELS, LEVEL_BADGE, level } from "@/lib/score";
 import type { DragItem } from "@/lib/dnd";
 import { filterOwn } from "@/lib/textSearch";
-import type { AiWeather, Product, Routine, Session } from "@/lib/types";
+import type { AiWeather, Product, Profile, RankedProduct, Routine, Session } from "@/lib/types";
 import { textureFit } from "@/lib/climate";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n";
 
 const PAGE_SIZE = 20;
+
+type SortMode = "fit" | "name";
 
 
 interface Props {
@@ -31,9 +33,15 @@ interface Props {
   onAdd: (product: Product, session: Session) => void;
   /** The skin profile's climate: textures are marked as suiting it or not. */
   weather?: AiWeather;
+  /** With a profile, the catalog can be ranked by skin fit, best first, with each product's score. */
+  profile?: Profile;
 }
 
-export function ProductSearch({ category, onCategoryChange, routine, onAdd, weather = "hot_humid" }: Props) {
+function isRanked(p: Product): p is RankedProduct {
+  return typeof (p as RankedProduct).fit === "number";
+}
+
+export function ProductSearch({ category, onCategoryChange, routine, onAdd, weather = "hot_humid", profile }: Props) {
   const { meta, label } = useMeta();
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Product[]>([]);
@@ -42,8 +50,17 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
   const [error, setError] = useState(false);
   const [selected, setSelected] = useState<Product | null>(null);
   const [adding, setAdding] = useState(false);
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const { items: myProducts } = useMyProducts();
+  const [sort, setSort] = useState<SortMode>("fit");
+  const ranked = sort === "fit" && profile !== undefined;
+  // Re-rank when anything in the profile changes, not when the object is merely rebuilt.
+  const profileKey = ranked ? JSON.stringify(profile) : "";
+
+  const fetchPage = (offset: number, signal?: AbortSignal) => {
+    const params = { q: query.trim(), category, limit: PAGE_SIZE, offset: offset || undefined };
+    return ranked ? api.productsForMe(profile!, params, signal) : api.products(params, signal);
+  };
 
   // The person's own products, filtered here with the same search box and type.
   const mine = useMemo(() => filterOwn(myProducts, { q: query, categories: category ? [category] : [] }), [myProducts, query, category]);
@@ -53,8 +70,7 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
     const controller = new AbortController();
     const timer = setTimeout(() => {
       setLoading(true);
-      api
-        .products({ q: query.trim(), category, limit: PAGE_SIZE }, controller.signal)
+      fetchPage(0, controller.signal)
         .then((page) => {
           setItems(page.items);
           setTotal(page.total);
@@ -69,12 +85,13 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
       clearTimeout(timer);
       controller.abort();
     };
-  }, [query, category]);
+    // Fit reasons come back in the chosen language, so ranked results are fetched again when it changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, category, ranked, profileKey, ranked ? lang : ""]);
 
   const loadMore = () => {
     setLoading(true);
-    api
-      .products({ q: query.trim(), category, limit: PAGE_SIZE, offset: items.length })
+    fetchPage(items.length)
       .then((page) => {
         setItems((prev) => [...prev, ...page.items]);
         setTotal(page.total);
@@ -127,6 +144,30 @@ export function ProductSearch({ category, onCategoryChange, routine, onAdd, weat
             );
           })}
         </div>
+        {profile && (
+          <div role="group" aria-label={t("Sắp xếp", "Sort")} className="flex items-center gap-1.5 text-xs" data-testid="sort-toggle">
+            <span className="text-muted-foreground">{t("Xếp theo", "Sort by")}</span>
+            {(
+              [
+                ["fit", t("Hợp da nhất", "Best fit")],
+                ["name", t("Tên A–Z", "Name A–Z")],
+              ] as const
+            ).map(([value, text]) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={sort === value}
+                onClick={() => setSort(value)}
+                className={cn(
+                  "rounded-md px-2 py-0.5 font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  sort === value ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        )}
         {error && <p className="rounded-md bg-danger-soft px-2.5 py-1.5 text-xs">{t("Không tải được danh sách sản phẩm.", "Could not load products.")}</p>}
         <p className="flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="drag-hint">
           <GripVerticalIcon className="size-3.5 shrink-0" aria-hidden="true" />
@@ -194,6 +235,7 @@ function ProductRow({
   const item: DragItem = { kind: "new", product: p };
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: `new:${p.id}`, data: item });
   // Actives first (what it does), then warnings (what to watch out for).
+  const fit = isRanked(p) ? p : null;
   const badges = [
     ...p.active_classes.map((a) => ({ key: a, text: label("actives", a), warn: false })),
     ...p.flags.map((f) => ({ key: f, text: FLAG_LABELS[f] ? pick(FLAG_LABELS[f]) : f, warn: true })),
@@ -233,6 +275,7 @@ function ProductRow({
           </button>
         </div>
       </div>
+      {fit && <FitReasons product={fit} />}
       {(own || p.texture || badges.length > 0) && (
         <div className="flex flex-wrap gap-1">
           {own && <Badge className="font-normal">{t("Của bạn", "Yours")}</Badge>}
@@ -288,5 +331,37 @@ function ProductRow({
         </Button>
       </div>
     </li>
+  );
+}
+
+/** The skin-fit score with its grade, then the main reasons: what helps in green, what to watch out for in amber. */
+function FitReasons({ product }: { product: RankedProduct }) {
+  const { t } = useI18n();
+  const notes = product.fit_notes.filter((n) => n.delta !== 0).slice(0, 2);
+  return (
+    <div className="grid gap-1" title={product.fit_notes.map((n) => n.text).join("\n") || undefined}>
+      <p className="flex items-center gap-1.5 text-xs">
+        <span
+          data-testid="fit-score"
+          aria-label={t(`Độ hợp da ${product.fit}/100`, `Skin fit ${product.fit}/100`)}
+          className={cn("num rounded-md px-1.5 py-0.5 font-semibold", LEVEL_BADGE[level(product.fit)])}
+        >
+          {product.fit}
+        </span>
+        <span className="text-muted-foreground">
+          {t("Hợp da", "Skin fit")} · {product.fit_grade}
+        </span>
+      </p>
+      {notes.length > 0 && (
+        <ul className="grid gap-0.5 text-xs leading-snug" data-testid="fit-reasons">
+          {notes.map((n) => (
+            <li key={n.text} className={cn("line-clamp-1", n.delta > 0 ? "text-good" : "text-warning")}>
+              <span aria-hidden="true">{n.delta > 0 ? "+ " : "– "}</span>
+              {n.text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 }
