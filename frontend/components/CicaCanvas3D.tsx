@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type MutableRefObject } from "react";
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
@@ -12,6 +12,15 @@ import {
   type CicaMood,
 } from "@/lib/cicaState";
 
+export interface CicaFlightTelemetry {
+  /** Horizontal screen velocity in px/s */
+  vx: number;
+  /** Vertical screen velocity in px/s */
+  vy: number;
+  /** Normalized buoyancy height in [-1, 1] (+1 = highest, -1 = lowest) */
+  bob: number;
+}
+
 export interface CicaCanvas3DProps {
   mood: CicaMood;
   isTyping?: boolean;
@@ -20,6 +29,7 @@ export interface CicaCanvas3DProps {
   facingYaw?: number;
   spinYaw?: number;
   spinPitch?: number;
+  flightRef?: MutableRefObject<CicaFlightTelemetry>;
   reducedMotion: boolean;
   onReady?: () => void;
   onError?: (reason: string) => void;
@@ -48,6 +58,30 @@ function createGlowDiscTexture(): THREE.CanvasTexture | null {
   const tex = new THREE.CanvasTexture(canvas);
   tex.needsUpdate = true;
   return tex;
+}
+
+/** Smooth teardrop profile for glossy skincare dewdrops matching Cica's leaf hat. */
+function createDewdropGeometry(): THREE.LatheGeometry {
+  const pts: THREE.Vector2[] = [];
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps; // 0 = bottom, 1 = tip
+    const y = (t - 0.38) * 0.095;
+    const r = Math.sin(t * Math.PI) * (1 - 0.58 * t) * 0.036;
+    pts.push(new THREE.Vector2(Math.max(0.0005, r), y));
+  }
+  return new THREE.LatheGeometry(pts, 18);
+}
+
+/** Crisp 4-point sparkle star matching the sparkles inside Cica's eyes. */
+function createSparkleStarGeometry(outer = 0.036, inner = 0.01): THREE.ShapeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, outer);
+  shape.quadraticCurveTo(inner * 0.35, inner * 0.35, outer, 0);
+  shape.quadraticCurveTo(inner * 0.35, -inner * 0.35, 0, -outer);
+  shape.quadraticCurveTo(-inner * 0.35, -inner * 0.35, -outer, 0);
+  shape.quadraticCurveTo(-inner * 0.35, inner * 0.35, 0, outer);
+  return new THREE.ShapeGeometry(shape, 8);
 }
 
 function disposeMaterial(mat: THREE.Material) {
@@ -113,6 +147,7 @@ export default function CicaCanvas3D({
   facingYaw = 0,
   spinYaw = 0,
   spinPitch = 0,
+  flightRef,
   reducedMotion,
   onReady,
   onError,
@@ -124,6 +159,8 @@ export default function CicaCanvas3D({
   const facingYawRef = useRef<number>(facingYaw);
   const spinYawRef = useRef<number>(spinYaw);
   const spinPitchRef = useRef<number>(spinPitch);
+  const flightSourceRef = useRef<MutableRefObject<CicaFlightTelemetry> | undefined>(flightRef);
+  flightSourceRef.current = flightRef;
   const callbacksRef = useRef({ onReady, onError });
   callbacksRef.current = { onReady, onError };
 
@@ -175,7 +212,7 @@ export default function CicaCanvas3D({
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.toneMappingExposure = 1.14;
+    renderer.toneMappingExposure = 1.24;
     renderer.domElement.style.width = "100%";
     renderer.domElement.style.height = "100%";
     renderer.domElement.style.display = "block";
@@ -192,37 +229,37 @@ export default function CicaCanvas3D({
     camera.position.set(0, 0.72, 2.85);
     camera.lookAt(0, 0.67, 0);
 
-    // 3-point sculptural lighting for unmistakable 3D volume + vibrant colors
-    const hemiLight = new THREE.HemisphereLight(0xffffff, 0xa8cbbd, 1.25);
+    // 3-point sculptural lighting tuned for lush, vivid chibi colors & clear 3D volume
+    const hemiLight = new THREE.HemisphereLight(0xfffef8, 0xb9e5d5, 1.42);
     scene.add(hemiLight);
 
-    const keyLight = new THREE.DirectionalLight(0xfffdf6, 2.05);
+    const keyLight = new THREE.DirectionalLight(0xfffef6, 2.25);
     keyLight.position.set(2.2, 3.0, 2.3);
     scene.add(keyLight);
 
-    const fillLight = new THREE.DirectionalLight(0xd9f5ec, 0.72);
-    fillLight.position.set(-2.4, 1.2, 1.4);
+    const fillLight = new THREE.DirectionalLight(0xe4fbf3, 0.92);
+    fillLight.position.set(-2.4, 1.2, 1.5);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0x45b899, 1.45);
+    const rimLight = new THREE.DirectionalLight(0x3ecfa6, 1.6);
     rimLight.position.set(-1.1, 2.2, -2.4);
     scene.add(rimLight);
 
     const applyThemeLighting = () => {
       if (isDarkTheme()) {
-        hemiLight.color.setHex(0xe8fbf4);
-        hemiLight.groundColor.setHex(0x162d2e);
-        hemiLight.intensity = 1.18;
-        keyLight.intensity = 2.1;
-        fillLight.intensity = 0.68;
-        rimLight.intensity = 1.65;
+        hemiLight.color.setHex(0xeefdf7);
+        hemiLight.groundColor.setHex(0x1b3738);
+        hemiLight.intensity = 1.32;
+        keyLight.intensity = 2.3;
+        fillLight.intensity = 0.86;
+        rimLight.intensity = 1.8;
       } else {
-        hemiLight.color.setHex(0xffffff);
-        hemiLight.groundColor.setHex(0xa8cbbd);
-        hemiLight.intensity = 1.25;
-        keyLight.intensity = 2.05;
-        fillLight.intensity = 0.72;
-        rimLight.intensity = 1.45;
+        hemiLight.color.setHex(0xfffef8);
+        hemiLight.groundColor.setHex(0xb9e5d5);
+        hemiLight.intensity = 1.42;
+        keyLight.intensity = 2.25;
+        fillLight.intensity = 0.92;
+        rimLight.intensity = 1.6;
       }
     };
     applyThemeLighting();
@@ -248,22 +285,53 @@ export default function CicaCanvas3D({
     glowMesh.position.y = 0.01;
     scene.add(glowMesh);
 
-    // 3 glossy 3D serum pearls orbiting in front of and behind Cica for crisp 3D depth
-    const dropletGeo = new THREE.SphereGeometry(0.044, 16, 16);
-    const dropletMat = new THREE.MeshStandardMaterial({
-      color: 0x4cc7a6,
-      emissive: 0x267a65,
-      emissiveIntensity: 0.35,
-      roughness: 0.12,
-      metalness: 0.15,
+    // 2 glossy translucent dewdrops + 3 twinkling 4-point sparkle stars (compact orbit so never clipped!)
+    const dewdropGeo = createDewdropGeometry();
+    const dewdropMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe6fff5,
+      emissive: 0x52cca8,
+      emissiveIntensity: 0.24,
+      roughness: 0.06,
+      metalness: 0.04,
+      clearcoat: 1,
+      clearcoatRoughness: 0.04,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.68,
     });
-    const droplets: THREE.Mesh[] = [0, 1, 2].map(() => {
-      const m = new THREE.Mesh(dropletGeo, dropletMat);
+    const highlightGeo = new THREE.SphereGeometry(0.0085, 8, 8);
+    const highlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+
+    const dewdrops: THREE.Group[] = [0, 1].map((idx) => {
+      const g = new THREE.Group();
+      const drop = new THREE.Mesh(dewdropGeo, dewdropMat);
+      const spec = new THREE.Mesh(highlightGeo, highlightMat);
+      spec.position.set(0.01, 0.008, 0.018);
+      g.add(drop, spec);
+      const s = idx === 0 ? 1.0 : 0.82;
+      g.scale.setScalar(s);
+      scene.add(g);
+      return g;
+    });
+
+    const starGeo = createSparkleStarGeometry(0.036, 0.009);
+    const starColors = [0xfff4b8, 0x9df5da, 0xfff8d6];
+    const starMats = starColors.map(
+      (hex) =>
+        new THREE.MeshBasicMaterial({
+          color: hex,
+          transparent: true,
+          opacity: 0.92,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+    );
+    const stars: THREE.Mesh[] = starMats.map((mat) => {
+      const m = new THREE.Mesh(starGeo, mat);
       scene.add(m);
       return m;
     });
+
+    const auraLags = Array.from({ length: 5 }, () => new THREE.Vector3());
 
     const modelGroup = new THREE.Group();
     scene.add(modelGroup);
@@ -285,6 +353,7 @@ export default function CicaCanvas3D({
     const tempQuat = new THREE.Quaternion();
     let currentFacingYaw = 0;
     let currentPitch = 0;
+    let currentRoll = 0;
 
     // Lightweight blink fallback only for clips that don't have baked morph tracks (Wave, Nod)
     let blinkTimer: number | null = null;
@@ -386,13 +455,15 @@ export default function CicaCanvas3D({
             for (const mat of mats) {
               if (mat && (mat as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
                 const std = mat as THREE.MeshStandardMaterial;
-                std.customProgramCacheKey = () => "cica-vibrant-v5";
+                std.roughness = Math.min(std.roughness, 0.78);
+                std.customProgramCacheKey = () => "cica-vibrant-v6";
                 std.onBeforeCompile = (shader) => {
                   shader.fragmentShader = shader.fragmentShader.replace(
                     "#include <map_fragment>",
                     `#include <map_fragment>
                     float cicaLuma = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722));
-                    diffuseColor.rgb = clamp(mix(vec3(cicaLuma), diffuseColor.rgb, 1.18) * 1.04, 0.0, 1.0);`,
+                    vec3 cicaSat = max(mix(vec3(cicaLuma), diffuseColor.rgb, 1.34), vec3(0.0));
+                    diffuseColor.rgb = clamp(pow(cicaSat, vec3(0.95)) * 1.06, 0.0, 1.0);`,
                   );
                 };
                 std.needsUpdate = true;
@@ -484,29 +555,83 @@ export default function CicaCanvas3D({
         mixer.update(delta);
       }
 
-      // Smoothly combine flight facing yaw + interactive 360-degree user spin & vertical tilt
-      const targetYaw = (reducedMotionRef.current ? 0 : facingYawRef.current) + spinYawRef.current;
-      const targetPitch = spinPitchRef.current;
-      currentFacingYaw = THREE.MathUtils.lerp(currentFacingYaw, targetYaw, Math.min(1, delta * 9));
-      currentPitch = THREE.MathUtils.lerp(currentPitch, targetPitch, Math.min(1, delta * 9));
+      // Read live 60fps flight velocity & altitude buoyancy without triggering React re-renders
+      const flight = flightSourceRef.current?.current ?? { vx: 0, vy: 0, bob: 0 };
+      const speedMag = Math.hypot(flight.vx, flight.vy);
+      const bankRollGoal = reducedMotionRef.current ? 0 : THREE.MathUtils.clamp(-flight.vx * 0.00052, -0.22, 0.22);
+      const flightPitchGoal = reducedMotionRef.current
+        ? 0
+        : THREE.MathUtils.clamp(speedMag * 0.00028 + flight.vy * 0.00022, -0.14, 0.16);
+      const flightYawOffset = reducedMotionRef.current ? 0 : THREE.MathUtils.clamp(flight.vx * 0.0014, -0.42, 0.42);
+
+      // Smoothly combine flight facing yaw + velocity banking/pitch + interactive 360° user spin
+      const targetYaw = (reducedMotionRef.current ? 0 : facingYawRef.current + flightYawOffset) + spinYawRef.current;
+      const targetPitch = spinPitchRef.current + flightPitchGoal;
+      const rotLerp = Math.min(1, delta * 7.5);
+      currentFacingYaw = THREE.MathUtils.lerp(currentFacingYaw, targetYaw, rotLerp);
+      currentPitch = THREE.MathUtils.lerp(currentPitch, targetPitch, rotLerp);
+      currentRoll = THREE.MathUtils.lerp(currentRoll, bankRollGoal, rotLerp);
       modelGroup.rotation.y = currentFacingYaw;
       modelGroup.rotation.x = currentPitch;
+      modelGroup.rotation.z = currentRoll;
 
-      // Orbiting skincare serum pearls passing in front of and behind Cica
-      const dropletSpeed = moodRef.current === "thinking" ? 2.2 : 0.9;
-      droplets.forEach((d, idx) => {
+      // Subtle internal 3D altitude lift & reactive ground halo (shrinks & softens as Cica rises)
+      const altitudeLift = reducedMotionRef.current ? 0 : (flight.bob + 1) * 0.032;
+      modelGroup.position.y = altitudeLift;
+      const haloScale = THREE.MathUtils.lerp(1.12, 0.78, (flight.bob + 1) * 0.5);
+      glowMesh.scale.set(haloScale, haloScale, 1);
+      glowMat.opacity = glowTex ? THREE.MathUtils.lerp(0.95, 0.46, (flight.bob + 1) * 0.5) : 0.16;
+
+      // Orbiting glossy dewdrops + twinkling 4-point sparkle stars (kept compact inside canvas with wind-lag trail)
+      const orbitSpeed = moodRef.current === "thinking" ? 1.75 : 0.82;
+      const trailX = THREE.MathUtils.clamp(-flight.vx * 0.0009, -0.22, 0.22);
+      const trailY = THREE.MathUtils.clamp(flight.vy * 0.00075, -0.16, 0.16);
+
+      dewdrops.forEach((drop, idx) => {
         if (reducedMotionRef.current) {
-          d.visible = false;
+          drop.visible = false;
           return;
         }
-        d.visible = true;
-        const angle = elapsed * dropletSpeed + idx * ((Math.PI * 2) / 3);
-        const radius = 0.56 + idx * 0.05;
-        d.position.set(
-          Math.cos(angle) * radius,
-          0.32 + idx * 0.25 + Math.sin(elapsed * 2.1 + idx * 1.7) * 0.08,
-          Math.sin(angle) * radius * 0.78,
+        drop.visible = true;
+        const lag = auraLags[idx];
+        const lagLerp = Math.min(1, delta * (4.4 - idx * 0.8));
+        lag.x = THREE.MathUtils.lerp(lag.x, trailX * (0.7 + idx * 0.4), lagLerp);
+        lag.y = THREE.MathUtils.lerp(lag.y, trailY * (0.7 + idx * 0.4), lagLerp);
+
+        const angle = elapsed * orbitSpeed + idx * Math.PI + 0.4;
+        const radius = idx === 0 ? 0.43 : 0.4;
+        drop.position.set(
+          Math.cos(angle) * radius + lag.x,
+          0.34 + altitudeLift + idx * 0.42 + Math.sin(elapsed * 2.0 + idx * 2.1) * 0.065 + lag.y,
+          Math.sin(angle) * radius * 0.72,
         );
+        drop.rotation.z = Math.sin(elapsed * 1.6 + idx) * 0.16 - lag.x * 0.8;
+      });
+
+      stars.forEach((star, idx) => {
+        if (reducedMotionRef.current) {
+          star.visible = false;
+          return;
+        }
+        star.visible = true;
+        const lag = auraLags[2 + idx];
+        const lagLerp = Math.min(1, delta * (3.8 - idx * 0.5));
+        lag.x = THREE.MathUtils.lerp(lag.x, trailX * (0.85 + idx * 0.35), lagLerp);
+        lag.y = THREE.MathUtils.lerp(lag.y, trailY * (0.85 + idx * 0.35), lagLerp);
+
+        const angle = -elapsed * (orbitSpeed * 0.78) + idx * ((Math.PI * 2) / 3) + 0.9;
+        const radius = 0.39 + (idx % 2) * 0.055;
+        star.position.set(
+          Math.cos(angle) * radius + lag.x,
+          0.44 + altitudeLift + idx * 0.28 + Math.sin(elapsed * 2.5 + idx * 1.9) * 0.075 + lag.y,
+          Math.sin(angle) * radius * 0.7,
+        );
+        // Gentle twinkle in scale & rotation (brighter & livelier when thinking/replied)
+        const twinkleBoost = moodRef.current === "replied" || moodRef.current === "thinking" ? 1.18 : 1;
+        const twinkle = (0.55 + 0.48 * (0.5 + 0.5 * Math.sin(elapsed * 3.8 + idx * 2.2))) * twinkleBoost;
+        star.scale.setScalar(twinkle);
+        star.rotation.z = elapsed * (idx % 2 === 0 ? 0.9 : -0.8) + idx;
+        starMats[idx].opacity = 0.45 + 0.5 * (0.5 + 0.5 * Math.sin(elapsed * 3.8 + idx * 2.2));
       });
 
       // Gentle cursor gaze on Neck + Head without compounding

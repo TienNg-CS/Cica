@@ -273,7 +273,11 @@ export function AiClient({
     const history = messages
       .filter((m) => m.id !== 0)
       .slice(-10)
-      .map((m) => ({ role: m.role, text: m.text }));
+      .map((m) => ({
+        role: m.role,
+        text: m.text,
+        ...(m.products?.length ? { product_ids: m.products.map((p) => p.id).slice(0, 10) } : {}),
+      }));
 
     const userMsg: Message = { id: Date.now(), role: "user", text: content };
     const afterUser = [...messages, userMsg];

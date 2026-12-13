@@ -13,7 +13,7 @@ from .i18n import Lang, get_lang
 from .models import USER_PRODUCT_PREFIX, Category, Product, RoutineFrame, StoredFrame
 from .labels import ACTIVE, CATEGORY
 from .scoring.analysis import analyze
-from .scoring.kb import fold_vietnamese, is_trace, match_active, normalize_inci, one_percent_line
+from .scoring.kb import fold_vietnamese, is_spf_product, is_trace, match_active, normalize_inci, one_percent_line
 
 SEED_PATH = Path(__file__).parent / "data" / "products.seed.json"
 
@@ -100,9 +100,10 @@ def search_text(product: Product) -> str:
     for cls in analysis.active_classes:
         words.extend(dict.__getitem__(ACTIVE, cls))
     line = one_percent_line(product.ingredients)
+    spf = is_spf_product(product.category.value, product.name)
     for position, raw in enumerate(product.ingredients):
         d = match_active(normalize_inci(raw))
-        if d and d.cls in analysis.actives and not is_trace(d.cls, position, line, {s.name: s.percent for s in product.actives}, raw):
+        if d and d.cls in analysis.actives and not is_trace(d.cls, position, line, {s.name: s.percent for s in product.actives}, raw, spf):
             words.append(normalize_inci(raw))
     return fold_vietnamese(" ".join(words))
 
