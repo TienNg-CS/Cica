@@ -2371,8 +2371,13 @@ def _handle_chat_inner(
             intent="medical_stop",
             reply=stop_msg
             if lang == "vi"
-            else "This situation (pregnancy/breastfeeding, severe cystic acne, or an active dermatological condition) "
-            "is outside cosmetic skincare advice. Please consult a dermatologist directly.",
+            else (
+                "A mole or spot that grows, bleeds, changes colour, itches or has ragged edges needs a dermatologist "
+                "soon; cosmetics cannot treat it. Please book an appointment."
+                if stop_code == "HARD_STOP_LESION"
+                else "This situation (pregnancy/breastfeeding, severe cystic acne, or an active dermatological condition) "
+                "is outside cosmetic skincare advice. Please consult a dermatologist directly."
+            ),
             hard_stop=True,
         )
 
