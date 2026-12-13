@@ -5,7 +5,7 @@
 | Frontend (Next.js, thư mục `frontend/`) | Vercel | Hobby (miễn phí) |
 | Backend (FastAPI, thư mục `backend/`) | Render, cấu hình sẵn trong `render.yaml` | Free |
 | Database (PostgreSQL) | Supabase | Free |
-| Email (mã xác minh, đặt lại mật khẩu) | Mailjet, gửi qua HTTP API | Free (khoảng 200 email/ngày) |
+| Email (mã xác minh, đặt lại mật khẩu) | Resend, gửi qua HTTP API, cần tên miền riêng | Free (100 email/ngày, 3.000/tháng) |
 
 Deploy từ nhánh `main`. Làm theo đúng thứ tự dưới đây, vì bước sau cần địa chỉ của bước trước.
 
@@ -22,17 +22,21 @@ Phải dùng **Session pooler**, không dùng *Direct connection*: kết nối t
 
 Không cần tạo bảng bằng tay: backend tự chạy migration và nạp danh mục sản phẩm mỗi lần khởi động.
 
-## 2. Mailjet (email)
+## 2. Resend (email)
 
-1. Đăng ký tài khoản Mailjet, chọn gói Free.
-2. Xác nhận email người gửi: **Account settings → Senders & Domains → Add a sender address**. Nhập email nhóm dùng để gửi (ví dụ một địa chỉ Gmail), rồi bấm link xác nhận Mailjet gửi tới email đó.
-3. Lấy key: **Account settings → API Key Management**. Copy **API Key** và **Secret Key**. Secret Key có thể chỉ hiện một lần; lỡ mất thì tạo lại.
+Cần một tên miền riêng (ví dụ `skinroutine.id.vn`). Không có tên miền, Resend chỉ gửi được tới email của chính chủ tài khoản.
 
-Không dùng Gmail SMTP: gói Free của Render chặn các cổng SMTP (25, 465, 587), mail sẽ không đi. Mailjet gửi qua HTTPS nên không bị chặn.
+1. Đăng ký tài khoản Resend.
+2. **Domains → Add Domain**: nhập tên miền. Nên chọn region gần Việt Nam nếu được hỏi.
+3. Resend hiện vài bản ghi DNS (`TXT` cho SPF và DKIM, `MX` cho tên miền phụ `send`). Vào trang **Quản lý DNS** ở nơi mua tên miền, thêm từng bản ghi với đúng **Type, Name (Host), Value** như Resend ghi.
+   - Ô Name: nếu Resend ghi `send` hay `resend._domainkey` thì nhập y vậy. Nhiều trang DNS tự thêm tên miền phía sau; đừng nhập cả tên miền nếu trang đã tự thêm.
+   - Bản ghi `MX` có ô Priority: nhập số Resend ghi (thường là 10).
+4. Quay lại Resend bấm **Verify**. Thường xong trong vài phút đến vài giờ; trạng thái chuyển **Verified** là được.
+5. **API Keys → Create API Key**, quyền **Sending access**. Copy key (bắt đầu bằng `re_`); key chỉ hiện một lần.
 
-Email gửi từ địa chỉ `@gmail.com` qua Mailjet có thể vào mục Spam. Khi test, nhớ xem cả Spam. Tài khoản Mailjet mới đôi khi bị xét duyệt trước khi được gửi; nếu Mailjet báo vậy, làm theo hướng dẫn của họ.
+Không dùng Gmail SMTP: gói Free của Render chặn các cổng SMTP (25, 465, 587), mail sẽ không đi. Resend gửi qua HTTPS nên không bị chặn.
 
-Code cũng hỗ trợ Brevo: đặt `BREVO_API_KEY` thay cho hai key Mailjet.
+Code cũng hỗ trợ Brevo (`BREVO_API_KEY`) và Mailjet (`MAILJET_API_KEY` + `MAILJET_SECRET_KEY`); Resend được dùng trước nếu có key.
 
 ## 3. Render (backend)
 
@@ -42,9 +46,8 @@ Code cũng hỗ trợ Brevo: đặt `BREVO_API_KEY` thay cho hai key Mailjet.
    | Biến | Giá trị |
    |---|---|
    | `DATABASE_URL` | Chuỗi Session pooler ở bước 1 |
-   | `MAILJET_API_KEY` | API Key ở bước 2 |
-   | `MAILJET_SECRET_KEY` | Secret Key ở bước 2 |
-   | `SMTP_FROM` | `SkinRoutine <email-sender-đã-xác-minh@gmail.com>` |
+   | `RESEND_API_KEY` | Key ở bước 2 |
+   | `SMTP_FROM` | `SkinRoutine <no-reply@tên-miền-của-bạn>` (phải đúng tên miền đã Verified trong Resend) |
    | `GOOGLE_CLIENT_ID` | Client ID của Google Sign-in (để trống thì tắt đăng nhập Google) |
    | `OPENROUTER_API_KEY` | Không bắt buộc. Để trống thì AI vẫn trả lời từ tài liệu, chỉ không có AI viết lại câu trả lời và không đọc nhãn từ ảnh |
    | `FRONTEND_URL`, `CORS_ORIGINS` | Tạm để trống, điền ở bước 5 |
@@ -71,11 +74,11 @@ Code cũng hỗ trợ Brevo: đặt `BREVO_API_KEY` thay cho hai key Mailjet.
 - Làm quiz, vào Routine builder, thử trang AI.
 - Đăng xuất rồi đăng nhập lại: routine vẫn còn, tức là database Supabase đang hoạt động.
 
-Nếu không nhận được mail: Render → **Logs**, tìm dòng `Mailjet refused email`. Mailjet ghi rõ lý do, thường là sender chưa xác nhận hoặc key sai.
+Nếu không nhận được mail: Render → **Logs**, tìm dòng `Resend refused email`. Resend ghi rõ lý do, thường là tên miền chưa Verified, `SMTP_FROM` khác tên miền, hoặc key sai.
 
 ## Lưu ý khi dùng gói miễn phí
 
 - **Render Free ngủ** sau khoảng 15 phút không có request; lần mở đầu tiên sau đó phải chờ khoảng 1 phút. Trước khi demo, mở trang vài phút trước.
 - **Supabase Free tạm dừng project** nếu lâu không dùng; vào dashboard bấm *Restore* là chạy lại.
-- **Mailjet Free**: khoảng 200 email mỗi ngày.
+- **Resend Free**: 100 email mỗi ngày, 3.000 mỗi tháng.
 - Backend chạy **một tiến trình** (lệnh khởi động trong `render.yaml`): AI giữ chỉ mục tìm kiếm và giới hạn số lần gọi mô hình mỗi ngày trong bộ nhớ. Đừng thêm `--workers`.

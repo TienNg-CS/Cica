@@ -1,4 +1,4 @@
-"""Outgoing email, through the first one configured: the Brevo HTTP API, the Mailjet HTTP API, SMTP.
+"""Outgoing email, through the first one configured: the Resend, Brevo or Mailjet HTTP API, SMTP.
 With none, messages are written to the server log (development). The HTTP APIs work on hosts that
 block SMTP ports, such as Render's free plan."""
 
@@ -31,6 +31,21 @@ def _send_brevo(to: str, subject: str, body: str, client: httpx.Client | None = 
         log.exception("Could not send email to %s through Brevo", to)
 
 
+RESEND_URL = "https://api.resend.com/emails"
+
+
+def _send_resend(to: str, subject: str, body: str) -> None:
+    payload = {"from": settings.smtp_from, "to": [to], "subject": subject, "text": body}
+    headers = {"Authorization": f"Bearer {settings.resend_api_key}"}
+    try:
+        resp = httpx.post(RESEND_URL, json=payload, headers=headers, timeout=15)
+        if resp.status_code >= 300:
+            # Resend explains the problem in the body (domain not verified, bad key, ...).
+            log.error("Resend refused email to %s: HTTP %s %s", to, resp.status_code, resp.text[:300])
+    except httpx.HTTPError:
+        log.exception("Could not send email to %s through Resend", to)
+
+
 MAILJET_URL = "https://api.mailjet.com/v3.1/send"
 
 
@@ -59,6 +74,9 @@ def _send_mailjet(to: str, subject: str, body: str) -> None:
 
 
 def send(to: str, subject: str, body: str) -> None:
+    if settings.resend_api_key:
+        _send_resend(to, subject, body)
+        return
     if settings.brevo_api_key:
         _send_brevo(to, subject, body)
         return
