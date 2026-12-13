@@ -2974,20 +2974,19 @@ def _handle_chat_inner(
                 ),
             )
 
-    # 6. Routine Advisory (paused when AI_ROUTINE_BUILDER_ENABLED=false)
+    # 6. Routine Advisory (when AI auto routine-frame builder is off, hand off cleanly to Routine Builder & step-by-step product search)
     if not routine_on:
         return AiChatResponse(
             intent="routine_advisory",
             builder_handoff_url="/builder",
             inline_prompt=_paused_routine_next_steps(request, combined_text),
             reply=T(
-                "Tính năng **AI tự động lên khung routine** hiện đang tạm đóng để nâng cấp thuật toán.\n\n"
-                "Trong lúc này, bạn có thể:\n"
-                "- Mở **Routine builder** bên dưới để tự ghép sản phẩm và chấm điểm kích ứng Full INCI.\n"
-                "- Hoặc nhắn ngay tại đây để mình **tìm/gợi ý từng sản phẩm từ kho "
-                f"{catalog_count} SKU** *(VD: \"Gợi ý sữa rửa mặt cho da dầu dưới 300k\")*, **so sánh 2 chai**, **check tương khắc hoạt chất**, hay hỏi **thứ tự thoa chuẩn** nhé!",
-                "The **AI automatic routine builder** is temporarily paused while we upgrade its algorithm.\n\n"
-                f"In the meantime, you can open the **Routine builder** below to assemble and score your products, or ask me right here to **search/compare our {catalog_count}-SKU catalog**, **check active conflicts**, or answer **skincare & layering questions**!",
+                "Bạn có thể mở **Routine builder** bên dưới để tự ghép sản phẩm và chấm điểm tương khắc Full INCI theo hồ sơ da của mình!\n\n"
+                "Hoặc nhắn ngay tại đây để mình hỗ trợ:\n"
+                f"- **Tìm/gợi ý từng sản phẩm từ kho {catalog_count} SKU** *(VD: \"Gợi ý sữa rửa mặt cho da dầu dưới 300k\")*\n"
+                "- **So sánh 2 chai**, **tìm bản dupe**, **check tương khắc hoạt chất**, **khám routine hiện tại**, hay hỏi **thứ tự thoa chuẩn** nhé!",
+                "Open the **Routine builder** below to assemble your products and check Full INCI conflicts against your skin profile!\n\n"
+                f"Or ask me right here to **search/compare our {catalog_count}-SKU catalog**, **find dupes**, **audit your current routine**, **check active conflicts**, or answer **skincare & layering questions**!",
             ),
         )
 

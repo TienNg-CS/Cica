@@ -287,5 +287,22 @@ def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one(
         r10 = handle_chat(AiChatRequest(message=":))))", profile=prof), db)
         assert r10.intent == "chitchat"
         assert r10.refusal is False
+
+        # 11. Makeup/routine typo ('make up có ảnh hưởng gì routien hong cậu') must retrieve KB, never refuse
+        r11 = handle_chat(AiChatRequest(message="make up có ảnh hưởng gì routien hong cậu", profile=prof), db)
+        assert r11.intent == "knowledge_qa"
+        assert r11.refusal is False
+        assert len(r11.citations) >= 1
+
+        # 12. Makeup remover query with makeup ('nếu có make nên dùng tẩy trang nào') prioritizes cleansing oil/balm over micellar water
+        r12 = handle_chat(AiChatRequest(message="nếu có make nên dùng tẩy trang nào", profile=prof), db)
+        assert r12.intent == "product_handoff"
+        assert len(r12.products) >= 1
+        top_name = r12.products[0].name.lower()
+        assert any(k in top_name for k in ("oil", "balm", "dầu", "sáp")), f"Expected oil/balm top pick, got {r12.products[0].name}"
+
+        # 13. Routine-frame handoff no longer mentions paused/disabled notice
+        r13 = handle_chat(AiChatRequest(message="Lên khung routine cho da dầu mụn", profile=prof), db)
+        assert "tạm đóng" not in r13.reply.lower()
     finally:
         db.close()

@@ -749,7 +749,7 @@ export function AiClient({
       </Card>
 
       <p className="border-t px-1 pt-2.5 text-xs leading-relaxed text-muted-foreground">
-        {t("Tính năng AI tự lên khung routine đang tạm đóng để nâng cấp — bạn có thể tự ghép & chấm điểm Full INCI trong", "AI auto routine building is temporarily paused for upgrades — assemble & score products in the")}{" "}
+        {t("Tự ghép sản phẩm & chấm điểm tương khắc Full INCI trong", "Assemble products & score Full INCI conflicts in the")}{" "}
         <Link href="/builder" className="font-medium text-primary underline-offset-4 hover:underline">
           Routine builder
         </Link>
