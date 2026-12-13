@@ -978,6 +978,11 @@ FOLLOWUP_CUES = (
     "ket hop voi", "mix voi", "so voi", "bao lau", "nong do", "cach dung", "may lan",
     "co bi", "dung buoi", "sang hay toi", "what about", "how about", "can i mix",
 )
+# 'Mấy ngày thì được dùng retinol lại?' after 'Mình vừa đi laser về': the active is named, but when to
+# start it again depends on what the earlier turn said happened.
+_RESUME_RE = re.compile(
+    r"\b(?:dung|boi|xai|thoa)\b(?:\s+[a-z0-9]+){0,3}\s+lai\b|\b(?:tro lai|quay lai)\b|\b(?:resume|again)\b"
+)
 
 
 def _prefer_hits_mentioning(hits: list[dict], active_ids: list[int]) -> list[dict]:
@@ -1012,7 +1017,8 @@ def _resolve_followup_context(
     wants_pair_from_prev = len(mentioned_now) == 1 and (
         has_cue(INTERACTION_CUES, folded) or has_cue(COMPARE_CUES, folded)
     )
-    if not (is_followup or wants_pair_from_prev):
+    resumes_after_prev = bool(mentioned_now) and len(folded.split()) <= 14 and bool(_RESUME_RE.search(folded))
+    if not (is_followup or wants_pair_from_prev or resumes_after_prev):
         return mentioned_now, message
 
     prior_user_msgs = [t.text for t in reversed(history) if t.role == "user"][:4]
@@ -1044,7 +1050,7 @@ def _resolve_followup_context(
     elif prior_actives and not mentioned_now:
         ctx_names = " ".join(re.sub(r"^#\d+\s+", "", kb.names[a]) for a in prior_actives[:2])
         rag_query = f"{ctx_names} {message}".strip()
-    elif not mentioned_now and prior_user_msgs:
+    elif prior_user_msgs and (not mentioned_now or resumes_after_prev):
         rag_query = f"{prior_user_msgs[0]} {message}".strip()
     else:
         rag_query = message
