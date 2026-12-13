@@ -110,6 +110,7 @@ def _analyze(product: Product) -> ProductAnalysis:
     result = ProductAnalysis(product=product)
     declared = {spec.name: spec.percent for spec in product.actives}
     line = kb.one_percent_line(product.ingredients)
+    spf = kb.is_spf_product(product.category.value, product.name)
 
     for position, raw in enumerate(product.ingredients):
         ing = kb.normalize_inci(raw)
@@ -120,7 +121,7 @@ def _analyze(product: Product) -> ProductAnalysis:
             percent = declared.get(d.cls)
             if percent is None:
                 percent = kb.inci_percent(raw)
-            if kb.is_trace(d.cls, position, line, declared, raw):
+            if kb.is_trace(d.cls, position, line, declared, raw, spf):
                 result.trace_actives.setdefault(d.cls, []).append(raw)
             else:
                 points = kb.adjust_points(d.cls, d.points, percent)
@@ -155,7 +156,6 @@ def _analyze(product: Product) -> ProductAnalysis:
 
     # UV filters make a sunscreen step only in a sunscreen or a product sold with an SPF; elsewhere
     # (titanium dioxide in a clay mask, zinc oxide in a healing cream) they are pigments or minor.
-    spf = product.category == Category.sunscreen or kb.SPF_NAME.search(product.name.lower()) is not None
     if ActiveClass.uv_filter in result.actives and not spf:
         del result.actives[ActiveClass.uv_filter]
         result.trace_actives.setdefault(ActiveClass.uv_filter, [])

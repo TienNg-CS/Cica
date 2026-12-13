@@ -370,7 +370,9 @@ def _run_react_and_stream_suite(session: Session, user_id: int, custom_pid: str)
     parsed1 = json.loads(raw1)
     passages1 = parsed1.get("passages", [])
     combined_p1 = "\n".join(p.get("content", "") + "\n" + p.get("safety", "") for p in passages1)
-    ok_r1 = bool(passages1) and ("mang thai" in combined_p1.lower() or "rxh" in combined_p1.lower()) and any(
+    # The knowledge base is written in English since the translation; the safety note says "pregnancy".
+    has_pregnancy_note = any(w in combined_p1.lower() for w in ("mang thai", "pregnan", "rxh"))
+    ok_r1 = bool(passages1) and has_pregnancy_note and any(
         len(p.get("content", "")) > 750 for p in passages1
     )
     out.append(
@@ -380,7 +382,7 @@ def _run_react_and_stream_suite(session: Session, user_id: int, custom_pid: str)
             ok_r1,
             "ReAct search_pubmed_rag passage length & parent_safety",
             "content > 750 chars (not truncated blindly) and includes safety/pregnancy note",
-            f"max_len={max((len(p.get('content', '')) for p in passages1), default=0)}, has_safety={'mang thai' in combined_p1.lower()}",
+            f"max_len={max((len(p.get('content', '')) for p in passages1), default=0)}, has_safety={has_pregnancy_note}",
             "" if ok_r1 else "react_agent truncates passages at 750 chars and omits parent_safety",
         )
     )

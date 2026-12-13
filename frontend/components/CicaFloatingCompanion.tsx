@@ -4,6 +4,7 @@ import { EyeOffIcon, LeafIcon, MoveIcon, PinIcon, RotateCcwIcon, SparklesIcon, W
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 
+import type { CicaFlightTelemetry } from "@/components/CicaCanvas3D";
 import { Button } from "@/components/ui/button";
 import {
   cicaStatusCopy,
@@ -63,9 +64,11 @@ export function CicaFloatingCompanion({
   const lastCelebrationRef = useRef(celebrationNonce);
   const bubbleTimerRef = useRef<number | null>(null);
 
-  // Floating physics refs (imperative DOM transform for silky 60fps with zero React re-renders)
+  // Floating spring-physics refs (imperative DOM transform for silky 60fps with zero React re-renders)
   const posRef = useRef<PointerPoint>({ x: 0, y: 0 });
+  const velRef = useRef<{ vx: number; vy: number }>({ vx: 0, vy: 0 });
   const targetRef = useRef<PointerPoint>({ x: 0, y: 0 });
+  const flightTelemetryRef = useRef<CicaFlightTelemetry>({ vx: 0, vy: 0, bob: 0 });
   const initializedRef = useRef(false);
   const waypointIdxRef = useRef(0);
   const movingRef = useRef(false);
@@ -194,9 +197,18 @@ export function CicaFloatingCompanion({
       targetRef.current = waypoints[waypointIdxRef.current];
     };
 
-    // Start the first gentle glide 1.5s after entering /ai, then patrol every 5.5s
-    const initialGlideTimer = window.setTimeout(pickNextWaypoint, 1500);
-    const patrolInterval = window.setInterval(pickNextWaypoint, 5500);
+    let patrolTimer: number | null = null;
+    const scheduleNextPatrol = (delayMs?: number) => {
+      if (patrolTimer !== null) window.clearTimeout(patrolTimer);
+      const wait = delayMs ?? Math.round(5200 + Math.random() * 3200);
+      patrolTimer = window.setTimeout(() => {
+        pickNextWaypoint();
+        scheduleNextPatrol();
+      }, wait);
+    };
+
+    // Start first gentle glide 1.5s after entering /ai, then drift organically on random intervals
+    scheduleNextPatrol(1500);
     const onResize = () => initPosition();
     window.addEventListener("resize", onResize);
 
@@ -213,39 +225,49 @@ export function CicaFloatingCompanion({
       const el = wrapperRef.current;
       if (!el) return;
 
-      let bankDeg = 0;
-      if (!movingRef.current) {
-        const speed = moodRef.current === "thinking" ? 2.4 : 1.45;
-        const factor = reducedMotionRef.current ? 1 : Math.min(1, dt * speed);
-        const dx = targetRef.current.x - posRef.current.x;
-        const dy = targetRef.current.y - posRef.current.y;
-        posRef.current.x += dx * factor;
-        posRef.current.y += dy * factor;
+      // Continuous organic figure-8 hover drift so Cica always feels weightless & buoyant
+      const driftX = movingRef.current ? 0 : Math.sin(tSec * 0.62) * 11;
+      const driftY = movingRef.current ? 0 : Math.sin(tSec * 1.24) * 6;
+      const bobNorm = movingRef.current ? 0 : Math.sin(tSec * (moodRef.current === "thinking" ? 2.6 : 1.75));
+      const bobY = bobNorm * 10;
 
-        if (!reducedMotionRef.current) {
-          bankDeg = Math.max(-6, Math.min(6, dx * 0.025));
-          if (now - lastYawUpdate > 140) {
-            lastYawUpdate = now;
-            const desiredYaw = Math.abs(dx) > 12 ? (dx > 0 ? 0.36 : -0.36) : posRef.current.x < window.innerWidth * 0.45 ? 0.24 : -0.22;
-            setFacingYaw(desiredYaw);
-          }
+      if (!movingRef.current) {
+        // Underdamped spring physics: smooth takeoff, curved arc glide, gentle braking overshoot
+        const stiffness = moodRef.current === "thinking" ? 4.4 : 2.5;
+        const damping = moodRef.current === "thinking" ? 3.5 : 2.75;
+        const goalX = targetRef.current.x + driftX;
+        const goalY = targetRef.current.y + driftY;
+        const ax = (goalX - posRef.current.x) * stiffness - velRef.current.vx * damping;
+        const ay = (goalY - posRef.current.y) * stiffness - velRef.current.vy * damping;
+        velRef.current.vx += ax * dt;
+        velRef.current.vy += ay * dt;
+        posRef.current.x += velRef.current.vx * dt;
+        posRef.current.y += velRef.current.vy * dt;
+
+        if (now - lastYawUpdate > 160) {
+          lastYawUpdate = now;
+          const restYaw = posRef.current.x < window.innerWidth * 0.45 ? 0.24 : -0.22;
+          setFacingYaw(restYaw);
         }
+      } else {
+        velRef.current.vx = 0;
+        velRef.current.vy = 0;
       }
 
-      const bobY =
-        reducedMotionRef.current || movingRef.current
-          ? 0
-          : Math.sin(tSec * (moodRef.current === "thinking" ? 2.8 : 2.0)) * 10;
+      // Feed live velocity & buoyancy height directly to the 3D scene for 3D banking, halo & pearl trail
+      flightTelemetryRef.current.vx = velRef.current.vx;
+      flightTelemetryRef.current.vy = velRef.current.vy;
+      flightTelemetryRef.current.bob = -bobNorm; // +1 when visually highest (bobY negative)
 
-      el.style.transform = `translate3d(${Math.round(posRef.current.x)}px, ${Math.round(posRef.current.y + bobY)}px, 0) rotate(${bankDeg.toFixed(2)}deg)`;
+      const bankDeg = Math.max(-5, Math.min(5, velRef.current.vx * 0.012));
+      el.style.transform = `translate3d(${(posRef.current.x).toFixed(1)}px, ${(posRef.current.y + bobY).toFixed(1)}px, 0) rotate(${bankDeg.toFixed(2)}deg)`;
     };
 
     rafId = window.requestAnimationFrame(tick);
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.clearTimeout(initialGlideTimer);
-      window.clearInterval(patrolInterval);
+      if (patrolTimer !== null) window.clearTimeout(patrolTimer);
       window.removeEventListener("resize", onResize);
     };
   }, [visible]);
@@ -396,6 +418,7 @@ export function CicaFloatingCompanion({
                 facingYaw={facingYaw}
                 spinYaw={spinYaw}
                 spinPitch={spinPitch}
+                flightRef={flightTelemetryRef}
                 reducedMotion={reducedMotion}
                 onReady={() => setReady(true)}
                 onError={setErrorReason}

@@ -203,7 +203,10 @@ Trang `/ai` (`POST /ai/chat`) trả lời từ `backend/app/ai/`:
 - **Lên routine**: mô tả làn da/mục tiêu (hoặc nói rõ "lên routine") thì bộ giải CP-SAT chọn hoạt chất và lịch skin cycling, kiểm 22 luật an toàn. Câu hỏi dạng "… là sao?", "how do I …" được trả lời từ tài liệu, không tự tạo routine. Tính năng này đang tạm đóng (`AI_ROUTINE_BUILDER_ENABLED=false`): khi đó `POST /ai/solve` trả 503, còn chat báo tạm đóng và đưa nút gợi ý sữa rửa mặt, kem dưỡng, kem chống nắng theo loại da người dùng đã nói.
 - Hỏi "Niacinamide là gì?" trả hồ sơ hoạt chất bằng lời dễ hiểu (mức Dịu/Tiêu chuẩn/Mạnh, có hợp da mụn nấm không). Mục "Nguồn trích dẫn (PubMed)" của tài liệu chỉ đứng đầu khi người dùng hỏi về nguồn hay nghiên cứu.
 - Mang thai/cho con bú, mụn nang, bệnh da nền: dừng và khuyên gặp bác sĩ. Câu phủ định ("mình không mang thai", "không phải mụn nang") không bị chặn; câu còn lưỡng lự ("không biết có phải mụn nang không") vẫn bị chặn.
-- Câu hỏi nối tiếp như "Vậy dùng chung với vitamin C được không?" được ghép với hoạt chất nhắc ở tin nhắn trước (trừ hoạt chất người dùng nói là không dùng được).
+- **Hỏi nối tiếp trong cùng cuộc trò chuyện** (`backend/app/ai/followup.py`): trình duyệt gửi kèm 10 tin nhắn gần nhất (và id các sản phẩm đã hiện), không lưu gì giữa các cuộc trò chuyện. Câu ngắn không có chủ đề riêng được hiểu theo câu trước:
+  - "Vậy dùng chung với vitamin C được không?" ghép với hoạt chất nhắc ở tin trước (trừ hoạt chất người dùng nói là không dùng được); "Retinol là gì?" → "Dùng buổi sáng được không?" vẫn tìm tài liệu về retinol; "Tại sao KCN bị vón cục?" → "Khắc phục thế nào?" tìm theo câu hỏi trước.
+  - Sau khi gợi ý sản phẩm: "Cái nào dưới 200k?", "Có loại nào không hương liệu không?" giữ loại sản phẩm và loại da; "Còn kem dưỡng thì sao?" đổi loại nhưng giữ loại da; "Cái thứ 2 có hợp da nhạy cảm không?" kiểm tra đúng sản phẩm thứ 2 đã hiện; "Rẻ hơn nữa" chỉ lấy sản phẩm rẻ hơn cái rẻ nhất đã hiện, kho không có thì nói rõ và đưa các lựa chọn rẻ nhất.
+  - Loại da người dùng kể trước ("Da mình khô và nhạy cảm") được dùng cho lần tìm sản phẩm sau ("Gợi ý kem chống nắng").
 - Câu hỏi về ăn uống, viên uống ("uống collagen", "cà phê") chỉ được trả lời từ đoạn tài liệu nói về chế độ ăn; không có thì từ chối, không trả hồ sơ hoạt chất bôi ngoài da.
 
 Không có key OpenRouter thì trợ lý vẫn chạy: trả nguyên đoạn tài liệu phù hợp nhất. Có key thì model viết lại câu trả lời gọn hơn, chỉ từ các đoạn đã tìm được; trích dẫn nào không nằm trong các đoạn đó bị xoá.
@@ -217,6 +220,8 @@ Không có key OpenRouter thì trợ lý vẫn chạy: trả nguyên đoạn tà
 | `AI_CHAT_LLM_PER_DAY` | `500` | Số câu trả lời được gọi model trong 24 giờ cho cả hệ thống (`/ai/chat` không cần đăng nhập); quá mức thì trả lời offline |
 
 Đánh giá chất lượng tìm kiếm: `cd backend && python tests/eval_rag_52.py` (bộ câu gốc, bộ câu diễn đạt khác + tiếng Anh, và câu lạc đề).
+
+Đánh giá toàn bộ khung chat: `cd backend && python tests/eval_chat.py` chạy 135 ca qua `handle_chat` như trình duyệt gọi (câu không dấu, teencode, câu dài, tiếng Anh, an toàn y khoa, lạc đề, tìm sản phẩm có ràng buộc giá/loại da/thành phần, hội thoại nhiều lượt) và in tỉ lệ đạt từng nhóm, Hit@1/Hit@3/MRR của trích dẫn, tỉ lệ từ chối nhầm, chặn y khoa nhầm, cùng danh sách ca trượt. Ca nào gần trùng câu hỏi đã dùng để dựng index (`section_questions.json`) được liệt kê riêng và có chỉ số `pass_rate_no_leak` không tính chúng. `tests/test_eval_gate.py` (chạy cùng `pytest` và GitHub Actions) báo lỗi khi một chỉ số tụt quá 0,02 so với `tests/eval_baseline.json`; sau khi cải thiện có chủ đích thì chạy `python tests/eval_chat.py --update-baseline`. Ca vòng 1 đã được dùng để sửa lỗi nên không còn là câu "chưa thấy"; `fresh_pass_rate` chỉ chấm vòng 2 (viết sau đợt sửa, chưa chỉnh theo). Khi sửa theo một ca vòng 2 thì đánh dấu `tuned=True` và viết thêm vòng mới để vẫn có số đo khách quan.
 
 ## Tài khoản
 
