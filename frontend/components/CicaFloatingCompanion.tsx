@@ -418,12 +418,12 @@ export function CicaFloatingCompanion({
         className="group pointer-events-none fixed top-0 left-0 flex flex-col items-center will-change-transform"
         style={{ width: "clamp(132px, 14vw, 176px)" }}
       >
-        {/* Floating glassmorphism speech bubble */}
+        {/* Floating speech bubble anchored above stage (absolute so appearing/disappearing never shifts Cica!) */}
         {bubbleVisible && bubbleText && (
           <div
             className={cn(
-              "pointer-events-auto mb-1 max-w-[14.5rem] rounded-2xl border border-primary/25 bg-card/92 px-3 py-1.5 text-xs leading-snug font-medium text-foreground shadow-md backdrop-blur-md transition-all",
-              bubbleOnLeft ? "self-end" : "self-start",
+              "pointer-events-auto absolute bottom-full mb-1.5 w-max max-w-[14.5rem] rounded-2xl border border-primary/25 bg-card/96 px-3 py-1.5 text-xs leading-snug font-medium text-foreground shadow-md transition-opacity",
+              bubbleOnLeft ? "right-0" : "left-0",
             )}
           >
             <div className="flex items-start gap-1.5">
@@ -498,7 +498,7 @@ export function CicaFloatingCompanion({
         {/* Subtle hover pill controls: Move handle + Float/Park + Reset angle + Hide */}
         <div
           className={cn(
-            "pointer-events-auto mt-0.5 flex items-center gap-0.5 rounded-full border border-border/70 bg-card/90 px-1.5 py-0.5 shadow-sm backdrop-blur-md transition-opacity duration-200",
+            "pointer-events-auto mt-0.5 flex items-center gap-0.5 rounded-full border border-border/70 bg-card/96 px-1.5 py-0.5 shadow-sm transition-opacity duration-200",
             "opacity-85 md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100",
           )}
         >

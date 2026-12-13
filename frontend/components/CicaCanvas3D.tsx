@@ -365,6 +365,16 @@ export default function CicaCanvas3D({
                   const std = mat as THREE.MeshStandardMaterial;
                   std.envMap = studioEnvTex;
                   std.envMapIntensity = 1.4;
+                  // Replace expensive multi-pass transmission (which re-renders the whole skinned Cica scene twice per frame)
+                  // with single-pass glossy translucent glass so FPS stays locked at 60fps
+                  const phys = std as THREE.MeshPhysicalMaterial;
+                  if (phys.isMeshPhysicalMaterial && phys.transmission > 0) {
+                    phys.transmission = 0;
+                    phys.transparent = true;
+                    phys.opacity = 0.76;
+                    phys.clearcoat = Math.max(phys.clearcoat, 1.0);
+                    phys.clearcoatRoughness = Math.min(phys.clearcoatRoughness, 0.06);
+                  }
                   std.needsUpdate = true;
                 }
               }
