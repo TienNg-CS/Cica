@@ -735,10 +735,10 @@ export default function CicaCanvas3D({
       } else {
         skincareOrbitGroup.visible = true;
         const isThinking = moodRef.current === "thinking";
-        const ramp = Math.min(1, delta * 3.8);
-        currentOrbitSpeed = THREE.MathUtils.lerp(currentOrbitSpeed, isThinking ? 4.2 : 0.65, ramp);
-        currentSpinMult = THREE.MathUtils.lerp(currentSpinMult, isThinking ? 3.2 : 1.0, ramp);
-        currentBobFreq = THREE.MathUtils.lerp(currentBobFreq, isThinking ? 4.6 : 1.9, ramp);
+        const ramp = Math.min(1, delta * 4.2);
+        currentOrbitSpeed = THREE.MathUtils.lerp(currentOrbitSpeed, isThinking ? 6.4 : 0.65, ramp);
+        currentSpinMult = THREE.MathUtils.lerp(currentSpinMult, isThinking ? 4.8 : 1.0, ramp);
+        currentBobFreq = THREE.MathUtils.lerp(currentBobFreq, isThinking ? 5.6 : 1.9, ramp);
         currentBobAmp = THREE.MathUtils.lerp(currentBobAmp, isThinking ? 0.09 : 0.055, ramp);
         currentOrbitScale = THREE.MathUtils.lerp(currentOrbitScale, isThinking ? 1.07 : 1.0, ramp);
         currentThinkLift = THREE.MathUtils.lerp(currentThinkLift, isThinking ? 0.06 : 0, ramp);
