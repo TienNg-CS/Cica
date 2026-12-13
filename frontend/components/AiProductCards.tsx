@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangleIcon, ExternalLinkIcon, FlaskConicalIcon, MoonIcon, PlusIcon, SearchIcon, ShoppingBagIcon, SunIcon } from "lucide-react";
+import { AlertTriangleIcon, ExternalLinkIcon, FlaskConicalIcon, MoonIcon, PlusIcon, SearchIcon, ShoppingBagIcon, SparklesIcon, SunIcon } from "lucide-react";
 import Link from "next/link";
 
 import { Badge } from "@/components/ui/badge";
@@ -47,15 +47,31 @@ export function AiProductCards({ products }: { products: AiProductCardData[] }) 
             <div className="min-w-0 flex-1">
               <div className="flex items-start justify-between gap-1.5">
                 <span className="truncate font-semibold text-primary">{p.brand}</span>
-                <Badge variant="outline" className={cn("num shrink-0 px-1.5 py-0 text-[11px]", fitBadgeStyle(p.fit_score))}>
-                  {p.fit_score}/100
-                </Badge>
+                <div className="flex shrink-0 items-center gap-1">
+                  {typeof p.dupe_similarity === "number" && (
+                    <Badge
+                      variant="outline"
+                      className="num gap-0.5 border-violet-500/40 bg-violet-500/10 px-1.5 py-0 text-[11px] font-semibold text-violet-700 dark:text-violet-300"
+                    >
+                      <SparklesIcon className="size-2.5" />
+                      {t(`Dupe ${p.dupe_similarity}%`, `Dupe ${p.dupe_similarity}%`)}
+                    </Badge>
+                  )}
+                  <Badge variant="outline" className={cn("num px-1.5 py-0 text-[11px] font-semibold", fitBadgeStyle(p.fit_score))}>
+                    {t(`Hợp da ${p.fit_score}%`, `${p.fit_score}% Match`)}
+                  </Badge>
+                </div>
               </div>
               <p className="mt-0.5 line-clamp-2 font-medium leading-snug text-foreground">{p.name}</p>
               <div className="mt-1 flex flex-wrap items-center gap-1.5 text-muted-foreground">
                 <span className="num font-semibold text-foreground">
                   {p.price_vnd ? formatVnd(p.price_vnd) : t("Chưa có giá", "N/A")}
                 </span>
+                {typeof p.price_savings_vnd === "number" && p.price_savings_vnd > 0 && (
+                  <span className="num rounded bg-emerald-500/12 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
+                    {t(`Tiết kiệm ${formatVnd(p.price_savings_vnd)}`, `Save ${formatVnd(p.price_savings_vnd)}`)}
+                  </span>
+                )}
                 {p.size && <span>• {p.size}</span>}
                 <span>• {p.category_label}</span>
               </div>
@@ -82,6 +98,12 @@ export function AiProductCards({ products }: { products: AiProductCardData[] }) 
                   </Badge>
                 )}
               </div>
+            )}
+
+            {p.shared_ingredients && p.shared_ingredients.length > 0 && (
+              <p className="line-clamp-1 text-[11px] font-medium text-violet-700 dark:text-violet-300">
+                {t("Chung INCI:", "Shared INCI:")} {p.shared_ingredients.slice(0, 3).join(", ")}
+              </p>
             )}
 
             {p.fit_reasons.length > 0 && (

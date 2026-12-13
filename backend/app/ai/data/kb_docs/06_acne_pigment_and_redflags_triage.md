@@ -1,64 +1,72 @@
 ---
 doc_id: KB-DIAG-02
 doc_type: diagnosis_rubrics
-title: Bản đồ 8 Vấn đề da chuẩn trên hệ thống, Cây nhận diện Mụn & Sắc tố (PIE/PIH/Nám) & Cờ đỏ Y khoa bắt buộc gặp Bác sĩ
-tags: [8 van de da, 8 moi lo, trieu chung, mun, acne, lo chan long, lo chan long to, hinh giot nuoc, mun dau den, pores, tham sam, dark spots, da xin mau, dullness, xin vang, thieu nuoc bong troc, dehydration, lao hoa nep nhan, aging, nep nhan dong, nep nhan tinh, nep nhan thieu am, do de kich ung, redness, bong dau, oiliness, nhan dien mun, phan biet mun, soi ba nhon, mun an, mun viem, mun boc, mun nang, mun nam, malassezia, phan biet tham nam, diascopy, an ngon tay, pie, pih, nam nong, nam chan sau, bot hori, tan nhang, co do y khoa, rosacea, mang thai, corticoid, bac si da lieu]
-source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed/AAD)
-source: Reynolds RV et al. (JAAD 2024); Tan MG et al. (JDT 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024); Lee SJ et al. (Dermatol Surg 2016); Parvar SY et al. (JCD 2023); Wang Z et al. (JCD 2026); Ahn B et al. (JCD 2019); Coban I et al. (JCD 2025); Peng JH, Peng HP (JCD 2023)
-source_id: PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138 | PMID:26918966 | PMID:36440737 | PMID:42152519 | PMID:30697896 | PMID:40304112 | PMID:36994554
+title: Standard 8 Skin Concerns Map, Acne & Pigmentation (PIE/PIH/Melasma) Identification Trees & Medical Red Flags
+tags: [8 skin concerns, symptoms, acne, enlarged pores, teardrop pores, blackheads, pores, dark spots, hyperpigmentation, dullness, sallow skin, dehydration, flaking, aging, wrinkles, dynamic wrinkles, static wrinkles, dehydration lines, redness, sensitivity, oiliness, sebaceous filaments, closed comedones, inflammatory acne, nodular acne, cystic acne, fungal acne, malassezia, diascopy, finger press test, pie, pih, epidermal melasma, dermal melasma, hori nevus, freckles, medical red flags, rosacea, perioral dermatitis, pregnancy, steroid-damaged skin, dermatologist, 8 van de da, mun, lo chan long, tham sam, da xin mau, thieu nuoc bong troc, lao hoa nep nhan, do de kich ung, bong dau, soi ba nhon, mun an, mun viem, mun boc, mun nang, mun nam, nam nong, nam chan sau, bot hori, tan nhang, co do y khoa, mang thai, corticoid, bac si da lieu]
+source_type: Academically Verified Curated Guide (Curated + PubMed/AAD)
+source: Reynolds RV et al. (JAAD 2024); Tan MG et al. (JDT 2022); Gan C, Rodrigues M (AJCD 2024); Martínez-Ortega JI et al. (Cureus 2024); Schachner LA et al. (JCD 2023); Aneri V et al. (Actas Dermosifiliogr 2024); Lee SJ et al. (Dermatol Surg 2016); Parvar SY et al. (JCD 2023); Wang Z et al. (JCD 2026); Ahn B et al. (JCD 2019); Coban I et al. (JCD 2025); Peng JH, Peng HP (JCD 2023)
+source_id: PMID:38300170 | PMID:34525885 | PMID:38896402 | PMID:39664138 | PMID:37605504 | PMID:38972576 | PMID:26918966 | PMID:36440737 | PMID:42152519 | PMID:30697896 | PMID:40304112 | PMID:36994554
 source_url: https://pubmed.ncbi.nlm.nih.gov/34525885/
 ---
 
-## 1. Bản đồ 8 Vấn đề da chuẩn trên hệ thống & Các nhánh lâm sàng đi kèm
-Hệ thống tổ chức toàn bộ nhu cầu chăm sóc da OTC theo **8 vấn đề da chính thức** (đồng bộ giữa Hồ sơ làn da, Skin Quiz, bộ lọc sản phẩm và kho tri thức RAG):
-1. **Mụn (`acne`)**: Gồm mụn không viêm (mụn ẩn, đầu trắng), mụn viêm nhẹ–vừa (sẩn đỏ, mụn mủ nhỏ) và mụn nấm *Malassezia* (cần lọc FA-Safe); mụn bọc/nang sâu mức 3 thuộc cờ đỏ y khoa.
-2. **Lỗ chân lông, mụn đầu đen (`pores`)**: Lỗ chân lông to do dầu thừa hoặc lão hóa, mụn đầu đen hở miệng và phân biệt với sợi bã nhờn sinh lý.
-3. **Thâm, sạm (`dark_spots`)**: Gồm thâm đỏ sau mụn (PIE), thâm đen/nâu sau mụn (PIH), tàn nhang và nám nông/nám mảng (nám chân sâu/Bớt Hori cần bác sĩ da liễu).
-4. **Da xỉn màu (`dullness`)**: Da kém rạng rỡ, xỉn vàng do stress oxy hóa, đường hóa (*Glycation*) hoặc dày sừng bề mặt.
-5. **Thiếu nước, bong tróc (`dehydration`)**: Da khô thiếu dầu, da thiếu nước tiết dầu bù (tăng TEWL) hoặc bong vảy do thời tiết hanh khô/điều hòa.
-6. **Lão hoá, nếp nhăn (`aging`)**: Quang lão hóa (*Photoaging* do tia UVA/MMPs), suy giảm collagen sau tuổi 25, nếp nhăn mảnh và kém đàn hồi.
-7. **Đỏ, dễ kích ứng (`redness`)**: Da nhạy cảm bẩm sinh (IFSI), vỡ hàng rào bảo vệ mắc phải sau treatment mạnh, hoặc viêm da tiếp xúc; cần phân biệt với bệnh lý Rosacea/nhiễm corticoid.
-8. **Bóng dầu (`oiliness`)**: Tuyến bã nhờn hoạt động mạnh toàn mặt hoặc vùng chữ T, cần chọn kết cấu mỏng ráo và kiềm dầu êm tránh tiết dầu bù.
+## 1. Standard 8 Skin Concerns Map & Clinical Subtypes
+The system organizes all OTC skincare needs into **8 official skin concerns** (synchronized across the Skin Profile, Skin Quiz, product filters, and RAG knowledge base):
+1. **Acne (`acne`)**: Includes non-inflammatory acne (closed comedones, whiteheads), mild-to-moderate inflammatory acne (erythematous papules, small pustules), and *Malassezia* folliculitis (requires FA-Safe filtering); Grade 3 nodular/cystic acne is a medical red flag.
+2. **Enlarged Pores & Blackheads (`pores`)**: Enlarged pores driven by excess sebum or aging, open comedones (blackheads), and differentiation from physiological sebaceous filaments.
+3. **Dark Spots & Hyperpigmentation (`dark_spots`)**: Includes post-inflammatory erythema (PIE), post-inflammatory hyperpigmentation (PIH), freckles, and epidermal/patchy melasma (dermal melasma / Hori's nevus requires a dermatologist).
+4. **Dullness (`dullness`)**: Lack of radiance and sallow yellowing caused by oxidative stress, glycation, or surface hyperkeratosis.
+5. **Dehydration & Flaking (`dehydration`)**: Lipid-deficient dry skin, dehydrated skin with compensatory sebum overproduction (elevated TEWL), or scaling triggered by dry weather/air conditioning.
+6. **Aging & Wrinkles (`aging`)**: Photoaging (UVA-induced MMPs), post-25 collagen decline, fine lines, and loss of elasticity.
+7. **Redness & Sensitivity (`redness`)**: Inherent sensitive skin (IFSI), acquired barrier disruption following aggressive actives, or contact dermatitis; must be differentiated from clinical Rosacea or topical corticosteroid-damaged skin.
+8. **Oiliness (`oiliness`)**: Hyperactive sebaceous glands across the full face or T-zone, requiring lightweight, matte textures and gentle sebum regulation to avoid rebound oiliness.
 
-## 2. Cây nhận diện 6 dạng tổn thương thuộc nhóm Mụn & Lỗ chân lông
-Đối chiếu đúng dạng tổn thương trước khi chọn hoạt chất giúp tránh xử lý sai hướng (theo phân độ lâm sàng AAD 2024 — `PMID:38300170` và đặc trưng lâm sàng *Malassezia* — `PMID:39664138`):
-1. **Sợi bã nhờn (*Sebaceous Filaments*)**: Chấm li ti trắng ngà/xám nhạt xếp đều tăm tắp ở cánh mũi, cằm, sờ phẳng mịn — là **sinh lý bình thường**, không phải bệnh mụn và không bao giờ nặn sạch vĩnh viễn.
-2. **Mụn đầu đen & Mụn ẩn (Mụn không viêm)**: Nốt nhỏ không đỏ đau; đầu đen hở miệng bị oxy hóa đen (nhóm *Lỗ chân lông, mụn đầu đen*); mụn ẩn gồ nhẹ dưới da cùng màu da, sờ thấy cộm lợn cợn.
-3. **Mụn sẩn đỏ & Mụn mủ nhỏ (Mụn viêm mức 1–2)**: Nốt đỏ sưng gồ lên, ấn hơi tức, có thể có chấm mủ trắng nhỏ trên đỉnh (< ~25 nốt, chưa ăn sâu thành cục lớn).
-4. **Mụn bọc / Mụn nang sâu (Mụn mức 3 — 🛑 CỜ ĐỎ Y KHOA)**: Cục viêm lớn, cứng hoặc mềm chứa mủ sâu dưới da, đau nhức, mọc thành mảng nguy cơ cao để lại sẹo rỗ → **ngưng tự xử lý OTC, đi khám bác sĩ da liễu ngay**.
-5. **Mụn nấm *Malassezia***: Nốt sần/mủ nhỏ **đồng dạng 1–2 mm** mọc thành cụm ở trán, chân tóc, quai hàm, lưng ngực; **NGỨA râm ran tăng khi đổ mồ hôi**; bôi phác đồ mụn thường hoặc kem giàu dầu béo dễ nặng hơn (`PMID:39664138`).
-6. **Mụn kích ứng / dị ứng mỹ phẩm**: Nổi ồ ạt mụn nước li ti kèm đỏ rát, ngứa nóng ngay sau 1–3 ngày dùng sản phẩm mới ở cả vùng da vốn nhẵn mịn.
+## 1B. Priority Order for Coexisting Skin Concerns (Triage Pyramid)
+Per the consensus on barrier preservation in acne and pigment management by **Schachner LA et al. (*JCD* 2023 — `PMID:37605504`)** and the retinoid irritation management consensus by **Aneri V et al. (*Actas Dermosifiliogr* 2024 — `PMID:38972576`)**, never stack 4–5 targeted treatments simultaneously when multiple concerns coexist—address them via a **4-tier priority pyramid** (which also governs the system's Routine Builder safety lock):
+1. **Tier 1 (ABSOLUTE Priority #1) — `Redness & Sensitivity` (Barrier Disruption) & Acute `Dehydration & Flaking` *(+ FA-Safe lock if Fungal Acne is present)***: When skin is stinging, burning, or flaking with erythema, any acid, BPO, or retinoid amplifies irritation and worsens PIH (`PMID:37605504`). The system automatically promotes **Barrier Repair (`Ceramides 3:1:1, B5, Ectoin, HA`) to Priority #1** for 2–4 weeks before reintroducing targeted actives.
+2. **Tier 2 — `Acne` (Inflammatory First, Comedonal Second) & `Oiliness`**: Extinguish active inflammation first to cut off new PIE/PIH and atrophic scarring, while shifting to lightweight, non-greasy textures (`Gel/Fluid`) to prevent rebound sebum.
+3. **Tier 3 — `Dark Spots` (Red PIE → Brown PIH/Melasma) + `Enlarged Pores & Blackheads` + `Dullness`**: Once the skin baseline is calm and active inflammatory breakouts have subsided, focus on pigment and pores using **multi-tasking actives** to minimize product count: *Acne + PIE/PIH + Mild Redness* → `Azelaic Acid + TXA + Niacinamide (B3) 2–5%`; *Closed Comedones + Pores + Oil* → `BHA/LHA + Niacinamide`; *PIH + Dullness* → `AM Vitamin C + High-UVA Sunscreen`.
+4. **Tier 4 (Long-Term Horizon) — `Aging & Wrinkles`**: Introduce `Retinol/Retinal`, `Glycolic Acid`, or `Bio-Spicule` once Tiers 1–2 are fully stabilized; if skin is both aging and sensitive, choose the gentle pathway (`Bakuchiol + Peptides + NAD+ + Sunscreen`).
+- **"1 Primary + Max 1–2 Secondary" Rule**: Each `4–6 week` cycle targets **1 primary goal + at most 1 concurrent secondary goal** (`≤ 1–2 treatment actives`), queuing remaining concerns for Cycles 2–3 (`KB-RTN-02`).
 
-## 3. Bài test ấn ngón tay (Diascopy) & Cây phân biệt 5 dạng Đốm sắc tố (Thâm, sạm)
-Để chọn đúng nhóm hoạt chất cho nhóm **Thâm, sạm (`dark_spots`)** (hạ viêm/mạch máu vs ức chế melanin), làm bài test **Ấn ngón tay (Diascopy đơn giản)** — ấn nhẹ đầu ngón tay sạch hoặc mặt kính trong lên đốm thâm rồi thả ra (Tan MG et al. 2022 — `PMID:34525885`; Gan & Rodrigues, *AJCD* 2024 — `PMID:38896402`):
-- **Nhạt màu đi rõ rệt khi ấn** → **Thâm đỏ PIE**: Do giãn/tổn thương vi mạch nông sau viêm mụn; cần hạ viêm, co mạch dịu và vá hàng rào (`Azelaic`, `TXA`, `B5/Cica`), tránh acid mạnh gây bỏng đỏ thêm.
-- **Không đổi màu khi ấn** → **Sắc tố Melanin** *(4 dạng chính ở người Việt)*:
-  1. **Thâm đen/nâu sau mụn (PIH)**: Nằm đúng vị trí từng có nốt mụn/vết trầy cũ, bờ không quá sắc, mờ dần sau 2–6 tháng chăm sóc đúng.
-  2. **Tàn nhang (*Freckles*)**: Chấm nhỏ `1–3 mm` màu nâu sáng/vàng rải rác vùng mũi và gò má, đậm lên rõ vào mùa hè nắng gắt.
-  3. **Nám nông / Nám mảng**: Mảng màu nâu nhạt/vàng nâu đối xứng hai bên gò má, trán hoặc nhân trung, viền tương đối rõ — KCN UVA dài + nhóm ức chế tyrosinase/TXA hỗ trợ làm mờ nhẹ và chặn đậm thêm.
-  4. **Nám chân sâu / Bớt Hori**: Đốm tròn to màu **xám xanh / nâu xám tro** nằm sâu ở trung bì gò má — **mỹ phẩm bôi ngoài gần như không xóa được**, cần bác sĩ da liễu kết hợp laser chuyên biệt.
+## 2. Identification Tree for 6 Acne & Pore Lesion Types
+Matching the exact lesion morphology before selecting actives prevents mistreatment (per AAD 2024 clinical grading — `PMID:38300170` and *Malassezia* clinical features — `PMID:39664138`):
+1. **Sebaceous Filaments**: Uniform, pinpoint off-white/light-gray dots evenly distributed across the nasal alae and chin, feeling smooth and flat to the touch—a **normal physiological structure**, not acne, and never permanently extractable.
+2. **Blackheads & Closed Comedones (Non-Inflammatory Acne)**: Small, non-erythematous, non-tender lesions; open comedones oxidize dark at the pore opening (*Pores & Blackheads* group); closed comedones form subtle skin-colored subsurface bumps with a gritty texture.
+3. **Inflammatory Papules & Small Pustules (Grade 1–2 Inflammatory Acne)**: Raised, erythematous, mildly tender bumps, occasionally capped with a small whitehead (< ~25 lesions, without deep indurated nodules).
+4. **Nodular / Deep Cystic Acne (Grade 3 Acne — 🛑 MEDICAL RED FLAG)**: Large, firm or fluctuant deep purulent nodules beneath the skin, painful and coalescing into plaques with high risk of atrophic scarring → **discontinue OTC self-treatment and consult a dermatologist immediately**.
+5. ***Malassezia* Folliculitis (Fungal Acne)**: **Monomorphic 1–2 mm** small papules/pustules clustered on the forehead, hairline, jawline, chest, or upper back; **distinctly ITCHY, worsening with sweat**; conventional acne regimens or lipid-rich creams typically aggravate flares (`PMID:39664138`).
+6. **Irritant / Allergic Cosmetic Eruption**: Sudden, widespread outbreak of tiny vesicles accompanied by erythema, burning, and pruritus within 1–3 days of introducing a new product, even on previously clear areas.
 
-## 4. Triệu chứng nhận diện Lỗ chân lông to, Da xỉn màu & Phân loại Nếp nhăn Lão hoá
-- **2 dạng Lỗ chân lông to (`pores`)**: Theo tổng quan của **Lee SJ et al. (*Dermatol Surg* 2016 — `PMID:26918966`)** và **Parvar SY et al. (*JCD* 2023 — `PMID:36440737`, 19 thử nghiệm/591 ca)**, lỗ chân lông to xuất phát từ 3 cơ chế chính *(tiết bã nhờn cao, suy giảm đàn hồi quanh miệng nang lông, và thể tích nang lông lớn)* với 2 hình thái dễ tự soi tại nhà:
-  1. *LCL hình tròn mở rộng (do dầu thừa & bít tắc)*: Tập trung ở chữ T/má trong, hay bóng dầu kèm đầu đen → người trẻ ưu tiên **kiềm dầu & tiêu sừng** (`BHA/LHA`, `Niacinamide`, `Zinc PCA`, `Đất sét`).
-  2. *LCL kéo dài hình giọt nước / chảy xệ (do suy giảm collagen & UV)*: Rõ ở 2 bên má sát cánh mũi, khi kéo nhẹ da lên trên thì LCL thu gọn lại → cần kết hợp **trẻ hóa tăng đàn hồi** (`Retinol/Retinal`, `Peptides`, `KCN UVA cao`) cùng kiểm soát dầu (`PMID:36440737`).
-- **3 kiểu triệu chứng Da xỉn màu (`dullness`)**: Nghiên cứu trên làn da châu Á của **Wang Z et al. (*JCD* 2026 — `PMID:42152519`)** và **Ahn B et al. (*JCD* 2019 — `PMID:30697896`)** chỉ rõ da xỉn màu do giảm độ phản sáng bề mặt và tích tụ sắc tố/đường hóa:
-  1. *Xỉn sần, thô ráp thiếu mịn*: Do chu kỳ bong sừng chậm khiến tế bào chết tích tụ tán xạ ánh sáng → cần tẩy TBC dịu (`Lactic / Mandelic / PHA / Enzyme`).
-  2. *Xỉn vàng / mệt mỏi (`sallow skin`)*: Da ngả vàng nâu xám do oxy hóa, đường hóa (*Glycation*) và tích tụ *lipofuscin* (`PMID:42152519`) → cần chống oxy hóa sáng (`Vitamin C + Ferulic`, `Niacinamide`, `TXA`, `Idebenone / Astaxanthin`).
-  3. *Xỉn xám kèm căng rít*: Do lớp sừng thiếu nước làm mất độ căng bóng phản sáng → ưu tiên bù ẩm (`HA + B5 + NMF + Ceramides`).
-- **Phân biệt 4 dấu hiệu Nếp nhăn & Lão hoá (`aging`)**: Dựa trên phân loại nguyên nhân của **Peng & Peng (*JCD* 2023 — `PMID:36994554`)** và nghiên cứu nếp nhăn động ở người trẻ 18–24 tuổi của **Coban I et al. (*JCD* 2025 — `PMID:40304112`)**:
-  1. *Nếp nhăn mảnh do thiếu ẩm / teo mỏng sớm*: Li ti quanh mắt–má, **mờ đi rõ rệt ngay sau khi thoa HA + kem dưỡng ẩm**.
-  2. *Nếp nhăn động (*Dynamic wrinkles*)*: Chỉ hiện rõ khi cười, nheo mắt, nhíu mày — xuất hiện từ tuổi 20 và là tiền đề hình thành nếp nhăn tĩnh về sau (`PMID:40304112`).
-  3. *Nếp nhăn tĩnh (*Static wrinkles*)*: Hằn thành rãnh thấy rõ **ngay cả khi khuôn mặt thả lỏng hoàn toàn** (mỹ phẩm OTC như `Retinol/Retinal`, `Peptides`, `KCN` giúp làm mịn hỗ trợ nhưng không xóa sạch hoàn toàn rãnh sâu).
-  4. *Nếp nhăn do chùng nhão (*Laxity*) & nếp nhăn tư thế ngủ (*Sleep wrinkles*)*: Chùng cơ mặt/rãnh mũi má sâu (thuộc phạm vi thủ thuật thẩm mỹ y khoa nếu muốn cải thiện cấu trúc).
+## 3. Diascopy Press Test & Differentiation Tree for 5 Pigmentation Types (Dark Spots)
+To select the right active class for **Dark Spots (`dark_spots`)** (anti-inflammatory/vascular calming vs. melanogenesis inhibition), perform a simple **Finger Press Test (Diascopy)**—gently press a clean fingertip or clear glass slide against the spot and release (Tan MG et al. 2022 — `PMID:34525885`; Gan & Rodrigues, *AJCD* 2024 — `PMID:38896402`):
+- **Blanches noticeably under pressure** → **Post-Inflammatory Erythema (PIE)**: Caused by dilated or damaged superficial microvasculature after acne inflammation; requires anti-inflammatory, gentle vascular-calming, and barrier-repair actives (`Azelaic Acid`, `TXA`, `B5/Cica`), avoiding strong acids that worsen erythema.
+- **Does NOT blanch under pressure** → **Melanin Pigmentation** *(4 primary patterns in Asian/Vietnamese skin)*:
+  1. **Post-Inflammatory Hyperpigmentation (PIH)**: Located precisely at prior acne or trauma sites with somewhat indistinct borders; gradually fades over 2–6 months with proper care.
+  2. **Freckles (*Ephelides*)**: Small `1–3 mm` light-brown/yellowish macules scattered across the nasal bridge and malar cheeks, darkening noticeably during intense summer sun.
+  3. **Epidermal / Patchy Melasma**: Symmetrical light-brown to tan-brown patches over both cheeks, forehead, or philtrum with relatively defined margins—long-UVA sunscreen plus tyrosinase inhibitors/TXA help modestly lighten and prevent darkening.
+  4. **Dermal Melasma / Hori's Nevus**: Larger, round **blue-gray / slate-gray-brown** macules situated deep in the malar dermis—**topical cosmetics have virtually no clearing effect**; requires dermatologist-directed targeted laser therapy.
 
-## 5. Phân biệt Bệnh lý da dễ nhầm (nhóm Đỏ, dễ kích ứng) & Ranh giới gặp Bác sĩ Da liễu
-Nhiều bệnh lý da liễu có biểu hiện giống mụn hoặc đỏ rát khiến người dùng tự bôi acid/retinol làm bệnh nặng hơn:
-- **Trứng cá đỏ (*Rosacea*)**: Đỏ bừng dai dẳng hai bên má–mũi kèm giãn mạch máu li ti, đôi khi có sẩn mủ nhỏ nhưng **không có nhân mụn đầu đen/đầu trắng**; dễ bùng đỏ khi ăn cay, uống rượu, gặp nhiệt nóng.
-- **Viêm da quanh miệng (*Perioral Dermatitis*)**: Cụm sẩn đỏ li ti quanh khóe miệng, cánh mũi, chừa viền da lành sát bờ môi — hay gặp sau bôi kem chứa corticoid hoặc kem đánh răng chứa fluor/SLS đậm đặc.
-- **Da nghi nhiễm Corticoid ("kem trộn")**: Da từng trắng mịn nhanh bất thường rồi đột ngột mỏng đỏ, nổi rõ gân máu, rậm lông tơ hoặc bùng mụn ngứa dữ dội khi ngưng kem cũ.
-- **Ranh giới tư vấn OTC — BẮT BUỘC gặp bác sĩ chuyên khoa khi**: (1) Đang mang thai hoặc cho con bú; (2) Mụn nang/bọc sưng đau mức 3 hoặc mụn mức 2 không đỡ sau 8–12 tuần OTC (`PMID:38300170`); (3) Dị ứng cấp tính sưng phù môi/mí mắt, mề đay lan rộng, mụn nước chảy dịch hoặc khó thở; (4) Rosacea cấp, viêm da cơ địa/vảy nến, nghi nhiễm corticoid, nám chân sâu hoặc sẹo rỗ/sẹo lồi lâu năm.
+## 4. Diagnostic Signs of Enlarged Pores, Dullness & Aging Wrinkle Classification
+- **2 Morphologies of Enlarged Pores (`pores`)**: Per reviews by **Lee SJ et al. (*Dermatol Surg* 2016 — `PMID:26918966`)** and **Parvar SY et al. (*JCD* 2023 — `PMID:36440737`, 19 trials / 591 cases)**, enlarged pores stem from 3 core mechanisms *(high sebum output, loss of perifollicular elasticity, and large hair follicle volume)* presenting in 2 home-identifiable shapes:
+  1. *Round, dilated pores (sebum & congestion-driven)*: Concentrated in the T-zone/medial cheeks, accompanied by shine and blackheads → younger patients should prioritize **sebum control & keratolysis** (`BHA/LHA`, `Niacinamide`, `Zinc PCA`, `Clay`).
+  2. *Elongated teardrop / sagging pores (collagen loss & UV-driven)*: Prominent on the cheeks adjacent to the nose; gently lifting the skin upward visibly tightens the pore → requires **elasticity-restoring rejuvenation** (`Retinol/Retinal`, `Peptides`, `High-UVA Sunscreen`) alongside oil control (`PMID:36440737`).
+- **3 Clinical Patterns of Dullness (`dullness`)**: Asian skin studies by **Wang Z et al. (*JCD* 2026 — `PMID:42152519`)** and **Ahn B et al. (*JCD* 2019 — `PMID:30697896`)** show dullness results from reduced surface light reflectance and pigment/glycation buildup:
+  1. *Rough, textured dullness*: Sluggish desquamation causes dead corneocytes to scatter light → requires gentle exfoliation (`Lactic / Mandelic / PHA / Enzyme`).
+  2. *Sallow, yellowish, fatigued tone (`sallow skin`)*: Yellow-brown/grayish cast driven by oxidation, glycation, and *lipofuscin* accumulation (`PMID:42152519`) → requires AM antioxidants (`Vitamin C + Ferulic`, `Niacinamide`, `TXA`, `Idebenone / Astaxanthin`).
+  3. *Ashen dullness with tightness*: Dehydrated stratum corneum loses plump light reflection → prioritize hydration (`HA + B5 + NMF + Ceramides`).
+- **Differentiating 4 Wrinkle & Aging Signs (`aging`)**: Based on the etiological classification by **Peng & Peng (*JCD* 2023 — `PMID:36994554`)** and dynamic wrinkle research in young adults aged 18–24 by **Coban I et al. (*JCD* 2025 — `PMID:40304112`)**:
+  1. *Dehydration / early atrophic fine lines*: Criss-cross micro-lines around the eyes and cheeks that **visibly soften immediately after applying HA + moisturizer**.
+  2. *Dynamic wrinkles*: Visible only during facial expressions (smiling, squinting, frowning)—emerge as early as age 20 and precede future static wrinkles (`PMID:40304112`).
+  3. *Static wrinkles*: Etched grooves visible **even when the face is completely at rest** (OTC actives such as `Retinol/Retinal`, `Peptides`, and `Sunscreen` provide supportive smoothing but cannot completely erase deep furrows).
+  4. *Laxity & sleep wrinkles*: Facial tissue sagging and deep nasolabial folds (structural correction falls under in-office dermatologic/aesthetic procedures).
 
-## Lưu ý an toàn & Cờ đỏ y khoa
-- **Quy tắc ABCDE cho nốt ruồi/đốm sắc tố mới**: Mọi đốm sắc tố mới xuất hiện có hình dạng **bất đối xứng**, **viền răng cưa**, **nhiều màu lạ**, **đường kính to nhanh > 6 mm**, hoặc **ngứa/dễ chảy máu** → **đi khám bác sĩ da liễu ngay** để loại trừ tổn thương ác tính, tuyệt đối không tự chấm acid hay bôi kem làm mờ.
-- Trợ lý AI **không kê thuốc kê đơn (Rx)** như `Tretinoin`, `Adapalene`, `Tazarotene`, `Hydroquinone`, kháng sinh bôi/uống hay `Isotretinoin`.
+## 5. Differential Diagnosis of Redness-Mimicking Dermatoses & Dermatologist Referral Boundaries
+Several dermatologic conditions mimic acne or irritation, causing OTC acids or retinoids to worsen disease activity:
+- **Rosacea**: Persistent centrofacial flushing over the cheeks and nose with fine telangiectasias, sometimes accompanied by small papulopustules **without comedones (no blackheads/whiteheads)**; flares readily with spicy foods, alcohol, or heat.
+- **Perioral Dermatitis**: Clustered tiny erythematous papules around the mouth corners and nasal folds, characteristically **sparing a narrow clear zone along the vermilion border**—often triggered by topical corticosteroids or concentrated fluorinated/SLS toothpastes.
+- **Suspected Corticosteroid-Damaged Skin ("Unregulated Whitening Creams")**: History of abnormally rapid brightening/smoothing followed by abrupt skin thinning, persistent erythema, visible telangiectasias, fine hypertrichosis, or severe pruritic rebound breakouts upon discontinuing the prior cream.
+- **OTC Consultation Boundaries — MANDATORY Dermatologist Referral When**: (1) Pregnant or breastfeeding; (2) Grade 3 painful nodular/cystic acne or Grade 2 acne unresponsive after 8–12 weeks of OTC care (`PMID:38300170`); (3) Acute allergic reaction with lip/eyelid angioedema, widespread urticaria, oozing vesicles, or dyspnea; (4) Acute Rosacea, atopic dermatitis/psoriasis, suspected topical steroid damage, dermal melasma, or established atrophic/keloid scarring.
+
+## Safety Notes & Medical Red Flags
+- **ABCDE Rule for New Moles / Pigmented Lesions**: Any new or changing pigmented spot exhibiting **Asymmetry**, **Border irregularity**, **Color variegation**, **Diameter rapidly exceeding > 6 mm**, or **Evolving symptoms (itching/bleeding)** → **seek immediate dermatologic evaluation** to rule out malignancy; never apply spot acids or lightening creams.
+- The AI assistant **does not prescribe prescription-only (Rx) medications** such as `Tretinoin`, `Adapalene`, `Tazarotene`, `Hydroquinone`, topical/oral antibiotics, or `Isotretinoin`.

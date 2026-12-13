@@ -19,11 +19,13 @@ import {
   ShoppingBagIcon,
   SlidersHorizontalIcon,
   SparklesIcon,
+  StethoscopeIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
   Trash2Icon,
   UserCheckIcon,
   XIcon,
+  ZapIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
@@ -32,7 +34,7 @@ import { toast } from "sonner";
 import { AiProductCards } from "@/components/AiProductCards";
 import { AiRoutineCard } from "@/components/AiRoutineCard";
 import { AiSkinQuizDialog } from "@/components/AiSkinQuizDialog";
-import { CicaMascotCard } from "@/components/CicaMascotCard";
+import { CicaFloatingCompanion } from "@/components/CicaFloatingCompanion";
 import { Disclaimer } from "@/components/SiteChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,12 +44,12 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { deriveCicaMood, selectActiveMascotSlot } from "@/lib/cicaState";
+import { deriveCicaMood } from "@/lib/cicaState";
 import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
 import { useNow } from "@/lib/useNow";
 import { parseInline } from "@/lib/inlineMarkdown";
-import { loadProfile, saveProfile } from "@/lib/storage";
+import { loadProfile, loadRoutine, saveProfile } from "@/lib/storage";
 import type {
   AiChatStoredMessage,
   AiChatSummary,
@@ -55,6 +57,7 @@ import type {
   AiFeedbackReason,
   AiMeta,
   Profile,
+  Routine,
 } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -134,10 +137,12 @@ function formatChatTime(iso: string, now: Date | null, locale: string, t: (vi: s
 export function AiClient({
   initialAiMeta = null,
   initialProfile = null,
+  initialRoutine = null,
   initialChats = [],
 }: {
   initialAiMeta?: AiMeta | null;
   initialProfile?: Profile | null;
+  initialRoutine?: Routine | null;
   initialChats?: AiChatSummary[];
 }) {
   const [messages, setMessages] = useState<Message[]>([WELCOME]);
@@ -148,17 +153,19 @@ export function AiClient({
   const [editingTitle, setEditingTitle] = useState("");
   const [input, setInput] = useState("");
   const [thinking, setThinking] = useState(false);
+  const [statusLabel, setStatusLabel] = useState<string | null>(null);
   const [streamingMsgId, setStreamingMsgId] = useState<number | null>(null);
   const [activeCitationKey, setActiveCitationKey] = useState<string | null>(null);
   const [feedbackMap, setFeedbackMap] = useState<Record<number, { rating: 1 | -1; reason?: AiFeedbackReason }>>({});
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
+  const [routine, setRoutine] = useState<Routine | null>(initialRoutine);
   const [aiMeta, setAiMeta] = useState<AiMeta | null>(initialAiMeta);
   const catalogCount = aiMeta?.catalog_count ?? 978;
   const [quizOpen, setQuizOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [justReplied, setJustReplied] = useState(false);
-  const [waveNonce, setWaveNonce] = useState(0);
-  const [isDesktopLg, setIsDesktopLg] = useState<boolean | null>(null);
+  const [celebrationNonce, setCelebrationNonce] = useState(0);
+  const [cicaVisible, setCicaVisible] = useState(true);
   const { t, pick, locale } = useI18n();
   const now = useNow();
   const { label } = useMeta();
@@ -224,18 +231,6 @@ export function AiClient({
   };
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia) {
-      const mq = window.matchMedia("(min-width: 1024px)");
-      setIsDesktopLg(mq.matches);
-      const onChange = (e: MediaQueryListEvent) => setIsDesktopLg(e.matches);
-      mq.addEventListener("change", onChange);
-      return () => {
-        mq.removeEventListener("change", onChange);
-        if (replyTimerRef.current !== null) {
-          window.clearTimeout(replyTimerRef.current);
-        }
-      };
-    }
     return () => {
       if (replyTimerRef.current !== null) {
         window.clearTimeout(replyTimerRef.current);
@@ -247,17 +242,24 @@ export function AiClient({
     if (!initialAiMeta) {
       api.aiMeta().then(setAiMeta).catch(() => undefined);
     }
-    if (initialProfile) return;
+    if (!initialRoutine) {
+      const localRoutine = loadRoutine();
+      if (localRoutine && (localRoutine.am.length > 0 || localRoutine.pm.length > 0)) {
+        setRoutine(localRoutine);
+      }
+    }
     const local = loadProfile();
-    if (local) setProfile(local);
+    if (!initialProfile && local) setProfile(local);
     if (!signedIn) return;
     api
       .getState()
       .then((st) => {
         if (st.profile) setProfile(st.profile);
+        else if (local) setProfile(local);
+        if (st.routine) setRoutine(st.routine);
       })
       .catch(() => undefined);
-  }, [initialAiMeta, initialProfile, signedIn]);
+  }, [initialAiMeta, initialProfile, initialRoutine, signedIn]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -279,6 +281,7 @@ export function AiClient({
     setInput("");
     resetReplyHighlight();
     setThinking(true);
+    setStatusLabel(null);
 
     const controller = new AbortController();
     chatRequestRef.current = controller;
@@ -286,14 +289,40 @@ export function AiClient({
     let streamedText = "";
     let startedStreaming = false;
 
+    const formatStageLabel = (stage: string, tool?: string) => {
+      if (stage === "tool_call" && tool) {
+        const toolName =
+          tool === "check_active_interaction"
+            ? t("Kiểm tra tương khắc 55×55", "55×55 Interaction Matrix")
+            : tool === "search_pubmed_rag"
+              ? "PubMed RAG"
+              : tool === "search_products"
+                ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
+                : tool === "find_ml_dupes"
+                  ? "ML Dupe Finder"
+                  : tool === "audit_saved_routine"
+                    ? "Routine Doctor"
+                    : tool;
+        return t(`Đang gọi công cụ: ${toolName}...`, `Running tool: ${toolName}...`);
+      }
+      if (stage === "generating") {
+        return t("Đang tổng hợp câu trả lời...", "Generating response...");
+      }
+      return t("Đang tìm kiếm tài liệu & phân tích hoạt chất...", "Searching PubMed & analyzing actives...");
+    };
+
     try {
       const res = await api.aiChatStream(
         {
           message: content,
           history,
           profile,
+          routine,
         },
         {
+          onStatus: (stage, tool) => {
+            if (!controller.signal.aborted) setStatusLabel(formatStageLabel(stage, tool));
+          },
           onDelta: (chunk) => {
             if (controller.signal.aborted) return;
             streamedText += chunk;
@@ -325,6 +354,7 @@ export function AiClient({
         citations: res.citations,
         products: res.products,
         inlinePrompt: res.inline_prompt,
+        toolsUsed: res.tools_used,
       };
       const nextMessages = [...afterUser, assistantMsg];
       setMessages(nextMessages);
@@ -346,6 +376,7 @@ export function AiClient({
       if (chatRequestRef.current === controller) {
         chatRequestRef.current = null;
         setStreamingMsgId(null);
+        setStatusLabel(null);
         setThinking(false);
       }
     }
@@ -403,6 +434,7 @@ export function AiClient({
     ];
     setMessages(nextMessages);
     markReplied(false);
+    setCelebrationNonce((n) => n + 1);
     void persistConversation(nextMessages, targetChatId);
   };
 
@@ -425,7 +457,6 @@ export function AiClient({
     activeChatIdRef.current = null;
     setActiveChatId(null);
     setMessages([WELCOME]);
-    setWaveNonce((n) => n + 1);
     setDrawerOpen(false);
   };
 
@@ -520,7 +551,6 @@ export function AiClient({
     lastAssistantHardStop,
     justReplied,
   });
-  const activeMascotSlot = selectActiveMascotSlot(isDesktopLg);
   const isUserTyping = input.trim().length > 0;
 
   const controlsPanel = (
@@ -561,6 +591,20 @@ export function AiClient({
 
       <Card className="gap-2 border-border/80 bg-card/95 p-3.5 text-xs shadow-2xs">
         <p className="font-semibold text-foreground">{t("Lối tắt nhanh", "Quick links")}</p>
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="h-8 w-full justify-start border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
+          disabled={thinking}
+          onClick={() => {
+            setDrawerOpen(false);
+            void send(t("Khám routine hiện tại của mình", "Audit my current routine"));
+          }}
+        >
+          <StethoscopeIcon className="size-3.5" />
+          {t("Khám Routine hiện tại", "Routine Doctor")}
+        </Button>
         <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
           <Link href="/products">
             <ShoppingBagIcon className="size-3.5 text-primary" />
@@ -692,7 +736,7 @@ export function AiClient({
       </Card>
 
       <p className="border-t px-1 pt-2.5 text-xs leading-relaxed text-muted-foreground">
-        {t("Tính năng AI tự lên khung routine đang tạm đóng để nâng cấp — bạn có thể tự ghép & chấm điểm Full INCI trong", "AI auto routine building is temporarily paused for upgrades — assemble & score products in the")}{" "}
+        {t("Tự ghép sản phẩm & chấm điểm tương khắc Full INCI trong", "Assemble products & score Full INCI conflicts in the")}{" "}
         <Link href="/builder" className="font-medium text-primary underline-offset-4 hover:underline">
           Routine builder
         </Link>
@@ -704,7 +748,6 @@ export function AiClient({
   return (
     <div className="grid h-[calc(100dvh-9.5rem)] min-h-[36rem] gap-4 lg:grid-cols-[18.5rem_1fr]">
       <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto pr-0.5 lg:flex" aria-label={t("Điều khiển trợ lý AI", "AI controls")}>
-        {activeMascotSlot === "sidebar" && <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} isTyping={isUserTyping} variant="sidebar" />}
         <div className="flex flex-1 flex-col">{controlsPanel}</div>
       </aside>
 
@@ -727,6 +770,29 @@ export function AiClient({
           </div>
 
           <div className="flex items-center gap-1.5">
+            {!cicaVisible && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1.5 bg-background/80 text-xs"
+                onClick={() => setCicaVisible(true)}
+              >
+                <SparklesIcon className="size-3.5 text-primary" />
+                <span>{t("Gọi Cica", "Show Cica")}</span>
+              </Button>
+            )}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              className="h-8 gap-1.5 border-primary/30 bg-primary/5 text-xs text-primary hover:bg-primary/10"
+              disabled={thinking}
+              onClick={() => void send(t("Khám routine hiện tại của mình", "Audit my current routine"))}
+            >
+              <StethoscopeIcon className="size-3.5" />
+              <span className="hidden sm:inline">{t("Khám Routine", "Routine Doctor")}</span>
+            </Button>
             <Button type="button" size="sm" variant="outline" className="h-8 gap-1.5 bg-background/80 text-xs" onClick={() => setQuizOpen(true)}>
               <ClipboardListIcon className="size-3.5 text-primary" />
               <span className="hidden sm:inline">{t("Skin Quiz", "Skin Quiz")}</span>
@@ -761,12 +827,6 @@ export function AiClient({
             </div>
           </div>
         </header>
-
-        {activeMascotSlot === "compact" && (
-          <div className="border-b px-4 py-2 lg:hidden">
-            <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} isTyping={isUserTyping} variant="compact" />
-          </div>
-        )}
 
         <div className="min-h-0 flex-1 overflow-y-auto bg-background/40 px-4 py-6 sm:px-6" aria-live="polite">
           <div className="mx-auto grid max-w-3xl gap-5">
@@ -893,6 +953,34 @@ export function AiClient({
                               : "max-w-full rounded-tl-md border bg-card text-card-foreground shadow-2xs",
                         )}
                       >
+                        {m.role === "assistant" && m.toolsUsed && m.toolsUsed.length >= 2 && (
+                          <div className="mb-2 flex flex-wrap items-center gap-1.5 border-b border-border/60 pb-2 text-[11px]">
+                            <span className="inline-flex items-center gap-1 rounded-full bg-primary/12 px-2 py-0.5 font-semibold text-primary">
+                              <ZapIcon className="size-3" />
+                              <span>{t("Multi-Tool Agent", "Multi-Tool Agent")}</span>
+                            </span>
+                            {m.toolsUsed.map((tool) => (
+                              <span
+                                key={tool}
+                                className="rounded-full border border-border/80 bg-muted/50 px-2 py-0.5 font-mono text-[10px] text-muted-foreground"
+                              >
+                                {tool === "interaction_matrix"
+                                  ? t("Tương khắc 55×55", "55×55 Matrix")
+                                  : tool === "pubmed_rag"
+                                    ? "PubMed RAG"
+                                    : tool === "ml_dupe_finder"
+                                      ? "ML Dupe Finder"
+                                      : tool === "routine_doctor"
+                                        ? "Routine Doctor"
+                                        : tool === "crag_recovery"
+                                          ? "Corrective RAG"
+                                          : tool === "product_catalog"
+                                            ? t(`Kho ${catalogCount} SKU`, `${catalogCount}-SKU Catalog`)
+                                            : tool}
+                              </span>
+                            ))}
+                          </div>
+                        )}
                         {m.hardStop && (
                           <div className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-danger">
                             <AlertTriangleIcon className="size-4" />
@@ -1096,7 +1184,7 @@ export function AiClient({
                       />
                     ))}
                   </span>
-                  <span>{t("Đang phân tích hoạt chất & kiểm toán an toàn...", "Analyzing actives & running safety checks...")}</span>
+                  <span>{statusLabel || t("Đang phân tích hoạt chất & kiểm toán an toàn...", "Analyzing actives & running safety checks...")}</span>
                 </div>
               </div>
             )}
@@ -1144,6 +1232,14 @@ export function AiClient({
         onOpenChange={setQuizOpen}
         initialProfile={profile}
         onComplete={handleQuizComplete}
+      />
+
+      <CicaFloatingCompanion
+        mood={cicaMood}
+        isTyping={isUserTyping}
+        celebrationNonce={celebrationNonce}
+        visible={cicaVisible}
+        onHide={() => setCicaVisible(false)}
       />
     </div>
   );

@@ -78,7 +78,7 @@ def test_single_active_problem_uses_the_playbook(client):
     # The pilling playbook must lead, not the 'sunscreen indoors' FAQ that shares the noun.
     assert body["citations"][0]["doc_id"].startswith("KB-TRBL-01")
     assert not any(line.startswith("#") for line in body["reply"].splitlines())  # no raw headings
-    assert body["reply"].count("Vón cục") >= 1
+    assert "pill" in body["reply"].lower() or "vón cục" in body["reply"].lower()
 
 
 def test_single_active_lookup_still_gets_its_profile(client):
@@ -130,6 +130,7 @@ def test_chat_answers_without_the_model_once_the_budget_is_spent(monkeypatch):
 
 @pytest.fixture
 def store(monkeypatch, tmp_path):
+    rag_store.clear_rag_caches()
     monkeypatch.setattr(rag_store, "EMBED_CACHE_PATH", tmp_path / "cache.json")
     return HybridRagStore(load_kb())
 
@@ -262,9 +263,11 @@ def test_diet_questions_the_documents_cover_are_answered():
     assert res.citations[0].doc_id.startswith("KB-LIFE-01")
 
 
-def test_english_answer_without_the_model_says_the_text_is_vietnamese():
+def test_english_answer_without_the_model_returns_english_kb_directly():
     res = handle_chat(AiChatRequest(message="Why does my sunscreen pill?"), session=None, lang="en")
-    assert res.reply.startswith("*An English summary is not available")
+    assert res.intent == "knowledge_qa"
+    assert "pilling" in res.reply.lower() or "pills" in res.reply.lower()
+    assert not res.reply.startswith("*An English summary is not available")
 
 
 def test_a_ready_index_does_not_embed_queries_during_the_cool_down(monkeypatch, store):
@@ -738,8 +741,8 @@ def test_jina_cross_encoder_rerank_and_cooldown_fallback(monkeypatch):
         return httpx.Response(500)
 
     http_fail = httpx.Client(transport=httpx.MockTransport(mock_jina_fail))
-    fb1, p1 = rag_store.cross_encoder_rerank("test query", hits, top_n=2, client=http_fail)
-    fb2, p2 = rag_store.cross_encoder_rerank("test query", hits, top_n=2, client=http_fail)
+    fb1, p1 = rag_store.cross_encoder_rerank("test query fail", hits, top_n=2, client=http_fail)
+    fb2, p2 = rag_store.cross_encoder_rerank("test query fail", hits, top_n=2, client=http_fail)
     assert p1 is None and p2 is None
     assert [h["doc_id"] for h in fb1] == ["KB-A#s1", "KB-B#s1"]
     assert len(calls) == 1
@@ -967,6 +970,308 @@ def test_smart_followup_chips_are_contextual_bilingual_and_skipped_on_refusal(cl
     assert r_ref["refusal"] is True and r_ref["inline_prompt"] is None
 
 
+def test_multi_tool_agent_orchestrates_three_tools_in_one_turn(client):
+    # 3-in-1 compound query: Retinol + BHA interaction + barrier irritation RAG + barrier moisturizer under 350k
+    q = "Da mình đang bong rát khi dùng Retinol, dùng thêm BHA được không và gợi ý 1 kem dưỡng phục hồi dưới 350k?"
+    body = client.post("/ai/chat", json={"message": q}).json()
+    assert body["intent"] == "multi_tool_agent"
+    assert set(body["tools_used"]) == {"interaction_matrix", "pubmed_rag", "product_catalog"}
+    assert len(body["interactions"]) >= 1
+    assert len(body["citations"]) >= 1
+    assert len(body["products"]) >= 1
+    assert all((p["price_vnd"] or 0) <= 350_000 for p in body["products"])
+
+
+def test_multi_tool_agent_does_not_hijack_simple_single_intent_queries(client):
+    r_prod = client.post("/ai/chat", json={"message": "Gợi ý kem dưỡng phục hồi dưới 350k"}).json()
+    assert r_prod["intent"] == "product_handoff"
+
+    r_inter = client.post("/ai/chat", json={"message": "Dùng retinol chung với BHA được không?"}).json()
+    assert r_inter["intent"] == "interaction_qa"
+
+
+def test_ml_dupe_finder_computes_tfidf_similarity_and_savings(client):
+    body = client.post(
+        "/ai/chat",
+        json={"message": "Tìm bản dupe rẻ hơn của Paula's Choice BHA 2% dưới 400k"},
+    ).json()
+    assert body["intent"] == "product_handoff"
+    assert "ml_dupe_finder" in body["tools_used"]
+    assert len(body["products"]) >= 1
+    top = body["products"][0]
+    assert top["dupe_similarity"] is not None and 25 <= top["dupe_similarity"] <= 99
+    assert top["dupe_of"] and "paula" in top["dupe_of"].lower()
+    assert (top["price_vnd"] or 0) <= 400_000
+    assert 0 <= top["fit_score"] <= 100
+
+
+def test_routine_doctor_audits_current_routine_and_handles_empty(client):
+    from app import repository
+
+    # 1. Empty routine -> friendly prompt to add products in Routine Builder
+    r_empty = client.post("/ai/chat", json={"message": "Khám routine hiện tại của mình"}).json()
+    assert r_empty["intent"] == "routine_doctor"
+    assert r_empty["builder_handoff_url"] == "/builder"
+
+    # 2. Populated routine -> scores 0-100 via real deterministic scoring engine
+    seed = repository.load_seed()
+    cleanser = next(p.id for p in seed if p.category.value == "cleanser")
+    moisturizer = next(p.id for p in seed if p.category.value == "moisturizer")
+    r_ok = client.post(
+        "/ai/chat",
+        json={
+            "message": "Khám routine hiện tại của mình",
+            "routine": {"am": [cleanser, moisturizer], "pm": [cleanser, moisturizer], "pm_days": {}},
+        },
+    ).json()
+    assert r_ok["intent"] == "routine_doctor"
+    assert "routine_doctor" in r_ok["tools_used"]
+    assert "/100" in r_ok["reply"]
+    assert r_ok["inline_prompt"] is not None
+
+
+def test_native_react_tool_calling_and_true_openrouter_streaming(monkeypatch):
+    from app.ai import react_agent
+
+    _with_key(monkeypatch, ai_embedding_model="")
+    for mod in (service, react_agent):
+        monkeypatch.setattr(mod, "settings", dataclasses.replace(mod.settings, openrouter_api_key="k", ai_embedding_model=""))
+
+    # 1. Native ReAct loop via handle_chat: LLM calls 2 tools, then synthesizes final grounded reply
+    react_step = {"n": 0}
+
+    def mock_react_http(request: httpx.Request) -> httpx.Response:
+        react_step["n"] += 1
+        payload = json.loads(request.content)
+        assert "tools" in payload and len(payload["tools"]) >= 4
+        if react_step["n"] == 1:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [
+                                    {
+                                        "id": "call_1",
+                                        "type": "function",
+                                        "function": {
+                                            "name": "check_active_interaction",
+                                            "arguments": json.dumps({"active_names": ["Retinol", "BHA"]}),
+                                        },
+                                    },
+                                    {
+                                        "id": "call_2",
+                                        "type": "function",
+                                        "function": {
+                                            "name": "search_pubmed_rag",
+                                            "arguments": json.dumps({"query": "phục hồi hàng rào da bị bong rát"}),
+                                        },
+                                    },
+                                ],
+                            }
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "role": "assistant",
+                            "content": "Retinol + BHA dễ gây kích ứng [PAIR-55x55]; bạn nên tạm ngưng và phục hồi hàng rào da [KB-TRBL-01#s1].",
+                        }
+                    }
+                ]
+            },
+        )
+
+    res = handle_chat(
+        AiChatRequest(message="Da mình đang bong rát khi dùng Retinol, dùng thêm BHA được không và gợi ý 1 kem dưỡng phục hồi dưới 350k?"),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(mock_react_http)),
+    )
+    assert res.intent == "multi_tool_agent"
+    assert res.llm_used is True
+    assert set(res.tools_used) >= {"interaction_matrix", "pubmed_rag"}
+    assert len(res.interactions) >= 1
+    assert len(res.citations) >= 1
+
+    # 2. True OpenRouter stream=true SSE token streaming for chitchat
+    def mock_stream_http(request: httpx.Request) -> httpx.Response:
+        payload = json.loads(request.content)
+        assert payload.get("stream") is True
+        sse_body = (
+            'data: {"choices":[{"delta":{"content":"Chào "}}]}\n\n'
+            'data: {"choices":[{"delta":{"content":"bạn nha!"}}]}\n\n'
+            "data: [DONE]\n\n"
+        ).encode("utf-8")
+        return httpx.Response(200, content=sse_body, headers={"content-type": "text/event-stream"})
+
+    events = list(
+        service.stream_chat_events(
+            AiChatRequest(message="Chào Cica"),
+            session=None,
+            http_client=httpx.Client(transport=httpx.MockTransport(mock_stream_http)),
+        )
+    )
+    joined = "".join(events)
+    assert "event: delta\n" in joined
+    assert "Chào " in joined and "bạn nha!" in joined
+    assert "event: done\n" in joined
+
+
+def test_query_embedding_and_rerank_caches_avoid_redundant_http_calls(monkeypatch, store, tmp_path):
+    rag_store.clear_rag_caches()
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="cohere-cache-key", ai_rerank_provider="auto")
+
+    embed_calls = 0
+
+    def embed_mock(request: httpx.Request) -> httpx.Response:
+        nonlocal embed_calls
+        embed_calls += 1
+        batch = json.loads(request.content)["input"]
+        return httpx.Response(200, json={"data": [{"index": i, "embedding": [1.0, float(i % 4)]} for i in range(len(batch))]})
+
+    http_emb = httpx.Client(transport=httpx.MockTransport(embed_mock))
+    assert store.build_dense_index(client=http_emb) is True
+    after_build = embed_calls
+
+    # First query embeds via HTTP; second identical query hits _query_embed_cache (0 extra HTTP calls)
+    store.search("Phân biệt purging với breakout?", client=http_emb)
+    store.search("  phân biệt purging với breakout? ", client=http_emb)
+    assert embed_calls == after_build + 1
+    assert rag_store.rag_cache_stats()["embed_cache_hits"] >= 1
+
+    # Rerank cache + noise filter: second identical rerank call makes 0 extra HTTP calls
+    rerank_calls = 0
+    hits = [
+        {"doc_id": "KB-A#s1", "title": "A", "section": "S1", "body": "Doc A", "content": "Doc A", "doc_type": "d", "rrf_score": 0.04},
+        {"doc_id": "KB-B#s1", "title": "B", "section": "S2", "body": "Doc B", "content": "Doc B", "doc_type": "d", "rrf_score": 0.03},
+        {"doc_id": "KB-C#s1", "title": "C", "section": "S3", "body": "Doc C", "content": "Doc C", "doc_type": "d", "rrf_score": 0.02},
+    ]
+
+    def rerank_mock(request: httpx.Request) -> httpx.Response:
+        nonlocal rerank_calls
+        rerank_calls += 1
+        return httpx.Response(
+            200,
+            json={
+                "results": [
+                    {"index": 1, "relevance_score": 0.92},
+                    {"index": 0, "relevance_score": 0.45},
+                    {"index": 2, "relevance_score": 0.03},  # trailing noise below 0.08
+                ]
+            },
+        )
+
+    http_rr = httpx.Client(transport=httpx.MockTransport(rerank_mock))
+    r1, p1 = rag_store.cross_encoder_rerank("purging vs breakout", hits, top_n=3, client=http_rr)
+    r2, p2 = rag_store.cross_encoder_rerank("purging vs breakout", hits, top_n=3, client=http_rr)
+    assert p1 == "cohere" and p2 == "cohere"
+    assert rerank_calls == 1
+    assert [h["doc_id"] for h in r1] == ["KB-B#s1", "KB-A#s1"]  # KB-C trimmed by noise floor
+    assert r1 == r2
+    assert rag_store.rag_cache_stats()["rerank_cache_hits"] >= 1
+
+
+def test_reranker_confidence_gate_rejects_low_confidence_chunks_and_crag_rescues(monkeypatch):
+    rag_store.clear_rag_caches()
+    rag_store.reset_rerank_cooldown()
+
+    # 1. Reranker Confidence Gate: low top-1 score (0.04 < 0.15) -> polite refusal instead of hallucination
+    _with_key(monkeypatch, ai_embedding_model="", cohere_api_key="cohere-gate", ai_rerank_provider="cohere")
+
+    def low_conf_mock(request: httpx.Request) -> httpx.Response:
+        if "cohere.com" in str(request.url):
+            return httpx.Response(200, json={"results": [{"index": 0, "relevance_score": 0.04}]})
+        return _chat_reply("Should not be called")
+
+    res_low = handle_chat(
+        AiChatRequest(message="Phân biệt đẩy mụn Purging với kích ứng Breakout?"),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(low_conf_mock)),
+    )
+    assert res_low.refusal is True and res_low.citations == []
+
+    # 2. Corrective RAG (CRAG) Pass 2: colloquial phrasing rescued via dermatology reformulation
+    rag_store.clear_rag_caches()
+    _with_key(monkeypatch, ai_embedding_model="", cohere_api_key="", ai_rerank_provider="off")
+    step = {"n": 0}
+
+    def crag_mock(request: httpx.Request) -> httpx.Response:
+        step["n"] += 1
+        if step["n"] == 1:
+            return _chat_reply("Phân biệt đẩy mụn purging với kích ứng breakout")
+        return _chat_reply("Đây là dấu hiệu cần phân biệt giữa đẩy mụn và kích ứng [KB-TRBL-01#s1].")
+
+    res_crag = handle_chat(
+        AiChatRequest(message="Xài đồ mới mặt cứ nổi hột li ti hoài sao kì vậy?"),
+        session=None,
+        http_client=httpx.Client(transport=httpx.MockTransport(crag_mock)),
+    )
+    assert res_crag.refusal is False
+    assert "crag_recovery" in res_crag.tools_used
+    assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_crag.citations)
+
+
+def test_product_semantic_ranker_builds_caches_and_reranks_sql_candidates(monkeypatch, tmp_path):
+    from app import repository
+    from app.ai import product_semantic
+    from app.ai.products_tool import handle_product_query
+    from app.scoring import analyze
+
+    monkeypatch.setattr(product_semantic, "PRODUCT_EMBED_CACHE_PATH", tmp_path / "prod_embed.json")
+    monkeypatch.setattr(product_semantic, "settings", dataclasses.replace(product_semantic.settings, openrouter_api_key="k"))
+    ranker = product_semantic.get_product_semantic_ranker()
+    ranker.reset_for_tests()
+
+    seed = repository.load_seed()
+    sunscreens = [p for p in seed if p.category.value == "sunscreen" and (p.price_vnd or 0) <= 400_000][:6]
+    assert len(sunscreens) >= 2
+    target_id = sunscreens[-1].id  # pick a lower-ranked sunscreen to boost via semantic similarity
+    analyzed_all = [(p, analyze(p)) for p in seed]
+
+    # Build mock embeddings: target_id gets [0.0, 1.0], all others get [1.0, 0.0]
+    def mock_embed(request: httpx.Request) -> httpx.Response:
+        batch = json.loads(request.content)["input"]
+        out = []
+        for idx, text in enumerate(batch):
+            if sunscreens[-1].name in text:
+                out.append({"index": idx, "embedding": [0.0, 1.0]})
+            elif "ráo mịn" in text.lower():
+                out.append({"index": idx, "embedding": [0.0, 1.0]})
+            else:
+                out.append({"index": idx, "embedding": [1.0, 0.0]})
+        return httpx.Response(200, json={"data": out})
+
+    http = httpx.Client(transport=httpx.MockTransport(mock_embed))
+    assert ranker.build_index(analyzed_all, client=http) is True
+    assert (tmp_path / "prod_embed.json").exists()
+
+    # Querying with a sensory description boosts target_id while strictly respecting max_price <= 400k
+    res = handle_product_query(
+        "Gợi ý kem chống nắng ráo mịn không bết dính dưới 400k",
+        session=None,
+        http_client=http,
+    )
+    assert res["products"]
+    assert all((p["price_vnd"] or 0) <= 400_000 for p in res["products"])
+    assert any(p["id"] == target_id for p in res["products"][:3])
+    ranker.reset_for_tests()
+
+
+
+
+
+
+
+
 
 
 
@@ -998,4 +1303,43 @@ def test_openrouter_cross_encoder_rerank(monkeypatch):
     # auto with AI_RERANK_ENABLED=true picks openrouter when Cohere/Jina keys are absent
     _with_key(monkeypatch, cohere_api_key="", jina_api_key="", ai_rerank_provider="auto", ai_rerank_enabled=True)
     assert rag_store.resolve_rerank_provider() == "openrouter"
+
+
+@pytest.mark.parametrize(
+    ("query", "expected_doc"),
+    [
+        ("Cách sử dụng Retinol và Retinal cho người mới", "KB-ACT-01"),
+        ("Nếu bác sĩ kê Tretinoin hay Adapalene thì bôi thế nào", "KB-ACT-01"),
+        ("Cách dùng PHA gluconolactone và LHA", "KB-ACT-02"),
+        ("Cách dùng Azelaic Acid sao cho đỡ châm chích", "KB-ACT-02"),
+        ("Cách sử dụng Tranexamic Acid TXA bao nhiêu lần một ngày", "KB-ACT-03"),
+        ("Thiamidol bôi tối đa mấy lần một ngày", "KB-ACT-03"),
+        ("Cách sử dụng Idebenone CoQ10 sáng hay tối", "KB-ACT-03"),
+        ("Cách dùng Ectoin và Urea dưỡng ẩm", "KB-ACT-04"),
+        ("Cách sử dụng dầu thực vật facial oil rosehip", "KB-ACT-04"),
+        ("Cách dùng Copper Peptide GHK-Cu", "KB-ACT-04"),
+        ("Cách dán miếng dán mụn Hydrocolloid", "KB-ACT-05"),
+        ("Cách dùng đất sét Kaolin và HOCl", "KB-ACT-05"),
+        ("Cách dùng tinh dầu Tràm trà và Kẽm Zinc PCA", "KB-ACT-05"),
+        ("Cách sử dụng Bio-Spicule vi kim cấp 100 tại nhà", "KB-ACT-06"),
+        ("Cách dùng Exosome và NAD+ NMN", "KB-ACT-06"),
+        ("Cách sử dụng Caffeine và Vitamin K cho vùng mắt", "KB-LIFE-01"),
+        ("Bao lâu phải bôi lại màng lọc UV kem chống nắng 2 ngón tay", "KB-SCI-02"),
+        ("Da vừa bị mụn vừa thâm vừa nhạy cảm bong tróc thì ưu tiên xử lý vấn đề nào trước", "KB-DIAG-02"),
+    ],
+)
+def test_per_active_usage_guides_retrieve_expected_chapter(query, expected_doc):
+    store = rag_store.get_rag_store()
+    res = store.search(query, top_k=3, use_dense=False)
+    assert any(h["base_doc_id"] == expected_doc for h in res["hits"]), (query, res["hits"])
+
+
+def test_all_55_actives_have_usage_reference_in_kb_docs():
+    from pathlib import Path
+
+    kb_dir = Path(__file__).resolve().parents[1] / "app" / "ai" / "data" / "kb_docs"
+    combined = "\n".join(p.read_text(encoding="utf-8") for p in sorted(kb_dir.glob("*.md")))
+    for aid in range(1, 56):
+        assert f"#{aid} " in combined, f"Missing active #{aid} usage marker in kb_docs"
+
 

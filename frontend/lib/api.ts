@@ -22,6 +22,7 @@ import type {
   Product,
   ProductDetail,
   ProductPage,
+  RankedProductPage,
   Profile,
   RegisterPendingResponse,
   Routine,
@@ -96,6 +97,21 @@ export const api = {
     }
     if (!search.has("limit")) search.set("limit", "20");
     return request<ProductPage>(`/products?${search}`, { signal });
+  },
+
+  /** Product search for the builder: best fit for this skin profile first, each with its score. */
+  productsForMe: (
+    profile: Profile,
+    params: { q?: string; category?: string; limit?: number; offset?: number },
+    signal?: AbortSignal,
+  ) => {
+    const search = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (value === undefined || value === null || value === "") continue;
+      search.set(key, String(value));
+    }
+    if (!search.has("limit")) search.set("limit", "20");
+    return request<RankedProductPage>(`/products/for-me?${search}`, { method: "POST", body: JSON.stringify({ profile }), signal });
   },
 
   facets: () => request<Facets>("/products/facets"),
@@ -190,7 +206,7 @@ export const api = {
   aiChatStream: async (
     payload: AiChatRequest,
     handlers: {
-      onStatus?: (stage: string) => void;
+      onStatus?: (stage: string, tool?: string) => void;
       onDelta?: (text: string) => void;
     },
     signal?: AbortSignal,
@@ -237,7 +253,7 @@ export const api = {
         return;
       }
       if (eventName === "status" && typeof parsed.stage === "string") {
-        handlers.onStatus?.(parsed.stage);
+        handlers.onStatus?.(parsed.stage, typeof parsed.tool === "string" ? parsed.tool : undefined);
       } else if (eventName === "delta" && typeof parsed.text === "string") {
         handlers.onDelta?.(parsed.text);
       } else if (eventName === "done") {
