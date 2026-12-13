@@ -717,7 +717,7 @@ def extract_profile_signals(text: str) -> dict[str, Any]:
 
     # Skin type (check combo_dry BEFORE combo_oily; strip 'da đầu' scalp so it never folds into 'da dầu' oily!)
     folded_face = fold_vietnamese(re.sub(r"\bda\s+đầu\b", " ", text.lower()))
-    if re.search(r"\b(hon hop thien kho|hon hop kho|combination dry|combo dry|chu t dau.{0,25}(?:ma|hai ben)[^,.]{0,15}kho|(?:ma|hai ben)[^,.]{0,15}kho)\b", folded_face):
+    if re.search(r"\b(hon hop thien kho|hon hop kho|combination dry|combo dry|chu t dau.{0,25}(?:ma|hai ben)\b[^,.]{0,15}kho|(?:ma|hai ben)\b[^,.]{0,15}kho)\b", folded_face):
         signals["skin_type"] = "combo_dry"
     elif re.search(r"\b(hon hop thien dau|hon hop dau|hon hop|combination|chu t dau)\b", folded_face):
         signals["skin_type"] = "combo_oily"

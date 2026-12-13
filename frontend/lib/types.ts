@@ -373,6 +373,8 @@ export type AiWeather = "hot_humid" | "ac_office" | "cold_dry";
 export interface AiChatTurn {
   role: "user" | "assistant";
   text: string;
+  /** Products the assistant showed in this turn, in order, so "cái thứ 2" can be resolved. */
+  product_ids?: string[];
 }
 
 export interface AiInlinePrompt {
