@@ -34,7 +34,7 @@ import { toast } from "sonner";
 import { AiProductCards } from "@/components/AiProductCards";
 import { AiRoutineCard } from "@/components/AiRoutineCard";
 import { AiSkinQuizDialog } from "@/components/AiSkinQuizDialog";
-import { CicaMascotCard } from "@/components/CicaMascotCard";
+import { CicaFloatingCompanion } from "@/components/CicaFloatingCompanion";
 import { Disclaimer } from "@/components/SiteChrome";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,7 +44,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Textarea } from "@/components/ui/textarea";
 import { api, errorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { deriveCicaMood, selectActiveMascotSlot } from "@/lib/cicaState";
+import { deriveCicaMood } from "@/lib/cicaState";
 import { useI18n } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
 import { useNow } from "@/lib/useNow";
@@ -164,8 +164,8 @@ export function AiClient({
   const [quizOpen, setQuizOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [justReplied, setJustReplied] = useState(false);
-  const [waveNonce, setWaveNonce] = useState(0);
-  const [isDesktopLg, setIsDesktopLg] = useState<boolean | null>(null);
+  const [celebrationNonce, setCelebrationNonce] = useState(0);
+  const [cicaVisible, setCicaVisible] = useState(true);
   const { t, pick, locale } = useI18n();
   const now = useNow();
   const { label } = useMeta();
@@ -231,18 +231,6 @@ export function AiClient({
   };
 
   useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia) {
-      const mq = window.matchMedia("(min-width: 1024px)");
-      setIsDesktopLg(mq.matches);
-      const onChange = (e: MediaQueryListEvent) => setIsDesktopLg(e.matches);
-      mq.addEventListener("change", onChange);
-      return () => {
-        mq.removeEventListener("change", onChange);
-        if (replyTimerRef.current !== null) {
-          window.clearTimeout(replyTimerRef.current);
-        }
-      };
-    }
     return () => {
       if (replyTimerRef.current !== null) {
         window.clearTimeout(replyTimerRef.current);
@@ -446,6 +434,7 @@ export function AiClient({
     ];
     setMessages(nextMessages);
     markReplied(false);
+    setCelebrationNonce((n) => n + 1);
     void persistConversation(nextMessages, targetChatId);
   };
 
@@ -468,7 +457,6 @@ export function AiClient({
     activeChatIdRef.current = null;
     setActiveChatId(null);
     setMessages([WELCOME]);
-    setWaveNonce((n) => n + 1);
     setDrawerOpen(false);
   };
 
@@ -563,7 +551,6 @@ export function AiClient({
     lastAssistantHardStop,
     justReplied,
   });
-  const activeMascotSlot = selectActiveMascotSlot(isDesktopLg);
   const isUserTyping = input.trim().length > 0;
 
   const controlsPanel = (
@@ -761,7 +748,6 @@ export function AiClient({
   return (
     <div className="grid h-[calc(100dvh-9.5rem)] min-h-[36rem] gap-4 lg:grid-cols-[18.5rem_1fr]">
       <aside className="hidden min-h-0 flex-col gap-3 overflow-y-auto pr-0.5 lg:flex" aria-label={t("Điều khiển trợ lý AI", "AI controls")}>
-        {activeMascotSlot === "sidebar" && <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} isTyping={isUserTyping} variant="sidebar" />}
         <div className="flex flex-1 flex-col">{controlsPanel}</div>
       </aside>
 
@@ -784,6 +770,18 @@ export function AiClient({
           </div>
 
           <div className="flex items-center gap-1.5">
+            {!cicaVisible && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1.5 bg-background/80 text-xs"
+                onClick={() => setCicaVisible(true)}
+              >
+                <SparklesIcon className="size-3.5 text-primary" />
+                <span>{t("Gọi Cica", "Show Cica")}</span>
+              </Button>
+            )}
             <Button
               type="button"
               size="sm"
@@ -829,12 +827,6 @@ export function AiClient({
             </div>
           </div>
         </header>
-
-        {activeMascotSlot === "compact" && (
-          <div className="border-b px-4 py-2 lg:hidden">
-            <CicaMascotCard mood={cicaMood} waveNonce={waveNonce} isTyping={isUserTyping} variant="compact" />
-          </div>
-        )}
 
         <div className="min-h-0 flex-1 overflow-y-auto bg-background/40 px-4 py-6 sm:px-6" aria-live="polite">
           <div className="mx-auto grid max-w-3xl gap-5">
@@ -1223,6 +1215,14 @@ export function AiClient({
         onOpenChange={setQuizOpen}
         initialProfile={profile}
         onComplete={handleQuizComplete}
+      />
+
+      <CicaFloatingCompanion
+        mood={cicaMood}
+        isTyping={isUserTyping}
+        celebrationNonce={celebrationNonce}
+        visible={cicaVisible}
+        onHide={() => setCicaVisible(false)}
       />
     </div>
   );

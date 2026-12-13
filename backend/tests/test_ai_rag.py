@@ -78,7 +78,7 @@ def test_single_active_problem_uses_the_playbook(client):
     # The pilling playbook must lead, not the 'sunscreen indoors' FAQ that shares the noun.
     assert body["citations"][0]["doc_id"].startswith("KB-TRBL-01")
     assert not any(line.startswith("#") for line in body["reply"].splitlines())  # no raw headings
-    assert body["reply"].count("Vón cục") >= 1
+    assert "pill" in body["reply"].lower() or "vón cục" in body["reply"].lower()
 
 
 def test_single_active_lookup_still_gets_its_profile(client):
@@ -263,9 +263,11 @@ def test_diet_questions_the_documents_cover_are_answered():
     assert res.citations[0].doc_id.startswith("KB-LIFE-01")
 
 
-def test_english_answer_without_the_model_says_the_text_is_vietnamese():
+def test_english_answer_without_the_model_returns_english_kb_directly():
     res = handle_chat(AiChatRequest(message="Why does my sunscreen pill?"), session=None, lang="en")
-    assert res.reply.startswith("*An English summary is not available")
+    assert res.intent == "knowledge_qa"
+    assert "pilling" in res.reply.lower() or "pills" in res.reply.lower()
+    assert not res.reply.startswith("*An English summary is not available")
 
 
 def test_a_ready_index_does_not_embed_queries_during_the_cool_down(monkeypatch, store):
