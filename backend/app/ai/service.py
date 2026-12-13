@@ -2702,6 +2702,13 @@ def _handle_chat_inner(
                 ):
                     log.warning("Product answer named a price or brand outside the catalog facts; using the template.")
                     polished_prod = None
+                elif polished_prod and len(cards_out) > 1:
+                    # Keep product cards aligned with the exact products highlighted in polished_prod
+                    reply_f = fold_vietnamese(polished_prod)
+                    mentioned = [c for c in cards_out if fold_vietnamese(c.name.split("(")[0].strip()) in reply_f]
+                    if mentioned:
+                        mentioned_ids = {c.id for c in mentioned}
+                        cards_out = [*mentioned, *(c for c in cards_out if c.id not in mentioned_ids)]
         return AiChatResponse(
             intent="product_handoff",
             builder_handoff_url="/builder",

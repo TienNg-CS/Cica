@@ -1345,7 +1345,7 @@ def handle_product_query(
         and not re.search(r"\b(?:cham mun|spot|acne gel)\b", folded_msg_rank)
     )
 
-    ranked: list[tuple[int, int, dict[str, Any]]] = []
+    ranked: list[tuple[int, int, int, dict[str, Any]]] = []
     for p, a in candidates:
         fit, reasons, warns = _score_product_fit(
             p,
@@ -1417,13 +1417,32 @@ def handle_product_query(
                 fit = min(100, fit + 8)
             if any(lbl == "Đất sét khoáng" for lbl in matched_labels) and any(w in kb.fold_vietnamese(p.name) for w in ("clay", "dat set", "volcanic", "kaolin")):
                 fit = min(100, fit + 8)
-        # Mild boost if extra name tokens match
+    # Mild boost if extra name tokens match
         if pq.raw_terms:
             hay = kb.fold_vietnamese(f"{p.name} {p.brand}")
             fit = min(100, fit + min(6, sum(3 for t in pq.raw_terms if t in hay)))
+        # Colloquial Vietnamese color/nickname boosts (e.g. 'Obagi vàng' -> Professional-C / Hạt Vàng)
+        p_name_f2 = kb.fold_vietnamese(p.name)
+        nickname_hit = 0
+        if "obagi" in kb.fold_vietnamese(p.brand) and re.search(r"\bvang\b", folded_msg_rank):
+            if any(k in p_name_f2 for k in ("professional-c", "professional c", "hat vang")):
+                fit = min(100, fit + 28)
+                nickname_hit = 1
+        elif "obagi" in kb.fold_vietnamese(p.brand) and re.search(r"\bxanh\b", folded_msg_rank):
+            if "clenziderm" in p_name_f2:
+                fit = min(100, fit + 28)
+                nickname_hit = 1
+        elif "bioderma" in kb.fold_vietnamese(p.brand) and re.search(r"\bhong\b", folded_msg_rank):
+            if "sensibio" in p_name_f2:
+                fit = min(100, fit + 28)
+                nickname_hit = 1
+        elif "bioderma" in kb.fold_vietnamese(p.brand) and re.search(r"\bxanh\b", folded_msg_rank):
+            if any(k in p_name_f2 for k in ("sebium", "hydrabio")):
+                fit = min(100, fit + 28)
+                nickname_hit = 1
         sem_boost = round(max(0.0, sem_scores.get(p.id, 0.0) - 0.30) * 28.0)
         card = to_product_card_dict(p, a, fit_score=fit, fit_reasons=reasons[:3], allergen_warnings=warns, lang=lang)
-        ranked.append((fit + sem_boost, fit, card))
+        ranked.append((nickname_hit, fit + sem_boost, fit, card))
 
     pick_one = bool(
         re.search(
@@ -1433,11 +1452,11 @@ def handle_product_query(
     )
     max_cards = 1 if pick_one else 5
 
-    ranked.sort(key=lambda kv: (-kv[0], -kv[1], kv[2]["price_vnd"] or 9_999_999))
+    ranked.sort(key=lambda kv: (-kv[0], -kv[1], -kv[2], kv[3]["price_vnd"] or 9_999_999))
     # Brand diversity: max 2 per brand when user didn't filter to a single brand
     top_cards: list[dict[str, Any]] = []
     brand_counts: dict[str, int] = {}
-    for _, _, card in ranked:
+    for _, _, _, card in ranked:
         b = card["brand"]
         if not pq.brands and brand_counts.get(b, 0) >= 2:
             continue

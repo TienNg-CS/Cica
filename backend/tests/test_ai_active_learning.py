@@ -338,5 +338,19 @@ def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one(
         r18b = handle_chat(AiChatRequest(message="Revision Retinol xài tốt không", profile=prof), db)
         assert r18b.intent == "product_handoff"
         assert any(p.brand == "Revision Skincare" for p in r18b.products)
+
+        # 19. Colloquial color nickname ('Cậu biết chai Obagi vàng hong') puts Professional-C / Hạt Vàng on top cards
+        prof_no_frag = Profile(
+            skin_type=SkinType.oily,
+            sensitivity=Sensitivity.medium,
+            concerns=[Concern.acne, Concern.pores, Concern.dark_spots],
+            avoid_fragrance=False,
+            budget_vnd=2_500_000,
+        )
+        r19 = handle_chat(AiChatRequest(message="Cậu biết chai Obagi vàng hong", profile=prof_no_frag), db)
+        assert r19.intent == "product_handoff"
+        assert len(r19.products) >= 3
+        top3_names = " ".join(p.name.lower() for p in r19.products[:3])
+        assert "professional-c" in top3_names and "hạt vàng" in top3_names
     finally:
         db.close()
