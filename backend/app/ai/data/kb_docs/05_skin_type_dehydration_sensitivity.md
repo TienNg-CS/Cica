@@ -1,37 +1,37 @@
 ---
 doc_id: KB-DIAG-01
 doc_type: diagnosis_rubrics
-title: Nhận diện 4 Loại da gốc, Phân biệt Bóng dầu vs Thiếu nước, Đỏ dễ kích ứng (IFSI) & Độ dung nạp hoạt chất
-tags: [nhan biet loai da, loai da, test giay tham dau, 2 tieng sau rua mat, da dau, bong dau, oiliness, da kho, da hon hop, hon hop thien dau, hon hop thien kho, da thieu nuoc, thieu nuoc bong troc, dehydration, tiet dau bu, da nhay cam, do de kich ung, redness, nhay cam bam sinh, vo hang rao, ifsi, dung nap cao, sensitive base]
-source_type: Biên soạn kiểm chứng học thuật (Curated + PubMed/IFSI)
+title: Identifying the Four Baseline Skin Types, Oily vs. Dehydrated Skin, Sensitive Skin (IFSI Consensus) & Active Tolerance Decoupling
+tags: [skin type identification, skin type, blotting paper test, bare face test, oily skin, oiliness, dry skin, combination skin, combination oily, combination dry, dehydrated skin, dehydration, compensatory sebum, sensitive skin, redness, intrinsic sensitivity, barrier disruption, ifsi, high tolerance, sensitive base, nhan biet loai da, loai da, test giay tham dau, 2 tieng sau rua mat, da dau, bong dau, da kho, da hon hop, hon hop thien dau, hon hop thien kho, da thieu nuoc, tiet dau bu, da nhay cam, do de kich ung, vo hang rao]
+source_type: Curated Academic Review (PubMed/IFSI)
 source: Misery L, Ständer S et al. (IFSI Consensus, Acta Derm Venereol 2017); Do LHD et al. (AJCD 2020); Ooi K (Biol Pharm Bull 2021)
 source_id: PMID:26939643 | PMID:31834575 | PMID:34334489
 source_url: https://pubmed.ncbi.nlm.nih.gov/26939643/
 ---
 
-## 1. Bài test 2 tiếng sau rửa mặt: Nhận diện 4 Loại da gốc
-Rửa mặt bằng sữa rửa mặt dịu `pH 5.5`, thấm khô nhẹ, **không thoa bất kỳ sản phẩm nào** rồi quan sát sau **60–120 phút** (có thể chấm nhẹ giấy thấm dầu ở trán, mũi, 2 má, cằm):
-1. **Da Dầu (`oily`)**: Bóng dầu rõ ở **cả vùng chữ T lẫn hai bên má**, giấy thấm dầu ướt đều nhiều điểm, bề mặt mềm nhưng lỗ chân lông rõ, ít khi căng rít.
-2. **Hỗn hợp thiên dầu (`combo_oily`)**: Trán – mũi – cằm (chữ T) đổ dầu rõ, nhưng **hai bên má ráo bình thường**, không khô căng.
-3. **Hỗn hợp thiên khô (`combo_dry`)**: Chữ T chỉ hơi ẩm/dầu nhẹ vùng mũi, còn **hai bên má khô căng, dễ mốc phấn hoặc hơi sần** *(ví dụ: "chữ T dầu, hai má khô" → xếp vào Hỗn hợp thiên khô, cần dưỡng ẩm kỹ vùng má và chỉ kiểm soát dầu nhẹ vùng chữ T)*.
-4. **Da Khô (`dry`)**: Khô căng toàn mặt, giấy thấm dầu gần như không có vết dầu, lỗ chân lông nhỏ nhưng dễ thấy vảy khô và nếp nhăn mảnh. Theo tổng quan của **Ooi K (*Biol Pharm Bull* 2021 — `PMID:34334489`)**, da khô khởi phát từ tình trạng thiếu hụt bã nhờn và suy giảm giữ ẩm lớp sừng; nếu không dưỡng ẩm bù đúng cách sẽ tiến triển thành ngứa, chàm hóa và tổn thương hàng rào da.
+## 1. Two-Hour Bare-Face Test: Identifying the Four Baseline Skin Types
+Cleanse with a gentle `pH 5.5` facial cleanser, pat dry lightly, **apply no products**, and observe after **60–120 minutes** (optionally blotting the forehead, nose, both cheeks, and chin with oil-blotting paper):
+1. **Oily Skin (`oily`)**: Visible shine across **both the T-zone and both cheeks**; blotting paper picks up oil evenly across multiple zones; skin feels supple with prominent pores and rarely feels tight.
+2. **Combination-Oily (`combo_oily`)**: Distinct oiliness along the forehead, nose, and chin (T-zone), while **both cheeks remain comfortable and balanced** without tightness.
+3. **Combination-Dry (`combo_dry`)**: Only mild hydration or slight oiliness on the nose/T-zone, while **both cheeks feel dry, tight, rough, or prone to patchy makeup** *(e.g., "oily T-zone, dry cheeks" → classified as Combination-Dry, requiring thorough moisturization on the cheeks and light sebum control solely on the T-zone)*.
+4. **Dry Skin (`dry`)**: Generalized tightness across the entire face, minimal to zero oil on blotting paper, small pores, and visible flaking or fine lines. According to **Ooi K (*Biol Pharm Bull* 2021 — `PMID:34334489`)**, xerosis originates from sebum deficiency and impaired stratum corneum water retention; without appropriate lipid and humectant replenishment, it progresses to pruritus, eczematous changes, and barrier breakdown.
 
-## 2. Phân biệt Da Dầu thật vs Da Thiếu Nước (Dehydrated Skin) & Tiết dầu bù
-Rất nhiều người thấy mặt bóng dầu liền dùng sữa rửa mặt tẩy mạnh và bỏ kem dưỡng — khiến da càng mất nước và tăng **tiết dầu bù**:
-- **Da dầu thật (`oily`)**: Tuyến bã nhờn hoạt động mạnh mang tính di truyền/nội tiết; da bóng dầu cả chữ T lẫn hai má nhưng nền da vẫn đủ ẩm, không căng rít khi cười nói.
-- **Da thiếu nước (`dehydration`)**: Là một **tình trạng nhất thời** *(xảy ra được trên cả da dầu lẫn da khô)* do lớp sừng mất nước (tăng TEWL). Bề mặt trán/mũi vẫn đổ dầu bóng loáng nhưng bên dưới lại thấy **căng rít khi cười/nhăn mặt**, cánh mũi hoặc khóe miệng dễ mốc phấn, xuất hiện rãnh nhăn li ti mất nước.
-- **Hướng xử lý**: Không bỏ kem dưỡng; chuyển sữa rửa mặt pH dịu nhẹ và bổ sung nhóm hút ẩm (`Hyaluronic Acid`, `Glycerin`, `B5`, `Beta-Glucan`) kết hợp gel-cream mỏng khóa ẩm nhẹ.
+## 2. True Oily Skin vs. Dehydrated Skin & Compensatory Sebum Overproduction
+Many individuals respond to facial shine by using harsh stripping cleansers and skipping moisturizer — accelerating transepidermal water loss and triggering **compensatory sebum overproduction**:
+- **True Oily Skin (`oily`)**: Genetically or hormonally driven sebaceous hyperactivity; oiliness spans both the T-zone and cheeks, yet the underlying skin remains hydrated without tightness during facial movement.
+- **Dehydrated Skin (`dehydration`)**: A **transient state** *(capable of occurring in both oily and dry skin types)* driven by stratum corneum water depletion (elevated TEWL). The forehead and nose appear visibly shiny, yet the skin feels **tight when smiling or frowning**, shows patchy makeup around the nasal alae or mouth corners, and develops fine dehydration creases.
+- **Corrective Approach**: Do not skip moisturizer; transition to a gentle physiological-pH cleanser and layer humectants (`Hyaluronic Acid`, `Glycerin`, `Vitamin B5`, `Beta-Glucan`) sealed with a lightweight gel-cream.
 
-## 3. Phân biệt Da nhạy cảm Bẩm sinh (IFSI) vs Da nhạy cảm Mắc phải (Vỡ hàng rào)
-- **Định nghĩa chuẩn quốc tế IFSI**: Theo đồng thuận chuyên gia của **Diễn đàn Quốc tế Nghiên cứu Ngứa — IFSI (Misery L, Ständer S et al., *Acta Derm Venereol* 2017 — `PMID:26939643`)**, **Hội chứng Da nhạy cảm (*Sensitive Skin Syndrome*)** là tình trạng xuất hiện các cảm giác khó chịu *(châm chích, nóng rát, đau, ngứa, tê râm ran)* trước các tác nhân vốn không gây kích thích trên da khỏe; làn da có thể trông hoàn toàn bình thường hoặc kèm ửng đỏ. Tổng quan của **Do LHD & Maibach H (*Am J Clin Dermatol* 2020 — `PMID:31834575`)** ghi nhận tỷ lệ tự báo cáo lên tới **60–70% ở nữ và 50–60% ở nam**, đòi hỏi phác đồ cá nhân hóa thay vì áp một công thức chung.
-- **Da nhạy cảm bẩm sinh / cơ địa**: Từ lâu đã dễ ửng đỏ, châm chích khi gặp nắng gió, đổi nhiệt độ, hương liệu hoặc mỹ phẩm mới dù chưa dùng treatment mạnh. **Hướng xử lý**: Đi từ nhóm hoạt chất dịu (**🟢 Vòng 1**), tránh hương liệu/cồn khô, tăng tần suất thật chậm theo lộ trình Onboarding 4 đợt.
-- **Da nhạy cảm mắc phải (nhóm *Đỏ, dễ kích ứng* do vỡ hàng rào bảo vệ)**: Trước đây da vốn khỏe, nhưng gần đây bỗng **rửa nước cũng xót, bôi kem dưỡng dịu cũng nóng rát, bong mảng** sau khi peel, lạm dụng AHA/BHA/Retinol hoặc kem không rõ nguồn gốc. **Hướng xử lý**: Khóa sạch mọi treatment 1–2 tuần để vá hàng rào bằng `Ceramides 3:1:1 + B5 + Ectoin + Cica`; khi lành hẳn da sẽ hồi phục độ khỏe ban đầu.
+## 3. Intrinsic Sensitive Skin (IFSI Consensus) vs. Acquired Sensitivity (Barrier Disruption)
+- **International IFSI Definition**: Per the expert consensus of the **International Forum for the Study of Itch — IFSI (Misery L, Ständer S et al., *Acta Derm Venereol* 2017 — `PMID:26939643`)**, **Sensitive Skin Syndrome** is defined by the occurrence of unpleasant sensations *(stinging, burning, pain, pruritus, and tingling)* in response to stimuli that normally should not provoke such sensations; the skin may appear clinically normal or exhibit erythema. A review by **Do LHD & Maibach H (*Am J Clin Dermatol* 2020 — `PMID:31834575`)** notes self-reported prevalence reaching **60–70% in women and 50–60% in men**, necessitating individualized regimens rather than one-size-fits-all protocols.
+- **Intrinsic / Constitutional Sensitive Skin**: Long-standing history of flushing or stinging triggered by sun, wind, temperature shifts, fragrance, or new products even without strong treatment actives. **Management**: Initiate with gentle actives (**🟢 Tier 1**), eliminate fragrance and drying alcohols, and titrate frequency slowly following the 4-phase Onboarding schedule.
+- **Acquired Sensitive Skin (*Red, Reactive* Secondary to Barrier Disruption)**: Previously resilient skin that suddenly **stings even with plain water, burns upon applying gentle moisturizers, or peels in sheets** after aggressive peels, over-exfoliation with AHA/BHA/Retinol, or unregulated products. **Management**: Pause all treatment actives for 1–2 weeks to rebuild the barrier with `Ceramides 3:1:1 + B5 + Ectoin + Cica`; once healed, baseline resilience is restored.
 
-## 4. Tách trục Độ nhạy cảm nền vs Độ dung nạp hoạt chất (Sensitive Base – High Tolerance)
-- **Nhạy cảm** là ngưỡng phản ứng tự nhiên của nền da (`Cao / Vừa / Thấp`), còn **Kinh nghiệm / Dung nạp** là khả năng thích nghi của da với một hoạt chất cụ thể sau thời gian dài làm quen đúng cách.
-- Một số làn da **rất dễ kích ứng với chất nền** *(hương liệu `Parfum`, cồn khô, tinh dầu, chất bảo quản, thay đổi thời tiết)* **NHƯNG đã làm quen lâu năm** và dung nạp tốt hoạt chất điều trị như `Retinol / Retinal / BHA`.
-- **Chiến lược đúng**: Tách riêng 2 trục — **lọc cực gắt chất nền** *(không hương liệu, không cồn khô, không SLS, ưu tiên công nghệ bọc `Liposome`)*, đồng thời giữ hoạt chất ở ngưỡng Vòng `2` (hoặc giữ sản phẩm Vòng `3` khách đã dùng ổn định lâu năm) kèm **bắt buộc đệm ẩm Sandwich & tối thiểu 2/4 đêm nghỉ phục hồi**, tránh nhảy vọt lên peel sâu hay vi kim Spicule.
+## 4. Decoupling Baseline Sensitivity from Active Tolerance (Sensitive Base – High Tolerance)
+- **Sensitivity** reflects the skin's innate baseline reactivity threshold (`High / Moderate / Low`), whereas **Experience / Tolerance** reflects acquired adaptation to a specific active ingredient built over sustained, structured use.
+- Some skin profiles are **highly reactive to vehicle/base excipients** *(fragrance `Parfum`, drying alcohol, essential oils, preservatives, weather shifts)* **YET have established long-term tolerance** to clinical actives such as `Retinol / Retinal / BHA`.
+- **Correct Strategy**: Decouple both axes — **strictly filter base formulations** *(fragrance-free, drying-alcohol-free, SLS-free, favoring `Liposome` encapsulation)* while maintaining actives at Tier `2` (or preserving a Tier `3` product the user has tolerated stably long-term), paired with **mandatory Sandwich buffering and at least 2 of 4 recovery nights**, avoiding abrupt escalation to deep peels or Spicules.
 
-## Lưu ý an toàn & Cờ đỏ y khoa
-- Nếu da đỏ bừng từng cơn kèm mạch máu giãn li ti vùng mũi/má, nóng rát khi ăn cay, uống rượu hoặc ra nắng → nghi ngờ **Rosacea (Trứng cá đỏ)**, cần khám bác sĩ da liễu thay vì tự thử mỹ phẩm.
-- Da khô nứt nẻ chảy máu, ngứa dữ dội về đêm thành từng mảng (nghi chàm/viêm da cơ địa) hoặc kích ứng lan rộng sau mỹ phẩm không rõ nguồn gốc cần được bác sĩ da liễu đánh giá trực tiếp.
+## Safety Notes & Medical Red Flags
+- Persistent episodic facial flushing accompanied by fine telangiectasias on the nose or cheeks, burning triggered by spicy food, alcohol, or sun exposure → suspect **Rosacea** and refer to a dermatologist rather than trialing OTC cosmetics.
+- Severely dry, fissured, bleeding skin, intense nocturnal pruritus in localized patches (suspect eczema/atopic dermatitis), or widespread contact dermatitis following unregulated products require direct dermatologic evaluation.

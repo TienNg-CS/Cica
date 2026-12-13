@@ -832,7 +832,8 @@ _INGESTION_CUES = re.compile(
     r"|che do an|ca phe|coffee|drink\w*|eat|eats|eating|diet\w*|supplement\w*)(?![a-z0-9])"
 )
 _DIET_PASSAGE_TERMS = re.compile(
-    r"(?<![a-z0-9])(?:che do an|an uong|thuc pham|duong huyet|high-gi|sua bo|whey|nuoc ngot|tra sua)(?![a-z0-9])"
+    r"(?<![a-z0-9])(?:che do an|an uong|thuc pham|duong huyet|high-gi|sua bo|whey|nuoc ngot|tra sua"
+    r"|cow'?s milk|dairy|glycemic|dietary|sugars?)(?![a-z0-9])"
 )
 
 
