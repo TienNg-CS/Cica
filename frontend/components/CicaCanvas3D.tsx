@@ -60,6 +60,30 @@ function createGlowDiscTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
+/** Smooth teardrop profile for glossy skincare dewdrops matching Cica's leaf hat. */
+function createDewdropGeometry(): THREE.LatheGeometry {
+  const pts: THREE.Vector2[] = [];
+  const steps = 16;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps; // 0 = bottom, 1 = tip
+    const y = (t - 0.38) * 0.095;
+    const r = Math.sin(t * Math.PI) * (1 - 0.58 * t) * 0.036;
+    pts.push(new THREE.Vector2(Math.max(0.0005, r), y));
+  }
+  return new THREE.LatheGeometry(pts, 18);
+}
+
+/** Crisp 4-point sparkle star matching the sparkles inside Cica's eyes. */
+function createSparkleStarGeometry(outer = 0.036, inner = 0.01): THREE.ShapeGeometry {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, outer);
+  shape.quadraticCurveTo(inner * 0.35, inner * 0.35, outer, 0);
+  shape.quadraticCurveTo(inner * 0.35, -inner * 0.35, 0, -outer);
+  shape.quadraticCurveTo(-inner * 0.35, -inner * 0.35, -outer, 0);
+  shape.quadraticCurveTo(-inner * 0.35, inner * 0.35, 0, outer);
+  return new THREE.ShapeGeometry(shape, 8);
+}
+
 function disposeMaterial(mat: THREE.Material) {
   const rec = mat as unknown as Record<string, unknown>;
   for (const key of Object.keys(rec)) {
@@ -261,23 +285,53 @@ export default function CicaCanvas3D({
     glowMesh.position.y = 0.01;
     scene.add(glowMesh);
 
-    // 3 glossy 3D serum pearls orbiting in front of and behind Cica for crisp 3D depth
-    const dropletGeo = new THREE.SphereGeometry(0.044, 16, 16);
-    const dropletMat = new THREE.MeshStandardMaterial({
-      color: 0x4cc7a6,
-      emissive: 0x267a65,
-      emissiveIntensity: 0.35,
-      roughness: 0.12,
-      metalness: 0.15,
+    // 2 glossy translucent dewdrops + 3 twinkling 4-point sparkle stars (compact orbit so never clipped!)
+    const dewdropGeo = createDewdropGeometry();
+    const dewdropMat = new THREE.MeshPhysicalMaterial({
+      color: 0xe6fff5,
+      emissive: 0x52cca8,
+      emissiveIntensity: 0.24,
+      roughness: 0.06,
+      metalness: 0.04,
+      clearcoat: 1,
+      clearcoatRoughness: 0.04,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.68,
     });
-    const droplets: THREE.Mesh[] = [0, 1, 2].map(() => {
-      const m = new THREE.Mesh(dropletGeo, dropletMat);
+    const highlightGeo = new THREE.SphereGeometry(0.0085, 8, 8);
+    const highlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9 });
+
+    const dewdrops: THREE.Group[] = [0, 1].map((idx) => {
+      const g = new THREE.Group();
+      const drop = new THREE.Mesh(dewdropGeo, dewdropMat);
+      const spec = new THREE.Mesh(highlightGeo, highlightMat);
+      spec.position.set(0.01, 0.008, 0.018);
+      g.add(drop, spec);
+      const s = idx === 0 ? 1.0 : 0.82;
+      g.scale.setScalar(s);
+      scene.add(g);
+      return g;
+    });
+
+    const starGeo = createSparkleStarGeometry(0.036, 0.009);
+    const starColors = [0xfff4b8, 0x9df5da, 0xfff8d6];
+    const starMats = starColors.map(
+      (hex) =>
+        new THREE.MeshBasicMaterial({
+          color: hex,
+          transparent: true,
+          opacity: 0.92,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+    );
+    const stars: THREE.Mesh[] = starMats.map((mat) => {
+      const m = new THREE.Mesh(starGeo, mat);
       scene.add(m);
       return m;
     });
-    const dropletLag = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+
+    const auraLags = Array.from({ length: 5 }, () => new THREE.Vector3());
 
     const modelGroup = new THREE.Group();
     scene.add(modelGroup);
@@ -528,28 +582,56 @@ export default function CicaCanvas3D({
       glowMesh.scale.set(haloScale, haloScale, 1);
       glowMat.opacity = glowTex ? THREE.MathUtils.lerp(0.95, 0.46, (flight.bob + 1) * 0.5) : 0.16;
 
-      // Orbiting skincare serum pearls with wind-lag trail streaming behind flight velocity
-      const dropletSpeed = moodRef.current === "thinking" ? 2.2 : 0.95;
-      const trailX = THREE.MathUtils.clamp(-flight.vx * 0.0014, -0.42, 0.42);
-      const trailY = THREE.MathUtils.clamp(flight.vy * 0.0011, -0.24, 0.24);
-      droplets.forEach((d, idx) => {
+      // Orbiting glossy dewdrops + twinkling 4-point sparkle stars (kept compact inside canvas with wind-lag trail)
+      const orbitSpeed = moodRef.current === "thinking" ? 1.75 : 0.82;
+      const trailX = THREE.MathUtils.clamp(-flight.vx * 0.0009, -0.22, 0.22);
+      const trailY = THREE.MathUtils.clamp(flight.vy * 0.00075, -0.16, 0.16);
+
+      dewdrops.forEach((drop, idx) => {
         if (reducedMotionRef.current) {
-          d.visible = false;
+          drop.visible = false;
           return;
         }
-        d.visible = true;
-        const lagFactor = 0.65 + idx * 0.45;
-        const lagLerp = Math.min(1, delta * (4.5 - idx * 0.8));
-        dropletLag[idx].x = THREE.MathUtils.lerp(dropletLag[idx].x, trailX * lagFactor, lagLerp);
-        dropletLag[idx].y = THREE.MathUtils.lerp(dropletLag[idx].y, trailY * lagFactor, lagLerp);
+        drop.visible = true;
+        const lag = auraLags[idx];
+        const lagLerp = Math.min(1, delta * (4.4 - idx * 0.8));
+        lag.x = THREE.MathUtils.lerp(lag.x, trailX * (0.7 + idx * 0.4), lagLerp);
+        lag.y = THREE.MathUtils.lerp(lag.y, trailY * (0.7 + idx * 0.4), lagLerp);
 
-        const angle = elapsed * dropletSpeed + idx * ((Math.PI * 2) / 3);
-        const radius = 0.56 + idx * 0.05;
-        d.position.set(
-          Math.cos(angle) * radius + dropletLag[idx].x,
-          0.32 + altitudeLift + idx * 0.25 + Math.sin(elapsed * 2.1 + idx * 1.7) * 0.08 + dropletLag[idx].y,
-          Math.sin(angle) * radius * 0.78,
+        const angle = elapsed * orbitSpeed + idx * Math.PI + 0.4;
+        const radius = idx === 0 ? 0.43 : 0.4;
+        drop.position.set(
+          Math.cos(angle) * radius + lag.x,
+          0.34 + altitudeLift + idx * 0.42 + Math.sin(elapsed * 2.0 + idx * 2.1) * 0.065 + lag.y,
+          Math.sin(angle) * radius * 0.72,
         );
+        drop.rotation.z = Math.sin(elapsed * 1.6 + idx) * 0.16 - lag.x * 0.8;
+      });
+
+      stars.forEach((star, idx) => {
+        if (reducedMotionRef.current) {
+          star.visible = false;
+          return;
+        }
+        star.visible = true;
+        const lag = auraLags[2 + idx];
+        const lagLerp = Math.min(1, delta * (3.8 - idx * 0.5));
+        lag.x = THREE.MathUtils.lerp(lag.x, trailX * (0.85 + idx * 0.35), lagLerp);
+        lag.y = THREE.MathUtils.lerp(lag.y, trailY * (0.85 + idx * 0.35), lagLerp);
+
+        const angle = -elapsed * (orbitSpeed * 0.78) + idx * ((Math.PI * 2) / 3) + 0.9;
+        const radius = 0.39 + (idx % 2) * 0.055;
+        star.position.set(
+          Math.cos(angle) * radius + lag.x,
+          0.44 + altitudeLift + idx * 0.28 + Math.sin(elapsed * 2.5 + idx * 1.9) * 0.075 + lag.y,
+          Math.sin(angle) * radius * 0.7,
+        );
+        // Gentle twinkle in scale & rotation (brighter & livelier when thinking/replied)
+        const twinkleBoost = moodRef.current === "replied" || moodRef.current === "thinking" ? 1.18 : 1;
+        const twinkle = (0.55 + 0.48 * (0.5 + 0.5 * Math.sin(elapsed * 3.8 + idx * 2.2))) * twinkleBoost;
+        star.scale.setScalar(twinkle);
+        star.rotation.z = elapsed * (idx % 2 === 0 ? 0.9 : -0.8) + idx;
+        starMats[idx].opacity = 0.45 + 0.5 * (0.5 + 0.5 * Math.sin(elapsed * 3.8 + idx * 2.2));
       });
 
       // Gentle cursor gaze on Neck + Head without compounding
