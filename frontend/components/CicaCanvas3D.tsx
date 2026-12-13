@@ -60,24 +60,158 @@ function createGlowDiscTexture(): THREE.CanvasTexture | null {
   return tex;
 }
 
-/** Curved 3D botanical leaf geometry with gentle camber so it catches light nicely from every angle. */
-function createLeafGeometry(length = 0.115, width = 0.058): THREE.BufferGeometry {
-  const shape = new THREE.Shape();
-  shape.moveTo(0, 0);
-  shape.bezierCurveTo(width * 0.85, length * 0.28, width * 0.72, length * 0.75, 0, length);
-  shape.bezierCurveTo(-width * 0.72, length * 0.75, -width * 0.85, length * 0.28, 0, 0);
-  const geo = new THREE.ShapeGeometry(shape, 10);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const y = pos.getY(i);
-    const t = y / length;
-    // Gentle arch along the leaf spine + slight cup across the blade
-    const z = Math.sin(t * Math.PI) * 0.016 - Math.abs(x) * 0.16;
-    pos.setZ(i, z);
-  }
-  geo.computeVertexNormals();
-  return geo;
+/** Mini 3D dropper serum bottle (emerald glass + white label + deep-green rubber dropper). */
+function createSerumBottle(): THREE.Group {
+  const g = new THREE.Group();
+
+  const glassMat = new THREE.MeshStandardMaterial({
+    color: 0x1ea878,
+    emissive: 0x0b5239,
+    emissiveIntensity: 0.28,
+    roughness: 0.18,
+    metalness: 0.12,
+  });
+  const labelMat = new THREE.MeshStandardMaterial({
+    color: 0xfdfef9,
+    emissive: 0xdbeee4,
+    emissiveIntensity: 0.12,
+    roughness: 0.42,
+    metalness: 0.02,
+  });
+  const collarMat = new THREE.MeshStandardMaterial({
+    color: 0xffffff,
+    roughness: 0.22,
+    metalness: 0.1,
+  });
+  const bulbMat = new THREE.MeshStandardMaterial({
+    color: 0x116b4c,
+    emissive: 0x073827,
+    emissiveIntensity: 0.22,
+    roughness: 0.36,
+    metalness: 0.05,
+  });
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.038, 0.088, 18), glassMat);
+  body.position.y = -0.018;
+  g.add(body);
+
+  const shoulder = new THREE.Mesh(new THREE.SphereGeometry(0.036, 16, 12), glassMat);
+  shoulder.scale.set(1, 0.52, 1);
+  shoulder.position.y = 0.026;
+  g.add(shoulder);
+
+  const label = new THREE.Mesh(new THREE.CylinderGeometry(0.0385, 0.0392, 0.044, 18), labelMat);
+  label.position.y = -0.02;
+  g.add(label);
+
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.024, 0.02, 14), collarMat);
+  collar.position.y = 0.048;
+  g.add(collar);
+
+  const bulb = new THREE.Mesh(new THREE.CapsuleGeometry(0.013, 0.022, 8, 12), bulbMat);
+  bulb.position.y = 0.072;
+  g.add(bulb);
+
+  g.rotation.z = -0.18;
+  return g;
+}
+
+/** Mini 3D moisturizer cream jar (coral-rose body + gold trim ring + pearl white lid). */
+function createCreamJar(): THREE.Group {
+  const g = new THREE.Group();
+
+  const jarMat = new THREE.MeshStandardMaterial({
+    color: 0xf47c92,
+    emissive: 0x7d2136,
+    emissiveIntensity: 0.24,
+    roughness: 0.24,
+    metalness: 0.08,
+  });
+  const lidMat = new THREE.MeshStandardMaterial({
+    color: 0xf9fbfa,
+    emissive: 0xd9e8e2,
+    emissiveIntensity: 0.14,
+    roughness: 0.22,
+    metalness: 0.08,
+  });
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xf4c542,
+    emissive: 0x7d5808,
+    emissiveIntensity: 0.2,
+    roughness: 0.22,
+    metalness: 0.65,
+  });
+
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.046, 0.056, 20), jarMat);
+  base.position.y = -0.012;
+  g.add(base);
+
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.0042, 8, 24), goldMat);
+  trim.rotation.x = Math.PI / 2;
+  trim.position.y = 0.016;
+  g.add(trim);
+
+  const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.053, 0.053, 0.024, 20), lidMat);
+  lid.position.y = 0.029;
+  g.add(lid);
+
+  g.rotation.set(0.18, 0, 0.15);
+  return g;
+}
+
+/** Mini 3D sunscreen/cleanser squeeze tube (sunny amber-gold body + white band + flip cap). */
+function createSunscreenTube(): THREE.Group {
+  const g = new THREE.Group();
+
+  const tubeMat = new THREE.MeshStandardMaterial({
+    color: 0xf5b126,
+    emissive: 0x875206,
+    emissiveIntensity: 0.24,
+    roughness: 0.26,
+    metalness: 0.06,
+  });
+  const crimpMat = new THREE.MeshStandardMaterial({
+    color: 0xd98f10,
+    emissive: 0x6e4104,
+    emissiveIntensity: 0.2,
+    roughness: 0.34,
+    metalness: 0.08,
+  });
+  const capMat = new THREE.MeshStandardMaterial({
+    color: 0xf9fbfa,
+    emissive: 0xdbe9e4,
+    emissiveIntensity: 0.12,
+    roughness: 0.26,
+    metalness: 0.06,
+  });
+  const stripeMat = new THREE.MeshStandardMaterial({
+    color: 0x1b8568,
+    emissive: 0x0c4535,
+    emissiveIntensity: 0.22,
+    roughness: 0.3,
+    metalness: 0.05,
+  });
+
+  const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.023, 0.025, 0.026, 16), capMat);
+  cap.position.y = -0.056;
+  g.add(cap);
+
+  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.022, 0.094, 16), tubeMat);
+  body.scale.set(1.18, 1, 0.62);
+  body.position.y = 0.003;
+  g.add(body);
+
+  const stripe = new THREE.Mesh(new THREE.CylinderGeometry(0.0315, 0.0275, 0.022, 16), stripeMat);
+  stripe.scale.set(1.22, 1, 0.67);
+  stripe.position.y = -0.002;
+  g.add(stripe);
+
+  const crimp = new THREE.Mesh(new THREE.BoxGeometry(0.086, 0.011, 0.011), crimpMat);
+  crimp.position.y = 0.053;
+  g.add(crimp);
+
+  g.rotation.z = 0.2;
+  return g;
 }
 
 function disposeMaterial(mat: THREE.Material) {
@@ -281,65 +415,26 @@ export default function CicaCanvas3D({
     glowMesh.position.y = 0.01;
     scene.add(glowMesh);
 
-    // Tilted 3D Botanical Orbit Ring with 3 sculpted deep-green leaves (crisp on both Light & Dark themes)
-    const ORBIT_RADIUS = 0.45;
-    const orbitTiltGroup = new THREE.Group();
-    orbitTiltGroup.position.set(0, 0.56, 0);
-    orbitTiltGroup.rotation.set(Math.PI * 0.41, 0, -0.22);
-    scene.add(orbitTiltGroup);
+    // 3 cute mini 3D skincare products orbiting Cica (Serum, Cream Jar, Sunscreen Tube)
+    const ORBIT_RADIUS = 0.44;
+    const skincareOrbitGroup = new THREE.Group();
+    scene.add(skincareOrbitGroup);
 
-    const orbitSpinGroup = new THREE.Group();
-    orbitTiltGroup.add(orbitSpinGroup);
-
-    const ringGeo = new THREE.TorusGeometry(ORBIT_RADIUS, 0.0085, 12, 72);
-    const ringMat = new THREE.MeshStandardMaterial({
-      color: 0x2a8f6f,
-      emissive: 0x1b6e54,
-      emissiveIntensity: 0.38,
-      roughness: 0.24,
-      metalness: 0.35,
-      transparent: true,
-      opacity: 0.78,
-    });
-    const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    orbitSpinGroup.add(ringMesh);
-
-    const leafGeo = createLeafGeometry(0.115, 0.058);
-    const leafMat = new THREE.MeshStandardMaterial({
-      color: 0x2d8a3e,
-      emissive: 0x134a1e,
-      emissiveIntensity: 0.25,
-      roughness: 0.34,
-      metalness: 0.08,
-      side: THREE.DoubleSide,
-    });
-    const veinGeo = new THREE.CylinderGeometry(0.0024, 0.001, 0.095, 6);
-    const veinMat = new THREE.MeshBasicMaterial({ color: 0x9cf086 });
-
-    const leafAnchors: THREE.Group[] = [0, 1, 2].map((idx) => {
-      const anchor = new THREE.Group();
-      const angle = idx * ((Math.PI * 2) / 3);
-      anchor.position.set(Math.cos(angle) * ORBIT_RADIUS, Math.sin(angle) * ORBIT_RADIUS, 0);
-      // Align leaf tangent along the ring
-      anchor.rotation.z = angle;
-
-      const leafPivot = new THREE.Group();
-      const blade = new THREE.Mesh(leafGeo, leafMat);
-      const vein = new THREE.Mesh(veinGeo, veinMat);
-      vein.position.set(0, 0.05, 0.014);
-      leafPivot.add(blade, vein);
-      leafPivot.rotation.set(0.35, 0.25, -0.15);
-      leafPivot.scale.setScalar(idx === 1 ? 0.88 : 1.04);
-      anchor.add(leafPivot);
-
-      orbitSpinGroup.add(anchor);
-      return leafPivot;
-    });
-
-    const ringIdleColor = new THREE.Color(0x2a8f6f);
-    const ringIdleEmissive = new THREE.Color(0x1b6e54);
-    const ringThinkColor = new THREE.Color(0x74b830);
-    const ringThinkEmissive = new THREE.Color(0x528f1e);
+    const skincareItems: {
+      pivot: THREE.Group;
+      baseAngle: number;
+      baseY: number;
+      bobPhase: number;
+      spinSpeed: number;
+    }[] = [
+      { pivot: createSerumBottle(), baseAngle: 0, baseY: 0.72, bobPhase: 0, spinSpeed: 1.15 },
+      { pivot: createCreamJar(), baseAngle: (Math.PI * 2) / 3, baseY: 0.48, bobPhase: 2.1, spinSpeed: -0.95 },
+      { pivot: createSunscreenTube(), baseAngle: (Math.PI * 4) / 3, baseY: 0.62, bobPhase: 4.2, spinSpeed: 1.05 },
+    ];
+    for (const item of skincareItems) {
+      item.pivot.scale.setScalar(1.08);
+      skincareOrbitGroup.add(item.pivot);
+    }
     let orbitAngle = 0;
 
     const modelGroup = new THREE.Group();
@@ -591,31 +686,26 @@ export default function CicaCanvas3D({
       glowMesh.scale.set(haloScale, haloScale, 1);
       glowMat.opacity = glowTex ? THREE.MathUtils.lerp(0.95, 0.46, (flight.bob + 1) * 0.5) : 0.16;
 
-      // Animate tilted 3D Botanical Orbit Ring + 3 deep-green leaves
+      // Animate 3 mini 3D skincare products floating in orbit around Cica
       if (reducedMotionRef.current) {
-        orbitTiltGroup.visible = false;
+        skincareOrbitGroup.visible = false;
       } else {
-        orbitTiltGroup.visible = true;
+        skincareOrbitGroup.visible = true;
         const isThinking = moodRef.current === "thinking";
-        const spinSpeed = isThinking ? 1.95 : 0.78;
-        orbitAngle += delta * spinSpeed;
-        orbitSpinGroup.rotation.z = orbitAngle;
+        const orbitSpeed = isThinking ? 1.75 : 0.68;
+        orbitAngle += delta * orbitSpeed;
 
-        // Follow altitude lift & bank subtly with Cica's flight velocity
-        orbitTiltGroup.position.y = 0.56 + altitudeLift;
-        orbitTiltGroup.rotation.x = Math.PI * 0.41 + currentPitch * 0.55;
-        orbitTiltGroup.rotation.z = -0.22 + currentRoll * 0.85;
-
-        // Subtle shift to lively lime-gold when AI is thinking
-        const colorLerp = Math.min(1, delta * 4);
-        ringMat.color.lerp(isThinking ? ringThinkColor : ringIdleColor, colorLerp);
-        ringMat.emissive.lerp(isThinking ? ringThinkEmissive : ringIdleEmissive, colorLerp);
-
-        // Gentle flutter on each leaf
-        leafAnchors.forEach((pivot, idx) => {
-          pivot.rotation.x = 0.35 + Math.sin(elapsed * 2.8 + idx * 2.1) * 0.18;
-          pivot.rotation.y = 0.25 + Math.cos(elapsed * 2.2 + idx * 1.7) * 0.14;
-        });
+        for (const item of skincareItems) {
+          const theta = orbitAngle + item.baseAngle;
+          const bobAmp = isThinking ? 0.085 : 0.055;
+          const bobFreq = isThinking ? 3.2 : 1.9;
+          item.pivot.position.set(
+            Math.cos(theta) * ORBIT_RADIUS,
+            item.baseY + altitudeLift + Math.sin(elapsed * bobFreq + item.bobPhase) * bobAmp,
+            Math.sin(theta) * ORBIT_RADIUS,
+          );
+          item.pivot.rotation.y = elapsed * item.spinSpeed + item.bobPhase;
+        }
       }
 
       // Gentle cursor gaze on Neck + Head without compounding
