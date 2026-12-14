@@ -1184,20 +1184,22 @@ def test_reranker_confidence_gate_rejects_low_confidence_chunks_and_crag_rescues
     rag_store.clear_rag_caches()
     rag_store.reset_rerank_cooldown()
 
-    # 1. Reranker Confidence Gate: low top-1 score (0.04 < 0.15) -> polite refusal instead of hallucination
+    # 1. Reranker Confidence Gate: low top-1 score (0.04 < 0.15) -> the rejected chunks are never cited.
+    # A skincare question then gets a general answer clearly marked as unsourced (not a made-up citation).
     _with_key(monkeypatch, ai_embedding_model="", cohere_api_key="cohere-gate", ai_rerank_provider="cohere")
 
     def low_conf_mock(request: httpx.Request) -> httpx.Response:
         if "cohere.com" in str(request.url):
             return httpx.Response(200, json={"results": [{"index": 0, "relevance_score": 0.04}]})
-        return _chat_reply("Should not be called")
+        return _chat_reply("Purging thường ở vùng hay nổi mụn và hết sau vài tuần; kích ứng thì đỏ rát ở cả vùng bôi.")
 
     res_low = handle_chat(
         AiChatRequest(message="Phân biệt đẩy mụn Purging với kích ứng Breakout?"),
         session=None,
         http_client=httpx.Client(transport=httpx.MockTransport(low_conf_mock)),
     )
-    assert res_low.refusal is True and res_low.citations == []
+    assert res_low.citations == []
+    assert res_low.refusal is True or ("general_knowledge" in res_low.tools_used and "chưa kèm nguồn" in res_low.reply)
 
     # 2. Corrective RAG (CRAG) Pass 2: colloquial phrasing rescued via dermatology reformulation
     rag_store.clear_rag_caches()
@@ -1343,3 +1345,59 @@ def test_all_55_actives_have_usage_reference_in_kb_docs():
         assert f"#{aid} " in combined, f"Missing active #{aid} usage marker in kb_docs"
 
 
+
+
+# ---------------------------------------------------------------- skincare questions the documents don't cover
+
+
+class _EmptyRag:
+    """The real store, except that no passage matches: a skincare question the documents don't cover."""
+
+    def __init__(self):
+        self._real = rag_store.get_rag_store()
+
+    def __getattr__(self, name):
+        return getattr(self._real, name)
+
+    def search(self, *args, **kwargs):
+        return {"sufficient_evidence": False, "dense_used": False, "filter_applied": False,
+                "filtered_doc_types": [], "best_bm25": 0.0, "best_ngram": 0.0, "hits": []}
+
+
+def test_uncovered_skincare_question_gets_a_marked_general_answer(monkeypatch):
+    _with_key(monkeypatch, ai_embedding_model="", ai_rerank_enabled=False)
+    monkeypatch.setattr(service, "_llm_budget", _DailyBudget())
+    prompts = []
+
+    def fake_chat(request):
+        body = json.loads(request.content)
+        prompts.append(body["messages"][0]["content"])
+        return _chat_reply("Xông hơi làm da ấm và mềm hơn nhưng không làm lỗ chân lông nhỏ lại vĩnh viễn.")
+
+    http = httpx.Client(transport=httpx.MockTransport(fake_chat))
+    res = handle_chat(AiChatRequest(message="Xông hơi mặt có giúp se khít lỗ chân lông không?"),
+                      session=None, rag=_EmptyRag(), http_client=http)
+    assert res.refusal is False and res.intent == "knowledge_qa"
+    assert "Xông hơi làm da ấm" in res.reply
+    # Marked as unsourced, with no citations made up.
+    assert "chưa kèm nguồn" in res.reply and res.citations == []
+    assert "general_knowledge" in res.tools_used
+    assert any("OUT_OF_SCOPE" in p for p in prompts)
+
+
+def test_uncovered_question_the_model_finds_off_topic_is_still_refused(monkeypatch):
+    _with_key(monkeypatch, ai_embedding_model="", ai_rerank_enabled=False)
+    monkeypatch.setattr(service, "_llm_budget", _DailyBudget())
+    http = httpx.Client(transport=httpx.MockTransport(lambda r: _chat_reply("OUT_OF_SCOPE")))
+    res = handle_chat(AiChatRequest(message="Da cá sấu làm túi xách có bền không?"),
+                      session=None, rag=_EmptyRag(), http_client=http)
+    assert res.refusal is True
+
+
+def test_uncovered_question_without_a_model_gets_no_general_answer():
+    # Offline there is no model to vouch for the answer: the earlier behaviour stays (a refusal, or the
+    # routine-builder handoff when the question names a skin goal).
+    http = httpx.Client(transport=httpx.MockTransport(_no_network))
+    for q in ("Xông hơi mặt có giúp se khít lỗ chân lông không?", "Rửa mặt bằng nước vo gạo có sao không?"):
+        res = handle_chat(AiChatRequest(message=q), session=None, rag=_EmptyRag(), http_client=http)
+        assert "general_knowledge" not in res.tools_used and "chưa kèm nguồn" not in res.reply
