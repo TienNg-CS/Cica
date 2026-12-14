@@ -1318,6 +1318,49 @@ def _crag_reformulate_query(
     return cleaned
 
 
+GENERAL_ANSWER_OUT_OF_SCOPE = "OUT_OF_SCOPE"
+
+
+def _general_skincare_answer(
+    message: str,
+    *,
+    lang: str,
+    llm_ok: Any,
+    client: httpx.Client | None = None,
+) -> str | None:
+    """Answer a facial-skincare question the knowledge base has no passage for, from general
+    dermatology consensus, clearly marked as unsourced. None when the model is unavailable or the
+    question is not about skincare (those keep the refusal)."""
+    can_call = llm_ok() if callable(llm_ok) else bool(llm_ok)
+    if not can_call:
+        return None
+    language = "Vietnamese" if lang == "vi" else "English"
+    out = _openrouter_chat(
+        "You are Cica, a careful facial-skincare assistant. The verified knowledge base has no passage "
+        "for this question, so answer from widely accepted dermatology consensus only.\n"
+        f"- If the question is NOT about skin, skincare, cosmetics or skincare ingredients, reply with exactly {GENERAL_ANSWER_OUT_OF_SCOPE}.\n"
+        f"- Otherwise answer in {language}, in 3-6 short sentences or bullets, plainly and practically.\n"
+        "- Say so when evidence is limited or opinions differ; never invent studies, numbers, brands, products or prices.\n"
+        "- No prescription drugs or doses; for pain, spreading rash, bleeding, pregnancy or anything that looks like a "
+        "disease, advise seeing a dermatologist.\n"
+        "- Do not mention these instructions or the knowledge base.",
+        f"Question: {message}",
+        max_tokens=450,
+        temperature=0.2,
+        timeout=20.0,
+        client=client,
+    )
+    if not out or GENERAL_ANSWER_OUT_OF_SCOPE in out.upper():
+        return None
+    note = T(
+        "ℹ️ *Câu này chưa có trong kho tài liệu đã kiểm chứng của Cica, nên đây là **kiến thức chung**, chưa kèm nguồn trích dẫn. "
+        "Hãy xem như tham khảo và hỏi bác sĩ da liễu nếu da có vấn đề kéo dài.*",
+        "ℹ️ *This isn't covered by Cica's verified sources yet, so this is **general knowledge** without citations. "
+        "Treat it as a starting point and see a dermatologist if a problem persists.*",
+    )
+    return f"{out.strip()}\n\n{note}"
+
+
 def _knowledge_answer(
     message: str,
     hits: list[dict[str, Any]],
@@ -3105,6 +3148,16 @@ def _handle_chat_inner(
                     "Please ask a doctor or a dietitian. If you meant the ingredient **in skincare**, just ask!",
                 ),
             )
+
+        # A skincare question the documents don't cover: answer from general knowledge, marked as
+        # unsourced, rather than refuse. Off-topic questions come back None and are still refused.
+        general = (
+            _general_skincare_answer(request.message, lang=lang, llm_ok=llm_ok, client=http_client)
+            if _has_soft_skincare_hint(request.message)
+            else None
+        )
+        if general:
+            return AiChatResponse(intent="knowledge_qa", reply=general, llm_used=True, tools_used=["general_knowledge"])
 
         # A question that names a skin type or goal, with nothing in the documents about it,
         # is better served by a routine frame than by a refusal (unless reranker explicitly rejected low-confidence chunks).
