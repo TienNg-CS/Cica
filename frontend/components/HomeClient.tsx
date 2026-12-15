@@ -13,7 +13,6 @@ import { TiltCard } from "@/components/fx/TiltCard";
 import { BrandRing } from "@/components/landing/BrandRing";
 import { Closing } from "@/components/landing/Closing";
 import { Hero } from "@/components/landing/Hero";
-import { LandingNav } from "@/components/landing/LandingNav";
 import { MindfulSection } from "@/components/landing/MindfulSection";
 import { Services } from "@/components/landing/Services";
 import { SkinReport } from "@/components/landing/SkinReport";
@@ -126,9 +125,7 @@ export function HomeClient({
 
   return (
     <div className="landing min-h-dvh overflow-x-clip font-sans">
-      <LandingNav mode="app" />
-
-      <main>
+      <div>
         {/* 1. Full Landing Hero with FaceScanner + User's live greeting & stats */}
         <div data-testid="home-hero">
           <Hero
@@ -314,7 +311,7 @@ export function HomeClient({
 
         {/* 7. Bobbing Cica Closing CTA & Contact Footer */}
         <Closing signedIn />
-      </main>
+      </div>
     </div>
   );
 }

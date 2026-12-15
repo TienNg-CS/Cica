@@ -3,7 +3,7 @@
 import { InfoIcon, LogOutIcon, MenuIcon, SparklesIcon, UserRoundIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Brand } from "@/components/Brand";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
@@ -176,17 +176,60 @@ export function SiteHeader() {
   const { status } = useAuth();
   const { t, pick } = useI18n();
   const signedIn = status === "signed-in";
+  const isHome = pathname === "/";
+  const [scrolled, setScrolled] = useState(false);
+  const [dark, setDark] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 24);
+      let under = false;
+      for (const el of document.querySelectorAll<HTMLElement>("[data-nav=dark]")) {
+        const r = el.getBoundingClientRect();
+        if (r.top <= 36 && r.bottom >= 36) under = true;
+      }
+      setDark(under);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [pathname]);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-foreground/8 bg-background/80 backdrop-blur-xl">
+    <header
+      className={cn(
+        "z-50 transition-[background-color,border-color,backdrop-filter,color] duration-300",
+        isHome ? "fixed inset-x-0 top-0" : "sticky top-0",
+        dark
+          ? "border-b border-transparent bg-transparent text-white"
+          : isHome && !scrolled
+            ? "border-b border-transparent bg-transparent"
+            : "border-b border-foreground/8 bg-background/80 backdrop-blur-xl",
+      )}
+    >
       <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-4 px-5 sm:px-8 lg:h-[72px]">
         {signedIn && <MobileNav />}
-        <Link href={signedIn ? "/" : "/welcome"} className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Link
+          href={signedIn ? "/" : "/welcome"}
+          className={cn(
+            "rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            dark && "[&_img]:brightness-0 [&_img]:invert",
+          )}
+        >
           <Brand />
         </Link>
         {signedIn && (
           <nav
-            className="mx-auto hidden items-center gap-1 rounded-full border border-foreground/8 bg-card/80 p-1 shadow-[0_1px_2px_rgba(20,35,27,0.03)] backdrop-blur-sm lg:flex"
+            className={cn(
+              "mx-auto hidden items-center gap-1 rounded-full border p-1 transition-colors duration-300 lg:flex",
+              dark
+                ? "border-white/20 bg-white/10 backdrop-blur-md"
+                : "border-foreground/8 bg-card/80 shadow-[0_1px_2px_rgba(20,35,27,0.03)] backdrop-blur-sm",
+            )}
             aria-label={t("Điều hướng chính", "Main navigation")}
           >
             {LINKS.map((link) => {
@@ -198,14 +241,23 @@ export function SiteHeader() {
                   aria-current={active ? "page" : undefined}
                   className={cn(
                     "relative rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
-                    active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                    active
+                      ? dark
+                        ? "text-[#14231b]"
+                        : "text-primary-foreground"
+                      : dark
+                        ? "text-white/80 hover:text-white"
+                        : "text-muted-foreground hover:text-foreground",
                   )}
                 >
                   {active && (
                     <m.span
                       layoutId="cica-nav-pill"
                       aria-hidden="true"
-                      className="absolute inset-0 z-0 rounded-full bg-primary shadow-[0_2px_8px_-2px_rgba(28,77,56,0.4)]"
+                      className={cn(
+                        "absolute inset-0 z-0 rounded-full",
+                        dark ? "bg-white shadow-sm" : "bg-primary shadow-[0_2px_8px_-2px_rgba(28,77,56,0.4)]",
+                      )}
                       transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.7 }}
                     />
                   )}
@@ -216,9 +268,14 @@ export function SiteHeader() {
           </nav>
         )}
         <div className={cn("flex items-center gap-2", !signedIn && "ml-auto")}>
-          <LanguageSwitch className={cn(signedIn && "hidden sm:inline-flex")} />
+          <LanguageSwitch
+            className={cn(
+              signedIn && "hidden sm:inline-flex",
+              dark && "border-white/25 bg-white/10 backdrop-blur-sm [&_button[aria-pressed=false]]:text-white/75 [&>svg]:text-white/75",
+            )}
+          />
           {signedIn ? (
-            <AccountMenu />
+            <AccountMenu light={dark} />
           ) : (
             pathname !== "/login" &&
             status === "signed-out" && (
