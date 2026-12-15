@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useAvoidLabels } from "@/components/AllergyFields";
+import { BotanicalPill, SkinMapVisual } from "@/components/Editorial";
 import { Aurora } from "@/components/fx/Aurora";
 import { RevealText } from "@/components/fx/RevealText";
 import { ScoreRing } from "@/components/fx/ScoreRing";
@@ -131,27 +132,24 @@ export function HomeClient({
     <div className="grid gap-8">
       <section
         data-testid="home-hero"
-        className="relative isolate overflow-hidden rounded-3xl border border-foreground/8 bg-card px-6 py-7 shadow-[0_1px_3px_rgba(20,35,27,0.03),0_12px_32px_rgba(20,35,27,0.04)] sm:px-8 sm:py-9"
+        className="relative isolate overflow-hidden rounded-[2rem] border border-foreground/8 bg-card px-6 py-7 shadow-[0_1px_3px_rgba(20,35,27,0.03),0_16px_40px_rgba(20,35,27,0.04)] sm:px-9 sm:py-10"
         aria-labelledby="home-greeting"
       >
         <Aurora tone="soft" className="-z-10" />
-        <div className="flex flex-wrap items-center justify-between gap-6">
-          <div className="min-w-0 flex-1 basis-80">
+        <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.25fr)_auto]">
+          <div className="min-w-0">
             <FadeIn>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-background/80 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm first-letter:uppercase">
-                <SparklesIcon className="size-3.5 text-primary" aria-hidden="true" />
-                {today}
-              </span>
+              <BotanicalPill className="first-letter:uppercase">{today}</BotanicalPill>
             </FadeIn>
             <div id="home-greeting">
               <RevealText
                 delay={0.05}
-                className="mt-3 font-serif text-3xl font-light tracking-[-0.03em] text-balance sm:text-[2.5rem] sm:leading-[1.12]"
+                className="mt-4 font-serif text-3xl font-light tracking-[-0.035em] text-balance sm:text-[2.75rem] sm:leading-[1.08]"
                 text={`${greeting}, ${name}`}
               />
             </div>
             <FadeIn delay={0.35}>
-              <p className="mt-2 max-w-xl text-muted-foreground">
+              <p className="mt-3 max-w-xl text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
                 {result
                   ? t(
                       `Routine của bạn đang ở mức ${result.grade.toLowerCase()}, ${result.total} trên 100 điểm.`,
@@ -160,14 +158,14 @@ export function HomeClient({
                   : t("Bắt đầu bằng hồ sơ da, rồi dựng routine đầu tiên từ kho sản phẩm.", "Start with your skin profile, then build your first routine from the product catalog.")}
               </p>
             </FadeIn>
-            <FadeIn delay={0.5} className="mt-5 flex flex-wrap gap-2">
-              <Button asChild size="lg" className="group h-10">
+            <FadeIn delay={0.5} className="mt-6 flex flex-wrap gap-2.5">
+              <Button asChild size="lg" className="group h-11 px-5">
                 <Link href="/builder">
                   {t("Mở Routine builder", "Open the Routine builder")}
                   <ArrowRightIcon className="transition-transform group-hover:translate-x-0.5" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="outline" className="h-10 bg-card/70 backdrop-blur-sm">
+              <Button asChild size="lg" variant="secondary" className="h-11 px-5">
                 <Link href="/ai">
                   <SparklesIcon />
                   {t("Hỏi trợ lý AI", "Ask the AI assistant")}
@@ -175,18 +173,25 @@ export function HomeClient({
               </Button>
             </FadeIn>
           </div>
-          {result && (
-            <FadeIn delay={0.2} className="flex items-center gap-4 rounded-2xl border bg-card/80 p-4 pr-6 shadow-sm backdrop-blur-sm">
-              <ScoreRing value={result.total} label={result.grade} />
-              <div>
-                <p className="text-xs text-muted-foreground">{t("Điểm routine", "Routine score")}</p>
-                <p className="text-lg font-semibold">{result.grade}</p>
-                <p className="num mt-1 text-xs text-muted-foreground">
-                  {t(`${steps} bước`, `${steps} steps`)} · {formatVnd(result.total_cost_vnd)}
-                </p>
+          <FadeIn delay={0.2} className="flex flex-wrap items-center gap-4 lg:flex-nowrap">
+            {result && (
+              <div className="flex items-center gap-4 rounded-3xl border border-foreground/8 bg-background/85 p-4 pr-6 shadow-xs backdrop-blur-sm">
+                <ScoreRing value={result.total} label={result.grade} />
+                <div>
+                  <p className="text-xs text-muted-foreground">{t("Điểm routine", "Routine score")}</p>
+                  <p className="font-serif text-xl font-normal tracking-tight">{result.grade}</p>
+                  <p className="num mt-1 text-xs text-muted-foreground">
+                    {t(`${steps} bước`, `${steps} steps`)} · {formatVnd(result.total_cost_vnd)}
+                  </p>
+                </div>
               </div>
-            </FadeIn>
-          )}
+            )}
+            <SkinMapVisual
+              skinType={profile?.skin_type}
+              concerns={profile?.concerns ?? []}
+              className="hidden w-44 p-2 xl:block"
+            />
+          </FadeIn>
         </div>
       </section>
 
@@ -228,28 +233,36 @@ export function HomeClient({
             </div>
           </div>
         ) : (
-          <Card className="[--card-spacing:--spacing(8)]">
-            <CardContent className="grid justify-items-start gap-4">
-              <span className="grid size-11 place-items-center rounded-xl bg-accent text-accent-foreground">
-                <ListChecksIcon />
-              </span>
-              <div>
-                <h2 className="text-lg font-semibold">{steps ? t("Routine chưa được chấm điểm", "Your routine has not been scored") : t("Bạn chưa có routine nào", "You have no routine yet")}</h2>
-                <p className="mt-1 max-w-md text-sm text-muted-foreground">
-                  {t(
-                    "Thêm sữa rửa mặt, kem dưỡng và kem chống nắng là đủ một routine cơ bản. Điểm sẽ hiện ngay khi bạn thêm sản phẩm.",
-                    "A cleanser, moisturizer and sunscreen make a basic routine. The score appears as soon as you add products.",
-                  )}
-                </p>
+          <Card className="rounded-3xl [--card-spacing:--spacing(8)]">
+            <CardContent className="flex flex-col items-start justify-between gap-6 sm:flex-row sm:items-center">
+              <div className="grid justify-items-start gap-4">
+                <span className="grid size-11 place-items-center rounded-2xl bg-accent text-accent-foreground">
+                  <ListChecksIcon />
+                </span>
+                <div>
+                  <h2 className="font-serif text-2xl font-light tracking-tight">{steps ? t("Routine chưa được chấm điểm", "Your routine has not been scored") : t("Bạn chưa có routine nào", "You have no routine yet")}</h2>
+                  <p className="mt-1.5 max-w-md text-sm text-muted-foreground">
+                    {t(
+                      "Thêm sữa rửa mặt, kem dưỡng và kem chống nắng là đủ một routine cơ bản. Điểm sẽ hiện ngay khi bạn thêm sản phẩm.",
+                      "A cleanser, moisturizer and sunscreen make a basic routine. The score appears as soon as you add products.",
+                    )}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2.5">
+                  <Button asChild size="lg" className="h-10 px-5">
+                    <Link href="/builder">{t("Dựng routine đầu tiên", "Build your first routine")}</Link>
+                  </Button>
+                  <Button asChild size="lg" variant="secondary" className="h-10 px-5">
+                    <Link href="/ai">{t("Hỏi trợ lý AI", "Ask the AI assistant")}</Link>
+                  </Button>
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button asChild size="lg" className="h-10">
-                  <Link href="/builder">{t("Dựng routine đầu tiên", "Build your first routine")}</Link>
-                </Button>
-                <Button asChild size="lg" variant="outline" className="h-10">
-                  <Link href="/ai">{t("Hỏi trợ lý AI", "Ask the AI assistant")}</Link>
-                </Button>
-              </div>
+              <img
+                src="/landing/cica-smile.webp"
+                alt=""
+                aria-hidden="true"
+                className="hidden size-36 shrink-0 object-contain drop-shadow-sm sm:block"
+              />
             </CardContent>
           </Card>
         )}
@@ -296,7 +309,7 @@ export function HomeClient({
             )}
           </Card>
 
-          <nav aria-label={t("Công cụ", "Tools")} className="grid divide-y overflow-hidden rounded-xl border bg-card">
+          <nav aria-label={t("Công cụ", "Tools")} className="grid divide-y divide-foreground/6 overflow-hidden rounded-2xl border border-foreground/8 bg-card shadow-[0_1px_2px_rgba(20,35,27,0.03)]">
             {TOOLS.map((tool) => (
               <ToolLink key={tool.href} href={tool.href} icon={<tool.icon className="size-4" />} title={pick(tool.title)} text={pick(tool.text)} />
             ))}

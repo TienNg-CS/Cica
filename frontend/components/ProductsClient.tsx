@@ -14,6 +14,7 @@ import { FilterPanel } from "@/components/catalog/FilterPanel";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductInciDialog } from "@/components/catalog/ProductInci";
 import { EASE, m } from "@/components/motion";
+import { BotanicalPill } from "@/components/Editorial";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -229,11 +230,12 @@ function Catalog({
   return (
     <div>
       <PageHeader
+        eyebrow={<BotanicalPill>{t("Kho dược mỹ phẩm Việt Nam · Phân tích INCI", "Vietnam skincare catalog · INCI insights")}</BotanicalPill>}
         title={t("Kho sản phẩm", "Products")}
         description={t("Sản phẩm chăm da có bán ở Việt Nam, kèm hoạt chất và những thành phần cần lưu ý.", "Skincare products sold in Vietnam, with their actives and ingredients to watch out for.")}
         actions={
           <div className="flex flex-wrap gap-2">
-            <Button variant="outline" onClick={applyMyProfile}>
+            <Button variant="secondary" onClick={applyMyProfile}>
               <SparklesIcon />
               {t("Lọc theo hồ sơ da", "Filter by my skin profile")}
             </Button>
@@ -245,19 +247,22 @@ function Catalog({
         }
       />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[15.5rem_minmax(0,1fr)]">
-        <aside className="hidden lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-2" aria-label={t("Bộ lọc", "Filters")}>
+      <div className="grid items-start gap-7 lg:grid-cols-[16.5rem_minmax(0,1fr)]">
+        <aside
+          className="hidden rounded-3xl border border-foreground/8 bg-card p-5 shadow-[0_2px_12px_rgba(20,35,27,0.03)] lg:sticky lg:top-20 lg:block lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto"
+          aria-label={t("Bộ lọc", "Filters")}
+        >
           <FilterPanel filters={filters} facets={facets} onChange={update} idPrefix="side" />
         </aside>
 
         <div className="min-w-0">
-          <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
+          <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 sm:grid-cols-[minmax(0,1fr)_13rem]">
             <div className="relative col-span-2 sm:col-span-1">
-              <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <SearchIcon className="pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 type="search"
                 placeholder={t("Tìm theo tên, thương hiệu hoặc hoạt chất, gõ không dấu cũng được", "Search by name, brand or active")}
-                className="h-10 bg-card pl-9"
+                className="h-11 rounded-full border-foreground/10 bg-card pl-10 shadow-[0_1px_2px_rgba(20,35,27,0.03)]"
                 value={filters.q}
                 onChange={(e) => update({ q: e.target.value })}
                 aria-label={t("Tìm sản phẩm", "Search products")}

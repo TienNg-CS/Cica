@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { PageLoading } from "@/components/AuthGate";
+import { BotanicalPill, SkinMapVisual } from "@/components/Editorial";
 import { Aurora } from "@/components/fx/Aurora";
 import { AnimatePresence, m, SPRING } from "@/components/motion";
 import { Disclaimer } from "@/components/SiteChrome";
@@ -136,18 +137,16 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
   const progress = reviewing ? 1 : step / total;
 
   return (
-    <form className="mx-auto max-w-3xl" onSubmit={submit} onPointerDownCapture={() => (lastPointer.current = Date.now())} data-testid="quiz">
+    <form className="mx-auto max-w-5xl" onSubmit={submit} onPointerDownCapture={() => (lastPointer.current = Date.now())} data-testid="quiz">
       <h1 className="sr-only">{t("Quiz làn da", "Skin quiz")}</h1>
-      <div data-quiz-card className="relative scroll-mt-20 overflow-hidden rounded-3xl border bg-card shadow-sm">
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+      <div data-quiz-card className="relative scroll-mt-20 overflow-hidden rounded-3xl border border-foreground/8 bg-card shadow-[0_2px_8px_rgba(20,35,27,0.03),0_14px_32px_rgba(20,35,27,0.04)]">
         {/* Header: title, progress and a pill per question */}
-        <div className="relative border-b px-5 pt-6 pb-5 sm:px-8">
+        <div className="relative border-b border-foreground/8 px-5 pt-6 pb-5 sm:px-8">
           <Aurora tone="soft" />
           <div className="relative">
             <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 rounded-full border bg-background/70 px-2.5 py-1 text-xs font-medium backdrop-blur">
-                <SparklesIcon className="size-3.5 text-primary" aria-hidden="true" />
-                {t("Quiz làn da", "Skin quiz")}
-              </span>
+              <BotanicalPill>{t("Quiz làn da", "Skin quiz")}</BotanicalPill>
               <span className="num text-sm text-muted-foreground" data-testid="quiz-counter">
                 {reviewing ? t("Xem lại", "Review") : t(`Câu ${step + 1}/${total}`, `Question ${step + 1} of ${total}`)}
               </span>
@@ -274,6 +273,16 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
             )}
           </Button>
         </div>
+      </div>
+      <aside className="hidden lg:sticky lg:top-24 lg:grid lg:gap-4" aria-label={t("Bản đồ vùng da", "Live skin map")}>
+        <SkinMapVisual skinType={profile.skin_type} concerns={profile.concerns} />
+        <p className="px-2 text-center text-xs leading-relaxed text-muted-foreground">
+          {t(
+            "Vùng da minh họa tự động cập nhật theo loại da và mối lo bạn chọn.",
+            "Highlighted zones update live as you pick your skin type and concerns.",
+          )}
+        </p>
+      </aside>
       </div>
       <Disclaimer className="mt-6" />
     </form>

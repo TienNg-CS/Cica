@@ -7,6 +7,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { PageLoading } from "@/components/AuthGate";
+import { BotanicalPill } from "@/components/Editorial";
 import { GoogleSignIn } from "@/components/GoogleSignIn";
 import { Aurora } from "@/components/fx/Aurora";
 import { RevealText } from "@/components/fx/RevealText";
@@ -142,23 +143,22 @@ export function LoginClient() {
     <div className="grid items-stretch gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
       <section
         data-testid="login-hero"
-        className="relative isolate hidden flex-col justify-between gap-8 overflow-hidden rounded-3xl bg-primary p-8 text-primary-foreground shadow-xl shadow-primary/15 lg:flex xl:p-10"
+        className="relative isolate hidden flex-col justify-between gap-8 overflow-hidden rounded-[2rem] border border-foreground/8 bg-card p-8 text-foreground shadow-[0_2px_8px_rgba(20,35,27,0.03),0_20px_48px_rgba(20,35,27,0.05)] lg:flex xl:p-10"
       >
-        <Aurora className="-z-10" />
+        <Aurora tone="soft" className="-z-10" />
         <div className="max-w-lg">
           <FadeIn>
-            <span className="inline-flex items-center gap-2 rounded-full border border-primary-foreground/25 bg-primary-foreground/10 px-3 py-1 text-xs font-medium backdrop-blur-sm">
-              <FlaskConicalIcon className="size-3.5" aria-hidden="true" />
+            <BotanicalPill>
               {t("Phòng lab thành phần cho làn da của bạn", "An ingredient lab for your skin")}
-            </span>
+            </BotanicalPill>
           </FadeIn>
           <RevealText
             delay={0.1}
-            className="mt-4 font-serif text-[2.25rem] leading-[1.12] font-light tracking-[-0.03em] text-balance xl:text-[2.65rem]"
+            className="mt-5 font-serif text-[2.35rem] leading-[1.1] font-light tracking-[-0.035em] text-balance xl:text-[2.75rem]"
             text={t("Biết routine hợp với da bạn đến đâu, trước khi mua.", "Know how well a routine suits your skin before you buy.")}
           />
           <FadeIn delay={0.55}>
-            <p className="mt-3 text-[0.95rem] leading-relaxed text-primary-foreground/85">
+            <p className="mt-3 text-[0.95rem] leading-relaxed text-muted-foreground">
               {t(
                 "Chọn sản phẩm có bán ở Việt Nam, xếp thành routine sáng và tối. Cica chấm điểm theo làn da của bạn, chỉ ra hoạt chất xung đột và cách sửa.",
                 "Pick products sold in Vietnam and arrange them into a morning and evening routine. Cica scores it for your skin, points out conflicting actives and how to fix them.",
@@ -169,12 +169,12 @@ export function LoginClient() {
             {FEATURES.map((f, n) => (
               <m.li
                 key={f.icon.displayName ?? n}
-                className="flex items-center gap-1.5 rounded-full bg-primary-foreground/10 py-1 pr-3 pl-1 ring-1 ring-primary-foreground/20"
+                className="flex items-center gap-1.5 rounded-full bg-secondary py-1 pr-3 pl-1 text-secondary-foreground ring-1 ring-foreground/8"
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.75 + n * 0.12, duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
               >
-                <span className="grid size-6 place-items-center rounded-full bg-primary-foreground/15">
+                <span className="grid size-6 place-items-center rounded-full bg-accent text-accent-foreground">
                   <f.icon className="size-3.5" aria-hidden="true" />
                 </span>
                 {pick(f.text)}
@@ -190,7 +190,7 @@ export function LoginClient() {
               key={c.label}
               aria-hidden="true"
               className={cn(
-                "float-chip absolute z-10 hidden rounded-full border border-primary-foreground/25 bg-primary-foreground/15 px-2.5 py-1 text-xs font-medium whitespace-nowrap backdrop-blur-md xl:block",
+                "float-chip absolute z-10 hidden rounded-full border border-foreground/12 bg-background/90 px-3 py-1 text-xs font-medium whitespace-nowrap text-foreground shadow-xs backdrop-blur-md xl:block",
                 c.className,
               )}
               style={{ animationDelay: `${n * -1.3}s` }}
@@ -208,9 +208,9 @@ export function LoginClient() {
         {/* Phones: a short animated banner instead of the full showcase. */}
         <section
           data-testid="login-hero-mobile"
-          className="relative isolate w-full max-w-md overflow-hidden rounded-3xl bg-primary px-5 py-6 text-primary-foreground shadow-lg shadow-primary/15 lg:hidden"
+          className="relative isolate w-full max-w-md overflow-hidden rounded-3xl border border-foreground/8 bg-card px-5 py-6 text-foreground shadow-[0_2px_10px_rgba(20,35,27,0.04)] lg:hidden"
         >
-          <Aurora className="-z-10" />
+          <Aurora tone="soft" className="-z-10" />
           <RevealText
             as="p"
             className="font-serif text-2xl leading-tight font-light tracking-[-0.03em] text-balance"
@@ -220,7 +220,7 @@ export function LoginClient() {
             {FEATURES.map((f, n) => (
               <m.li
                 key={n}
-                className="flex items-center gap-1 rounded-full bg-primary-foreground/12 px-2.5 py-1 ring-1 ring-primary-foreground/20"
+                className="flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-secondary-foreground ring-1 ring-foreground/8"
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.5 + n * 0.1 }}

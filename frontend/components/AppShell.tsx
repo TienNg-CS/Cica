@@ -21,7 +21,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col">
       <SiteHeader />
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-16 sm:px-6">
+      <main className="mx-auto w-full max-w-[1360px] flex-1 px-4 pt-8 pb-20 sm:px-6 lg:px-8">
         <AuthGate>{children}</AuthGate>
       </main>
       <SiteFooter />

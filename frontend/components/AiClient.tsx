@@ -840,7 +840,7 @@ export function AiClient({
                   <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
                     <FlaskConicalIcon className="size-6" aria-hidden="true" />
                   </span>
-                  <h1 className="mt-4 text-xl font-bold tracking-tight sm:text-2xl">
+                  <h1 className="mt-4 font-serif text-2xl leading-[1.15] font-light tracking-[-0.03em] sm:text-3xl">
                     {t(`Hỏi mọi điều về hoạt chất, làn da & ${catalogCount} sản phẩm`, `Ask anything about actives, skincare & ${catalogCount} products`)}
                   </h1>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -901,7 +901,7 @@ export function AiClient({
                       key={s.vi}
                       type="button"
                       onClick={() => void send(pick(s))}
-                      className="group flex flex-col justify-between gap-2 rounded-xl border bg-card p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className="group flex flex-col justify-between gap-2 rounded-2xl border border-foreground/8 bg-card p-4 text-left shadow-[0_1px_2px_rgba(20,35,27,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-semibold tracking-wide text-primary uppercase">

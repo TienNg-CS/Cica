@@ -31,6 +31,18 @@
   --ring: #1c4d38;
   --radius: 0.875rem;
 
+  /* Botanical accents shared with the landing page (/welcome) */
+  --l-bg: #f7f8f4;
+  --l-ink: #14231b;
+  --l-ink-2: #34453b;
+  --l-muted: #66756c;
+  --l-green: #1c4d38;
+  --l-green-2: #2a6a4f;
+  --l-mint: #cfe9dc;
+  --l-mint-soft: #e7f4ed;
+  --l-gold: #d2bd88;
+  --l-lime: #e1ffaf;
+
   /* status */
   --good: #1c4d38;
   --ok: #5e8a2e;
