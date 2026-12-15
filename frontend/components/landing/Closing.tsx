@@ -12,7 +12,7 @@ import { useI18n, type Text } from "@/lib/i18n";
 import { useMeta } from "@/lib/meta";
 
 import { BlurIn, BlurLetters, EASE_OUT } from "./anim";
-import { LandingLogo, SECTIONS, useSectionLink } from "./LandingNav";
+import { LandingLogo, useSectionLink } from "./LandingNav";
 import { StartButton } from "./StartButton";
 
 const REPO = "https://github.com/TienNg-CS/Group-Project-Intro-To-CS";
@@ -168,21 +168,11 @@ export function Closing({ signedIn = false }: { signedIn?: boolean } = {}) {
       </section>
 
       <footer className="border-t border-(--l-ink)/[0.07] px-5 py-10 sm:px-8">
-        <div className="mx-auto grid max-w-[1280px] gap-8 md:grid-cols-[auto_1fr_auto] md:items-start">
+        <div className="mx-auto grid max-w-[1280px] gap-6 md:grid-cols-[auto_1fr] md:items-center">
           <LandingLogo />
-          <nav aria-label={t("Các phần của trang", "Page sections")} className="flex flex-wrap gap-x-6 gap-y-2 text-sm text-(--l-ink-2) md:justify-center">
-            {SECTIONS.map((s) => (
-              <a key={s.id} href={`#${s.id}`} onClick={(e) => toSection(e, s.id)} className="hover:text-(--l-green)">
-                {pick(s.label)}
-              </a>
-            ))}
-            <Link href="/login" className="hover:text-(--l-green)">
-              {t("Đăng nhập", "Sign in")}
-            </Link>
-          </nav>
-          <p className="text-sm text-(--l-muted)">© {new Date().getFullYear()} Cica</p>
-          <p className="text-xs leading-relaxed text-(--l-muted) md:col-span-3">{meta?.disclaimer ?? pick(FALLBACK_DISCLAIMER)}</p>
-          <p className="text-xs text-(--l-muted) md:col-span-3">
+          <p className="text-sm text-(--l-muted) md:justify-self-end">© {new Date().getFullYear()} Cica</p>
+          <p className="text-xs leading-relaxed text-(--l-muted) md:col-span-2">{meta?.disclaimer ?? pick(FALLBACK_DISCLAIMER)}</p>
+          <p className="text-xs text-(--l-muted) md:col-span-2">
             {t("Ảnh lá monstera: ", "Monstera leaf photo: ")}
             <a
               href="https://commons.wikimedia.org/wiki/File:Fruit_Salad_Plant_(Monstera_deliciosa)_2.jpg"
