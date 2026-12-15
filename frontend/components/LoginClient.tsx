@@ -142,7 +142,7 @@ export function LoginClient() {
     <div className="grid items-stretch gap-8 lg:grid-cols-[1.05fr_1fr] lg:gap-12">
       <section
         data-testid="login-hero"
-        className="relative isolate hidden flex-col justify-between gap-8 overflow-hidden rounded-2xl bg-primary p-8 text-primary-foreground shadow-xl shadow-primary/20 lg:flex xl:p-10"
+        className="relative isolate hidden flex-col justify-between gap-8 overflow-hidden rounded-3xl bg-primary p-8 text-primary-foreground shadow-xl shadow-primary/15 lg:flex xl:p-10"
       >
         <Aurora className="-z-10" />
         <div className="max-w-lg">
@@ -154,7 +154,7 @@ export function LoginClient() {
           </FadeIn>
           <RevealText
             delay={0.1}
-            className="mt-4 text-[2.15rem] leading-[1.15] font-bold tracking-tight text-balance xl:text-[2.5rem]"
+            className="mt-4 font-serif text-[2.25rem] leading-[1.12] font-light tracking-[-0.03em] text-balance xl:text-[2.65rem]"
             text={t("Biết routine hợp với da bạn đến đâu, trước khi mua.", "Know how well a routine suits your skin before you buy.")}
           />
           <FadeIn delay={0.55}>
@@ -208,12 +208,12 @@ export function LoginClient() {
         {/* Phones: a short animated banner instead of the full showcase. */}
         <section
           data-testid="login-hero-mobile"
-          className="relative isolate w-full max-w-md overflow-hidden rounded-2xl bg-primary px-5 py-6 text-primary-foreground shadow-lg shadow-primary/20 lg:hidden"
+          className="relative isolate w-full max-w-md overflow-hidden rounded-3xl bg-primary px-5 py-6 text-primary-foreground shadow-lg shadow-primary/15 lg:hidden"
         >
           <Aurora className="-z-10" />
           <RevealText
             as="p"
-            className="text-2xl leading-tight font-bold tracking-tight text-balance"
+            className="font-serif text-2xl leading-tight font-light tracking-[-0.03em] text-balance"
             text={t("Biết routine hợp với da bạn đến đâu, trước khi mua.", "Know how well a routine suits your skin before you buy.")}
           />
           <ul className="mt-4 flex flex-wrap gap-1.5 text-xs font-medium">
@@ -232,6 +232,15 @@ export function LoginClient() {
           </ul>
         </section>
         <FadeIn delay={0.15} className="w-full max-w-md">
+          <div className="mb-3">
+            <Link
+              href="/welcome"
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+            >
+              <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
+              {t("Về trang giới thiệu", "Back to overview")}
+            </Link>
+          </div>
           <Card className="w-full max-w-md shadow-lg shadow-primary/5">
             <CardContent>
               {pendingEmail ? (

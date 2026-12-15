@@ -162,22 +162,22 @@ export function SiteHeader() {
   const signedIn = status === "signed-in";
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
-      <div className="mx-auto flex h-14 w-full max-w-7xl items-center gap-2 px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-foreground/8 bg-background/80 backdrop-blur-xl">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4 sm:px-6">
         {signedIn && <MobileNav />}
-        <Link href={signedIn ? "/" : "/welcome"} className="mr-4 rounded-md outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+        <Link href={signedIn ? "/" : "/welcome"} className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Brand />
         </Link>
         {signedIn && (
-          <nav className="hidden items-center gap-1 md:flex" aria-label={t("Điều hướng chính", "Main navigation")}>
+          <nav className="mx-auto hidden items-center gap-1 rounded-full border border-foreground/8 bg-card/70 p-1 shadow-[0_1px_2px_rgba(20,35,27,0.03)] md:flex" aria-label={t("Điều hướng chính", "Main navigation")}>
             {LINKS.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}
                 aria-current={isActive(pathname, link.href) ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
-                  "aria-[current=page]:bg-accent aria-[current=page]:text-accent-foreground",
+                  "rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
+                  "aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground",
                 )}
               >
                 {pick(link.label)}
@@ -185,14 +185,24 @@ export function SiteHeader() {
             ))}
           </nav>
         )}
-        <div className="ml-auto flex items-center gap-2">
+        <div className={cn("flex items-center gap-2", !signedIn && "ml-auto")}>
           <LanguageSwitch className={cn(signedIn && "hidden sm:inline-flex")} />
           {signedIn ? (
-            <AccountMenu />
+            <>
+              {pathname !== "/ai" && (
+                <Button asChild size="sm" variant="secondary" className="hidden h-9 gap-1.5 px-3.5 sm:inline-flex">
+                  <Link href="/ai">
+                    <SparklesIcon className="size-3.5" />
+                    {t("Hỏi AI", "Ask AI")}
+                  </Link>
+                </Button>
+              )}
+              <AccountMenu />
+            </>
           ) : (
             pathname !== "/login" &&
             status === "signed-out" && (
-              <Button asChild size="sm">
+              <Button asChild size="sm" className="h-9 px-4">
                 <Link href="/login">{t("Đăng nhập", "Sign in")}</Link>
               </Button>
             )
@@ -205,11 +215,17 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const { meta } = useMeta();
-  const { pick } = useI18n();
+  const { t, pick } = useI18n();
   return (
-    <footer className="border-t">
-      <div className="mx-auto max-w-7xl px-4 py-6 text-xs leading-relaxed text-muted-foreground sm:px-6">
-        {meta?.disclaimer ?? pick(FALLBACK_DISCLAIMER)}
+    <footer className="border-t border-foreground/8">
+      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs leading-relaxed text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+        <p className="max-w-4xl">{meta?.disclaimer ?? pick(FALLBACK_DISCLAIMER)}</p>
+        <Link
+          href="/welcome"
+          className="shrink-0 font-medium text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
+        >
+          {t("Trang giới thiệu Cica", "About Cica")}
+        </Link>
       </div>
     </footer>
   );

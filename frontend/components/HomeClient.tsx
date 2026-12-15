@@ -131,14 +131,14 @@ export function HomeClient({
     <div className="grid gap-8">
       <section
         data-testid="home-hero"
-        className="relative isolate overflow-hidden rounded-2xl border bg-card px-6 py-7 sm:px-8 sm:py-9"
+        className="relative isolate overflow-hidden rounded-3xl border border-foreground/8 bg-card px-6 py-7 shadow-[0_1px_3px_rgba(20,35,27,0.03),0_12px_32px_rgba(20,35,27,0.04)] sm:px-8 sm:py-9"
         aria-labelledby="home-greeting"
       >
         <Aurora tone="soft" className="-z-10" />
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="min-w-0 flex-1 basis-80">
             <FadeIn>
-              <span className="inline-flex items-center gap-1.5 rounded-full border bg-card/70 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm first-letter:uppercase">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-foreground/10 bg-background/80 px-3 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm first-letter:uppercase">
                 <SparklesIcon className="size-3.5 text-primary" aria-hidden="true" />
                 {today}
               </span>
@@ -146,7 +146,7 @@ export function HomeClient({
             <div id="home-greeting">
               <RevealText
                 delay={0.05}
-                className="mt-3 text-3xl font-bold tracking-tight text-balance sm:text-4xl"
+                className="mt-3 font-serif text-3xl font-light tracking-[-0.03em] text-balance sm:text-[2.5rem] sm:leading-[1.12]"
                 text={`${greeting}, ${name}`}
               />
             </div>
@@ -197,7 +197,7 @@ export function HomeClient({
               <ScoreLabel total={result.total} grade={result.grade} criteria={result.criteria} costVnd={result.total_cost_vnd} />
             </TiltCard>
             <div className="grid content-start gap-5">
-              <dl className="grid grid-cols-3 divide-x rounded-xl border bg-card">
+              <dl className="grid grid-cols-3 divide-x divide-foreground/8 rounded-2xl border border-foreground/8 bg-card shadow-[0_1px_2px_rgba(20,35,27,0.03)]">
                 <Stat label={t("Buổi sáng", "Morning")} value={t(`${routine.am.length} bước`, `${routine.am.length} steps`)} />
                 <Stat label={t("Buổi tối", "Evening")} value={t(`${routine.pm.length} bước`, `${routine.pm.length} steps`)} />
                 <Stat label={t("Lịch tuần", "Weekly plan")} value={cycling ? "Skin cycling" : t("Mỗi tối", "Every night")} />
@@ -209,7 +209,7 @@ export function HomeClient({
                   </h2>
                   <ul className="grid gap-2">
                     {attention.map((i, n) => (
-                      <li key={`${i.code}-${n}`} className="flex gap-3 rounded-lg border bg-card px-3 py-2.5 text-sm leading-snug">
+                      <li key={`${i.code}-${n}`} className="flex gap-3 rounded-2xl border border-foreground/8 bg-card px-3.5 py-3 text-sm leading-snug">
                         <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", SEVERITY_DOT[i.severity])} aria-hidden="true" />
                         <span>{i.message}</span>
                       </li>
@@ -217,7 +217,7 @@ export function HomeClient({
                   </ul>
                 </section>
               ) : (
-                <p className="rounded-lg bg-good-soft px-3 py-2.5 text-sm">{t("Không có cảnh báo nào. Routine của bạn đang ổn định.", "No warnings. Your routine looks steady.")}</p>
+                <p className="rounded-2xl bg-good-soft px-3.5 py-3 text-sm">{t("Không có cảnh báo nào. Routine của bạn đang ổn định.", "No warnings. Your routine looks steady.")}</p>
               )}
               {attention.some((i) => i.fix) && (
                 <Link href="/builder" className="group inline-flex w-fit items-center gap-1 text-sm font-medium text-primary">

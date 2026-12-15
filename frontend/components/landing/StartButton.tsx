@@ -25,16 +25,23 @@ export function StartButton({
   className,
   tone = "mint",
   arrow = true,
+  to = "/",
 }: {
   children: ReactNode;
   className?: string;
   tone?: keyof typeof TONES;
   arrow?: boolean;
+  to?: string;
 }) {
   const { status } = useAuth();
   const router = useRouter();
   const reduce = useReducedMotion();
-  const href = status === "signed-in" ? "/" : "/login";
+  const href =
+    status === "signed-in"
+      ? to
+      : to === "/"
+        ? "/login"
+        : `/login?next=${encodeURIComponent(to)}`;
 
   const go = (e: MouseEvent<HTMLAnchorElement>) => {
     // Let people open it in a new tab the usual way.

@@ -251,7 +251,7 @@ function RoutineColumn({ p }: { p?: MotionValue<number> }) {
       </Appear>
       <Appear p={p} at={T.routine + 0.18} y={10}>
         <div className="mt-5 flex items-center justify-between gap-3">
-          <StartButton tone="dark" className="h-11 px-5">
+          <StartButton tone="dark" to="/quiz" className="h-11 px-5">
             {t("Nhận routine của bạn", "Get your routine")}
           </StartButton>
           <Link

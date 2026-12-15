@@ -291,7 +291,7 @@ function Pinned() {
         </div>
 
         <div className="mt-auto pt-[3svh]">
-          <StartButton tone="lime" className="h-11 px-5">
+          <StartButton tone="lime" to="/builder" className="h-11 px-5">
             {t("Dùng thử miễn phí", "Try it free")}
           </StartButton>
         </div>
@@ -325,7 +325,7 @@ function Still() {
         ))}
       </ul>
       <div className="mt-10 text-center">
-        <StartButton tone="lime" className="h-11 px-5">
+        <StartButton tone="lime" to="/builder" className="h-11 px-5">
           {t("Dùng thử miễn phí", "Try it free")}
         </StartButton>
       </div>
