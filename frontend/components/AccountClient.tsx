@@ -241,7 +241,7 @@ function AccountContent({ initialProfile = null }: { initialProfile?: Profile | 
             </button>
           </div>
           <div className="min-w-0 flex-1 basis-56">
-            <h1 id="account-name" className="truncate text-2xl font-bold tracking-tight">
+            <h1 id="account-name" className="truncate text-2xl font-semibold tracking-[-0.03em] sm:text-3xl">
               {info.name || t("Tài khoản của bạn", "Your account")}
             </h1>
             <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground">

@@ -6,55 +6,67 @@
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /*
- * SkinRoutine — "ingredient lab" palette.
- * Cool clinical whites, a deep petrol ink and an aloe green; status colours are
+ * Cica — unified "Editorial Botanical Lab" palette.
+ * Warm cream canvas, deep botanical ink, and forest cica green; status colours are
  * reserved for scores and warnings so they keep their meaning.
  */
 :root {
-  --background: #f6f8f7;
-  --foreground: #1b2a2f;
+  --background: #f7f8f4;
+  --foreground: #14231b;
   --card: #ffffff;
-  --card-foreground: #1b2a2f;
+  --card-foreground: #14231b;
   --popover: #ffffff;
-  --popover-foreground: #1b2a2f;
-  --primary: #2e7d6b;
-  --primary-foreground: #ffffff;
-  --secondary: #e9f0ed;
-  --secondary-foreground: #1b2a2f;
-  --muted: #edf2f0;
-  --muted-foreground: #4b5b56;
-  --accent: #d8f0e6;
-  --accent-foreground: #1d5a4c;
+  --popover-foreground: #14231b;
+  --primary: #1c4d38;
+  --primary-foreground: #f7f8f4;
+  --secondary: #e7f4ed;
+  --secondary-foreground: #14231b;
+  --muted: #edf2ec;
+  --muted-foreground: #55665c;
+  --accent: #cfe9dc;
+  --accent-foreground: #1c4d38;
   --destructive: #c2413a;
-  --border: #dce5e1;
-  --input: #c9d6d1;
-  --ring: #2e7d6b;
-  --radius: 0.625rem;
+  --border: #dce4dd;
+  --input: #c9d4cb;
+  --ring: #1c4d38;
+  --radius: 0.875rem;
+
+  /* Botanical accents shared with the landing page (/welcome) */
+  --l-bg: #f7f8f4;
+  --l-ink: #14231b;
+  --l-ink-2: #34453b;
+  --l-muted: #66756c;
+  --l-green: #1c4d38;
+  --l-green-2: #2a6a4f;
+  --l-mint: #cfe9dc;
+  --l-mint-soft: #e7f4ed;
+  --l-gold: #d2bd88;
+  --l-lime: #e1ffaf;
 
   /* status */
-  --good: #2e7d6b;
+  --good: #1c4d38;
   --ok: #5e8a2e;
   --warning: #a86d12;
   --danger: #c2413a;
   --info: #2f6690;
-  --good-soft: #dff1e9;
+  --good-soft: #e7f4ed;
   --warning-soft: #fbf0d9;
   --danger-soft: #fbe6e4;
   --info-soft: #e3eef6;
 
-  --chart-1: #2e7d6b;
+  --chart-1: #1c4d38;
   --chart-2: #5e8a2e;
   --chart-3: #a86d12;
   --chart-4: #c2413a;
   --chart-5: #2f6690;
   --sidebar: #ffffff;
-  --sidebar-foreground: #1b2a2f;
-  --sidebar-primary: #2e7d6b;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #d8f0e6;
-  --sidebar-accent-foreground: #1d5a4c;
-  --sidebar-border: #dce5e1;
-  --sidebar-ring: #2e7d6b;
+  --sidebar-foreground: #14231b;
+  --sidebar-primary: #1c4d38;
+  --sidebar-primary-foreground: #f7f8f4;
+  --sidebar-accent: #e7f4ed;
+  --sidebar-accent-foreground: #1c4d38;
+  --sidebar-border: #dce4dd;
+  --sidebar-ring: #1c4d38;
 }
 
 /* Chosen in Account > Preferences; "system" resolves to the device setting before the first paint. */
@@ -104,6 +116,7 @@
 @theme inline {
   --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
   --font-heading: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Fraunces", ui-serif, Georgia, serif;
 
   /* Vietnamese stacks diacritics above and below the letter (ặ, ỗ, ụ), so small text needs
    * more height than Latin defaults, and nothing in the app goes below 13px. */

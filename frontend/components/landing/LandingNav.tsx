@@ -6,10 +6,13 @@
 
 import { MenuIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useState, type MouseEvent } from "react";
 
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { m } from "@/components/motion";
+import { AccountMenu, LINKS as APP_LINKS } from "@/components/SiteChrome";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useI18n, type Text } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -58,12 +61,14 @@ export function LandingLogo({ animate = false, light = false }: { animate?: bool
   );
 }
 
-export function LandingNav() {
+export function LandingNav({ mode = "landing" }: { mode?: "landing" | "app" } = {}) {
   const { t, pick } = useI18n();
+  const pathname = usePathname();
   const toSection = useSectionLink();
   const [scrolled, setScrolled] = useState(false);
   const [dark, setDark] = useState(false);
   const [open, setOpen] = useState(false);
+  const isApp = mode === "app";
 
   useEffect(() => {
     const onScroll = () => {
@@ -112,18 +117,62 @@ export function LandingNav() {
           <LandingLogo animate light={dark} />
         </a>
 
-        <nav aria-label={t("Các phần của trang", "Page sections")} className="mx-auto hidden items-center gap-1 lg:flex">
-          {SECTIONS.map((s, i) => (
-            <m.a
-              key={s.id}
-              href={`#${s.id}`}
-              onClick={(e: MouseEvent<HTMLAnchorElement>) => toSection(e, s.id)}
-              className="relative rounded-full px-3.5 py-2 text-sm font-medium outline-none after:absolute after:inset-x-3.5 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:ring-3 focus-visible:ring-(--l-green)/40"
-              {...fade(i)}
-            >
-              {pick(s.label)}
-            </m.a>
-          ))}
+        <nav
+          aria-label={isApp ? t("Điều hướng chính", "Main navigation") : t("Các phần của trang", "Page sections")}
+          className={cn(
+            "mx-auto hidden items-center gap-1 lg:flex",
+            isApp &&
+              (dark
+                ? "rounded-full border border-white/20 bg-white/10 p-1 backdrop-blur-md"
+                : "rounded-full border border-foreground/8 bg-card/80 p-1 shadow-[0_1px_2px_rgba(20,35,27,0.03)] backdrop-blur-sm"),
+          )}
+        >
+          {isApp
+            ? APP_LINKS.map((link, i) => {
+                const active = link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
+                return (
+                  <m.div key={link.href} {...fade(i)}>
+                    <Link
+                      href={link.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "relative inline-flex rounded-full px-3.5 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-(--l-green)/40",
+                        active
+                          ? dark
+                            ? "text-(--l-ink)"
+                            : "text-primary-foreground"
+                          : dark
+                            ? "text-white/80 hover:text-white"
+                            : "text-muted-foreground hover:text-foreground",
+                      )}
+                    >
+                      {active && (
+                        <m.span
+                          layoutId="cica-nav-pill"
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute inset-0 z-0 rounded-full",
+                            dark ? "bg-white shadow-sm" : "bg-primary shadow-[0_2px_8px_-2px_rgba(28,77,56,0.4)]",
+                          )}
+                          transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.7 }}
+                        />
+                      )}
+                      <span className="relative z-10">{pick(link.label)}</span>
+                    </Link>
+                  </m.div>
+                );
+              })
+            : SECTIONS.map((s, i) => (
+                <m.a
+                  key={s.id}
+                  href={`#${s.id}`}
+                  onClick={(e: MouseEvent<HTMLAnchorElement>) => toSection(e, s.id)}
+                  className="relative rounded-full px-3.5 py-2 text-sm font-medium outline-none after:absolute after:inset-x-3.5 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:ring-3 focus-visible:ring-(--l-green)/40"
+                  {...fade(i)}
+                >
+                  {pick(s.label)}
+                </m.a>
+              ))}
         </nav>
 
         <div className="ml-auto flex items-center gap-2 lg:ml-0">
@@ -136,22 +185,28 @@ export function LandingNav() {
               }
             />
           </m.div>
-          <m.a
-            href="#contact"
-            onClick={(e: MouseEvent<HTMLAnchorElement>) => toSection(e, "contact")}
-            className={cn(
-              "hidden h-10 items-center rounded-full border px-4 text-sm font-semibold transition-colors duration-300 outline-none focus-visible:ring-3 focus-visible:ring-(--l-green)/40 md:inline-flex",
-              dark ? "border-white/80 hover:bg-white hover:text-(--l-ink)" : "border-(--l-ink)/80 hover:bg-(--l-ink) hover:text-(--l-bg)",
-            )}
-            {...fade(5)}
-          >
-            {t("Liên hệ", "Contact")}
-          </m.a>
-          <m.div {...fade(6)} className="hidden md:block">
-            <StartButton tone={dark ? "lime" : "dark"} className="h-10">
-              {t("Bắt đầu", "Get started")}
-            </StartButton>
-          </m.div>
+          {isApp ? (
+            <AccountMenu light={dark} />
+          ) : (
+            <>
+              <m.a
+                href="#contact"
+                onClick={(e: MouseEvent<HTMLAnchorElement>) => toSection(e, "contact")}
+                className={cn(
+                  "hidden h-10 items-center rounded-full border px-4 text-sm font-semibold transition-colors duration-300 outline-none focus-visible:ring-3 focus-visible:ring-(--l-green)/40 md:inline-flex",
+                  dark ? "border-white/80 hover:bg-white hover:text-(--l-ink)" : "border-(--l-ink)/80 hover:bg-(--l-ink) hover:text-(--l-bg)",
+                )}
+                {...fade(5)}
+              >
+                {t("Liên hệ", "Contact")}
+              </m.a>
+              <m.div {...fade(6)} className="hidden md:block">
+                <StartButton tone={dark ? "lime" : "dark"} className="h-10">
+                  {t("Bắt đầu", "Get started")}
+                </StartButton>
+              </m.div>
+            </>
+          )}
 
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
@@ -172,25 +227,36 @@ export function LandingNav() {
                   <LandingLogo />
                 </SheetTitle>
               </SheetHeader>
-              <nav className="flex flex-col gap-1 px-3" aria-label={t("Các phần của trang", "Page sections")}>
-                {[...SECTIONS, { id: "contact", label: { vi: "Liên hệ", en: "Contact" } }].map((s) => (
-                  <a
-                    key={s.id}
-                    href={`#${s.id}`}
-                    onClick={(e) => {
-                      setOpen(false);
-                      toSection(e, s.id);
-                    }}
-                    className="rounded-xl px-3 py-3 text-base font-medium hover:bg-(--l-mint-soft)"
-                  >
-                    {pick(s.label)}
-                  </a>
-                ))}
+              <nav className="flex flex-col gap-1 px-3" aria-label={isApp ? t("Điều hướng chính", "Main navigation") : t("Các phần của trang", "Page sections")}>
+                {isApp
+                  ? [...APP_LINKS, { href: "/account", label: { vi: "Tài khoản", en: "Account" } }].map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setOpen(false)}
+                        className="rounded-xl px-3 py-3 text-base font-medium hover:bg-(--l-mint-soft)"
+                      >
+                        {pick(link.label)}
+                      </Link>
+                    ))
+                  : [...SECTIONS, { id: "contact", label: { vi: "Liên hệ", en: "Contact" } }].map((s) => (
+                      <a
+                        key={s.id}
+                        href={`#${s.id}`}
+                        onClick={(e) => {
+                          setOpen(false);
+                          toSection(e, s.id);
+                        }}
+                        className="rounded-xl px-3 py-3 text-base font-medium hover:bg-(--l-mint-soft)"
+                      >
+                        {pick(s.label)}
+                      </a>
+                    ))}
               </nav>
               <div className="mt-auto grid gap-3 p-4">
                 <LanguageSwitch className="w-fit" />
-                <StartButton tone="dark" className="w-full">
-                  {t("Bắt đầu", "Get started")}
+                <StartButton tone="dark" to={isApp ? "/builder" : "/"} className="w-full">
+                  {isApp ? t("Mở Routine builder", "Open Routine builder") : t("Bắt đầu", "Get started")}
                 </StartButton>
               </div>
             </SheetContent>

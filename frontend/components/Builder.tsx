@@ -20,6 +20,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
+import { EditorialHeader } from "@/components/Editorial";
 import { formatVnd } from "@/lib/api";
 import { LEVEL_BADGE, level } from "@/lib/score";
 import { Button } from "@/components/ui/button";
@@ -502,24 +503,23 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
   }
 
   return (
-    <div className="grid gap-5 pb-20 xl:pb-0">
-      <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-        <div className="min-w-0">
-          <h1 className="text-3xl font-bold tracking-tight">Routine builder</h1>
-          <p className="mt-1 max-w-2xl text-muted-foreground">
-            {t("Kéo sản phẩm vào buổi sáng và buổi tối, kéo để đổi thứ tự. Điểm được tính lại sau mỗi thay đổi.", "Drag products into your morning and evening, and drag to reorder. The score updates after every change.")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2" data-testid="builder-stats">
-          <Stat icon={<SunIcon className="size-3.5 text-warning" />} label={t(`${routine.am.length} bước sáng`, `${routine.am.length} AM steps`)} />
-          <Stat icon={<MoonIcon className="size-3.5 text-info" />} label={t(`${routine.pm.length} bước tối`, `${routine.pm.length} PM steps`)} />
-          <Stat icon={<WalletIcon className="size-3.5 text-muted-foreground" />} label={formatVnd(result?.total_cost_vnd ?? 0)} />
-          <Button variant="outline" size="sm" onClick={clearAll} disabled={routine.am.length + routine.pm.length === 0}>
-            <Trash2Icon />
-            {t("Xoá hết", "Clear all")}
-          </Button>
-        </div>
-      </header>
+    <div className="grid gap-6 pb-20 xl:pb-0">
+      <EditorialHeader
+        title="Routine"
+        accent="studio"
+        description={t("Kéo sản phẩm vào buổi sáng và buổi tối, kéo để đổi thứ tự. Điểm được tính lại sau mỗi thay đổi.", "Drag products into your morning and evening, and drag to reorder. The score updates after every change.")}
+        actions={
+          <div className="flex flex-wrap items-center gap-2" data-testid="builder-stats">
+            <Stat icon={<SunIcon className="size-3.5 text-warning" />} label={t(`${routine.am.length} bước sáng`, `${routine.am.length} AM steps`)} />
+            <Stat icon={<MoonIcon className="size-3.5 text-info" />} label={t(`${routine.pm.length} bước tối`, `${routine.pm.length} PM steps`)} />
+            <Stat icon={<WalletIcon className="size-3.5 text-muted-foreground" />} label={formatVnd(result?.total_cost_vnd ?? 0)} />
+            <Button variant="outline" size="sm" onClick={clearAll} disabled={routine.am.length + routine.pm.length === 0}>
+              <Trash2Icon />
+              {t("Xoá hết", "Clear all")}
+            </Button>
+          </div>
+        }
+      />
       {frameError && <Banner tone="warning">{frameError}</Banner>}
       {syncError && <Banner tone="warning">{syncError}</Banner>}
       {frame && <Banner tone="info">{t("Routine này bắt đầu từ khung do trợ lý tư vấn gợi ý. Hồ sơ da đã được điền sẵn.", "This routine starts from a frame suggested by the assistant. Your skin profile is already filled in.")}</Banner>}
@@ -662,7 +662,7 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
 
 function Stat({ icon, label }: { icon: React.ReactNode; label: string }) {
   return (
-    <span className="num inline-flex h-8 items-center gap-1.5 rounded-full border bg-card px-3 text-sm">
+    <span className="num inline-flex h-9 items-center gap-1.5 rounded-full border border-foreground/10 bg-card px-3.5 text-xs font-medium shadow-[0_1px_2px_rgba(20,35,27,0.03)]">
       {icon}
       {label}
     </span>
@@ -690,6 +690,6 @@ function DragPreview({ product }: { product: Product }) {
 
 function Banner({ tone, children }: { tone: "warning" | "info"; children: React.ReactNode }) {
   return (
-    <p className={cn("rounded-lg px-3 py-2 text-sm", tone === "warning" ? "bg-warning-soft" : "bg-info-soft")}>{children}</p>
+    <p className={cn("rounded-2xl border border-foreground/8 px-4 py-3 text-sm", tone === "warning" ? "bg-warning-soft" : "bg-info-soft")}>{children}</p>
   );
 }
