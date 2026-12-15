@@ -564,35 +564,6 @@ export function AiClient({
         {t("Cuộc trò chuyện mới", "New conversation")}
       </Button>
 
-      <div className="grid gap-2.5 rounded-xl border border-border/80 bg-card/90 p-3.5 text-xs shadow-2xs">
-        <div className="flex items-center gap-2 font-semibold text-foreground">
-          <UserCheckIcon className="size-3.5 text-primary" />
-          <span>{t("Hồ sơ làn da & Skin Quiz", "Skin Profile & Quiz")}</span>
-        </div>
-        {profile ? (
-          <p className="leading-relaxed text-muted-foreground" data-testid="ai-profile-summary">
-            <strong className="text-foreground">{profileSummary(profile)}</strong>
-          </p>
-        ) : (
-          <p className="leading-relaxed text-muted-foreground">
-            {t("Làm nhanh Skin Quiz 1 phút để AI cá nhân hóa & lọc dị ứng sát hơn.", "Take the 1-min Skin Quiz for tailored advice & allergen filtering.")}
-          </p>
-        )}
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          className="h-8 w-full"
-          onClick={() => {
-            setDrawerOpen(false);
-            setQuizOpen(true);
-          }}
-        >
-          <ClipboardListIcon className="size-3.5 text-primary" />
-          {profile ? t("Cập nhật Skin Quiz", "Update Skin Quiz") : t("Làm Skin Quiz (1 phút)", "Take 1-min Skin Quiz")}
-        </Button>
-      </div>
-
       <Button
         type="button"
         size="sm"
