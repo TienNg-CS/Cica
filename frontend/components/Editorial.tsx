@@ -62,14 +62,12 @@ export function EditorialHeader({
     >
       <div className="max-w-2xl">
         {eyebrow && <div className="mb-3">{eyebrow}</div>}
-        <h1 className="font-serif text-3xl leading-[1.08] font-light tracking-[-0.035em] text-foreground sm:text-[2.45rem]">
+        <h1 className="text-3xl leading-[1.08] font-semibold tracking-[-0.04em] text-foreground sm:text-[2.45rem]">
           {title}
           {accent && (
             <>
               {" "}
-              <span className="font-sans font-medium tracking-[-0.03em] text-primary">
-                {accent}
-              </span>
+              <span className="text-primary">{accent}</span>
             </>
           )}
         </h1>

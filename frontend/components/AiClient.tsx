@@ -840,7 +840,7 @@ export function AiClient({
                   <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
                     <FlaskConicalIcon className="size-6" aria-hidden="true" />
                   </span>
-                  <h1 className="mt-4 font-serif text-2xl leading-[1.15] font-light tracking-[-0.03em] sm:text-3xl">
+                  <h1 className="mt-4 text-2xl leading-[1.15] font-semibold tracking-[-0.035em] sm:text-3xl">
                     {t(`Hỏi mọi điều về hoạt chất, làn da & ${catalogCount} sản phẩm`, `Ask anything about actives, skincare & ${catalogCount} products`)}
                   </h1>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">

@@ -154,7 +154,7 @@ export function LoginClient() {
           </FadeIn>
           <RevealText
             delay={0.1}
-            className="mt-5 font-serif text-[2.35rem] leading-[1.1] font-light tracking-[-0.035em] text-balance xl:text-[2.75rem]"
+            className="mt-5 text-[2.2rem] leading-[1.1] font-semibold tracking-[-0.04em] text-balance xl:text-[2.6rem]"
             text={t("Biết routine hợp với da bạn đến đâu, trước khi mua.", "Know how well a routine suits your skin before you buy.")}
           />
           <FadeIn delay={0.55}>
@@ -213,7 +213,7 @@ export function LoginClient() {
           <Aurora tone="soft" className="-z-10" />
           <RevealText
             as="p"
-            className="font-serif text-2xl leading-tight font-light tracking-[-0.03em] text-balance"
+            className="text-2xl leading-tight font-semibold tracking-[-0.035em] text-balance"
             text={t("Biết routine hợp với da bạn đến đâu, trước khi mua.", "Know how well a routine suits your skin before you buy.")}
           />
           <ul className="mt-4 flex flex-wrap gap-1.5 text-xs font-medium">

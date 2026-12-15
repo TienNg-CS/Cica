@@ -179,7 +179,7 @@ export function HomeClient({
                 <BotanicalPill>{t("Bảng điều khiển trực tiếp của bạn", "Your live skincare studio")}</BotanicalPill>
                 <h2
                   id="studio-heading"
-                  className="mt-4 font-serif text-3xl leading-[1.08] font-light tracking-[-0.035em] text-(--l-ink) sm:text-[2.6rem]"
+                  className="mt-4 text-3xl leading-[1.08] font-semibold tracking-[-0.04em] text-(--l-ink) sm:text-[2.5rem]"
                 >
                   {t("Routine & hồ sơ da hiện tại", "Your current routine & skin profile")}
                 </h2>
@@ -252,7 +252,7 @@ export function HomeClient({
                         <ListChecksIcon />
                       </span>
                       <div>
-                        <h3 className="font-serif text-2xl font-light tracking-tight">
+                        <h3 className="text-2xl font-semibold tracking-[-0.03em]">
                           {steps ? t("Routine chưa được chấm điểm", "Your routine has not been scored") : t("Bạn chưa có routine nào", "You have no routine yet")}
                         </h3>
                         <p className="mt-1.5 max-w-md text-sm text-muted-foreground">

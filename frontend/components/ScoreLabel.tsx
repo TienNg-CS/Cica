@@ -88,13 +88,13 @@ export function ScoreLabel({
 
       <div className="mt-4 flex items-end justify-between gap-4 border-b border-foreground/10 pb-4">
         <p className="leading-none">
-          <span data-testid="score-total" className={cn("num font-serif text-6xl font-light tracking-[-0.04em]", LEVEL_TEXT[lvl])}>
+          <span data-testid="score-total" className={cn("num text-6xl font-semibold tracking-[-0.05em]", LEVEL_TEXT[lvl])}>
             {shown}
           </span>
           <span className="num ml-1 text-base font-medium text-muted-foreground">/100</span>
         </p>
         <div className="text-right">
-          <p data-testid="score-grade" className="font-serif text-xl font-normal tracking-tight">
+          <p data-testid="score-grade" className="text-lg font-semibold tracking-[-0.02em]">
             {grade}
           </p>
           {costVnd !== undefined && (
