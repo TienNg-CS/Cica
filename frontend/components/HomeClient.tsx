@@ -158,7 +158,7 @@ export function HomeClient({
               </h2>
             </div>
 
-            <FadeIn delay={0.05} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
+            <FadeIn delay={0.05} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
               {result && routine ? (
                 <div className="grid gap-6 md:grid-cols-[minmax(0,21rem)_1fr]">
                   <TiltCard max={6}>
@@ -242,7 +242,7 @@ export function HomeClient({
                 </Card>
               )}
 
-              <div className="grid gap-6">
+              <div className="grid min-w-0 gap-6">
                 {prefs.show_today && routine && routine.am.length + routine.pm.length > 0 && <TodayCard routine={routine} />}
                 <Card>
                   <CardHeader>
