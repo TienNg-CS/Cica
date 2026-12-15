@@ -4,7 +4,7 @@
 // Transparent over the hero, frosted once the page scrolls, and white on clear glass while a dark
 // band (data-nav="dark", the leaves) is under it.
 
-import { MenuIcon, SparklesIcon } from "lucide-react";
+import { MenuIcon } from "lucide-react";
 import { useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -175,23 +175,7 @@ export function LandingNav({ mode = "landing" }: { mode?: "landing" | "app" } = 
             />
           </m.div>
           {isApp ? (
-            <>
-              <m.div {...fade(5)} className="hidden md:block">
-                <Link
-                  href="/ai"
-                  className={cn(
-                    "inline-flex h-9 items-center gap-1.5 rounded-full px-3.5 text-sm font-semibold transition-colors duration-300 outline-none focus-visible:ring-3 focus-visible:ring-(--l-green)/40",
-                    dark
-                      ? "bg-(--l-lime) text-(--l-ink) hover:bg-white"
-                      : "bg-(--l-mint) text-(--l-green) hover:bg-[#bfe1d0]",
-                  )}
-                >
-                  <SparklesIcon className="size-3.5" aria-hidden="true" />
-                  {t("Hỏi AI", "Ask AI")}
-                </Link>
-              </m.div>
-              <AccountMenu light={dark} />
-            </>
+            <AccountMenu light={dark} />
           ) : (
             <>
               <m.a

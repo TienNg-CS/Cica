@@ -206,17 +206,7 @@ export function SiteHeader() {
         <div className={cn("flex items-center gap-2", !signedIn && "ml-auto")}>
           <LanguageSwitch className={cn(signedIn && "hidden sm:inline-flex")} />
           {signedIn ? (
-            <>
-              {pathname !== "/ai" && (
-                <Button asChild size="sm" variant="secondary" className="hidden h-9 gap-1.5 px-3.5 sm:inline-flex">
-                  <Link href="/ai">
-                    <SparklesIcon className="size-3.5" />
-                    {t("Hỏi AI", "Ask AI")}
-                  </Link>
-                </Button>
-              )}
-              <AccountMenu />
-            </>
+            <AccountMenu />
           ) : (
             pathname !== "/login" &&
             status === "signed-out" && (

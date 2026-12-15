@@ -4,9 +4,9 @@
 // (FaceScanner hero, 3D rotating Services ring, scroll-pinned SkinReport, BrandRing,
 // CicaTurn AI section, Closing) seamlessly woven with the user's live routine dashboard.
 
-import { ArrowRightIcon, ChevronRightIcon, FlaskConicalIcon, ListChecksIcon, SparklesIcon } from "lucide-react";
+import { ArrowRightIcon, ListChecksIcon } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useAvoidLabels } from "@/components/AllergyFields";
 import { BotanicalPill } from "@/components/Editorial";
@@ -34,27 +34,6 @@ import { DEFAULT_PROFILE, type Profile, type Routine, type ScoreResult, type Use
 import { useNow } from "@/lib/useNow";
 import { cn } from "@/lib/utils";
 
-const TOOLS = [
-  {
-    href: "/ai",
-    icon: SparklesIcon,
-    title: { vi: "Hỏi trợ lý AI", en: "Ask the AI assistant" },
-    text: { vi: "Kể về làn da, nhận khung routine gợi ý.", en: "Describe your skin and get a suggested routine frame." },
-  },
-  {
-    href: "/products",
-    icon: FlaskConicalIcon,
-    title: { vi: "Tra cứu kho sản phẩm", en: "Browse products" },
-    text: { vi: "Hoạt chất, thành phần cần lưu ý và giá.", en: "Actives, ingredients to watch and prices." },
-  },
-  {
-    href: "/quiz",
-    icon: ListChecksIcon,
-    title: { vi: "Làm lại quiz làn da", en: "Retake the skin quiz" },
-    text: { vi: "Cập nhật khi da bạn thay đổi theo mùa.", en: "Update it when your skin changes with the seasons." },
-  },
-];
-
 const SEVERITY_DOT = { danger: "bg-danger", warning: "bg-warning", info: "bg-info" } as const;
 
 interface HomeClientProps {
@@ -75,7 +54,7 @@ export function HomeClient({
   const { user: authUser } = useAuth();
   const user = authUser ?? initialUser;
   const { label } = useMeta();
-  const { t, pick, lang, locale } = useI18n();
+  const { t, lang, locale } = useI18n();
   const [profile, setProfile] = useState<Profile | null>(initialProfile);
   const [routine, setRoutine] = useState<Routine | null>(initialRoutine);
   const [result, setResult] = useState<ScoreResult | null>(initialResult);
@@ -324,15 +303,6 @@ export function HomeClient({
                     </CardContent>
                   )}
                 </Card>
-
-                <nav
-                  aria-label={t("Công cụ", "Tools")}
-                  className="grid divide-y divide-foreground/6 overflow-hidden rounded-2xl border border-foreground/8 bg-card shadow-[0_1px_2px_rgba(20,35,27,0.03)]"
-                >
-                  {TOOLS.map((tool) => (
-                    <ToolLink key={tool.href} href={tool.href} icon={<tool.icon className="size-4" />} title={pick(tool.title)} text={pick(tool.text)} />
-                  ))}
-                </nav>
               </div>
             </FadeIn>
           </div>
@@ -370,18 +340,5 @@ function Stat({ label, value }: { label: string; value: string }) {
       <dt className="text-xs text-muted-foreground">{label}</dt>
       <dd className="num mt-0.5 text-sm font-semibold sm:text-base">{value}</dd>
     </div>
-  );
-}
-
-function ToolLink({ href, icon, title, text }: { href: string; icon: ReactNode; title: string; text: string }) {
-  return (
-    <Link href={href} className="group flex items-center gap-3 px-4 py-3.5 outline-none hover:bg-muted/60 focus-visible:bg-muted">
-      <span className="grid size-8 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">{icon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{title}</span>
-        <span className="block text-xs text-muted-foreground">{text}</span>
-      </span>
-      <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
-    </Link>
   );
 }
