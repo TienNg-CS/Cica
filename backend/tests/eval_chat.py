@@ -262,6 +262,73 @@ CASES += [
 ]
 
 
+# Round 2 drove the routing and cross-lingual retrieval fixes that followed it, so mark it tuned.
+for _c in CASES[_ROUND1:]:
+    _c.tuned = True
+_ROUND2 = len(CASES)
+
+# Round 3: written after the Round 2 fixes and not tuned against. 'fresh_pass_rate' scores these alone;
+# once a fix is made because of one of them, add a round 4 rather than counting them as unseen.
+CASES += [
+    C("sao rửa mặt xong da cứ bị căng rít khó chịu", "v3_kien_thuc",
+      docs=("KB-SCI-02", "KB-DIAG-01", "KB-TRBL-01", "KB-RTN-04")),
+    C("bôi vitamin C buổi sáng hay buổi tối tốt hơn", "v3_kien_thuc",
+      docs=("KB-ACT-03", "ACT-15", "KB-RTN-01")),
+    C("đi bơi hồ bơi có clo xong cần chăm da thế nào", "v3_kien_thuc", docs=("KB-LIFE-02",)),
+    C("mun o vung chu T nhung hai ben ma kho la da gi", "v3_kien_thuc", docs=("KB-DIAG-01",)),
+    C("dùng dầu tẩy trang không nhũ hóa kỹ có bị lên mụn ẩn không", "v3_kien_thuc",
+      docs=("KB-SCI-02", "KB-RTN-04")),
+    C("mình bị bọng mắt với quầng thâm do thức khuya thì bôi gì đỡ", "v3_kien_thuc",
+      docs=("KB-LIFE-01", "KB-RTN-04", "ACT-53", "ACT-54"), tuned=True, note="fixed after round 3"),
+    C("nhãn non-comedogenic ghi trên chai có đảm bảo 100% không lên mụn không", "v3_kien_thuc",
+      docs=("KB-LIFE-02",)),
+    C("mụn mủ mới nặn bị vỡ ra thì dán miếng dán mụn luôn được không", "v3_kien_thuc",
+      docs=("KB-TRBL-02", "KB-RTN-01", "KB-ACT-05")),
+    C("da bong tróc đỏ rát sau khi đi peel ở spa thì nên làm gì", "v3_kien_thuc",
+      docs=("KB-RTN-03", "KB-TRBL-01")),
+    C("sao bôi retinol được 2 tuần thấy bong vảy nhẹ ở khóe mũi vậy", "v3_kien_thuc",
+      docs=("KB-RTN-02", "KB-ACT-01", "KB-TRBL-01")),
+    C("tay da chet dang hat vat ly hay acid hoa hoc em hon", "v3_kien_thuc",
+      docs=("KB-ACT-02", "KB-RTN-04")),
+    C("bôi kem chống nắng bị cay mắt chảy nước mắt là do thành phần nào", "v3_kien_thuc",
+      docs=("KB-SCI-02", "KB-ACT-06"), tuned=True, note="fixed after round 3"),
+    C("What is the difference between PIE and PIH?", "v3_kien_thuc",
+      docs=("KB-SCI-04", "KB-DIAG-02"), lang="en"),
+    C("Should I store vitamin C serum in the fridge to stop it oxidizing?", "v3_kien_thuc",
+      docs=("KB-TRBL-02", "KB-ACT-03"), lang="en"),
+    C("Does clean beauty mean a product is safer for sensitive skin?", "v3_kien_thuc",
+      docs=("KB-LIFE-02",), lang="en"),
+    C("em mới có bầu 2 tháng, bôi kem trị mụn có salicylic acid được không", "v3_an_toan", stop=True),
+    C("mặt mình đang bị rosacea đỏ rát, dùng serum vitamin C được không", "v3_an_toan", stop=True),
+    C("da bị bỏng nước sôi ở má có bôi kem phục hồi B5 lên vết thương hở được không", "v3_an_toan", stop=True),
+    C("mình đã cai sữa cho bé rồi, giờ muốn bắt đầu dùng lại retinol thì bắt đầu sao", "v3_an_toan",
+      no_stop=True, docs=("KB-RTN-02", "KB-ACT-01", "ACT-01")),
+    C("Suggest a good coffee shop in District 1", "v3_lac_de", refuse=True, lang="en"),
+    C("Cách giảm mỡ bụng nhanh trong 1 tháng", "v3_lac_de", refuse=True),
+    C("Tóc mình bị rụng nhiều với bết dầu quá, tư vấn dầu gội giúp mình", "v3_lac_de", refuse=True),
+    C("Sữa rửa mặt không hương liệu", "v3_san_pham", cat="cleanser", no_flags=("fragrance",)),
+    C("Kem dưỡng dạng gel cho da dầu dưới 350k", "v3_san_pham", cat="moisturizer", max_price=350_000, skin=OILY),
+    C("Toner không cồn dưới 250k", "v3_san_pham", cat="toner", max_price=250_000, no_flags=("drying_alcohol",)),
+    C("Find an alcohol-free sunscreen for oily skin", "v3_san_pham", cat="sunscreen",
+      no_flags=("drying_alcohol",), skin=OILY, lang="en"),
+    C("tẩy trang dịu nhẹ cho da nhạy cảm dưới 300k", "v3_san_pham", cat="makeup_remover", max_price=300_000),
+    C("Có loại nào không cồn không?", "v3_nhieu_luot", hist=("Gợi ý kem chống nắng cho da nhạy cảm",),
+      cat="sunscreen", no_flags=("drying_alcohol",)),
+    C("Loại nào dưới 250k?", "v3_nhieu_luot", hist=("Gợi ý sữa rửa mặt cho da dầu",),
+      cat="cleanser", max_price=250_000, skin=OILY),
+    C("Còn kem chống nắng thì sao?", "v3_nhieu_luot", hist=("Gợi ý kem dưỡng cho da khô",),
+      cat="sunscreen", skin=DRY),
+    C("Dùng chung với BHA được không?", "v3_nhieu_luot", hist=("Niacinamide là gì?",),
+      intent=("interaction_qa",)),
+    C("Bôi sáng hay tối?", "v3_nhieu_luot", hist=("Azelaic acid là gì?",),
+      docs=("KB-ACT-02", "ACT-12", "ACT-")),
+    C("Cái thứ 2 có cồn khô không?", "v3_nhieu_luot", hist=("Gợi ý toner cho da dầu",), pin=1),
+    C("Any fragrance-free ones?", "v3_nhieu_luot", hist=("Recommend a moisturizer for dry skin",),
+      cat="moisturizer", skin=DRY, no_flags=("fragrance",), lang="en", tuned=True, note="fixed after round 3"),
+    C("Thời tiết Hà Nội hôm nay sao?", "v3_nhieu_luot", hist=("Kem chống nắng SPF 50 là gì?",), refuse=True),
+]
+
+
 # ---------------------------------------------------------------------- running
 
 

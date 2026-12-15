@@ -73,8 +73,8 @@ _PRICE_TEXT_RE = re.compile(
     r"(?:duoi|khong qua|toi da|tam|khoang|tren|tu|under|below|over)\s*\d+(?:[.,]\d+)?\s*(?:k|trieu|tr)\b"
 )
 _EXCLUDE_TEXT_RE = re.compile(
-    r"\b(?:khong huong lieu|khong mui|khong con|khong tinh dau|khong sls|khong sulfate|khong bit tac|"
-    r"fragrance[- ]?free|alcohol[- ]?free|non[- ]?comedogenic)\b"
+    r"\b(?:khong huong lieu|khong mui|khong con|khong tinh dau|khong sls|khong sulfate|khong paraben|khong bit tac|"
+    r"fragrance[- ]?free|unscented|alcohol[- ]?free|sulfate[- ]?free|oil[- ]?free|essential oil[- ]?free|paraben[- ]?free|non[- ]?comedogenic)\b"
 )
 # A product line of a product answer: '- **Brand — Name** (80.000đ, ...)'. The price right after the
 # bold name tells it apart from bold lines in document answers ('- **`#15 Vitamin C` & ...**: ...').
@@ -106,7 +106,7 @@ def has_own_subject(message: str) -> bool:
     """Whether the message names its own topic (an active, a product type, a skin problem...)."""
     if detect_actives(message) or category_cue_in(message):
         return True
-    folded = fold_vietnamese(message)
+    folded = _EXCLUDE_TEXT_RE.sub(" ", fold_vietnamese(message))
     rest = [t for t in _tokens(folded) if t not in _GENERIC_WORDS and t not in _SKIN_WORDS and not t.isdigit()]
     rest = [t for t in rest if not re.fullmatch(r"\d+k?", t)]
     return bool(rest)
@@ -243,7 +243,7 @@ _FILLER_RE = re.compile(
     r"\b(?:co\s+)?(?:cai|chai|loai|san pham|sp|mon)\s+nao(?:\s+(?:khac|tot|hop))?\b|\b(?:co\s+)?duoc\s+khong\b"
     r"|\bco\s+khong\b|\bkhong\s*[?.!]*\s*$|\b(?:nua|thi sao|the nao|vay|con|nhi|nhe|nha|a|oi|cau|ik|di|giup|gium)\b"
     r"|\b(?:re hon|gia mem hon|tiet kiem hon|dat hon|xin hon|cao cap hon|mac hon)\b"
-    r"|\b(?:which one|what about|how about|any|cheaper|pricier|is there|are there)\b|[?!]"
+    r"|\b(?:which one|what about|how about|any|cheaper|pricier|is there|are there|ones|options)\b|[?!]"
 )
 
 

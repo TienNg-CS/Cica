@@ -149,13 +149,17 @@ DISEASE_PATTERNS = [
     r"\bviem da co dia\b", r"\bvay nen\b", r"\brosacea\b", r"\beczema\b",
     r"\bpsoriasis\b", r"\bdi ung cap\b", r"\bsung moi\b", r"\bsung mat\b",
     r"\bme day\b", r"\bchay nuoc vang\b", r"\bnhiem corticoid\b", r"\bisotretinoin\b",
-    r"\bbong bo\b", r"\bbi bong\b", r"\bbong nuoc soi\b", r"\bbong hoa chat\b",
+    r"\bbong bo\b", r"\bbong nuoc soi\b", r"\bbong hoa chat\b", r"\bbong nhiet\b", r"\bbong rop\b",
+    # 'bỏng' (burn) folds to 'bong', like 'bọng mắt' (puffy eyes), 'bong tróc' (peeling) and 'bóng dầu' (oily shine):
+    # accented 'bị bỏng' is checked in detect_medical_stop; unaccented, only unambiguous burn contexts count.
+    r"\bbi bong\s+(?:o|tren|nang|da|bo|nuoc|hoa chat|nhiet|dien|lua)\b",
     r"\bvet thuong ho\b",
     # 'chàm' (eczema) folds to 'cham', like 'chấm' (dab), 'chậm' (slow) and 'châm' (sting): the accented
     # word is checked in detect_medical_stop; unaccented, only these unambiguous forms count.
     r"\bbi cham\s+(?:o|tren)\s+(?:ma|mat|tay|co|chan|tran|cam)\b", r"\bcham sua\b", r"\bcham the tang\b",
 ]
 _ECZEMA_ACCENTED = [r"(?<!\w)chàm(?!\w)"]
+_BURN_ACCENTED = [r"(?<!\w)bị\s+bỏng(?!\w)"]
 
 # A mole or spot that changes (grows, bleeds, changes colour, itches, has ragged edges) can be melanoma
 # or another skin cancer: see a dermatologist, never a cosmetic routine.
@@ -226,7 +230,7 @@ EDUCATIONAL_QA_CUES = [
     "cau truc da", "stratum corneum", "acid mantle", "microbiome", "he vi sinh",
     "photoaging", "glycation", "duong hoa", "test giay tham dau", "nhan dien loai da",
     "sau laser", "sau peel", "lan kim", "lay nhan mun", "sau thu thuat",
-    "han su dung", "pao", "bao quan", "bien chat", "moc nen", "cakey", "xuong tong",
+    "han su dung", "het han", "qua han", "expired", "pao", "bao quan", "bien chat", "moc nen", "cakey", "xuong tong",
     "sua bo", "whey", "thuc khuya", "cortisol", "vo goi", "an cay",
     "mun lung", "mun nguc", "viem nang long", "day sung nang long", "da ga", "keratosis",
     "slugging", "vaseline", "may led", "den led", "may rua mat", "dien di", "xit khoang",
@@ -249,9 +253,10 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
     "troubleshooting_playbooks": (
         "purging", "breakout", "day mun", "bung mun", "von cuc", "pilling", "ghet trang",
         "vun", "vo hang rao", "cap cuu", "do rat", "mun vo", "vua vo", "bi vo", "seo ro",
-        "seo loi", "tam giac nguy hiem", "di ung my pham", "72h", "han su dung", "pao",
+        "seo loi", "tam giac nguy hiem", "di ung my pham", "72h", "han su dung", "het han",
+        "qua han", "expired", "expire", "pao",
         "bao quan", "bien chat", "mo nap", "moc nen", "cakey", "xuong tong", "pill", "damaged", "repair",
-        "cang rat", "rat do", "bong vay", "cham chich", "chau chich", "rat bong",
+        "cang rat", "rat do", "bong vay", "cham chich", "chau chich", "rat bong", "kho cang", "cang kho",
     ),
     "diagnosis_rubrics": (
         "loai da", "nhan dien loai da", "test giay tham dau", "test 2 tieng",
@@ -271,6 +276,7 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
         "microdart", "dau duong", "facial oil", "slugging", "vaseline", "petrolatum",
         "primer", "cushion", "sunstick", "xit khoang", "face mist", "may rua mat",
         "den led", "may led", "dien di", "texture matching", "emulsion",
+        "tham moi", "moi tham", "cham soc moi", "son duong", "lip care",
     ),
     "lifestyle_and_vn_context": (
         "dieu hoa", "may lanh", "o nha", "indoors", "khau trang", "maskne", "tap gym", "workout",
@@ -278,6 +284,8 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
         "whey", "thuc khuya", "stress", "cortisol", "vo goi", "dien thoai", "mu bao hiem", "an cay",
         "mun lung", "mun nguc", "mun co the", "viem nang long", "folliculitis", "day sung nang long",
         "da ga", "keratosis", "quang tham", "bong mat", "vung mat", "vung co", "duong moi",
+        "tham moi", "moi tham", "moi kho", "nut ne moi", "cham soc moi", "son duong", "lip care", "dark lips", "chapped lips",
+        "noi tiet", "mun noi tiet",
         "day thi", "nam gioi", "kem danh rang", "kem tron", "ruou thuoc", "baking soda",
         "nuoc vo gao", "nha dam", "chuom da", "nuoc da", "lam tuong",
     ),
@@ -287,6 +295,8 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
         "fragrance", "huong lieu", "so sanh", "khac nhau", "nong do", "oxy hoa", "doi mau",
         "liposome", "spicule", "vi kim", "pdrn", "exosome", "nad+", "nmn", "biotech",
         "kojic", "kojic acid", "bakuchiol", "thiamidol", "glutathione", "sulfur", "luu huynh",
+        "duong sang", "lam sang", "sang da", "sang lai", "bat tone", "brightening", "brighten",
+        "tay da chet", "tay te bao chet", "exfoliate", "exfoliating", "exfoliation", "exfoliant",
     ),
     "science_mechanisms": (
         "cau truc da", "thuong bi", "trung bi", "stratum corneum", "tewl", "acid mantle",
@@ -296,6 +306,8 @@ DOC_TYPE_CUES: dict[str, tuple[str, ...]] = {
         "nhu hoa", "dau tay trang", "micellar", "sua rua mat", "srm", "sls", "surfactant",
         "soi ba nhon", "sebaceous", "malassezia", "mun nam", "fungal", "pie", "pih",
         "nam nong", "nam mang", "aad 2024", "blackhead", "lot mun",
+        "sam da", "sam den", "den sam", "xin mau", "chay nang", "khong deu mau", "tang sac to",
+        "hyperpigmentation", "dullness", "tanning",
     ),
 }
 
@@ -350,15 +362,35 @@ PRODUCT_SEARCH_BLOCKERS = [
     "cach", "thu tu", "bao lau", "co can", "co nen", "truoc hay sau", "nen lam gi", "the nao",
     "lam sao", "co hai khong", "tot hay xau", "chi so", "bao nhieu lop", "khi nao", "luc nao",
     "bao nhieu la du", "may lan", "bao nhieu lan", "thoa lai", "boi lai", "2 ngon tay", "vi sao",
-    "dau hieu", "de biet", "doc bang thanh phan", "can tranh",
+    "dau hieu", "de biet", "doc bang thanh phan", "can tranh", "la do",
     "routine", "chu trinh", "skin cycling", "len lich",
     "why", "what is", "how to", "how long", "how much", "difference", "before or after",
 ]
+# Ingredient/attribute filter phrases that narrow a product category into a catalog search
+# ('Kem chống nắng không cồn khô', 'Sữa rửa mặt không hương liệu', 'Kem dưỡng dạng gel').
+PRODUCT_FILTER_CUES = [
+    "khong con", "khong huong lieu", "khong mui", "khong tinh dau",
+    "khong sls", "khong sulfate", "khong paraben", "khong bit tac",
+    "khong nang tong", "khong gay mun", "khong dau",
+    "alcohol-free", "alcohol free", "fragrance-free", "fragrance free",
+    "unscented", "sulfate-free", "sulfate free", "oil-free", "oil free",
+    "non-comedogenic", "non comedogenic",
+    "diu nhe", "lanh tinh", "em diu", "kiem dau", "cap am",
+    "dang gel", "dang sua", "dang kem", "dang bot", "dang lotion",
+]
+# Colloquial post-application symptom complaints ('sao bôi kem dưỡng xong vẫn thấy da khô căng')
+# ask why a product caused a reaction, never to shop for products.
+_LEADING_WHY_RE = re.compile(r"^\s*sao\b")
+_POST_APPLY_SYMPTOM_RE = re.compile(
+    r"\b(?:boi|thoa|dung|xai|rua)\b.{0,30}\b(?:xong\s+(?:van\s+)?(?:thay|bi)|van\s+thay|lai\s+bi|bi\s+(?:rat|kho|cang|do|mun|ngua|cay|xot|bong|kich\s+ung|di\s+ung|vet\s+trang|von\s+cuc|cham\s+chich))\b"
+)
 # Two kinds of a product set against each other ('kcn vật lý vs hóa học cái nào tốt hơn') ask how
 # they differ, not for products.
 _KIND = r"(?:vat ly|hoa hoc|lai|vo co|huu co|physical|chemical|mineral|hybrid|dang gel|dang kem|gel|cream|lotion)"
 _KIND_COMPARE_RE = re.compile(rf"\b{_KIND}\b\s+(?:vs|voi|hay|hoac|or|versus|va|and)\s+{_KIND}\b")
-_NAO_NOT_WHICH = re.compile(r"\b(?:khi|luc|the|nao cung|bao gio)\s+nao\b")
+_NAO_NOT_WHICH = re.compile(
+    r"\b(?:khi|luc|the|nao cung|bao gio|thanh phan|hoat chat|chat|nguyen nhan|ly do|cho|buoc|phan|giai doan|muc do|vung)\s+nao\b"
+)
 
 
 _COMMON_NON_BRAND_WORDS = frozenset(
@@ -419,12 +451,25 @@ def is_product_search(text: str, signals: dict[str, Any]) -> bool:
     """A request for products of a category ('Kem chống nắng cho da dầu dưới 200k') or an active
     ('Các PDRN hợp với mình'), not a conceptual question about it."""
     folded = fold_vietnamese(text)
-    if has_cue(PRODUCT_SEARCH_BLOCKERS, folded) or _KIND_COMPARE_RE.search(folded):
+    if (
+        has_cue(PRODUCT_SEARCH_BLOCKERS, folded)
+        or _KIND_COMPARE_RE.search(folded)
+        or _LEADING_WHY_RE.search(folded)
+        or _POST_APPLY_SYMPTOM_RE.search(folded)
+    ):
         return False
     if has_cue(_category_cues(), folded):
         if "budget_vnd" in signals or "skin_type" in signals or "sensitivity" in signals:
             return True
         if has_cue(PRODUCT_SEEKING_CUES, _NAO_NOT_WHICH.sub(" ", folded)):
+            return True
+        # Short category + attribute/free-from filter phrase ('Kem chống nắng không cồn khô')
+        if (
+            has_cue(PRODUCT_FILTER_CUES, folded)
+            and not is_question(text)
+            and not has_cue(COMPARE_CUES, folded)
+            and not has_cue(INTERACTION_CUES, folded)
+        ):
             return True
         # Asking about a product category of a specific brand ('Cậu biết sửa rửa mặt bibola hong', 'Sửa rửa mặt của bibala á cậu')
         if (
@@ -593,12 +638,13 @@ def detect_medical_stop(text: str) -> tuple[str | None, str | None]:
             "HARD_STOP_LESION",
             "Nốt ruồi hay đốm da **to ra, chảy máu, đổi màu, ngứa hoặc viền nham nhở** là dấu hiệu cần được bác sĩ da liễu khám sớm (có thể cần soi da hoặc sinh thiết). Mỹ phẩm không xử lý được tình trạng này, bạn đặt lịch khám càng sớm càng tốt nhé.",
         )
-    eczema_accented = False
-    for m in re.finditer(_ECZEMA_ACCENTED[0], text.lower()):
-        clause = re.split(r"[,.;!?\n]", fold_vietnamese(text.lower()[: m.start()]))[-1]
-        if not _NEGATION_BEFORE.search(clause.rstrip() + " "):
-            eczema_accented = True
-    if eczema_accented or _mentions(DISEASE_PATTERNS, folded, allow_past_resolved=True, skip_third_person=has_self_contrast):
+    accented_disease = False
+    for pat in (*_ECZEMA_ACCENTED, *_BURN_ACCENTED):
+        for m in re.finditer(pat, text.lower()):
+            clause = re.split(r"[,.;!?\n]", fold_vietnamese(text.lower()[: m.start()]))[-1]
+            if not _NEGATION_BEFORE.search(clause.rstrip() + " "):
+                accented_disease = True
+    if accented_disease or _mentions(DISEASE_PATTERNS, folded, allow_past_resolved=True, skip_third_person=has_self_contrast):
         return (
             "HARD_STOP_DISEASE",
             "Các tình trạng bệnh lý da liễu nền, bỏng/vết thương hở hoặc dấu hiệu kích ứng cấp (viêm da cơ địa, Rosacea, vảy nến, sưng phù, nghi nhiễm corticoid, đang uống Isotretinoin) nằm ngoài phạm vi mỹ phẩm skincare thông thường. Bạn nên khám bác sĩ da liễu để được xử lý an toàn nhé.",
@@ -936,13 +982,26 @@ _TRAILING_VOCATIVES = frozenset(
 )
 
 
+_ACCENTED_QUESTION_ENDING_RE = re.compile(r"(?<!\w)(?:hả|nhỉ|chứ|sao)\s*[!.]*$")
+_SKINCARE_CONTEXT_RE = re.compile(
+    r"\b(?:da|lan da|skincare|skin|routine|chu trinh|my pham|hoat chat|mun|tham|nam|lao hoa|lo chan long|"
+    r"lcl|duong am|duong sang|chong nang|kcn|srm|rua mat|tay trang|toner|serum|kem|retinol|bha|aha|pha|"
+    r"niacinamide|vitamin|ceramide|spf|barrier|hang rao|acne|sunscreen|cleanser|moisturizer|face|facial|lip|moi)\b"
+)
+
+
 def is_question(text: str) -> bool:
+    stripped = text.strip()
+    if _ACCENTED_QUESTION_ENDING_RE.search(stripped.lower()):
+        return True
     folded = f" {fold_vietnamese(text)} "
+    if _LEADING_WHY_RE.search(folded):
+        return True
     words = re.findall(r"[a-z0-9]+", folded)
     while len(words) > 1 and words[-1] in _TRAILING_VOCATIVES:
         words.pop()
     return (
-        text.strip().endswith("?")
+        stripped.endswith("?")
         or bool(words and words[-1] in QUESTION_ENDINGS)
         or has_cue(QUESTION_CUES, folded)
     )
@@ -985,6 +1044,17 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
         folded,
     )
     has_edu_cue = has_cue(EDUCATIONAL_QA_CUES, folded)
+    # Domain-agnostic verbs ('recommend', 'suggest', 'budget', 'tư vấn giúp') must NOT hijack
+    # out-of-scope queries ('Recommend a good laptop for students') into routine_advisory when
+    # the message carries zero skincare/routine context.
+    has_skincare_context = (
+        has_strict_routine_word
+        or bool(signals)
+        or bool(mentioned_actives)
+        or _SKINCARE_CONTEXT_RE.search(folded) is not None
+    )
+    if has_explicit_routine and not has_skincare_context:
+        has_explicit_routine = False
     # Clinical allergy / barrier / active-substitution / climate questions
     # ("Nếu không dùng BHA thì dùng gì cậu", "Nếu dị ứng Aspirin hoặc vỡ hàng rào thì dùng gì", "Thời tiết nóng ẩm thì cần làm gì")
     # contain generic 'dùng gì' but are educational clinical Q&A, NOT a request to spawn a full AM/PM Routine Builder.
