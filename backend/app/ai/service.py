@@ -59,7 +59,7 @@ from .rag_store import (
     resolve_rerank_provider,
 )
 from .react_agent import run_react_agent
-from . import followup
+from . import followup, own_products
 from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
 from .product_semantic import get_product_semantic_ranker
 from .solver import (
@@ -2519,6 +2519,22 @@ def _handle_chat_inner(
         )
 
     mentioned_raw = detect_actives(request.message)
+
+    # The person's own products (added by hand or from a label photo): list them on request, and read
+    # a product named in the message as the actives found in it, the same analysis the builder uses.
+    own = user_products.list_for(session, user_id) if session is not None and user_id is not None else []
+    if own_products.asks_for_list(request.message):
+        return AiChatResponse(intent="own_products", reply=own_products.list_reply(own))
+    own_named = own_products.named_in(request.message, own)
+    own_pinned: list[str] = []
+    if own_named:
+        if mentioned_raw:
+            # 'Kem Mây Hồng dùng chung với retinol được không?' -> the pair check of its actives.
+            mentioned_raw = mentioned_raw + [i for i in own_products.table_ids(own_named) if i not in mentioned_raw]
+        else:
+            # 'Kem Mây Hồng có hợp da nhạy cảm không?' -> a review of that very product.
+            own_pinned = [p.id for p in own_named]
+
     mentioned_now, rag_query = _resolve_followup_context(request.message, request.history, mentioned_raw, kb)
     signals_now = extract_profile_signals(request.message)
     # Actionable climate-skincare queries ("Thời tiết nóng ẩm thì cần làm gì cậu") map to seasonal routine KB,
@@ -2543,7 +2559,7 @@ def _handle_chat_inner(
     if product_followup is None and intent != "product_handoff":
         # Older cue-based carry-over, for phrasings the context resolver does not cover.
         product_followup_query = _resolve_product_followup(request.message, request.history, intent)
-    if product_followup_query is not None:
+    if product_followup_query is not None or own_pinned:
         intent = "product_handoff"
 
     routine_on = settings.ai_routine_builder_enabled
@@ -2852,7 +2868,7 @@ def _handle_chat_inner(
             has_fungal_acne=eff_fungal,
             lang=lang,
             http_client=http_client,
-            pinned_product_ids=product_followup.pinned_ids if product_followup else None,
+            pinned_product_ids=(product_followup.pinned_ids if product_followup else None) or own_pinned or None,
         )
         cards_out = [AiProductCardOut(**c) for c in prod_res.get("products", [])]
         profile_ctx_prod = format_profile_context(eff_profile_global, lang)

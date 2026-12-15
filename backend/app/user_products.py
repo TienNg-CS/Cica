@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 from . import catalog
 from .db import UserProductRow, UserStateRow
 from .i18n import T
-from .models import USER_PRODUCT_PREFIX, ActiveSpec, Category, Detected, Product, Routine, UserProductIn
+from .models import USER_PRODUCT_PREFIX, ActiveSpec, Category, Detected, Product, Routine, Texture, UserProductIn
 from .scoring import analyze
 from .scoring.kb import fold_vietnamese
 
@@ -25,19 +25,47 @@ def as_product(product_id: str, data: UserProductIn) -> Product:
     return Product(id=product_id, verified=False, source_url=None, **data.model_dump())
 
 
-def _probe(ingredients: list[str], actives: list[ActiveSpec]) -> Product:
-    # Category only changes how irritating a rinse-off product counts, not its actives or flags.
-    return Product(id="u-preview", name="-", brand="-", category=Category.serum, ingredients=ingredients, actives=actives)
+def _probe(
+    ingredients: list[str],
+    actives: list[ActiveSpec],
+    *,
+    name: str = "",
+    category: Category | None = None,
+    texture: Texture | None = None,
+) -> Product:
+    # Name, category and texture are part of the analysis (UV filters only count in a sunscreen or
+    # SPF product, patches and peeling gels are told by their name, an oil by its texture), so the
+    # preview and the saved product must be analysed with them, exactly as the builder and AI do.
+    return Product(
+        id="u-preview", name=name.strip() or "-", brand="-", category=category or Category.serum,
+        texture=texture, ingredients=ingredients, actives=actives,
+    )
 
 
-def clean_actives(ingredients: list[str], actives: list[ActiveSpec]) -> list[ActiveSpec]:
-    """Keep only declared actives the ingredient list shows, so a misread label can't invent one."""
-    found = analyze(_probe(ingredients, [])).active_classes
+def clean_actives(
+    ingredients: list[str],
+    actives: list[ActiveSpec],
+    *,
+    name: str = "",
+    category: Category | None = None,
+    texture: Texture | None = None,
+) -> list[ActiveSpec]:
+    """Keep only declared actives the ingredient list (and name, for patches and peeling gels)
+    shows, so a misread label can't invent one."""
+    found = analyze(_probe(ingredients, [], name=name, category=category, texture=texture)).active_classes
     return [a for a in actives if a.name in found]
 
 
-def detect(ingredients: list[str], actives: list[ActiveSpec]) -> Detected:
-    a = analyze(_probe(ingredients, clean_actives(ingredients, actives)))
+def detect(
+    ingredients: list[str],
+    actives: list[ActiveSpec],
+    *,
+    name: str = "",
+    category: Category | None = None,
+    texture: Texture | None = None,
+) -> Detected:
+    kind = dict(name=name, category=category, texture=texture)
+    a = analyze(_probe(ingredients, clean_actives(ingredients, actives, **kind), **kind))
     return Detected(active_classes=sorted(a.active_classes, key=lambda c: c.value), flags=catalog.flags_of(a))
 
 
@@ -59,7 +87,9 @@ def _to_model(row: UserProductRow) -> Product:
 
 
 def _apply(row: UserProductRow, data: UserProductIn) -> None:
-    clean = data.model_copy(update={"actives": clean_actives(data.ingredients, data.actives)})
+    clean = data.model_copy(update={"actives": clean_actives(
+        data.ingredients, data.actives, name=data.name, category=data.category, texture=data.texture
+    )})
     for key, value in clean.model_dump(mode="json").items():
         setattr(row, key, value)
     row.search_text = fold_vietnamese(f"{data.brand} {data.name}")

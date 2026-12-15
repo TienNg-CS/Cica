@@ -123,13 +123,24 @@ export function AddProductDialog({ open, onOpenChange, product, onSaved, savedAc
 
   // Live preview of actives and flags while the ingredient list is edited.
   const ingredientList = splitIngredients(form.ingredients);
-  const previewKey = JSON.stringify([ingredientList, form.actives]);
+  // Name, category and texture change what is found (a sunscreen's UV filters, a pimple patch, a
+  // peeling gel, an oil), so the preview shows exactly what the builder and the AI will see.
+  const previewKey = JSON.stringify([ingredientList, form.actives, form.name, form.category, form.texture]);
   useEffect(() => {
     if (!open || !signedIn || step !== "form") return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       api
-        .previewMyProduct({ ingredients: ingredientList, actives: form.actives }, controller.signal)
+        .previewMyProduct(
+          {
+            ingredients: ingredientList,
+            actives: form.actives,
+            name: form.name,
+            category: form.category || null,
+            texture: form.texture || null,
+          },
+          controller.signal,
+        )
         .then(setDetected)
         .catch(() => {}); // the preview is a hint; saving still works without it
     }, PREVIEW_DEBOUNCE_MS);
