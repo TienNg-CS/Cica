@@ -1401,3 +1401,51 @@ def test_uncovered_question_without_a_model_gets_no_general_answer():
     for q in ("Xông hơi mặt có giúp se khít lỗ chân lông không?", "Rửa mặt bằng nước vo gạo có sao không?"):
         res = handle_chat(AiChatRequest(message=q), session=None, rag=_EmptyRag(), http_client=http)
         assert "general_knowledge" not in res.tools_used and "chưa kèm nguồn" not in res.reply
+
+
+def test_unaccented_and_teencode_bypass_cross_encoder_rerank(monkeypatch):
+    assert rag_store.is_unaccented_or_teencode_vi("da dau that hay thieu nuoc phan biet sao") is True
+    assert rag_store.is_unaccented_or_teencode_vi("boi kem chong nang bi von cuc phai lam sao") is True
+    assert rag_store.is_unaccented_or_teencode_vi("mụn đầu đen ở mũi nặn hoài k hết") is True
+    assert rag_store.is_unaccented_or_teencode_vi("bôi kcn bị vón cục dc ko") is True
+    assert rag_store.is_unaccented_or_teencode_vi("Phân biệt đẩy mụn Purging với kích ứng Breakout?") is False
+    assert rag_store.is_unaccented_or_teencode_vi("How often should I exfoliate oily skin?") is False
+
+    rag_store.reset_rerank_cooldown()
+    _with_key(monkeypatch, cohere_api_key="", jina_api_key="", ai_rerank_provider="openrouter", ai_rerank_enabled=True, ai_embedding_model="")
+    rerank_calls = []
+
+    def spy_rerank(query, hits, **kwargs):
+        rerank_calls.append(query)
+        return hits[: kwargs.get("top_n", 3)], "openrouter"
+
+    monkeypatch.setattr(service, "cross_encoder_rerank", spy_rerank)
+    http = httpx.Client(transport=httpx.MockTransport(_no_network))
+
+    # Unaccented VI & teencode should bypass cross-encoder and keep Hybrid RRF hits
+    res_khong_dau = handle_chat(
+        AiChatRequest(message="boi kem chong nang bi von cuc phai lam sao"),
+        session=None,
+        http_client=http,
+    )
+    assert res_khong_dau.refusal is False
+    assert any(c.doc_id.startswith("KB-TRBL-01") for c in res_khong_dau.citations)
+    assert rerank_calls == []
+
+    # Clean accented VI should still invoke cross-encoder
+    res_vi = handle_chat(
+        AiChatRequest(message="Phân biệt đẩy mụn Purging với kích ứng Breakout?"),
+        session=None,
+        http_client=http,
+    )
+    assert res_vi.refusal is False
+    assert len(rerank_calls) == 1
+
+
+def test_interaction_qa_attaches_pair_55x55_citation_with_excerpt():
+    res = handle_chat(AiChatRequest(message="Dùng retinol chung với BHA được không?"), session=None)
+    assert res.intent == "interaction_qa"
+    pair_cites = [c for c in res.citations if c.doc_id == "PAIR-55x55"]
+    assert pair_cites, "Expected PAIR-55x55 citation in res.citations"
+    assert len(pair_cites[0].excerpt.strip()) >= 30
+    assert "Retinol" in pair_cites[0].excerpt and "BHA" in pair_cites[0].excerpt

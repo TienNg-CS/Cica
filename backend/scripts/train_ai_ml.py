@@ -297,7 +297,12 @@ def _perturb_vietnamese(text: str, rng: random.Random) -> list[str]:
     return list(dict.fromkeys(variants))
 
 
-def run_intent_training(rng: random.Random, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+def run_intent_training(
+    rng: random.Random,
+    overrides: dict[str, Any] | None = None,
+    *,
+    persist_to_disk: bool = True,
+) -> dict[str, Any]:
     train_samples: list[tuple[str, str, int]] = []
     val_samples: list[tuple[str, str, int]] = []
 
@@ -340,21 +345,29 @@ def run_intent_training(rng: random.Random, overrides: dict[str, Any] | None = N
         "heldout_per_class": val_eval["per_class"],
     }
     clf.metrics = metrics
+    gate_passed = val_eval["macro_f1"] >= 0.85
     saved = False
-    if val_eval["macro_f1"] >= 0.85:
+    if gate_passed and persist_to_disk:
         clf.save(INTENT_WEIGHTS_PATH)
         reset_intent_classifier_cache()
         saved = True
 
     return {
         "saved": saved,
+        "gate_passed": gate_passed,
+        "classifier": clf,
         "weights_path": str(INTENT_WEIGHTS_PATH),
         "metrics": metrics,
         "heldout_errors": val_eval["errors"][:10],
     }
 
 
-def run_rag_ltr_training(rng: random.Random, overrides: dict[str, Any] | None = None) -> dict[str, Any]:
+def run_rag_ltr_training(
+    rng: random.Random,
+    overrides: dict[str, Any] | None = None,
+    *,
+    persist_to_disk: bool = True,
+) -> dict[str, Any]:
     rag = get_rag_store()
     sq = load_section_questions()
 
@@ -420,12 +433,14 @@ def run_rag_ltr_training(rng: random.Random, overrides: dict[str, Any] | None = 
         "after_heldout": after_val,
         "gate_accepted_learned": improved_or_equal,
     }
-    save_ltr_weights(chosen, metrics, LTR_WEIGHTS_PATH)
-    reset_ltr_weights_cache()
+    if persist_to_disk:
+        save_ltr_weights(chosen, metrics, LTR_WEIGHTS_PATH)
+        reset_ltr_weights_cache()
 
     return {
         "weights_path": str(LTR_WEIGHTS_PATH),
         "chosen_weights": chosen.to_dict(),
+        "weights_obj": chosen,
         "metrics": metrics,
     }
 

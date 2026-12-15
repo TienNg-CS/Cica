@@ -82,6 +82,8 @@ class Settings:
     ai_chat_llm_per_day: int = int(os.getenv("AI_CHAT_LLM_PER_DAY", "500"))
     label_reads_per_day: int = int(os.getenv("LABEL_READS_PER_DAY", "20"))
     label_reads_global_per_day: int = int(os.getenv("LABEL_READS_GLOBAL_PER_DAY", "200"))
+    # Admin secret (X-Admin-Key) protecting /ai/ml/queue, /ai/ml/overrides, and /ai/ml/auto-retrain.
+    ai_ml_admin_key: str = os.getenv("AI_ML_ADMIN_KEY", "").strip()
 
 
 settings = Settings()
