@@ -3,7 +3,7 @@
 // Shared animation setup (Motion). Components use `m.*` elements; the animation features are
 // loaded lazily once, here. People who turn on "reduce motion" get no movement, only fades.
 
-import { AnimatePresence, LazyMotion, MotionConfig, type Transition } from "motion/react";
+import { AnimatePresence, LayoutGroup, LazyMotion, MotionConfig, type Transition } from "motion/react";
 import * as m from "motion/react-m";
 import type { ReactNode } from "react";
 
@@ -21,7 +21,7 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   return (
     <LazyMotion features={loadFeatures} strict>
       <MotionConfig reducedMotion={prefs.motion === "reduce" ? "always" : "user"} transition={EASE}>
-        {children}
+        <LayoutGroup id="cica-app">{children}</LayoutGroup>
       </MotionConfig>
     </LazyMotion>
   );

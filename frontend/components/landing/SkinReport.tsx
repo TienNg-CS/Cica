@@ -203,10 +203,18 @@ function ScoreRing({ value, draw }: { value: number; draw?: MotionValue<number> 
   );
 }
 
-function RoutineColumn({ p }: { p?: MotionValue<number> }) {
+export interface SkinReportLiveData {
+  score: number | null;
+  grade: string | null;
+  summary: string | null;
+  hasRoutine: boolean;
+}
+
+function RoutineColumn({ p, live }: { p?: MotionValue<number>; live?: SkinReportLiveData }) {
   const { t, pick } = useI18n();
   const still = useMotionValue(0);
-  const ring = useTransform(p ?? still, [T.routine + 0.12, T.routine + 0.22], [0, SCORE / 100]);
+  const displayScore = live?.score ?? SCORE;
+  const ring = useTransform(p ?? still, [T.routine + 0.12, T.routine + 0.22], [0, displayScore / 100]);
   return (
     <div className="w-full">
       <Appear p={p} at={T.routine} y={10}>
@@ -219,13 +227,17 @@ function RoutineColumn({ p }: { p?: MotionValue<number> }) {
         {ROUTINE.map((r, i) => (
           <li key={r.kind}>
             <Appear p={p} at={T.routine + 0.03 + i * 0.025} y={16} delay={i * 0.07}>
-              <div className="relative flex aspect-[0.66] items-end justify-center rounded-[18px] bg-[#ecedea] pb-[10%]" title={pick(r.name)}>
+              <Link
+                href="/builder"
+                className="relative flex aspect-[0.66] items-end justify-center rounded-[18px] bg-[#ecedea] pb-[10%] transition-transform duration-300 hover:-translate-y-1"
+                title={pick(r.name)}
+              >
                 <Bottle kind={r.kind} className="h-[80%] w-auto" />
                 <span aria-hidden="true" className="absolute top-2 right-2 grid size-6 place-items-center rounded-full bg-white text-(--l-ink) shadow-[0_2px_6px_-3px_rgba(0,0,0,0.3)]">
                   <PlusIcon className="size-3.5" />
                 </span>
                 <span className="sr-only">{pick(r.name)}</span>
-              </div>
+              </Link>
             </Appear>
           </li>
         ))}
@@ -239,20 +251,20 @@ function RoutineColumn({ p }: { p?: MotionValue<number> }) {
       </Appear>
       <Appear p={p} at={T.routine + 0.12} y={16}>
         <div className="mt-4 flex items-center gap-4 overflow-hidden rounded-[20px] bg-[linear-gradient(135deg,#dcefe4,#f1f6e6)] p-4">
-          <ScoreRing value={SCORE} draw={p ? ring : undefined} />
+          <ScoreRing value={displayScore} draw={p ? ring : undefined} />
           <div className="min-w-0">
             <p className="text-[12.5px] text-(--l-muted)">{t("Điểm routine", "Routine score")}</p>
-            <p className="text-[15px] font-semibold text-(--l-green)">{t("Rất phù hợp", "Great fit")}</p>
+            <p className="text-[15px] font-semibold text-(--l-green)">{live?.grade ?? t("Rất phù hợp", "Great fit")}</p>
             <p className="mt-0.5 text-[12.5px] leading-snug text-(--l-ink-2)">
-              {t("Hợp da hỗn hợp, không có cặp hoạt chất xung đột.", "Suits combination skin, with no clashing actives.")}
+              {live?.summary ?? t("Hợp da hỗn hợp, không có cặp hoạt chất xung đột.", "Suits combination skin, with no clashing actives.")}
             </p>
           </div>
         </div>
       </Appear>
       <Appear p={p} at={T.routine + 0.18} y={10}>
         <div className="mt-5 flex items-center justify-between gap-3">
-          <StartButton tone="dark" className="h-11 px-5">
-            {t("Nhận routine của bạn", "Get your routine")}
+          <StartButton tone="dark" to={live?.hasRoutine ? "/builder" : "/quiz"} className="h-11 px-5">
+            {live?.hasRoutine ? t("Chỉnh trong Builder", "Edit in Builder") : t("Nhận routine của bạn", "Get your routine")}
           </StartButton>
           <Link
             href="/ai"
@@ -447,7 +459,7 @@ function useConnectors(root: RefObject<HTMLDivElement | null>, photo: RefObject<
   return { paths, box };
 }
 
-function Pinned() {
+function Pinned({ live }: { live?: SkinReportLiveData }) {
   const { t, pick, lang } = useI18n();
   const ref = useRef<HTMLElement>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -522,7 +534,7 @@ function Pinned() {
           </div>
 
           <div className="w-full max-w-[340px] justify-self-start">
-            <RoutineColumn p={p} />
+            <RoutineColumn p={p} live={live} />
           </div>
 
           <Connectors paths={paths} img={box} p={p} />
@@ -533,7 +545,7 @@ function Pinned() {
 }
 
 /** Phones, tablets and reduced motion: the same parts, stacked, appearing as they scroll in. */
-function Stacked() {
+function Stacked({ live }: { live?: SkinReportLiveData }) {
   const { t } = useI18n();
   return (
     <section id="skin" aria-labelledby="skin-title" className="scroll-mt-16 px-5 py-20 sm:px-8">
@@ -564,15 +576,15 @@ function Stacked() {
               <Finding key={f.title.en} f={f} index={k} />
             ))}
           </ul>
-          <RoutineColumn />
+          <RoutineColumn live={live} />
         </div>
       </div>
     </section>
   );
 }
 
-export function SkinReport() {
+export function SkinReport({ live }: { live?: SkinReportLiveData } = {}) {
   const wide = useMediaQuery("(min-width: 1024px)");
   const reduce = useReducedMotion();
-  return wide && !reduce ? <Pinned /> : <Stacked />;
+  return wide && !reduce ? <Pinned live={live} /> : <Stacked live={live} />;
 }

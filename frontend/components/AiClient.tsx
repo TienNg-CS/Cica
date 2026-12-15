@@ -564,65 +564,6 @@ export function AiClient({
         {t("Cuộc trò chuyện mới", "New conversation")}
       </Button>
 
-      <div className="grid gap-2.5 rounded-xl border border-border/80 bg-card/90 p-3.5 text-xs shadow-2xs">
-        <div className="flex items-center gap-2 font-semibold text-foreground">
-          <UserCheckIcon className="size-3.5 text-primary" />
-          <span>{t("Hồ sơ làn da & Skin Quiz", "Skin Profile & Quiz")}</span>
-        </div>
-        {profile ? (
-          <p className="leading-relaxed text-muted-foreground" data-testid="ai-profile-summary">
-            <strong className="text-foreground">{profileSummary(profile)}</strong>
-          </p>
-        ) : (
-          <p className="leading-relaxed text-muted-foreground">
-            {t("Làm nhanh Skin Quiz 1 phút để AI cá nhân hóa & lọc dị ứng sát hơn.", "Take the 1-min Skin Quiz for tailored advice & allergen filtering.")}
-          </p>
-        )}
-        <Button
-          type="button"
-          size="sm"
-          variant="secondary"
-          className="h-8 w-full"
-          onClick={() => {
-            setDrawerOpen(false);
-            setQuizOpen(true);
-          }}
-        >
-          <ClipboardListIcon className="size-3.5 text-primary" />
-          {profile ? t("Cập nhật Skin Quiz", "Update Skin Quiz") : t("Làm Skin Quiz (1 phút)", "Take 1-min Skin Quiz")}
-        </Button>
-      </div>
-
-      <Card className="gap-2 border-border/80 bg-card/95 p-3.5 text-xs shadow-2xs">
-        <p className="font-semibold text-foreground">{t("Lối tắt nhanh", "Quick links")}</p>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 w-full justify-start border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
-          disabled={thinking}
-          onClick={() => {
-            setDrawerOpen(false);
-            void send(t("Khám routine hiện tại của mình", "Audit my current routine"));
-          }}
-        >
-          <StethoscopeIcon className="size-3.5" />
-          {t("Khám Routine hiện tại", "Routine Doctor")}
-        </Button>
-        <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
-          <Link href="/products">
-            <ShoppingBagIcon className="size-3.5 text-primary" />
-            {t(`Duyệt kho ${catalogCount} sản phẩm`, `Browse ${catalogCount} products`)}
-          </Link>
-        </Button>
-        <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
-          <Link href="/builder">
-            <ArrowRightIcon className="size-3.5 text-primary" />
-            {t("Mở Routine builder thủ công", "Open manual Routine builder")}
-          </Link>
-        </Button>
-      </Card>
-
       <Card className="flex min-h-[11rem] flex-1 flex-col gap-2 overflow-hidden border-border/80 bg-card/95 p-3.5 text-xs shadow-2xs" data-testid="ai-chat-history">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 font-semibold text-foreground">
@@ -840,7 +781,7 @@ export function AiClient({
                   <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-accent text-accent-foreground">
                     <FlaskConicalIcon className="size-6" aria-hidden="true" />
                   </span>
-                  <h1 className="mt-4 text-xl font-bold tracking-tight sm:text-2xl">
+                  <h1 className="mt-4 text-2xl leading-[1.15] font-semibold tracking-[-0.035em] sm:text-3xl">
                     {t(`Hỏi mọi điều về hoạt chất, làn da & ${catalogCount} sản phẩm`, `Ask anything about actives, skincare & ${catalogCount} products`)}
                   </h1>
                   <p className="mx-auto mt-2 max-w-xl text-sm leading-relaxed text-muted-foreground">
@@ -901,7 +842,7 @@ export function AiClient({
                       key={s.vi}
                       type="button"
                       onClick={() => void send(pick(s))}
-                      className="group flex flex-col justify-between gap-2 rounded-xl border bg-card p-3.5 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/45 hover:shadow-sm focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      className="group flex flex-col justify-between gap-2 rounded-2xl border border-foreground/8 bg-card p-4 text-left shadow-[0_1px_2px_rgba(20,35,27,0.03)] transition-all duration-150 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="text-[11px] font-semibold tracking-wide text-primary uppercase">
