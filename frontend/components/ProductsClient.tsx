@@ -14,7 +14,6 @@ import { FilterPanel } from "@/components/catalog/FilterPanel";
 import { ProductCard } from "@/components/catalog/ProductCard";
 import { ProductInciDialog } from "@/components/catalog/ProductInci";
 import { EASE, m } from "@/components/motion";
-import { BotanicalPill } from "@/components/Editorial";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -230,7 +229,6 @@ function Catalog({
   return (
     <div>
       <PageHeader
-        eyebrow={<BotanicalPill>{t("Kho dược mỹ phẩm Việt Nam · Phân tích INCI", "Vietnam skincare catalog · INCI insights")}</BotanicalPill>}
         title={t("Kho sản phẩm", "Products")}
         description={t("Sản phẩm chăm da có bán ở Việt Nam, kèm hoạt chất và những thành phần cần lưu ý.", "Skincare products sold in Vietnam, with their actives and ingredients to watch out for.")}
         actions={

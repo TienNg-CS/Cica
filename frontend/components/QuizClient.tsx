@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import { PageLoading } from "@/components/AuthGate";
-import { BotanicalPill, SkinMapVisual } from "@/components/Editorial";
+import { SkinMapVisual } from "@/components/Editorial";
 import { Aurora } from "@/components/fx/Aurora";
 import { AnimatePresence, m, SPRING } from "@/components/motion";
 import { Disclaimer } from "@/components/SiteChrome";
@@ -146,7 +146,9 @@ export function QuizClient({ initialProfile = null }: { initialProfile?: Profile
           <Aurora tone="soft" />
           <div className="relative">
             <div className="flex items-center justify-between gap-3">
-              <BotanicalPill>{t("Quiz làn da", "Skin quiz")}</BotanicalPill>
+              <span className="text-sm font-semibold tracking-tight text-foreground">
+                {t("Quiz làn da", "Skin quiz")}
+              </span>
               <span className="num text-sm text-muted-foreground" data-testid="quiz-counter">
                 {reviewing ? t("Xem lại", "Review") : t(`Câu ${step + 1}/${total}`, `Question ${step + 1} of ${total}`)}
               </span>

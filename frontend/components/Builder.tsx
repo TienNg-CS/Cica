@@ -20,7 +20,7 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
-import { BotanicalPill, EditorialHeader } from "@/components/Editorial";
+import { EditorialHeader } from "@/components/Editorial";
 import { formatVnd } from "@/lib/api";
 import { LEVEL_BADGE, level } from "@/lib/score";
 import { Button } from "@/components/ui/button";
@@ -505,7 +505,6 @@ export function Builder({ initialFrame = null, initialState = null }: BuilderPro
   return (
     <div className="grid gap-6 pb-20 xl:pb-0">
       <EditorialHeader
-        eyebrow={<BotanicalPill>{t("Đối chiếu 1.485 cặp hoạt chất theo thời gian thực", "Live cross-check across 1,485 active pairs")}</BotanicalPill>}
         title="Routine"
         accent="studio"
         description={t("Kéo sản phẩm vào buổi sáng và buổi tối, kéo để đổi thứ tự. Điểm được tính lại sau mỗi thay đổi.", "Drag products into your morning and evening, and drag to reorder. The score updates after every change.")}

@@ -9,7 +9,6 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 
 import { useAvoidLabels } from "@/components/AllergyFields";
-import { BotanicalPill } from "@/components/Editorial";
 import { TiltCard } from "@/components/fx/TiltCard";
 import { BrandRing } from "@/components/landing/BrandRing";
 import { Closing } from "@/components/landing/Closing";
@@ -154,10 +153,9 @@ export function HomeClient({
         >
           <div className="mx-auto max-w-[1360px]">
             <div className="mb-10">
-              <BotanicalPill>{t("Bảng điều khiển trực tiếp của bạn", "Your live skincare studio")}</BotanicalPill>
               <h2
                 id="studio-heading"
-                className="mt-4 text-3xl leading-[1.08] font-semibold tracking-[-0.04em] text-(--l-ink) sm:text-[2.5rem]"
+                className="text-3xl leading-[1.08] font-semibold tracking-[-0.04em] text-(--l-ink) sm:text-[2.5rem]"
               >
                 {t("Routine & hồ sơ da hiện tại", "Your current routine & skin profile")}
               </h2>
