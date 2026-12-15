@@ -593,35 +593,20 @@ export function AiClient({
         </Button>
       </div>
 
-      <Card className="gap-2 border-border/80 bg-card/95 p-3.5 text-xs shadow-2xs">
-        <p className="font-semibold text-foreground">{t("Lối tắt nhanh", "Quick links")}</p>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 w-full justify-start border-primary/30 bg-primary/5 text-primary hover:bg-primary/10"
-          disabled={thinking}
-          onClick={() => {
-            setDrawerOpen(false);
-            void send(t("Khám routine hiện tại của mình", "Audit my current routine"));
-          }}
-        >
-          <StethoscopeIcon className="size-3.5" />
-          {t("Khám Routine hiện tại", "Routine Doctor")}
-        </Button>
-        <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
-          <Link href="/products">
-            <ShoppingBagIcon className="size-3.5 text-primary" />
-            {t(`Duyệt kho ${catalogCount} sản phẩm`, `Browse ${catalogCount} products`)}
-          </Link>
-        </Button>
-        <Button asChild size="sm" variant="outline" className="h-8 w-full justify-start bg-background/80">
-          <Link href="/builder">
-            <ArrowRightIcon className="size-3.5 text-primary" />
-            {t("Mở Routine builder thủ công", "Open manual Routine builder")}
-          </Link>
-        </Button>
-      </Card>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="h-9 w-full justify-center gap-1.5 border-primary/30 bg-primary/5 text-xs font-medium text-primary hover:bg-primary/10"
+        disabled={thinking}
+        onClick={() => {
+          setDrawerOpen(false);
+          void send(t("Khám routine hiện tại của mình", "Audit my current routine"));
+        }}
+      >
+        <StethoscopeIcon className="size-3.5" />
+        {t("Khám Routine hiện tại", "Routine Doctor")}
+      </Button>
 
       <Card className="flex min-h-[11rem] flex-1 flex-col gap-2 overflow-hidden border-border/80 bg-card/95 p-3.5 text-xs shadow-2xs" data-testid="ai-chat-history">
         <div className="flex items-center justify-between gap-2">

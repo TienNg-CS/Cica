@@ -153,27 +153,14 @@ export function HomeClient({
           className="scroll-mt-20 border-t border-(--l-ink)/8 bg-(--l-bg) px-5 py-16 sm:px-8 lg:py-24"
         >
           <div className="mx-auto max-w-[1360px]">
-            <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <BotanicalPill>{t("Bảng điều khiển trực tiếp của bạn", "Your live skincare studio")}</BotanicalPill>
-                <h2
-                  id="studio-heading"
-                  className="mt-4 text-3xl leading-[1.08] font-semibold tracking-[-0.04em] text-(--l-ink) sm:text-[2.5rem]"
-                >
-                  {t("Routine & hồ sơ da hiện tại", "Your current routine & skin profile")}
-                </h2>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                <Button asChild size="lg" className="h-10 px-5">
-                  <Link href="/builder">
-                    {t("Mở Routine builder", "Open Routine builder")}
-                    <ArrowRightIcon className="size-4" />
-                  </Link>
-                </Button>
-                <Button asChild size="lg" variant="outline" className="h-10 bg-white/80 px-5">
-                  <Link href="/products">{t("Kho sản phẩm", "Products")}</Link>
-                </Button>
-              </div>
+            <div className="mb-10">
+              <BotanicalPill>{t("Bảng điều khiển trực tiếp của bạn", "Your live skincare studio")}</BotanicalPill>
+              <h2
+                id="studio-heading"
+                className="mt-4 text-3xl leading-[1.08] font-semibold tracking-[-0.04em] text-(--l-ink) sm:text-[2.5rem]"
+              >
+                {t("Routine & hồ sơ da hiện tại", "Your current routine & skin profile")}
+              </h2>
             </div>
 
             <FadeIn delay={0.05} className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_23rem]">
