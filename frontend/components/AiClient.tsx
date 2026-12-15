@@ -564,21 +564,6 @@ export function AiClient({
         {t("Cuộc trò chuyện mới", "New conversation")}
       </Button>
 
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        className="h-9 w-full justify-center gap-1.5 border-primary/30 bg-primary/5 text-xs font-medium text-primary hover:bg-primary/10"
-        disabled={thinking}
-        onClick={() => {
-          setDrawerOpen(false);
-          void send(t("Khám routine hiện tại của mình", "Audit my current routine"));
-        }}
-      >
-        <StethoscopeIcon className="size-3.5" />
-        {t("Khám Routine hiện tại", "Routine Doctor")}
-      </Button>
-
       <Card className="flex min-h-[11rem] flex-1 flex-col gap-2 overflow-hidden border-border/80 bg-card/95 p-3.5 text-xs shadow-2xs" data-testid="ai-chat-history">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-1.5 font-semibold text-foreground">
