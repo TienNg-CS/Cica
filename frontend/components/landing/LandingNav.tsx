@@ -12,7 +12,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 
 import { LanguageSwitch } from "@/components/LanguageSwitch";
 import { m } from "@/components/motion";
-import { AccountMenu } from "@/components/SiteChrome";
+import { AccountMenu, LINKS as APP_LINKS } from "@/components/SiteChrome";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { useI18n, type Text } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
@@ -25,14 +25,6 @@ export const SECTIONS: { id: string; label: Text }[] = [
   { id: "skin", label: { vi: "Hồ sơ da", en: "Skin report" } },
   { id: "philosophy", label: { vi: "Triết lý", en: "Philosophy" } },
   { id: "ai", label: { vi: "Trợ lý AI", en: "AI guidance" } },
-];
-
-const APP_LINKS: { href: string; label: Text }[] = [
-  { href: "/", label: { vi: "Trang chủ", en: "Home" } },
-  { href: "/builder", label: { vi: "Routine builder", en: "Routine builder" } },
-  { href: "/products", label: { vi: "Kho sản phẩm", en: "Products" } },
-  { href: "/ai", label: { vi: "Trợ lý AI", en: "AI assistant" } },
-  { href: "/quiz", label: { vi: "Quiz da", en: "Skin quiz" } },
 ];
 
 /** Smooth-scrolls to a section, keeping the URL hash in step. */
@@ -127,7 +119,13 @@ export function LandingNav({ mode = "landing" }: { mode?: "landing" | "app" } = 
 
         <nav
           aria-label={isApp ? t("Điều hướng chính", "Main navigation") : t("Các phần của trang", "Page sections")}
-          className="mx-auto hidden items-center gap-1 lg:flex"
+          className={cn(
+            "mx-auto hidden items-center gap-1 lg:flex",
+            isApp &&
+              (dark
+                ? "rounded-full border border-white/20 bg-white/10 p-1 backdrop-blur-md"
+                : "rounded-full border border-foreground/8 bg-card/80 p-1 shadow-[0_1px_2px_rgba(20,35,27,0.03)] backdrop-blur-sm"),
+          )}
         >
           {isApp
             ? APP_LINKS.map((link, i) => {
@@ -138,12 +136,14 @@ export function LandingNav({ mode = "landing" }: { mode?: "landing" | "app" } = 
                       href={link.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "relative inline-flex rounded-full px-3.5 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-(--l-green)/40",
+                        "inline-flex rounded-full px-3.5 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-(--l-green)/40",
                         active
                           ? dark
-                            ? "bg-white/20 text-white backdrop-blur-sm"
-                            : "bg-(--l-green) text-(--l-bg)"
-                          : "after:absolute after:inset-x-3.5 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-300 hover:after:scale-x-100",
+                            ? "bg-white text-(--l-ink)"
+                            : "bg-primary text-primary-foreground"
+                          : dark
+                            ? "text-white/80 hover:text-white"
+                            : "text-muted-foreground hover:text-foreground",
                       )}
                     >
                       {pick(link.label)}

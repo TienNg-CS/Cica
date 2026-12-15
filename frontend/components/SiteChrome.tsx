@@ -33,11 +33,12 @@ export const FALLBACK_DISCLAIMER = {
     "medication or have a serious skin condition, please ask a dermatologist.",
 };
 
-const LINKS = [
+export const LINKS = [
   { href: "/", label: { vi: "Trang chủ", en: "Home" } },
-  { href: "/ai", label: { vi: "Trợ lý AI", en: "AI assistant" } },
   { href: "/builder", label: { vi: "Routine builder", en: "Routine builder" } },
   { href: "/products", label: { vi: "Kho sản phẩm", en: "Products" } },
+  { href: "/ai", label: { vi: "Trợ lý AI", en: "AI assistant" } },
+  { href: "/quiz", label: { vi: "Quiz da", en: "Skin quiz" } },
 ];
 const ACCOUNT_LINK = { href: "/account", label: { vi: "Tài khoản", en: "Account" } };
 
@@ -114,7 +115,7 @@ function MobileNav() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger asChild>
-        <Button variant="ghost" size="icon" className="md:hidden" aria-label={t("Mở menu", "Open menu")}>
+        <Button variant="ghost" size="icon" className="lg:hidden" aria-label={t("Mở menu", "Open menu")}>
           <MenuIcon />
         </Button>
       </SheetTrigger>
@@ -183,7 +184,10 @@ export function SiteHeader() {
           <Brand />
         </Link>
         {signedIn && (
-          <nav className="mx-auto hidden items-center gap-1 rounded-full border border-foreground/8 bg-card/70 p-1 shadow-[0_1px_2px_rgba(20,35,27,0.03)] md:flex" aria-label={t("Điều hướng chính", "Main navigation")}>
+          <nav
+            className="mx-auto hidden items-center gap-1 rounded-full border border-foreground/8 bg-card/80 p-1 shadow-[0_1px_2px_rgba(20,35,27,0.03)] backdrop-blur-sm lg:flex"
+            aria-label={t("Điều hướng chính", "Main navigation")}
+          >
             {LINKS.map((link) => (
               <Link
                 key={link.href}
