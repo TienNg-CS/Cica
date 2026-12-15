@@ -231,10 +231,16 @@ class UserProductIn(BaseModel):
 
 
 class PreviewIn(BaseModel):
-    """Ingredients typed so far, to show detected actives and flags before saving."""
+    """Ingredients typed so far, to show detected actives and flags before saving.
+
+    Name, category and texture change what the analysis finds (a sunscreen's UV filters, a pimple
+    patch or a peeling gel told by its name, an oil), so the preview matches the builder and the AI."""
 
     ingredients: list[str] = Field(default_factory=list)
     actives: list[ActiveSpec] = Field(default_factory=list, max_length=20)
+    name: str = ""
+    category: Category | None = None
+    texture: Texture | None = None
 
     @field_validator("ingredients")
     @classmethod

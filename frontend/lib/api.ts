@@ -189,7 +189,10 @@ export const api = {
     request<Product>(`/me/products/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(input) }),
   deleteMyProduct: (id: string) =>
     request<void>(`/me/products/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  previewMyProduct: (input: { ingredients: string[]; actives: ActiveSpec[] }, signal?: AbortSignal) =>
+  previewMyProduct: (
+    input: { ingredients: string[]; actives: ActiveSpec[]; name?: string; category?: string | null; texture?: string | null },
+    signal?: AbortSignal,
+  ) =>
     request<Detected>("/me/products/preview", { method: "POST", body: JSON.stringify(input), signal }),
   /** Ask the AI to read the label from a front and a back photo (already shrunk in the browser). */
   readLabel: async (front: Blob, back: Blob) => {

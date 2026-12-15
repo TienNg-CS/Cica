@@ -496,7 +496,7 @@ def create_my_product(
 
 @app.post("/me/products/preview", response_model=Detected)
 def preview_my_product(data: PreviewIn, user: UserRow = Depends(auth.current_user)) -> Detected:
-    return user_products.detect(data.ingredients, data.actives)
+    return user_products.detect(data.ingredients, data.actives, name=data.name, category=data.category, texture=data.texture)
 
 
 @app.post("/me/products/read-label", response_model=label_reads.LabelReadResult)
@@ -519,8 +519,9 @@ def read_product_label(
         raise HTTPException(
             status_code=502, detail=T("Không đọc được ảnh, bạn nhập tay nhé.", "Could not read the photos. Please enter the product by hand.")
         ) from exc
-    draft = draft.model_copy(update={"actives": user_products.clean_actives(draft.ingredients, draft.actives)})
-    found = user_products.detect(draft.ingredients, draft.actives)
+    kind = dict(name=draft.name or "", category=draft.category, texture=draft.texture)
+    draft = draft.model_copy(update={"actives": user_products.clean_actives(draft.ingredients, draft.actives, **kind)})
+    found = user_products.detect(draft.ingredients, draft.actives, **kind)
     return label_reads.LabelReadResult(draft=draft, **found.model_dump())
 
 
