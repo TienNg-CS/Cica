@@ -45,7 +45,7 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-function AccountMenu() {
+export function AccountMenu({ light = false }: { light?: boolean } = {}) {
   const { user, logout } = useAuth();
   const router = useRouter();
   const { t } = useI18n();
@@ -60,9 +60,23 @@ function AccountMenu() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-9 gap-2 rounded-full pr-3 pl-1" aria-label={t("Tài khoản", "Account")}>
+        <Button
+          variant="ghost"
+          className={cn(
+            "h-9 gap-2 rounded-full pr-3 pl-1",
+            light && "text-white hover:bg-white/15 hover:text-white",
+          )}
+          aria-label={t("Tài khoản", "Account")}
+        >
           <UserAvatar user={user} className="size-7" fallbackClassName="text-xs" />
-          <span className="hidden max-w-44 truncate text-sm font-normal text-muted-foreground lg:inline">{user.email}</span>
+          <span
+            className={cn(
+              "hidden max-w-40 truncate text-sm font-normal lg:inline",
+              light ? "text-white/85" : "text-muted-foreground",
+            )}
+          >
+            {user.email}
+          </span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-60">
@@ -163,7 +177,7 @@ export function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-foreground/8 bg-background/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-4 px-5 sm:px-8 lg:h-[72px]">
         {signedIn && <MobileNav />}
         <Link href={signedIn ? "/" : "/welcome"} className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           <Brand />

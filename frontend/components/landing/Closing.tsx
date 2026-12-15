@@ -41,7 +41,7 @@ const CONTACTS: { href: string; icon: ComponentType<{ className?: string }>; tit
   },
 ];
 
-export function Closing() {
+export function Closing({ signedIn = false }: { signedIn?: boolean } = {}) {
   const { t, pick } = useI18n();
   const { meta } = useMeta();
   const toSection = useSectionLink();
@@ -53,27 +53,45 @@ export function Closing() {
           <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(60%_80%_at_80%_60%,rgba(143,201,176,0.35),transparent_70%),radial-gradient(40%_50%_at_10%_10%,rgba(210,189,136,0.18),transparent_70%)]" />
           <div className="relative max-w-xl pb-10 lg:pb-0">
             <h2 id="cta-title" className="text-[clamp(2.4rem,5vw,4.6rem)] leading-[0.98] font-medium tracking-[-0.05em]">
-              <BlurLetters text={t("Sẵn sàng hiểu làn da của bạn?", "Ready to get to know your skin?")} inView stagger={0.02} />
+              <BlurLetters
+                text={signedIn ? t("Tối ưu routine mỗi ngày cùng Cica", "Keep refining your routine with Cica") : t("Sẵn sàng hiểu làn da của bạn?", "Ready to get to know your skin?")}
+                inView
+                stagger={0.02}
+              />
             </h2>
             <BlurIn delay={0.2} className="mt-6 max-w-md text-base leading-relaxed text-(--l-bg)/75">
               <p>
-                {t(
-                  "Tạo tài khoản miễn phí, làm quiz trong hai phút và nhận routine đầu tiên được chấm điểm theo làn da của bạn.",
-                  "Create a free account, take the two-minute quiz and get your first routine scored for your skin.",
-                )}
+                {signedIn
+                  ? t(
+                      "Mở Routine builder để thử sản phẩm mới, kiểm tra xung đột hoạt chất hoặc hỏi trợ lý Cica bất cứ lúc nào.",
+                      "Open the Routine builder to test new products, check clashing actives or ask the Cica assistant anytime.",
+                    )
+                  : t(
+                      "Tạo tài khoản miễn phí, làm quiz trong hai phút và nhận routine đầu tiên được chấm điểm theo làn da của bạn.",
+                      "Create a free account, take the two-minute quiz and get your first routine scored for your skin.",
+                    )}
               </p>
             </BlurIn>
             <BlurIn delay={0.35} className="mt-8 flex flex-wrap items-center gap-3">
-              <StartButton tone="light" className="h-12 px-6">
-                {t("Bắt đầu ngay", "Get started")}
+              <StartButton tone="light" to={signedIn ? "/builder" : "/"} className="h-12 px-6">
+                {signedIn ? t("Mở Routine builder", "Open Routine builder") : t("Bắt đầu ngay", "Get started")}
               </StartButton>
-              <a
-                href="#features"
-                onClick={(e) => toSection(e, "features")}
-                className="inline-flex h-12 items-center rounded-full border border-(--l-bg)/30 px-6 text-sm font-semibold transition-colors duration-300 outline-none hover:bg-(--l-bg)/10 focus-visible:ring-3 focus-visible:ring-(--l-bg)/40"
-              >
-                {t("Xem cách hoạt động", "See how it works")}
-              </a>
+              {signedIn ? (
+                <Link
+                  href="/ai"
+                  className="inline-flex h-12 items-center rounded-full border border-(--l-bg)/30 px-6 text-sm font-semibold transition-colors duration-300 outline-none hover:bg-(--l-bg)/10 focus-visible:ring-3 focus-visible:ring-(--l-bg)/40"
+                >
+                  {t("Hỏi trợ lý AI", "Ask AI assistant")}
+                </Link>
+              ) : (
+                <a
+                  href="#features"
+                  onClick={(e) => toSection(e, "features")}
+                  className="inline-flex h-12 items-center rounded-full border border-(--l-bg)/30 px-6 text-sm font-semibold transition-colors duration-300 outline-none hover:bg-(--l-bg)/10 focus-visible:ring-3 focus-visible:ring-(--l-bg)/40"
+                >
+                  {t("Xem cách hoạt động", "See how it works")}
+                </a>
+              )}
             </BlurIn>
           </div>
           <m.div

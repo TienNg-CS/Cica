@@ -9,7 +9,7 @@ import type { ReactNode } from "react";
 import { AuthGate } from "@/components/AuthGate";
 import { SiteFooter, SiteHeader } from "@/components/SiteChrome";
 
-const FULL_BLEED = ["/welcome"];
+const FULL_BLEED = ["/", "/welcome"];
 
 export function isFullBleed(pathname: string) {
   return FULL_BLEED.includes(pathname);
