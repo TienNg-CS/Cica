@@ -52,8 +52,29 @@ PARAM_BOUNDS: dict[str, tuple[float, float]] = {
 }
 
 
+_RUNTIME_LTR_WEIGHTS: RagLtrWeights | None = None
+_RUNTIME_LTR_METRICS: dict[str, Any] = {}
+
+
+def set_runtime_ltr_weights(
+    weights: RagLtrWeights | None,
+    metrics: dict[str, Any] | None = None,
+) -> None:
+    """Hot-reload in-memory LTR weights (e.g. hydrated from DB or after API retrain)."""
+    global _RUNTIME_LTR_WEIGHTS, _RUNTIME_LTR_METRICS
+    _RUNTIME_LTR_WEIGHTS = weights
+    _RUNTIME_LTR_METRICS = dict(metrics or {})
+    load_ltr_weights.cache_clear()
+
+
+def get_runtime_ltr_metrics() -> dict[str, Any]:
+    return dict(_RUNTIME_LTR_METRICS)
+
+
 @functools.lru_cache(maxsize=1)
 def load_ltr_weights(path: Path = LTR_WEIGHTS_PATH) -> RagLtrWeights:
+    if _RUNTIME_LTR_WEIGHTS is not None and path == LTR_WEIGHTS_PATH:
+        return _RUNTIME_LTR_WEIGHTS
     if not path.exists():
         return DEFAULT_LTR_WEIGHTS
     try:
@@ -75,6 +96,9 @@ def load_ltr_weights(path: Path = LTR_WEIGHTS_PATH) -> RagLtrWeights:
 
 
 def reset_ltr_weights_cache() -> None:
+    global _RUNTIME_LTR_WEIGHTS, _RUNTIME_LTR_METRICS
+    _RUNTIME_LTR_WEIGHTS = None
+    _RUNTIME_LTR_METRICS = {}
     load_ltr_weights.cache_clear()
 
 

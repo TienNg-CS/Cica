@@ -1,8 +1,9 @@
+import hmac
 import logging
 import threading
 from contextlib import asynccontextmanager
 
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
@@ -84,6 +85,9 @@ def _warm_catalog_cache() -> None:
     try:
         with SessionLocal() as session:
             catalog.facets(session)
+            from .ai.active_learning import hydrate_ml_artifacts_from_db
+
+            hydrate_ml_artifacts_from_db(session)
     except Exception:  # noqa: BLE001 - e.g. tables not migrated yet; requests will just warm it later
         logging.getLogger(__name__).info("Catalog cache not warmed", exc_info=True)
 
@@ -625,6 +629,93 @@ def ai_ml_health(
 ) -> dict:
     """Live observability metrics for Supervised ML models and Active Learning loop."""
     return ai.get_ml_health(session)
+
+
+def _require_ml_admin(x_admin_key: str | None = Header(default=None, alias="X-Admin-Key")) -> None:
+    expected = settings.ai_ml_admin_key
+    if not expected:
+        raise HTTPException(
+            status_code=503,
+            detail="Active Learning admin API is disabled (AI_ML_ADMIN_KEY is not configured).",
+        )
+    if not x_admin_key or not hmac.compare_digest(x_admin_key.strip(), expected):
+        raise HTTPException(status_code=403, detail="Invalid X-Admin-Key.")
+
+
+class AiOverrideCreateRequest(BaseModel):
+    kind: str  # 'intent_example' | 'rag_pair'
+    query: str
+    target: str
+    feedback_id: int | None = None
+    retrain: bool = False
+
+
+class AiAutoRetrainRequest(BaseModel):
+    auto_judge: bool = True
+    min_confidence: float = 0.85
+    max_judge: int = 15
+    dry_run: bool = False
+    seed: int = 42
+
+
+@app.get("/ai/ml/queue", dependencies=[Depends(_require_ml_admin)])
+def ai_ml_queue(
+    limit: int = Query(default=100, ge=1, le=500),
+    session: Session = Depends(get_session),
+) -> dict:
+    """Mine and auto-diagnose thumbs-down feedback turns ready for Active Learning review."""
+    from .ai.active_learning import mine_feedback_queue
+
+    return mine_feedback_queue(session, limit=limit)
+
+
+@app.post("/ai/ml/overrides", dependencies=[Depends(_require_ml_admin)])
+def ai_ml_add_override(
+    request: AiOverrideCreateRequest,
+    session: Session = Depends(get_session),
+) -> dict:
+    """Approve a verified intent or RAG document override in DB (and optionally retrain + hot-reload)."""
+    from .ai.active_learning import add_override_to_db, run_active_learning_retrain
+
+    try:
+        saved = add_override_to_db(
+            session,
+            kind=request.kind,
+            query=request.query,
+            target=request.target,
+            source="human",
+            confidence=1.0,
+            feedback_id=request.feedback_id,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    out: dict = {"override": saved}
+    if request.retrain:
+        out["retrain"] = run_active_learning_retrain(session, auto_judge=False)
+    return out
+
+
+@app.post("/ai/ml/auto-retrain", dependencies=[Depends(_require_ml_admin)])
+def ai_ml_auto_retrain(
+    request: AiAutoRetrainRequest | None = None,
+    session: Session = Depends(get_session),
+) -> dict:
+    """Run closed-loop Active Learning: mine 👎 feedback -> LLM-as-a-Judge -> held-out gated retrain -> DB + hot-reload."""
+    from .ai.active_learning import run_active_learning_retrain
+
+    req = request or AiAutoRetrainRequest()
+    result = run_active_learning_retrain(
+        session,
+        auto_judge=req.auto_judge,
+        min_confidence=req.min_confidence,
+        max_judge=req.max_judge,
+        dry_run=req.dry_run,
+        seed=req.seed,
+    )
+    if result.get("status") == "busy":
+        raise HTTPException(status_code=409, detail=result["detail"])
+    return result
 
 
 @app.post("/ai/solve", response_model=ai.AiSolveResponse)

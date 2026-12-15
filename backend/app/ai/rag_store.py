@@ -1128,6 +1128,49 @@ def _rerank_cooling_down(provider: str) -> bool:
     return failed is not None and (time.monotonic() - failed) < RERANK_RETRY_AFTER_S
 
 
+_VI_TEENCODE_RE = re.compile(
+    r"(?<!\w)(?:ko|dc|đc|hk|ntn|kcn|srm|lcl|tbc|skc|mn|trl|đc\s+ko|dc\s+ko|"
+    r"k\s+(?:het|co|bi|can|nen|duoc|hết|có|bị|cần|nên|được|on|ổn|sao|thay|thấy))(?!\w)",
+    re.IGNORECASE,
+)
+# Purely Vietnamese unaccented tokens (never English words) used to tell unaccented Vietnamese
+# apart from English queries without hurting English cross-encoder reranking.
+_VI_UNACCENTED_MARKERS = frozenset(
+    {
+        "khong", "duoc", "nhu", "nao", "sao", "phai", "lam", "boi", "thoa", "dung", "xai",
+        "mun", "tham", "kem", "sua", "rua", "tay", "trang", "chong", "nang", "duong", "tri",
+        "vay", "nha", "nhe", "cau", "minh", "thi", "nhieu", "nen", "voi", "cua", "cho", "sau",
+        "truoc", "khi", "neu", "dau", "kho", "nhay", "hang", "rao", "thieu", "nuoc", "von",
+        "cuc", "bung", "kich", "ung", "phan", "biet", "thu", "bao", "lau", "het", "moi", "hon",
+        "hop", "vung", "chu", "tran", "mui", "lung", "nguc", "hoat", "thanh", "beo", "huong",
+        "lieu", "diu", "manh", "yeu", "ngay", "dem", "buoi", "toi", "tuan", "thang", "cach",
+        "xong", "thay", "lai", "cang", "bong", "troc", "ngua", "sam", "xin", "mau", "chan",
+        "nhon", "tiet", "uong", "ngu", "khuya", "chua", "biet", "hoai",
+    }
+)
+
+
+def is_unaccented_or_teencode_vi(query: str) -> bool:
+    """True for unaccented Vietnamese or Vietnamese teencode/abbreviations.
+
+    Multilingual cross-encoders (e.g. cohere/rerank-5-fast) often demote the right English KB chunk
+    on unaccented Vietnamese or teencode, whereas our accent-folded BM25 + char 3-4-gram + LTR RRF
+    handles them reliably. Clean accented Vietnamese and English queries return False so cross-encoder
+    reranking still runs on them.
+    """
+    q = (query or "").strip()
+    if not q:
+        return False
+    if _VI_TEENCODE_RE.search(q):
+        return True
+    # Any Vietnamese diacritic present (and no teencode above) -> clean accented Vietnamese
+    if fold_vietnamese(q) != q.lower():
+        return False
+    words = re.findall(r"[a-z]+", q.lower())
+    hits = sum(1 for w in words if w in _VI_UNACCENTED_MARKERS)
+    return hits >= 2
+
+
 def cross_encoder_rerank(
     query: str,
     hits: list[dict[str, Any]],
