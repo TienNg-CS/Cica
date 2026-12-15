@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { Brand } from "@/components/Brand";
 import { LanguageSwitch } from "@/components/LanguageSwitch";
+import { m } from "@/components/motion";
 import { UserAvatar } from "@/components/UserAvatar";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -188,19 +189,30 @@ export function SiteHeader() {
             className="mx-auto hidden items-center gap-1 rounded-full border border-foreground/8 bg-card/80 p-1 shadow-[0_1px_2px_rgba(20,35,27,0.03)] backdrop-blur-sm lg:flex"
             aria-label={t("Điều hướng chính", "Main navigation")}
           >
-            {LINKS.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                aria-current={isActive(pathname, link.href) ? "page" : undefined}
-                className={cn(
-                  "rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground",
-                  "aria-[current=page]:bg-primary aria-[current=page]:text-primary-foreground",
-                )}
-              >
-                {pick(link.label)}
-              </Link>
-            ))}
+            {LINKS.map((link) => {
+              const active = isActive(pathname, link.href);
+              return (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors",
+                    active ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {active && (
+                    <m.span
+                      layoutId="cica-nav-pill"
+                      aria-hidden="true"
+                      className="absolute inset-0 z-0 rounded-full bg-primary shadow-[0_2px_8px_-2px_rgba(28,77,56,0.4)]"
+                      transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.7 }}
+                    />
+                  )}
+                  <span className="relative z-10">{pick(link.label)}</span>
+                </Link>
+              );
+            })}
           </nav>
         )}
         <div className={cn("flex items-center gap-2", !signedIn && "ml-auto")}>

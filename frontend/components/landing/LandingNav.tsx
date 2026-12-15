@@ -136,17 +136,28 @@ export function LandingNav({ mode = "landing" }: { mode?: "landing" | "app" } = 
                       href={link.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "inline-flex rounded-full px-3.5 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-(--l-green)/40",
+                        "relative inline-flex rounded-full px-3.5 py-1.5 text-sm font-medium outline-none transition-colors focus-visible:ring-3 focus-visible:ring-(--l-green)/40",
                         active
                           ? dark
-                            ? "bg-white text-(--l-ink)"
-                            : "bg-primary text-primary-foreground"
+                            ? "text-(--l-ink)"
+                            : "text-primary-foreground"
                           : dark
                             ? "text-white/80 hover:text-white"
                             : "text-muted-foreground hover:text-foreground",
                       )}
                     >
-                      {pick(link.label)}
+                      {active && (
+                        <m.span
+                          layoutId="cica-nav-pill"
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute inset-0 z-0 rounded-full",
+                            dark ? "bg-white shadow-sm" : "bg-primary shadow-[0_2px_8px_-2px_rgba(28,77,56,0.4)]",
+                          )}
+                          transition={{ type: "spring", stiffness: 420, damping: 34, mass: 0.7 }}
+                        />
+                      )}
+                      <span className="relative z-10">{pick(link.label)}</span>
                     </Link>
                   </m.div>
                 );
