@@ -3,8 +3,8 @@
 export const SESSION_COOKIE = "skincare_session";
 export const LANG_COOKIE = "skincare_lang";
 
-// /welcome is the landing page that signed-out visitors see at the bare address.
-export const PUBLIC_PATHS = ["/welcome", "/login", "/forgot-password", "/reset-password"] as const;
+// Public authentication routes that signed-out visitors can open without a session.
+export const PUBLIC_PATHS = ["/login", "/forgot-password", "/reset-password"] as const;
 
 export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -18,8 +18,8 @@ export function safeNextTarget(next: string | null | undefined): string {
   return "/";
 }
 
-/** Where a signed-out visitor of `pathname` is sent: the bare address shows the landing page, deeper links sign in first. */
+/** Where a signed-out visitor of `pathname` is sent: root goes to /login, deeper links preserve `next`. */
 export function loginUrlFor(pathname: string, search = ""): string {
   const here = pathname + (search ? (search.startsWith("?") ? search : `?${search}`) : "");
-  return here === "/" || here === "" ? "/welcome" : `/login?next=${encodeURIComponent(here)}`;
+  return here === "/" || here === "" ? "/login" : `/login?next=${encodeURIComponent(here)}`;
 }
