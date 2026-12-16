@@ -346,3 +346,120 @@ def test_live_screenshot_regressions_quiz_profile_chitchat_barrier_and_pick_one(
         assert "hydro-drops" in r19.products[0].name.lower() or "hạt vàng" in r19.products[0].name.lower()
     finally:
         db.close()
+
+
+def test_active_learning_admin_api_llm_judge_db_persistence_and_hot_reload(tmp_path: Path, monkeypatch):
+    from dataclasses import replace
+    import httpx
+    from app import main as main_mod
+    from app.ai import active_learning as al, ml_intent, ml_rag_ltr
+    from app.config import settings
+    from app.db import AiActiveLearningOverrideRow, AiMlArtifactRow
+
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'al_api.db'}",
+        connect_args={"check_same_thread": False},
+    )
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine)
+
+    with Session() as db:
+        db.add(
+            AiFeedbackRow(
+                user_message="Bôi kem chống nắng bị vón cục thì sửa thế nào?",
+                assistant_reply="Hiện mình chưa có tài liệu đối chiếu.",
+                rating=-1,
+                reason="missing_source",
+            )
+        )
+        db.commit()
+
+    def _override_session():
+        with Session() as db:
+            yield db
+
+    def _patch_settings(**kw):
+        new_s = replace(settings, **kw)
+        monkeypatch.setattr(main_mod, "settings", new_s)
+        monkeypatch.setattr(al, "settings", new_s)
+
+    app.dependency_overrides[get_session] = _override_session
+    try:
+        client = TestClient(app)
+
+        # 1. Disabled when AI_ML_ADMIN_KEY is empty -> 503
+        _patch_settings(ai_ml_admin_key="")
+        assert client.get("/ai/ml/queue").status_code == 503
+
+        # 2. Enabled -> wrong key 403, valid key 200
+        _patch_settings(ai_ml_admin_key="secret-test-key")
+        assert client.get("/ai/ml/queue", headers={"X-Admin-Key": "wrong"}).status_code == 403
+
+        r_q = client.get("/ai/ml/queue", headers={"X-Admin-Key": "secret-test-key"})
+        assert r_q.status_code == 200
+        q_data = r_q.json()
+        assert q_data["mined"] == 1
+        # Verify rrf_score fix (previously read non-existent 'score' -> 0.0)
+        assert q_data["items"][0]["diagnosis"]["top_rag_score"] > 0.0
+
+        # 3. Manual override validation (422 on invalid target, 200 on valid)
+        r_bad = client.post(
+            "/ai/ml/overrides",
+            headers={"X-Admin-Key": "secret-test-key"},
+            json={"kind": "rag_pair", "query": "test", "target": "KB-NONEXISTENT-99"},
+        )
+        assert r_bad.status_code == 422
+
+        r_ok = client.post(
+            "/ai/ml/overrides",
+            headers={"X-Admin-Key": "secret-test-key"},
+            json={"kind": "intent_example", "query": "Cica chấm điểm routine giúp mình", "target": "routine_doctor"},
+        )
+        assert r_ok.status_code == 200
+        assert r_ok.json()["override"]["status"] == "created"
+
+        # 4. Auto-retrain with mocked OpenRouter LLM-as-a-Judge -> DB artifacts + hot-reload
+        _patch_settings(ai_ml_admin_key="secret-test-key", openrouter_api_key="sk-or-test-key")
+
+        def mock_judge_http(request: httpx.Request) -> httpx.Response:
+            payload = {
+                "accept": True,
+                "confidence": 0.94,
+                "intent_label": "knowledge_qa",
+                "expected_doc_id": "KB-TRBL-01",
+                "reason": "Clear pilling troubleshooting query",
+            }
+            return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps(payload)}}]})
+
+        with Session() as db:
+            res = al.run_active_learning_retrain(
+                db,
+                auto_judge=True,
+                min_confidence=0.85,
+                client=httpx.Client(transport=httpx.MockTransport(mock_judge_http)),
+            )
+            assert res["status"] == "completed"
+            assert res["judged_count"] == 1
+            assert res["accepted_new_overrides"] == 2
+            assert res["total_intent_overrides"] >= 2
+            assert res["total_rag_overrides"] >= 1
+            assert res["intent"]["gate_passed"] is True
+            assert res["rag_ltr"]["gate_accepted_learned"] is True
+            assert res["hot_reloaded"] == {"ml_intent": True, "ml_rag_ltr": True}
+
+            # Verify persistence in DB tables
+            assert db.query(AiActiveLearningOverrideRow).count() >= 3
+            assert db.get(AiMlArtifactRow, "ml_intent") is not None
+            assert db.get(AiMlArtifactRow, "ml_rag_ltr") is not None
+
+            # Verify startup hydration restores models from DB after simulated restart
+            ml_intent.reset_intent_classifier_cache()
+            ml_rag_ltr.reset_ltr_weights_cache()
+            hydrated = al.hydrate_ml_artifacts_from_db(db)
+            assert hydrated == {"ml_intent": True, "ml_rag_ltr": True}
+            assert ml_intent.get_intent_classifier() is not None
+            assert ml_rag_ltr.get_runtime_ltr_metrics().get("active_learning_pairs_merged", 0) >= 1
+    finally:
+        ml_intent.reset_intent_classifier_cache()
+        ml_rag_ltr.reset_ltr_weights_cache()
+        app.dependency_overrides.pop(get_session, None)

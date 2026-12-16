@@ -56,11 +56,11 @@ export function TodayCard({ routine }: { routine: Routine }) {
 
   const List = ({ list, empty }: { list: string[]; empty: string }) =>
     list.length ? (
-      <ol className="grid gap-1 text-sm">
+      <ol className="grid min-w-0 gap-2 text-sm">
         {list.map((id, i) => (
-          <li key={id} className="flex gap-2">
+          <li key={id} className="flex min-w-0 items-baseline gap-2.5">
             <span className="num w-4 shrink-0 text-right text-xs leading-5 text-muted-foreground">{i + 1}</span>
-            <span className="min-w-0 truncate">{name(id)}</span>
+            <span className="min-w-0 flex-1 break-words leading-snug">{name(id)}</span>
           </li>
         ))}
       </ol>
@@ -82,15 +82,15 @@ export function TodayCard({ routine }: { routine: Routine }) {
           </Link>
         </CardAction>
       </CardHeader>
-      <CardContent className="grid gap-4">
-        <section aria-label={t("Buổi sáng", "Morning")} className="grid gap-1.5">
+      <CardContent className="grid min-w-0 gap-4">
+        <section aria-label={t("Buổi sáng", "Morning")} className="grid min-w-0 gap-1.5">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
             <SunIcon className="size-3.5 text-warning" aria-hidden="true" />
             {t("Sáng", "Morning")}
           </h3>
           <List list={routine.am} empty={t("Chưa có bước nào.", "No steps yet.")} />
         </section>
-        <section aria-label={t("Tối nay", "Tonight")} className="grid gap-1.5">
+        <section aria-label={t("Tối nay", "Tonight")} className="grid min-w-0 gap-1.5">
           <h3 className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-muted-foreground">
             <MoonIcon className="size-3.5 text-info" aria-hidden="true" />
             {t("Tối nay", "Tonight")}

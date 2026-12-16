@@ -28,7 +28,7 @@ from ..scoring import score as score_user_routine
 from .. import repository, user_products
 from .knowledge import detect_actives, infer_doc_types, lookup_interactions
 from .products_tool import handle_product_query
-from .rag_store import CROSS_ENCODER_PROVIDERS, HybridRagStore, cross_encoder_rerank, resolve_rerank_provider
+from .rag_store import CROSS_ENCODER_PROVIDERS, HybridRagStore, cross_encoder_rerank, is_unaccented_or_teencode_vi, resolve_rerank_provider
 from .solver import KnowledgeBase
 
 log = logging.getLogger(__name__)
@@ -174,7 +174,7 @@ def _execute_tool(
         use_dense = bool(settings.openrouter_api_key and settings.ai_embedding_model)
         s_res = rag.search(query, top_k=cand_k, doc_types=doc_types, use_dense=use_dense, client=http_client)
         hits = [h for h in (s_res["hits"] if s_res["sufficient_evidence"] else []) if not h["base_doc_id"].startswith("ACT-")]
-        if hits and resolve_rerank_provider() in CROSS_ENCODER_PROVIDERS and len(hits) > 1:
+        if hits and resolve_rerank_provider() in CROSS_ENCODER_PROVIDERS and len(hits) > 1 and not is_unaccented_or_teencode_vi(query):
             hits, _ = cross_encoder_rerank(query, hits, top_n=3, client=http_client)
         else:
             hits = hits[:3]

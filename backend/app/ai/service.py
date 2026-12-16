@@ -54,6 +54,7 @@ from .rag_store import (
     HybridRagStore,
     cross_encoder_rerank,
     get_rag_store,
+    is_unaccented_or_teencode_vi,
     passes_rerank_confidence,
     rag_cache_stats,
     resolve_rerank_provider,
@@ -1161,6 +1162,28 @@ def _active_answer(
     )
 
 
+def _build_pair_citations(facts: list[dict[str, Any]]) -> list[CitationOut]:
+    """Attach verified [PAIR-55x55] matrix rows to res.citations so users and judges can verify them."""
+    out: list[CitationOut] = []
+    for f in facts[:3]:
+        excerpt = _trim_excerpt(
+            f"{f['active_a']} + {f['active_b']} → [{f['level']}]. "
+            f"{T('Cơ chế', 'Mechanism')}: {f['mechanism']} "
+            f"{T('Cách dùng', 'Guide')}: {f['guide']}"
+        )
+        out.append(
+            CitationOut(
+                doc_id="PAIR-55x55",
+                title=T("Ma trận tương khắc & tương sinh 55 hoạt chất", "55×55 Active Interaction Matrix"),
+                section=f"{f['active_a']} × {f['active_b']}",
+                doc_type="actives_and_layering",
+                score=1.0,
+                excerpt=excerpt,
+            )
+        )
+    return out
+
+
 def _compare_answer(
     active_ids: list[int],
     kb: KnowledgeBase,
@@ -1200,7 +1223,7 @@ def _compare_answer(
             ),
         )
         for inf in infos
-    ] + [_build_citation(h, score=h["rrf_score"]) for h in kb_hits]
+    ] + _build_pair_citations([_public_fact(f) for f in facts]) + [_build_citation(h, score=h["rrf_score"]) for h in kb_hits]
     offline_cmp = "\n\n".join(cmp_lines + inter_lines)
     return AiChatResponse(
         intent="compare_qa",
@@ -1376,7 +1399,7 @@ def _knowledge_answer(
         reranked = hits[:3]
     else:
         provider = resolve_rerank_provider()
-        if provider in CROSS_ENCODER_PROVIDERS and len(hits) > 1:
+        if provider in CROSS_ENCODER_PROVIDERS and len(hits) > 1 and not is_unaccented_or_teencode_vi(message):
             reranked, _ = cross_encoder_rerank(message, hits, top_n=3, client=http_client)
         elif (
             provider == "llm"
@@ -2735,7 +2758,9 @@ def _handle_chat_inner(
             facts = lookup_interactions(mentioned_now, kb, lang=lang)
             if facts:
                 tools_ran.append("interaction_matrix")
-                interactions_out = [InteractionFactOut(**f) for f in facts]
+                shown_facts = [_public_fact(f) for f in facts]
+                interactions_out = [InteractionFactOut(**f) for f in shown_facts]
+                citations_out.extend(_build_pair_citations(shown_facts))
                 allowed_cites.update({"PAIR-55x55", "MATRIX-55x55"})
                 inter_txt = "\n".join(
                     f"[PAIR-55x55] {f['active_a']} + {f['active_b']} -> [{f['level']}]: {f['guide']} ({f['mechanism']})"
@@ -2756,13 +2781,14 @@ def _handle_chat_inner(
             kb_hits = [h for h in (s_res["hits"] if s_res["sufficient_evidence"] else []) if not h["base_doc_id"].startswith("ACT-")]
             if kb_hits:
                 prov = resolve_rerank_provider()
-                if prov in ("cohere", "jina", "openrouter") and len(kb_hits) > 1:
+                if prov in ("cohere", "jina", "openrouter") and len(kb_hits) > 1 and not is_unaccented_or_teencode_vi(request.message):
                     kb_hits, _ = cross_encoder_rerank(rag_query, kb_hits, top_n=2, client=http_client)
                 else:
                     kb_hits = kb_hits[:2]
                 tools_ran.append("pubmed_rag")
-                citations_out = [_build_citation(h) for h in kb_hits]
-                allowed_cites.update(c.doc_id for c in citations_out)
+                kb_cites = [_build_citation(h) for h in kb_hits]
+                citations_out.extend(kb_cites)
+                allowed_cites.update(c.doc_id for c in kb_cites)
                 rag_txt = "\n\n".join(f"[{h['doc_id']}] ({h['title']} — {h['section']})\n{h['content']}" for h in kb_hits)
                 fact_blocks.append(f"### TOOL 2 — VERIFIED PUBMED RAG DOCUMENTS\n{rag_txt}")
                 top_h = kb_hits[0]
@@ -2965,15 +2991,7 @@ def _handle_chat_inner(
         grounded_text = "\n\n".join(fact_lines)
         polished = polish(grounded_text, {"PAIR-55x55", "MATRIX-55x55"})
         shown = [_public_fact(f) for f in facts]
-        citations = [
-            CitationOut(
-                doc_id="MATRIX-55x55",
-                title="Ma trận tương khắc & tương sinh 55 hoạt chất",
-                section=f"{shown[0]['active_a']} × {shown[0]['active_b']}",
-                doc_type="actives_and_layering",
-                score=1.0,
-            )
-        ]
+        citations = _build_pair_citations(shown)
         # Without model wording, a one-line verdict per pair; the cards below carry the why and how,
         # so the reply does not repeat them (or show the table's internal codes).
         verdicts = "\n".join(f"- **{f['active_a']} + {f['active_b']}**: {_relation_words(f['relation'])}." for f in shown)
@@ -3097,8 +3115,11 @@ def _handle_chat_inner(
         if hits and carried and not mentioned_raw:
             hits = _prefer_hits_mentioning(hits, carried)
 
-        # Reranker Confidence Gate + CRAG Pass 2B (unfiltered full-corpus rescue or anti-hallucination reject)
-        if hits and not oral and rerank_prov in CROSS_ENCODER_PROVIDERS and len(hits) > 1:
+        # Reranker Confidence Gate + CRAG Pass 2B (unfiltered full-corpus rescue or anti-hallucination reject).
+        # Bypass cross-encoder on unaccented Vietnamese / teencode queries where accent-folded Hybrid RRF
+        # outperforms multilingual cross-encoders and avoids false demotions/refusals.
+        skip_ce = is_unaccented_or_teencode_vi(request.message)
+        if hits and not oral and not skip_ce and rerank_prov in CROSS_ENCODER_PROVIDERS and len(hits) > 1:
             rr_hits, used_prov = cross_encoder_rerank(rewritten, hits, top_n=3, client=http_client)
             if used_prov is not None:
                 if passes_rerank_confidence(rr_hits):

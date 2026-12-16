@@ -1,7 +1,7 @@
 from collections.abc import Iterator
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, TypeDecorator, ForeignKey, Integer, LargeBinary, String, Text, create_engine, func
+from sqlalchemy import JSON, Boolean, DateTime, Float, TypeDecorator, ForeignKey, Integer, LargeBinary, String, Text, create_engine, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
@@ -210,6 +210,37 @@ class AiFeedbackRow(Base):
     reason: Mapped[str | None] = mapped_column(String(64), nullable=True)
     comment: Mapped[str | None] = mapped_column(String(500), nullable=True)
     created_at: Mapped[datetime] = mapped_column(UtcDateTime(), server_default=func.now(), index=True)
+
+
+class AiActiveLearningOverrideRow(Base):
+    """Approved active-learning labels (from LLM-as-a-Judge or human review) stored in DB."""
+
+    __tablename__ = "ai_active_learning_overrides"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    kind: Mapped[str] = mapped_column(String(32), index=True)  # 'intent_example' | 'rag_pair'
+    query: Mapped[str] = mapped_column(Text)
+    target: Mapped[str] = mapped_column(String(64))  # intent label or KB base_doc_id
+    source: Mapped[str] = mapped_column(String(32), default="human")  # 'llm_judge' | 'human'
+    confidence: Mapped[float] = mapped_column(Float, default=1.0)
+    feedback_id: Mapped[int | None] = mapped_column(
+        ForeignKey("ai_feedback.id", ondelete="SET NULL"), nullable=True, index=True
+    )
+    approved: Mapped[bool] = mapped_column(Boolean, default=True, server_default="1")
+    created_at: Mapped[datetime] = mapped_column(UtcDateTime(), server_default=func.now(), index=True)
+
+
+class AiMlArtifactRow(Base):
+    """Persisted ML model weights (ml_intent, ml_rag_ltr) so retrains survive ephemeral restarts."""
+
+    __tablename__ = "ai_ml_artifacts"
+
+    name: Mapped[str] = mapped_column(String(64), primary_key=True)
+    payload: Mapped[dict] = mapped_column(JSONType)
+    metrics: Mapped[dict] = mapped_column(JSONType, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(
+        UtcDateTime(), server_default=func.now(), onupdate=func.now()
+    )
 
 
 engine = create_engine(settings.database_url, pool_pre_ping=True)

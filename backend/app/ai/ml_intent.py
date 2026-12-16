@@ -231,8 +231,8 @@ class SupervisedIntentClassifier:
             probabilities={c: round(float(probs[i]), 4) for i, c in enumerate(self.classes)},
         )
 
-    def save(self, path: Path = WEIGHTS_PATH) -> None:
-        payload = {
+    def to_payload(self) -> dict[str, Any]:
+        return {
             "version": 1,
             "classes": self.classes,
             "vocab": self.vocab,
@@ -241,15 +241,15 @@ class SupervisedIntentClassifier:
             "bias": [round(float(v), 5) for v in self.bias],
             "metrics": self.metrics,
         }
+
+    def save(self, path: Path = WEIGHTS_PATH) -> None:
+        payload = self.to_payload()
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
 
     @classmethod
-    def load(cls, path: Path = WEIGHTS_PATH) -> SupervisedIntentClassifier | None:
-        if not path.exists():
-            return None
+    def from_payload(cls, data: dict[str, Any]) -> SupervisedIntentClassifier | None:
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
             return cls(
                 classes=data["classes"],
                 vocab={k: int(v) for k, v in data["vocab"].items()},
@@ -258,6 +258,16 @@ class SupervisedIntentClassifier:
                 bias=np.asarray(data["bias"], dtype=np.float32),
                 metrics=data.get("metrics") or {},
             )
+        except Exception:
+            return None
+
+    @classmethod
+    def load(cls, path: Path = WEIGHTS_PATH) -> SupervisedIntentClassifier | None:
+        if not path.exists():
+            return None
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return cls.from_payload(data)
         except Exception:
             return None
 
@@ -389,10 +399,24 @@ def evaluate_intent_classifier(
     }
 
 
+_RUNTIME_CLASSIFIER: SupervisedIntentClassifier | None = None
+
+
+def set_runtime_intent_classifier(clf: SupervisedIntentClassifier | None) -> None:
+    """Hot-reload an in-memory trained classifier (e.g. loaded from DB or after API retrain)."""
+    global _RUNTIME_CLASSIFIER
+    _RUNTIME_CLASSIFIER = clf
+    get_intent_classifier.cache_clear()
+
+
 @functools.lru_cache(maxsize=1)
 def get_intent_classifier() -> SupervisedIntentClassifier | None:
+    if _RUNTIME_CLASSIFIER is not None:
+        return _RUNTIME_CLASSIFIER
     return SupervisedIntentClassifier.load(WEIGHTS_PATH)
 
 
 def reset_intent_classifier_cache() -> None:
+    global _RUNTIME_CLASSIFIER
+    _RUNTIME_CLASSIFIER = None
     get_intent_classifier.cache_clear()
