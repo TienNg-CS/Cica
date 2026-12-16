@@ -9,6 +9,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import { toast } from "sonner";
 
 import { AddProductDialog } from "@/components/AddProductDialog";
+import { OwnProductActions, useOwnProductEditor } from "@/components/OwnProductEditor";
 import { PageLoading } from "@/components/AuthGate";
 import { FilterPanel } from "@/components/catalog/FilterPanel";
 import { ProductCard } from "@/components/catalog/ProductCard";
@@ -75,6 +76,7 @@ function Catalog({
   const [selected, setSelected] = useState<Product | null>(null);
   const [adding, setAdding] = useState(false);
   const { items: myProducts } = useMyProducts();
+  const ownEditor = useOwnProductEditor();
   const [total, setTotal] = useState(initialTotal);
   const [loading, setLoading] = useState(!initialLoaded);
   const [error, setError] = useState(false);
@@ -346,7 +348,11 @@ function Catalog({
               <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                 {mine.map((p) => (
                   <li key={p.id} data-testid="own-product-card">
-                    <ProductCard product={p} onOpen={() => setSelected(p)} />
+                    <ProductCard
+                      product={p}
+                      onOpen={() => setSelected(p)}
+                      actions={<OwnProductActions product={p} onEdit={ownEditor.edit} onDelete={ownEditor.askDelete} compact />}
+                    />
                   </li>
                 ))}
               </ul>
@@ -407,6 +413,7 @@ function Catalog({
       </div>
 
       <ProductInciDialog product={selected} onClose={() => setSelected(null)} />
+      {ownEditor.dialogs}
       <AddProductDialog
         open={adding}
         onOpenChange={setAdding}

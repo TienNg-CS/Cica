@@ -1,6 +1,7 @@
 "use client";
 
 import { ExternalLinkIcon, ShoppingBagIcon } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { formatVnd } from "@/lib/api";
@@ -29,7 +30,16 @@ export function ProductBadges({ product, max }: { product: Product; max?: number
   );
 }
 
-export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: () => void }) {
+export function ProductCard({
+  product: p,
+  onOpen,
+  actions,
+}: {
+  product: Product;
+  onOpen: () => void;
+  /** Buttons shown next to the price, outside the card's own button (e.g. Edit / Delete). */
+  actions?: ReactNode;
+}) {
   const { label } = useMeta();
   const { t } = useI18n();
   const shopee = p.shopee_url?.startsWith("https://") ? p.shopee_url : null;
@@ -81,11 +91,13 @@ export function ProductCard({ product: p, onOpen }: { product: Product; onOpen: 
       <div className="mt-3 flex flex-wrap gap-1.5">
         <ProductBadges product={p} max={3} />
       </div>
-      <p className={`num mt-auto pt-4 text-lg font-bold${shopee ? " pr-32" : ""}`} data-testid="product-price">
+      <p className={`num mt-auto pt-4 text-lg font-bold${actions ? " pr-28" : shopee ? " pr-32" : ""}`} data-testid="product-price">
         {formatVnd(p.price_vnd)}
       </p>
     </button>
-    {shopee && (
+    {actions ? (
+      <div className="absolute right-4 bottom-4">{actions}</div>
+    ) : shopee && (
       <a
         href={shopee}
         target="_blank"
