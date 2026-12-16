@@ -214,7 +214,7 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 w-full max-w-[1440px] items-center gap-4 px-5 sm:px-8 lg:h-[72px]">
         {signedIn && <MobileNav />}
         <Link
-          href={signedIn ? "/" : "/welcome"}
+          href={signedIn ? "/" : "/login"}
           className={cn(
             "rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
             dark && "[&_img]:brightness-0 [&_img]:invert",
@@ -292,17 +292,11 @@ export function SiteHeader() {
 
 export function SiteFooter() {
   const { meta } = useMeta();
-  const { t, pick } = useI18n();
+  const { pick } = useI18n();
   return (
     <footer className="border-t border-foreground/8">
-      <div className="mx-auto flex max-w-7xl flex-col gap-3 px-4 py-6 text-xs leading-relaxed text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <div className="mx-auto max-w-7xl px-4 py-6 text-xs leading-relaxed text-muted-foreground sm:px-6">
         <p className="max-w-4xl">{meta?.disclaimer ?? pick(FALLBACK_DISCLAIMER)}</p>
-        <Link
-          href="/welcome"
-          className="shrink-0 font-medium text-foreground/75 underline-offset-4 transition-colors hover:text-primary hover:underline"
-        >
-          {t("Trang giới thiệu Cica", "About Cica")}
-        </Link>
       </div>
     </footer>
   );

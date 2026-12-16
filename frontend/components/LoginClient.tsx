@@ -232,15 +232,6 @@ export function LoginClient() {
           </ul>
         </section>
         <FadeIn delay={0.15} className="w-full max-w-md">
-          <div className="mb-3">
-            <Link
-              href="/welcome"
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
-            >
-              <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
-              {t("Về trang giới thiệu", "Back to overview")}
-            </Link>
-          </div>
           <Card className="w-full max-w-md shadow-lg shadow-primary/5">
             <CardContent>
               {pendingEmail ? (
