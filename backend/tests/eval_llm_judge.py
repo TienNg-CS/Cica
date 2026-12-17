@@ -151,8 +151,9 @@ def _openrouter_judge(
                     {"role": "system", "content": "You are a strict RAGAS evaluation judge. Return ONLY compact JSON."},
                     {"role": "user", "content": prompt},
                 ],
-                "max_tokens": 180,
+                "max_tokens": 450,
                 "temperature": 0.0,
+                "reasoning": {"effort": "low", "exclude": True},
             },
             headers={
                 "Authorization": f"Bearer {settings.openrouter_api_key}",
