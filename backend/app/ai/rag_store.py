@@ -126,6 +126,10 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("han su dung", "pao expiration exp bao quan bien chat oxy hoa"),
     ("het han", "han su dung pao expiration exp bao quan bien chat"),
     ("qua han", "han su dung pao expiration exp bao quan bien chat"),
+    ("mo nap", "pao han su dung expiration exp bao quan bien chat"),
+    ("mui la", "bien chat oxy hoa han su dung pao bao quan"),
+    ("vung da moi", "duong moi tham moi moi kho lip care lips spf"),
+    ("moi bi kho", "duong moi tham moi moi kho nut ne moi lip care lips"),
     ("sam den", "sam da xin mau tang sac to pih melanin duong sang brightening dullness"),
     ("sam da", "xin mau tang sac to pih melanin duong sang brightening dullness"),
     ("den sam", "sam da xin mau tang sac to pih melanin duong sang brightening dullness"),
@@ -914,8 +918,8 @@ class HybridRagStore:
         folded_q = fold_vietnamese(re.sub(r"\bda\s+đầu\b", "scalp", query.lower()))
         is_non_facial_oos = bool(
             re.search(
-                r"\b(?:dau goi|dau xa|u toc|toc tay|toc kho xo|che ngon|tri gau|rung toc|shampoo|conditioner|hair mask|dandruff|scalp|"
-                r"tiem filler|filler|botox|nang mui|cat mi|don cam|hut mo|phau thuat tham my)\b",
+                r"\b(?:dau goi|dau xa|u toc|duong toc|toc tay|toc nhuom|toc kho xo|che ngon|tri gau|rung toc|shampoo|conditioner|hair mask|dandruff|scalp|"
+                r"tiem filler|filler|botox|cang chi|nang co|tiem meso|nang mui|cat mi|don cam|hut mo|phau thuat tham my)\b",
                 folded_q,
             )
             and not re.search(r"\b(?:da mat|kcn|kem chong nang|serum|retinol|bha|aha|skincare)\b", folded_q)
