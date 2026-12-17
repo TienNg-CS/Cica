@@ -1305,8 +1305,16 @@ _CRAG_SOFT_SKIN_CUES = (
 )
 
 
+_OUT_OF_SCOPE_NON_SKINCARE_RE = re.compile(
+    r"\b(?:dau goi|dau xa|u toc|toc tay|toc kho xo|che ngon|tri gau|rung toc|shampoo|conditioner|hair mask|dandruff|scalp|"
+    r"tiem filler|filler|botox|nang mui|cat mi|don cam|hut mo|phau thuat tham my)\b"
+)
+
+
 def _has_soft_skincare_hint(message: str) -> bool:
     folded = fold_vietnamese(message)
+    if _OUT_OF_SCOPE_NON_SKINCARE_RE.search(folded):
+        return False
     return any(re.search(rf"(?<![a-z0-9]){re.escape(c)}(?![a-z0-9])", folded) for c in _CRAG_SOFT_SKIN_CUES)
 
 
@@ -2437,7 +2445,9 @@ def _detect_compound_tools(message: str, mentioned_now: list[int]) -> list[str]:
     if wants_knowledge:
         tools.append("pubmed_rag")
 
-    has_shop_verb = any(v in folded for v in _AGENT_SHOP_VERBS)
+    # Past purchases ('mới mua', 'ms mua', 'vừa mua', 'đã mua') describe ownership, not a shopping request.
+    folded_for_shop = re.sub(r"\b(?:moi|ms|vua|da|tung)\s+mua\b", " ", folded)
+    has_shop_verb = any(v in folded_for_shop for v in _AGENT_SHOP_VERBS)
     has_prod_noun = any(n in folded for n in _AGENT_PRODUCT_NOUNS)
     has_budget = bool(re.search(r"\b\d+\s*(?:k|tr|trieu|nghin|ngan)\b|\b(?:duoi|under|tam|khoang)\s+\d", folded))
     wants_product = (has_shop_verb and (has_prod_noun or has_budget)) or is_dupe_query(folded)
@@ -3118,6 +3128,8 @@ def _handle_chat_inner(
         # Reranker Confidence Gate + CRAG Pass 2B (unfiltered full-corpus rescue or anti-hallucination reject).
         # Bypass cross-encoder on unaccented Vietnamese / teencode queries where accent-folded Hybrid RRF
         # outperforms multilingual cross-encoders and avoids false demotions/refusals.
+        # Also protect clean accented Vietnamese queries that already have a strong RRF/question match
+        # from being rejected to empty citations by cross-lingual scoring drops.
         skip_ce = is_unaccented_or_teencode_vi(request.message)
         if hits and not oral and not skip_ce and rerank_prov in CROSS_ENCODER_PROVIDERS and len(hits) > 1:
             rr_hits, used_prov = cross_encoder_rerank(rewritten, hits, top_n=3, client=http_client)

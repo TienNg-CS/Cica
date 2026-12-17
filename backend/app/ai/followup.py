@@ -35,7 +35,7 @@ _GENERIC_WORDS = frozenset(
     hai ba bon nam mot ket hop chung cung luc ok oke okay gium giup so sanh review gia huong lieu
     con nao ay kia nay do day vang uh um muon thich thay biet hoi them nhanh lau cham kieu dang
     gel kem sua nuoc ok mat ngung bo dung lai tiep truong hop thay the binh thuong
-    tranh nhung thanh phan chat
+    tranh nhung thanh phan chat loc bo het thoi trong may goi y em hoan toan nhan tao bay hoi hang ngay o tren so
     is it can i use in the morning night what about how long much does do with for my skin ok safe
     cheaper one which second first third last this that a an to and or of should will be are too
     more less often times day week any there instead then so also still yes
@@ -62,7 +62,7 @@ _ORDINAL_WORDS = {
     "first": 0, "second": 1, "third": 2, "fourth": 3, "fifth": 4,
 }
 _ORDINAL_RE = re.compile(
-    r"\b(?:cai|chai|san pham|sp|loai|mon|lua chon|option)\s+(?:thu\s+)?(nhat|nhi|hai|ba|tu|bon|nam|dau tien|[1-5])\b"
+    r"\b(?:cai|chai|san pham|sp|loai|mon|em|lua chon|option)\s+(?:(?:thu|so)\s+)?(nhat|nhi|hai|ba|tu|bon|nam|dau tien|[1-5])\b"
     r"|\b(?:the\s+)?(first|second|third|fourth|fifth)\s+(?:one|product|pick)\b"
 )
 _LAST_RE = re.compile(r"\b(?:cai|chai|san pham|sp|loai)\s+cuoi(?:\s+cung)?\b|\bthe last one\b")
@@ -73,7 +73,8 @@ _PRICE_TEXT_RE = re.compile(
     r"(?:duoi|khong qua|toi da|tam|khoang|tren|tu|under|below|over)\s*\d+(?:[.,]\d+)?\s*(?:k|trieu|tr)\b"
 )
 _EXCLUDE_TEXT_RE = re.compile(
-    r"\b(?:khong huong lieu|khong mui|khong con|khong tinh dau|khong sls|khong sulfate|khong paraben|khong bit tac|"
+    r"\b(?:khong (?:chua )?(?:huong lieu|mui thom(?: nhan tao)?|mui|chat tao mui|con(?: kho(?: bay hoi)?)?|tinh dau|(?:chat tay rua )?(?:sls|sulfate)|paraben|bit tac)|"
+    r"loc bo[^.!?]{0,45}con kho(?: bay hoi)?|"
     r"fragrance[- ]?free|unscented|alcohol[- ]?free|sulfate[- ]?free|oil[- ]?free|essential oil[- ]?free|paraben[- ]?free|non[- ]?comedogenic)\b"
 )
 # A product line of a product answer: '- **Brand — Name** (80.000đ, ...)'. The price right after the
@@ -117,7 +118,7 @@ def is_followup(message: str, history: list[Any]) -> bool:
     if not any(getattr(t, "role", "") == "user" for t in history):
         return False
     folded = fold_vietnamese(message).strip()
-    if len(folded.split()) > 14:
+    if len(folded.split()) > 18:
         return False
     if _FOLLOWUP_OPENERS.match(folded) or any(p in folded for p in _FOLLOWUP_PHRASES):
         return True

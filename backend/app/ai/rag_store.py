@@ -120,8 +120,9 @@ SYNONYM_EXPANSIONS: list[tuple[str, str]] = [
     ("patch test", "cach patch test thu truoc khi boi toan mat"),
     ("retinization", "bong troc lam quen retinol sandwich"),
     ("oxy hoa", "doi mau nau vang vitamin c l-aa"),
-    ("sau laser", "sau thu thuat clinic phuc hoi peel lan kim"),
-    ("sau peel", "sau thu thuat clinic phuc hoi laser"),
+    ("sau laser", "sau thu thuat clinic phuc hoi peel lan kim post-procedure"),
+    ("sau peel", "sau thu thuat clinic phuc hoi laser lan kim post-procedure"),
+    ("lan kim", "sau thu thuat clinic phuc hoi microneedling laser peel post-procedure"),
     ("han su dung", "pao expiration exp bao quan bien chat oxy hoa"),
     ("het han", "han su dung pao expiration exp bao quan bien chat"),
     ("qua han", "han su dung pao expiration exp bao quan bien chat"),
@@ -911,13 +912,21 @@ class HybridRagStore:
         # or read like one of the everyday questions a section answers.
         # Guard 'da đầu' (scalp) so it never folds into 'da dau' (oily facial skin).
         folded_q = fold_vietnamese(re.sub(r"\bda\s+đầu\b", "scalp", query.lower()))
-        has_domain_evidence = any(_cue_in(term, folded_q) for term in self.domain_terms)
+        is_non_facial_oos = bool(
+            re.search(
+                r"\b(?:dau goi|dau xa|u toc|toc tay|toc kho xo|che ngon|tri gau|rung toc|shampoo|conditioner|hair mask|dandruff|scalp|"
+                r"tiem filler|filler|botox|nang mui|cat mi|don cam|hut mo|phau thuat tham my)\b",
+                folded_q,
+            )
+            and not re.search(r"\b(?:da mat|kcn|kem chong nang|serum|retinol|bha|aha|skincare)\b", folded_q)
+        )
+        has_domain_evidence = (not is_non_facial_oos) and any(_cue_in(term, folded_q) for term in self.domain_terms)
         # Dense similarity alone is not evidence: embeddings of unrelated sentences can still score
         # high, so it counts only for a question that uses skincare vocabulary. A question worded
         # like one the documents already answer is enough on its own.
         query_pairs = set(_phrases(query))
-        like_a_known_question = any(len(query_pairs & pairs) >= 2 for pairs in self.question_pairs)
-        sufficient = (
+        like_a_known_question = (not is_non_facial_oos) and any(len(query_pairs & pairs) >= 2 for pairs in self.question_pairs)
+        sufficient = (not is_non_facial_oos) and (
             like_a_known_question
             or (has_domain_evidence and (best_dense >= 0.55 or best_bm25 >= 3.0 or best_ng >= 0.20))
             or (best_bm25 >= 18.0 and best_ng >= 0.24)

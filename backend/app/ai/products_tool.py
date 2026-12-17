@@ -40,8 +40,8 @@ from .solver import LT_TO_CATEGORY
 CATEGORY_CUES: list[tuple[Category, tuple[str, ...]]] = [
     (Category.makeup_remover, ("tay trang", "dau tay trang", "sap tay trang", "nuoc tay trang", "micellar", "makeup remover", "cleansing oil", "cleansing balm")),
     (Category.cleanser, ("sua rua mat", "srm", "rua mat", "cleanser", "gel rua mat", "bot rua mat", "facial wash", "face wash")),
-    (Category.sunscreen, ("kem chong nang", "chong nang", "kcn", "sunscreen", "spf", "sunblock", "sunstick", "mang loc uv", "uv filter")),
-    (Category.eye_cream, ("kem mat", "duong mat", "eye cream", "eye serum")),
+    (Category.sunscreen, ("kem chong nang", "chong nang", "kcn", "sunscreen", "spf", "sunblock", "sunstick", "mang loc uv", "uv filter", "uv protection", "daily uv")),
+    (Category.eye_cream, ("kem duong mat", "kem mat", "duong mat", "eye cream", "eye serum")),
     (Category.moisturizer, ("kem duong", "gel duong", "duong am", "sua duong", "lotion", "emulsion", "moisturizer", "moisturiser", "kem phuc hoi", "kem khoa am")),
     (Category.toner, ("toner", "nuoc hoa hong", "nuoc can bang", "toner pad")),
     (Category.essence, ("essence", "tinh chat nuoc", "first essence")),
@@ -506,24 +506,24 @@ def _extract_price_bounds(folded: str) -> tuple[int | None, int | None]:
     max_p: int | None = None
 
     # Range: "tu 200k den 500k" / "200k - 400k"
-    m_range = re.search(r"(\d+)\s*k\s*(?:den|toi|-|~)\s*(\d+)\s*k\b", folded)
+    m_range = re.search(r"(\d+)\s*(?:k|nghin|ngan)\s*(?:den|toi|-|~)\s*(\d+)\s*(?:k|nghin|ngan)\b", folded)
     if m_range:
         a, b = int(m_range.group(1)) * 1000, int(m_range.group(2)) * 1000
         return min(a, b), max(a, b)
 
-    # Max price: "duoi 300k", "< 500k", "tam 400k", "duoi 1 trieu", "khong qua 350k"
+    # Max price: "duoi 300k", "duoi 450 nghin", "< 500k", "tam 400k", "duoi 1 trieu", "khong qua 350k"
     m_max_tr = re.search(r"(?:duoi|khong qua|toi da|<=|<|tam|khoang)\s*(\d+(?:[.,]\d+)?)\s*(?:trieu|tr)\b", folded)
     if m_max_tr:
         max_p = int(float(m_max_tr.group(1).replace(",", ".")) * 1_000_000)
     else:
-        m_max_k = re.search(r"(?:duoi|khong qua|toi da|<=|<|tam|khoang|under|below)\s*(\d+)\s*k\b", folded)
+        m_max_k = re.search(r"(?:duoi|khong qua|toi da|<=|<|tam|khoang|under|below)\s*(\d+)\s*(?:k|nghin|ngan)\b", folded)
         if m_max_k:
             max_p = int(m_max_k.group(1)) * 1000
         elif re.search(r"\b(gia re|binh dan|hoc sinh|sinh vien|tiet kiem|budget friendly|affordable)\b", folded):
             max_p = 350_000
 
     # Min price: "tren 500k"
-    m_min_k = re.search(r"(?:tren|tu|>=|>|over)\s*(\d+)\s*k\b", folded)
+    m_min_k = re.search(r"(?:tren|tu|>=|>|over)\s*(\d+)\s*(?:k|nghin|ngan)\b", folded)
     if m_min_k and max_p is None:
         min_p = int(m_min_k.group(1)) * 1000
 
@@ -538,11 +538,16 @@ def parse_product_query(
     folded = kb.fold_vietnamese(message)
     pq = ParsedProductQuery()
 
-    # Categories
+    # Categories ('kem dưỡng mắt' contains 'kem dưỡng' -> strip moisturizer when eye_cream matched on eye phrase)
     for cat, cues in CATEGORY_CUES:
         if has_cue(list(cues), folded):
             if cat not in pq.categories:
                 pq.categories.append(cat)
+    if Category.eye_cream in pq.categories and Category.moisturizer in pq.categories:
+        without_eye = re.sub(r"\b(?:kem duong mat|duong mat|kem mat)\b", " ", folded)
+        moist_cues = next(list(cues) for cat, cues in CATEGORY_CUES if cat == Category.moisturizer)
+        if not has_cue(moist_cues, without_eye):
+            pq.categories.remove(Category.moisturizer)
 
     # Explicit texture cues ("dạng gel", "kết cấu kem", ...)
     for tex, cues in TEXTURE_CUES:
@@ -582,7 +587,7 @@ def parse_product_query(
     # Skin type (message overrides profile; guard 'da đầu' scalp vs 'da dầu' oily skin)
     folded_face = re.sub(r"\bda\s+đầu\b", " ", message.lower())
     folded_face = kb.fold_vietnamese(folded_face)
-    if re.search(r"\b(da dau|nhon|oily)\b", folded_face):
+    if re.search(r"\b(da dau|nhon|oily|grease[- ]?prone|greasy)\b", folded_face):
         pq.skin_type = SkinType.oily
     elif re.search(r"\b(da kho|dry skin|dry)\b", folded_face):
         pq.skin_type = SkinType.dry
@@ -597,17 +602,18 @@ def parse_product_query(
     pq.min_price, pq.max_price = _extract_price_bounds(folded)
 
     # Free-from / exclude flags from text + profile
-    if re.search(r"\b(khong huong lieu|khong mui|fragrance[- ]?free|unscented)\b", folded) or (
-        profile and profile.avoid_fragrance
-    ):
+    if re.search(
+        r"\b(khong (?:chua )?(?:huong lieu|mui thom|mui|chat tao mui)|fragrance[- ]?free|unscented)\b",
+        folded,
+    ) or (profile and profile.avoid_fragrance):
         pq.exclude_flags.append("fragrance")
-    if re.search(r"\b(khong con|alcohol[- ]?free)\b", folded):
+    if re.search(r"\b(khong (?:chua )?con|alcohol[- ]?free|bo het.*con kho|loai bo.*con kho|tranh.*con kho)\b", folded):
         pq.exclude_flags.append("drying_alcohol")
-    if re.search(r"\b(khong tinh dau|essential oil[- ]?free)\b", folded):
+    if re.search(r"\b(khong (?:chua )?tinh dau|essential oil[- ]?free)\b", folded):
         pq.exclude_flags.append("essential_oil")
-    if re.search(r"\b(khong sls|khong sulfate|sulfate[- ]?free)\b", folded):
+    if re.search(r"\b(khong (?:chua )?(?:chat tay rua )?(?:sls|sulfate)|sulfate[- ]?free)\b", folded):
         pq.exclude_flags.append("harsh_surfactant")
-    if re.search(r"\b(khong bit tac|non[- ]?comedogenic)\b", folded):
+    if re.search(r"\b(khong (?:chua )?bit tac|non[- ]?comedogenic)\b", folded):
         pq.exclude_flags.append("comedogenic")
 
     if re.search(r"\b(diu nhe|nhay cam|sensitive|lanh tinh|em diu)\b", folded) or (
@@ -632,7 +638,7 @@ def parse_product_query(
             "co gay bit tac",
             "co gay mun",
             "co con khong",
-            "con kho",
+            "co con kho",
             "co huong lieu",
             "gia bao nhieu",
             "bao nhieu tien",
@@ -1059,8 +1065,11 @@ def handle_product_query(
     # --- MODE A: Specific Product Full-INCI Audit / Head-to-Head Comparison (Cách 3) ---
     by_id = {p.id: p for p in all_products}
     pinned = [by_id[pid] for pid in (pinned_product_ids or []) if pid in by_id]
+    is_filtered_catalog_search = not pq.brands and (pq.max_price is not None or bool(pq.exclude_flags))
     if pinned or (
-        (pq.brands or len(pq.raw_terms) >= 2) and (pq.is_audit_or_review or pq.is_compare or pq.is_combine_check)
+        not is_filtered_catalog_search
+        and (pq.brands or len(pq.raw_terms) >= 2)
+        and (pq.is_audit_or_review or pq.is_compare or pq.is_combine_check)
     ):
         matched = pinned or _match_specific_products(all_products, pq)
         if matched:

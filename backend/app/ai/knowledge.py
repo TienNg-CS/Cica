@@ -57,6 +57,7 @@ ACTIVE_ALIASES: list[tuple[str, int]] = [
     ("melasyl", 24),
     ("hyaluronic", 25),
     ("ha", 25),
+    ("peptides", 26),
     ("peptide", 26),
     ("egf", 26),
     ("panthenol", 27),
@@ -130,15 +131,16 @@ ACTIVE_ALIASES: list[tuple[str, int]] = [
 PREGNANCY_PATTERNS = [
     r"\bmang thai\b", r"\bco bau\b", r"\bme bau\b", r"\bdang bau\b", r"\bmang bau\b", r"\bco em be\b",
     r"\bco thai\b(?!\s+do\b)",  # not 'có thái độ'
+    r"\bthai ky\b", r"\btam ca nguyet\b", r"\btrimester\b",
     r"\bbau (?:duoc )?\d+ (?:thang|tuan)\b", r"\bsap sinh\b",
     r"\bbau bi\b", r"\b(?:luc|khi|trong luc|thoi gian|thoi ky|dang) (?:mang )?bau\b",
-    r"\bcho con bu\b", r"\bem be.*bu\b", r"\bpregnant\b", r"\bpregnancy\b",
+    r"\bcho con bu\b", r"\bnuoi con bang sua me\b", r"\bem be.*bu\b", r"\bpregnant\b", r"\bpregnancy\b",
     r"\bexpecting a (?:baby|child)\b", r"\bbreast ?feeding\b", r"\bnursing\b",
 ]
 # 'mình không mang thai' / 'I am not pregnant' must not stop the conversation.
 NEGATED_PREGNANCY = (
     r"\b(?:khong|ko|chua|not)\s+(?:he\s+|phai\s+(?:la\s+)?|dang\s+)?"
-    r"(?:mang thai|mang bau|co thai|co bau|bau|cho con bu|pregnant|breast ?feeding|nursing)\b"
+    r"(?:mang thai|mang bau|co thai|co bau|bau|thai ky|cho con bu|nuoi con bang sua me|pregnant|breast ?feeding|nursing)\b"
 )
 SEVERE_ACNE_PATTERNS = [
     r"\bmun nang\b", r"\bmun boc\b", r"\bmun cuc\b", r"\bmun viem nang\b",
@@ -174,7 +176,8 @@ LESION_PATTERNS = [
 
 INTERACTION_CUES = [
     "dung chung", "xai chung", "boi chung", "thoa chung", "xai cung", "boi cung",
-    "ket hop", "xung dot", "mix", "chung voi", "cung luc", "cung buoi",
+    "chung vs", "chung voi", "ket hop", "xung dot", "mix", "cung luc", "cung buoi",
+    "cung 1 toi", "cung mot toi", "cung 1 buoi", "cung mot buoi",
     "co hop khong", "duoc khong", "xong boi", "together", "combine", "conflict", "layer",
     "same routine", "same time", "use it with", "use with", "alongside", "mix with", "pair with",
 ]
@@ -203,11 +206,12 @@ ROUTINE_EXPLICIT_CUES = [
 # when it names a skin type or goal; it should not silently turn into a generated routine.
 QUESTION_CUES = [
     "la sao", "the nao", "lam sao", "lam gi", "tai sao", "vi sao", "co nen", "co can", "co phai", "khac gi",
+    "may buoc", "buoc nao", "nhung buoc nao", "hay da kho", "hay thieu nuoc", "co hai",
     "how ", "what ", "why ", "is my ", "should i ", "do i ", "can i ", " vs ", "difference",
     " bao nhieu ", " khi nao ", " kieu gi ", " cho nao ", " duoc khong ", " la gi ",
 ]
 # Vietnamese questions are often typed without '?'; they end in one of these words.
-QUESTION_ENDINGS = ("khong", "ko", "sao", "gi", "nao", "chua", "nhi")
+QUESTION_ENDINGS = ("khong", "ko", "k", "sao", "gi", "nao", "chua", "nhi")
 
 EDUCATIONAL_QA_CUES = [
     "tai sao", "vi sao", "phan biet", "khac gi", "khac nhau", "la gi", "tac dung",
@@ -348,7 +352,7 @@ PRODUCT_SEEKING_CUES = [
     "nao", "loai nao", "chai nao", "goi y", "de xuat", "tim", "mua", "nen mua", "nen chon", "chon",
     "cho da", "duoi", "tam gia", "gia re", "re", "tot nhat", "best", "recommend", "suggest",
     "find", "buy", "under", "cheap", "affordable", "for oily", "for dry", "for sensitive",
-    "for combination", "for acne", "for my skin",
+    "for combination", "for acne", "for my skin", "show me", "available", "suited for",
 ]
 # Explicit shopping cues for active-only queries without a category noun ('Các PDRN hợp với mình', 'Gợi ý BHA cho da dầu')
 ACTIVE_PRODUCT_SEEKING_CUES = [
@@ -358,11 +362,13 @@ ACTIVE_PRODUCT_SEEKING_CUES = [
 ]
 # Words that turn the message back into a knowledge question about the category.
 PRODUCT_SEARCH_BLOCKERS = [
-    "tai sao", "vi sao", "phan biet", "khac gi", "khac nhau", "la gi", "tac dung", "cach dung",
-    "cach", "thu tu", "bao lau", "co can", "co nen", "truoc hay sau", "nen lam gi", "the nao",
-    "lam sao", "co hai khong", "tot hay xau", "chi so", "bao nhieu lop", "khi nao", "luc nao",
-    "bao nhieu la du", "may lan", "bao nhieu lan", "thoa lai", "boi lai", "2 ngon tay", "vi sao",
-    "dau hieu", "de biet", "doc bang thanh phan", "can tranh", "la do",
+    "tai sao", "vi sao", "phan biet", "khac gi", "khac nhau", "su khac biet", "la gi", "tac dung", "cach dung",
+    "cach", "thu tu", "bao lau", "co can", "co nen", "co can tranh", "co nen tranh", "co hai", "co hop",
+    "truoc hay sau", "nen lam gi", "the nao", "lam sao", "tot hay xau", "chi so", "bao nhieu lop",
+    "khi nao", "luc nao", "bao nhieu la du", "may lan", "bao nhieu lan", "thoa lai", "boi lai", "2 ngon tay",
+    "dau hieu", "de biet", "doc bang thanh phan", "trong bang thanh phan", "can tranh", "la do",
+    "do ph", "ph cao", "khong biet day la", "uu tien hoat chat nao", "nhom hoat chat", "quy trinh cham",
+    "slugging", "cetyl alcohol", "cetearyl alcohol",
     "routine", "chu trinh", "skin cycling", "len lich",
     "why", "what is", "how to", "how long", "how much", "difference", "before or after",
 ]
@@ -386,7 +392,7 @@ _POST_APPLY_SYMPTOM_RE = re.compile(
 )
 # Two kinds of a product set against each other ('kcn vật lý vs hóa học cái nào tốt hơn') ask how
 # they differ, not for products.
-_KIND = r"(?:vat ly|hoa hoc|lai|vo co|huu co|physical|chemical|mineral|hybrid|dang gel|dang kem|gel|cream|lotion)"
+_KIND = r"(?:vat ly|hoa hoc|lai|vo co|huu co|physical|chemical|mineral|hybrid|dang gel|dang kem|dang dau|dang nuoc|nuoc micellar|micellar|dau tay trang|nuoc tay trang|gel|cream|lotion)"
 _KIND_COMPARE_RE = re.compile(rf"\b{_KIND}\b\s+(?:vs|voi|hay|hoac|or|versus|va|and)\s+{_KIND}\b")
 _NAO_NOT_WHICH = re.compile(
     r"\b(?:khi|luc|the|nao cung|bao gio|thanh phan|hoat chat|chat|nguyen nhan|ly do|cho|buoc|phan|giai doan|muc do|vung)\s+nao\b"
@@ -472,9 +478,10 @@ def is_product_search(text: str, signals: dict[str, Any]) -> bool:
         ):
             return True
         # Asking about a product category of a specific brand ('Cậu biết sửa rửa mặt bibola hong', 'Sửa rửa mặt của bibala á cậu')
+        # Exclude 'hàng xóm' / 'hàng ngày' so 'hang' only matches 'hãng' (brand).
         if (
             not has_cue(EDUCATIONAL_QA_CUES, folded)
-            and re.search(r"\b(?:biet|co biet|cua|hang|brand)\b", folded)
+            and re.search(r"\b(?:biet|co biet|cua|brand)\b|\bhang\b(?!\s+(?:xom|ngay|tuan|thang|nam)\b)", folded)
         ):
             return True
         return False
@@ -572,20 +579,20 @@ def detect_owned_and_negated_actives(text: str) -> tuple[list[int], list[int]]:
 # A negation right before the term ('không mang thai', 'không phải mụn bọc hay mụn nang', 'not pregnant').
 # Anything uncertain ('không biết có phải mụn nang không') still stops: when unsure, see a doctor.
 _NEGATION_BEFORE = re.compile(
-    r"(?<![a-z0-9])(?:khong phai la|khong phai|khong con|khong|chua tung|chua|not|no longer|never)"
-    r"\s+(?:(?:dang|bi|co|la|phai|con|minh|toi|em|da|bao gio|been|be|currently|mun\s+boc|mun\s+an|hay|hoac|va|ma\s+chi)\s+){0,5}$"
+    r"(?<![a-z0-9])(?:khong phai la|khong phai|khong con|khong he|khong|chua tung|chua|not|no longer|never)"
+    r"\s+(?:(?:he|benh|dang|bi|co|la|phai|con|minh|toi|em|da|bao gio|been|be|currently|mun\s+boc|mun\s+an|cham|vay\s+nen|hay|hoac|va|ma\s+chi)\s+){0,6}$"
 )
 _PAST_RESOLVED_BEFORE = re.compile(
-    r"(?<![a-z0-9])(?:tung bi|truoc day|hoi xua|hoi nam ngoai|nam ngoai|truoc kia|da tung)\s+(?:co\s+|bi\s+)?(?:[a-z0-9]+\s+){0,3}$"
+    r"(?<![a-z0-9])(?:tung bi|truoc day|hoi xua|hoi nam ngoai|nam ngoai|truoc kia|da tung|da ngung(?:\s+uong|\s+dung)?|ngung\s+uong|dung\s+uong)\s+(?:co\s+|bi\s+)?(?:[a-z0-9]+\s+){0,3}$"
 )
 _RESOLVED_AFTER = re.compile(
     r"^\s*(?:[a-z0-9]+\s+){0,4}(?:nhung\s+(?:gio\s+)?(?:da\s+)?(?:het|khoi)|da\s+(?:het|khoi)|het\s+roi|khoi\s+roi|khoi\s+han|(?:gio\s+)?(?:da\s+)?(?:sinh(?:\s+xong|\s+roi)?|cai\s+sua|ngung\s+cho\s+con\s+bu|het\s+cho\s+con\s+bu))\b"
 )
 _THIRD_PERSON_BEFORE = re.compile(
-    r"(?<![a-z0-9])(?:(?:em|chi|anh|ban|vo|chong|me)(?:\s+(?:gai|trai|dau|re))?(?:\s+minh|\s+toi)?|co\s+ay|chi\s+ay|ban\s+ay)(?:\s+(?:dang|moi|cung|bi))*\s+$"
+    r"(?<![a-z0-9])(?:(?:em|chi|anh|ban|vo|chong|me)(?:\s+(?:gai|trai|dau|re|hang\s+xom|dong\s+nghiep))?(?:\s+nha)?(?:\s+minh|\s+toi)?|co\s+ay|chi\s+ay|ban\s+ay|hang\s+xom(?:\s+nha\s+minh)?)(?:\s+(?:dang|moi|cung|bi))*\s+$"
 )
 _SELF_CONTRAST_CLAUSE = re.compile(
-    r"\b(?:con\s+(?:minh|toi)|minh\s+(?:chi|thi)|toi\s+(?:chi|thi))\b"
+    r"\b(?:con\s+(?:ban\s+than\s+)?(?:minh|toi|em)|ban\s+than\s+(?:minh|toi|em)|minh\s+(?:chi|thi)|toi\s+(?:chi|thi))\b"
 )
 
 
@@ -920,7 +927,9 @@ _DIET_PASSAGE_TERMS = re.compile(
 
 
 def asks_about_ingestion(text: str) -> bool:
-    return _INGESTION_CUES.search(fold_vietnamese(text)) is not None
+    # Past/current oral medication ('ngưng uống isotretinoin') is not a diet/supplement question.
+    cleaned = re.sub(r"\b(?:da\s+)?(?:ngung|dung)?\s*uong\s+(?:thuoc\s+)?isotretinoin\b", " ", fold_vietnamese(text))
+    return _INGESTION_CUES.search(cleaned) is not None
 
 
 def is_diet_passage(content: str) -> bool:
@@ -958,6 +967,10 @@ def is_chitchat(text: str, mentioned_actives: list[int], signals: dict[str, Any]
 def infer_doc_types(text: str, intent: str, mentioned_actives: list[int]) -> set[str] | None:
     """Infer target KB `doc_type` metadata filter(s) for high-precision Hybrid RAG retrieval."""
     folded = fold_vietnamese(text)
+    # Post-procedure clinic recovery (microneedling, laser, chemical peel) has a dedicated playbook in KB-RTN-03
+    # even when the user asks about cleansers or sunscreen during recovery days.
+    if has_cue(["lan kim", "sau laser", "sau peel", "sau thu thuat", "di laser", "di peel", "microneedling"], folded):
+        return {"routine_frameworks"}
     scores: dict[str, int] = {}
     for dtype, cues in DOC_TYPE_CUES.items():
         hit = sum(1 for c in cues if has_cue([c], folded))
@@ -978,7 +991,7 @@ def infer_doc_types(text: str, intent: str, mentioned_actives: list[int]) -> set
 
 
 _TRAILING_VOCATIVES = frozenset(
-    {"cau", "ban", "cica", "bot", "ad", "shop", "em", "anh", "chi", "nha", "nhe", "a", "vay", "the", "ha", "hen", "oi"}
+    {"cau", "ban", "cica", "bot", "ad", "shop", "em", "anh", "chi", "mn", "mng", "nha", "nhe", "a", "vay", "z", "v", "the", "ha", "hen", "oi", "thui", "thoi"}
 )
 
 
@@ -1026,8 +1039,12 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     # never facial routine_advisory or product_handoff. Note: unaccented 'da dau' is ambiguous with 'da dầu',
     # so only unambiguous unaccented hair/scalp terms are matched on folded text.
     is_scalp_query = bool(
-        re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội)\b", text.lower())
-        or re.search(r"\b(?:dau\s+goi|tri\s+gau|nam\s+da\s+dau|rung\s+toc|toc\s+bet|shampoo|dandruff|scalp)\b", folded)
+        re.search(r"\b(?:da\s+đầu|gàu|nấm\s+da\s+đầu|rụng\s+tóc|dầu\s+gội|dầu\s+xả|tóc\s+tẩy|chẻ\s+ngọn)\b", text.lower())
+        or re.search(
+            r"\b(?:dau\s+goi|dau\s+xa|u\s+toc|toc\s+tay|toc\s+kho\s+xo|che\s+ngon|tri\s+gau|nam\s+da\s+dau|"
+            r"rung\s+toc|toc\s+bet|shampoo|conditioner|hair\s+mask|dandruff|scalp|split\s+ends)\b",
+            folded,
+        )
     ) and not re.search(
         r"\b(?:da\s+mat|kcn|kem\s+chong\s+nang|serum|retinol|bha|aha)\b", folded
     )
@@ -1055,6 +1072,23 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
     )
     if has_explicit_routine and not has_skincare_context:
         has_explicit_routine = False
+    # Educational / informational questions *about* a routine ('cách dùng ... trong routine',
+    # 'đắp ở bước nào trong chu trình', 'adjust my skincare routine during winter', 'tuổi dậy thì
+    # giữ tối giản những bước nào', 'nam giới có cần xây dựng chu trình...') belong to knowledge_qa,
+    # NOT routine_advisory (which is strictly for requests to build a personal routine frame).
+    is_routine_knowledge_q = bool(
+        re.search(
+            r"\b(?:buoc nao|nhung buoc nao|may buoc|dieu chinh|adjust|trong routine|trong chu trinh|"
+            r"rai lich|lam quen|co can xay dung|co can chu trinh|cach dung|nhu the nao|ra sao)\b",
+            folded,
+        )
+    )
+    if has_explicit_routine and is_routine_knowledge_q and not has_cue(
+        ["tu van routine", "len routine", "xay dung routine", "recommend a routine", "minimal routine", "len lich skin cycling"],
+        folded,
+    ):
+        has_explicit_routine = False
+
     # Clinical allergy / barrier / active-substitution / climate questions
     # ("Nếu không dùng BHA thì dùng gì cậu", "Nếu dị ứng Aspirin hoặc vỡ hàng rào thì dùng gì", "Thời tiết nóng ẩm thì cần làm gì")
     # contain generic 'dùng gì' but are educational clinical Q&A, NOT a request to spawn a full AM/PM Routine Builder.
@@ -1068,14 +1102,24 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
         has_explicit_routine = False
     has_audit_cue = has_cue(PRODUCT_AUDIT_EXPLICIT_CUES, folded)
     has_product_cue = has_cue(PRODUCT_HANDOFF_CUES, folded) or has_cue(_catalog_brand_cues(), folded)
-    # General INCI reading education ('Đọc bảng thành phần cần tránh chất kích ứng nào?') is knowledge_qa,
-    # NOT a branded product audit, when no specific product/brand is named.
-    if has_audit_cue and has_cue(["doc bang thanh phan", "nhom chat de kich ung"], folded):
+    # General INCI reading education ('Đọc bảng thành phần cần tránh chất kích ứng nào?') or
+    # method questions mentioning Vaseline ('slugging bằng vaseline có hợp da dầu mụn không')
+    # are knowledge_qa, NOT a branded product audit.
+    if has_audit_cue and has_cue(
+        ["doc bang thanh phan", "nhom chat de kich ung", "trong bang thanh phan", "tren bang thanh phan", "cetyl alcohol", "cetearyl alcohol", "con beo"],
+        folded,
+    ):
         has_audit_cue = False
+        has_product_cue = False
+    if has_product_cue and not has_audit_cue and has_cue(
+        ["slugging", "su khac biet", "trong bang thanh phan", "cetyl alcohol", "cetearyl alcohol"],
+        folded,
+    ):
         has_product_cue = False
 
     # 1. Two+ actives + interaction cue -> Pairwise interaction check
-    if len(mentioned_actives) >= 2 and has_interaction_cue:
+    #    (unless the user is asking a long conceptual question about biotech mechanisms / INCI comparison)
+    if len(mentioned_actives) >= 2 and has_interaction_cue and not has_cue(["co che gi", "khac gi"], folded):
         return "interaction_qa"
 
     # 2. Branded products / explicit INCI/routine audit -> Hand off cleanly to Routine Builder
@@ -1084,7 +1128,14 @@ def classify_intent(text: str, mentioned_actives: list[int], signals: dict[str, 
 
     # 3. Two+ actives + comparison cue (and NOT asking for full routine or PAO/storage) -> Active comparison Q&A
     is_storage_pao = has_cue(["pao", "bao quan", "han su dung", "bien chat"], folded)
-    if len(mentioned_actives) >= 2 and has_compare_cue and not has_explicit_routine and not is_storage_pao:
+    is_category_concept_compare = has_cue(["chat hut am", "humectant", "chat khoa am", "occlusive", "emollient"], folded)
+    if (
+        len(mentioned_actives) >= 2
+        and has_compare_cue
+        and not has_explicit_routine
+        and not is_storage_pao
+        and not is_category_concept_compare
+    ):
         return "compare_qa"
 
     # 'Skin cycling là gì' / 'Nhịp Skin Cycling 4 đêm hoạt động thế nào' asks how a concept works.
