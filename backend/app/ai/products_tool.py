@@ -603,15 +603,15 @@ def parse_product_query(
 
     # Free-from / exclude flags from text + profile
     if re.search(
-        r"\b(khong (?:chua )?(?:huong lieu|mui thom|mui|chat tao mui)|fragrance[- ]?free|unscented)\b",
+        r"\b(khong (?:chua )?(?:huong lieu|mui thom|mui|chat tao mui)|fragrance[- ]?free|unscented|without fragrance|no fragrance)\b",
         folded,
     ) or (profile and profile.avoid_fragrance):
         pq.exclude_flags.append("fragrance")
-    if re.search(r"\b(khong (?:chua )?con|alcohol[- ]?free|bo het.*con kho|loai bo.*con kho|tranh.*con kho)\b", folded):
+    if re.search(r"\b(khong (?:chua )?con|alcohol[- ]?free|without alcohol|no alcohol|bo het.*con kho|loai bo.*con kho|tranh.*con kho)\b", folded):
         pq.exclude_flags.append("drying_alcohol")
-    if re.search(r"\b(khong (?:chua )?tinh dau|essential oil[- ]?free)\b", folded):
+    if re.search(r"\b(khong (?:chua )?tinh dau|essential oil[- ]?free|without essential oils?)\b", folded):
         pq.exclude_flags.append("essential_oil")
-    if re.search(r"\b(khong (?:chua )?(?:chat tay rua )?(?:sls|sulfate)|sulfate[- ]?free)\b", folded):
+    if re.search(r"\b(khong (?:chua )?(?:chat tay rua )?(?:sls|sulfate)|sulfate[- ]?free|without sulfates?)\b", folded):
         pq.exclude_flags.append("harsh_surfactant")
     if re.search(r"\b(khong (?:chua )?bit tac|non[- ]?comedogenic)\b", folded):
         pq.exclude_flags.append("comedogenic")

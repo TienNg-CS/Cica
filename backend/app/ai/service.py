@@ -1306,8 +1306,8 @@ _CRAG_SOFT_SKIN_CUES = (
 
 
 _OUT_OF_SCOPE_NON_SKINCARE_RE = re.compile(
-    r"\b(?:dau goi|dau xa|u toc|toc tay|toc kho xo|che ngon|tri gau|rung toc|shampoo|conditioner|hair mask|dandruff|scalp|"
-    r"tiem filler|filler|botox|nang mui|cat mi|don cam|hut mo|phau thuat tham my)\b"
+    r"\b(?:dau goi|dau xa|u toc|duong toc|toc tay|toc nhuom|toc kho xo|che ngon|tri gau|rung toc|shampoo|conditioner|hair mask|dandruff|scalp|"
+    r"tiem filler|filler|botox|cang chi|nang co|tiem meso|nang mui|cat mi|don cam|hut mo|phau thuat tham my)\b"
 )
 
 
@@ -2442,6 +2442,15 @@ def _detect_compound_tools(message: str, mentioned_now: list[int]) -> list[str]:
         tools.append("interaction_matrix")
 
     wants_knowledge = any(cue in folded for cue in _AGENT_KNOWLEDGE_CUES)
+    # Hypothetical side-effect question about combining two actives ('Dùng BHA chung với BPO có dễ gây bong tróc kích ứng không?')
+    # is a single pairwise interaction question, not a multi-tool compound query (unlike 'Da mình đang bong rát ... và gợi ý ...').
+    if (
+        wants_interaction
+        and wants_knowledge
+        and re.search(r"\bco\s+(?:de\s+)?gay\b", folded)
+        and not has_cue(["dang bong", "dang bi", "cach phuc hoi", "cach xu ly", "tai sao", "vi sao"], folded)
+    ):
+        wants_knowledge = False
     if wants_knowledge:
         tools.append("pubmed_rag")
 

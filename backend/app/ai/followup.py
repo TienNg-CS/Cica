@@ -35,11 +35,11 @@ _GENERIC_WORDS = frozenset(
     hai ba bon nam mot ket hop chung cung luc ok oke okay gium giup so sanh review gia huong lieu
     con nao ay kia nay do day vang uh um muon thich thay biet hoi them nhanh lau cham kieu dang
     gel kem sua nuoc ok mat ngung bo dung lai tiep truong hop thay the binh thuong
-    tranh nhung thanh phan chat loc bo het thoi trong may goi y em hoan toan nhan tao bay hoi hang ngay o tren so
+    tranh nhung thanh phan chat loc bo het thoi trong may goi y em hoan toan nhan tao bay hoi hang ngay o tren so giu nguyen nhu cau
     is it can i use in the morning night what about how long much does do with for my skin ok safe
     cheaper one which second first third last this that a an to and or of should will be are too
     more less often times day week any there instead then so also still yes
-    under below over around about than price budget cost costs vnd ones options something got have has
+    under below over around about than price budget cost costs vnd ones options choices something got have has
     """.split()
 )
 # Words that describe skin: they narrow a question, they are not its topic ('Da nhạy cảm dùng được không?').
