@@ -424,7 +424,7 @@ def test_new_classes_in_scoring(catalog):
 
 def test_every_table_active_maps_to_a_class():
     from app.ai.products_tool import SOLVER_ID_TO_ACTIVE_CLASS
-    from app.ai.solver import ACTIVE_ID_TO_CLASS
+    from app.ai.active_kb import ACTIVE_ID_TO_CLASS
 
     for aid in (20, 24, 38, 41, 42, 43, 46, 48, 50, 52, 54, 55):
         assert aid in ACTIVE_ID_TO_CLASS and ACTIVE_ID_TO_CLASS[aid] == SOLVER_ID_TO_ACTIVE_CLASS[aid]

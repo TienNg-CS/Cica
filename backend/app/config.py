@@ -79,7 +79,6 @@ class Settings:
     # auto (cohere -> jina -> openrouter if AI_RERANK_ENABLED=true -> off) | openrouter | cohere | jina | llm | off
     ai_rerank_provider: str = os.getenv("AI_RERANK_PROVIDER", "auto").strip().lower()
     ai_rerank_model: str = os.getenv("AI_RERANK_MODEL", "").strip()
-    ai_routine_builder_enabled: bool = os.getenv("AI_ROUTINE_BUILDER_ENABLED", "false").lower() in ("1", "true", "yes")
     # AI chat answers that may use paid model calls, for everyone together, in any 24 hours.
     ai_chat_llm_per_day: int = int(os.getenv("AI_CHAT_LLM_PER_DAY", "500"))
     label_reads_per_day: int = int(os.getenv("LABEL_READS_PER_DAY", "20"))

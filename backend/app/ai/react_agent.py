@@ -29,7 +29,7 @@ from .. import repository, user_products
 from .knowledge import detect_actives, infer_doc_types, lookup_interactions
 from .products_tool import handle_product_query
 from .rag_store import CROSS_ENCODER_PROVIDERS, HybridRagStore, cross_encoder_rerank, is_unaccented_or_teencode_vi, resolve_rerank_provider
-from .solver import KnowledgeBase
+from .active_kb import KnowledgeBase
 
 log = logging.getLogger(__name__)
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"

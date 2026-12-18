@@ -5,8 +5,7 @@ prices, textures, WebP thumbnails, and direct Shopee URLs) WITHOUT embedding vol
 catalog data into the RAG vector store:
   1. Live DB Product Search & Recommendation (category, brand, active, price, skin type,
      free-from flags, and automatic user Profile allergen/avoid filtering).
-  2. Automatic Real-Product Suggestions attached to each step of CP-SAT Routine Cards.
-  3. Full-INCI Single-Product Review & Multi-Product Head-to-Head Comparison + Conflict Audit.
+  2. Full-INCI Single-Product Review & Multi-Product Head-to-Head Comparison + Conflict Audit.
 """
 
 from __future__ import annotations
@@ -19,10 +18,10 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import catalog, labels as L, repository
+from .. import catalog, labels as L
 from ..db import ProductRow
 from ..i18n import Lang, T
-from ..models import ActiveClass, AllergenGroup, Category, Makeup, Product, Profile, Sensitivity, SkinType, Texture
+from ..models import ActiveClass, Category, Makeup, Product, Profile, Sensitivity, SkinType, Texture
 from ..repository import _to_model, localized_name, localized_size
 from ..scoring import allergens, analyze, kb
 from ..scoring.allergens import Avoid
@@ -31,7 +30,6 @@ from ..scoring.table import TABLE_ID_TO_CLASS
 from .knowledge import COMPARE_CUES, INTERACTION_CUES, detect_actives, has_cue
 from .ml_dupe_finder import get_dupe_index, is_dupe_query
 from .product_semantic import get_product_semantic_ranker
-from .solver import LT_TO_CATEGORY
 
 # ---------------------------------------------------------------------------
 # Mappings between natural language, 55-active IDs, LT codes, and DB Enums
@@ -59,11 +57,11 @@ TEXTURE_CUES: list[tuple[Texture, tuple[str, ...]]] = [
     (Texture.balm, ("dang sap", "dang balm", "ket cau balm")),
 ]
 
-# Map 55-active solver IDs -> backend ActiveClass enum
-# The one mapping of the 55-active table (scoring/table.py), shared with the scorer and the solver.
+# Map the 55-active table ids (#1-#55) -> backend ActiveClass enum
+# The one mapping of the 55-active table (scoring/table.py), shared with the scorer and the AI.
 SOLVER_ID_TO_ACTIVE_CLASS: dict[int, ActiveClass] = TABLE_ID_TO_CLASS
 
-# Extra ActiveClass cues not represented in the 55-active solver CSV (e.g. Kojic Acid)
+# Extra ActiveClass cues not represented in the 55-active table (e.g. Kojic Acid)
 EXTRA_ACTIVE_CLASS_CUES: list[tuple[ActiveClass, tuple[str, ...]]] = [
     (ActiveClass.kojic_acid, ("kojic acid", "kojic dipalmitate", "kojic")),
     (ActiveClass.thiamidol, ("thiamidol", "isobutylamido thiazolyl resorcinol")),
@@ -1595,161 +1593,3 @@ def handle_product_query(
         "grounded_facts": "\n".join(lines),
         "fallback_reply": fallback_reply,
     }
-
-
-# ---------------------------------------------------------------------------
-# Feature 2: Attach Real Verified Products to Each CP-SAT Routine Step (Cách 2)
-# ---------------------------------------------------------------------------
-
-
-def _map_solver_skin(s: str) -> SkinType:
-    if s == "oily":
-        return SkinType.oily
-    if s == "dry":
-        return SkinType.dry
-    return SkinType.combination
-
-
-def _map_solver_sens(s: str) -> Sensitivity:
-    if s == "high":
-        return Sensitivity.high
-    if s == "med":
-        return Sensitivity.medium
-    return Sensitivity.low
-
-
-def attach_products_to_routine_card(
-    sessions: dict[str, list[dict[str, Any]]],
-    db_session: Session,
-    *,
-    profile: Profile | None = None,
-    solver_skin_type: str = "combo_oily",
-    solver_sensitivity: str = "med",
-    budget_vnd: int | None = None,
-    has_barrier_damage: bool = False,
-    has_fungal_acne: bool = False,
-    lang: Lang = "vi",
-) -> tuple[dict[str, list[dict[str, Any]]], int]:
-    """Attach 1–2 real verified catalog products to each routine step and compute estimated total VND."""
-    all_products = _load_all_products(db_session)
-    if not all_products:
-        return sessions, 0
-
-    skin_type = profile.skin_type if profile else _map_solver_skin(solver_skin_type)
-    sensitivity = profile.sensitivity if profile else _map_solver_sens(solver_sensitivity)
-    avoid = Avoid.of(profile) if profile else Avoid()
-    exclude_flags = ["fragrance"] if ((profile and profile.avoid_fragrance) or has_barrier_damage or sensitivity == Sensitivity.high) else []
-
-    # Pre-analyze catalog once for fast multi-step matching
-    analyzed_by_cat: dict[Category, list[tuple[Product, ProductAnalysis]]] = {}
-    clay_masks: list[tuple[Product, ProductAnalysis]] = []
-    for p in all_products:
-        if is_lip_care(p) or is_lash_care(p):
-            continue
-        a = _analyze_cached(p)
-        if is_mask(p):
-            if any(k in kb.fold_vietnamese(p.name) for k in ("dat set", "clay", "kaolin", "bentonite")) and not is_patch(p):
-                clay_masks.append((p, a))
-            continue
-        analyzed_by_cat.setdefault(p.category, []).append((p, a))
-
-    # Count distinct product slots to compute reasonable per-step budget guideline
-    unique_slots: set[tuple[str, int | None]] = set()
-    for steps in sessions.values():
-        for st in steps:
-            if st["lt"] in LT_TO_CATEGORY:
-                unique_slots.add((st["lt"], st.get("active_id")))
-    per_step_budget = int((budget_vnd / max(1, len(unique_slots))) * 1.35) if budget_vnd and budget_vnd > 0 else None
-
-    slot_cache: dict[tuple[str, int | None], list[dict[str, Any]]] = {}
-
-    def pick_for_step(lt: str, active_id: int | None) -> list[dict[str, Any]]:
-        key = (lt, active_id)
-        if key in slot_cache:
-            return slot_cache[key]
-        cat = LT_TO_CATEGORY.get(lt)
-        if cat is None:
-            slot_cache[key] = []
-            return []
-
-        target_cls = SOLVER_ID_TO_ACTIVE_CLASS.get(active_id) if active_id is not None else None
-        if lt == "LT16" and clay_masks:
-            pool = list(clay_masks)
-        else:
-            pool = list(analyzed_by_cat.get(cat, []))
-        # For treatment/serum steps with a specific active, search both serum and treatment categories
-        if cat in (Category.serum, Category.treatment) and target_cls is not None:
-            other = Category.treatment if cat == Category.serum else Category.serum
-            pool.extend(analyzed_by_cat.get(other, []))
-
-        # Hard-filter user allergies first
-        safe_pool = [(p, a) for p, a in pool if not (avoid and allergens.find(p, avoid))]
-        if not safe_pool:
-            safe_pool = pool
-
-        # If targeting a specific active class, filter to products containing it (fallback to full pool if none)
-        if target_cls is not None:
-            with_active = [(p, a) for p, a in safe_pool if target_cls in a.active_classes]
-            if with_active:
-                safe_pool = with_active
-
-        scored: list[tuple[int, dict[str, Any]]] = []
-        for p, a in safe_pool:
-            fit, reasons, warns = _score_product_fit(
-                p,
-                a,
-                profile,
-                skin_type=skin_type,
-                sensitivity=sensitivity,
-                avoid=avoid,
-                max_price=per_step_budget,
-                preferred_actives=[target_cls] if target_cls else None,
-                exclude_flags=exclude_flags,
-                gentle_preferred=sensitivity in (Sensitivity.medium, Sensitivity.high) or has_barrier_damage,
-                has_barrier_damage=has_barrier_damage,
-                has_fungal_acne=has_fungal_acne,
-                lang=lang,
-            )
-            scored.append(
-                (
-                    fit,
-                    to_product_card_dict(
-                        p,
-                        a,
-                        fit_score=fit,
-                        fit_reasons=reasons,
-                        allergen_warnings=warns,
-                        lang=lang,
-                        step_lt=lt,
-                    ),
-                )
-            )
-
-        scored.sort(key=lambda kv: (-kv[0], kv[1]["price_vnd"] or 9_999_999))
-        picks: list[dict[str, Any]] = []
-        seen_brands: set[str] = set()
-        for _, card in scored:
-            if card["brand"] in seen_brands and len(scored) > 2:
-                continue
-            seen_brands.add(card["brand"])
-            picks.append(card)
-            if len(picks) >= 2:
-                break
-        slot_cache[key] = picks
-        return picks
-
-    # Attach to every session step and sum unique top-1 picks for estimated routine cost
-    seen_top_ids: set[str] = set()
-    est_total = 0
-    for steps in sessions.values():
-        for st in steps:
-            picks = pick_for_step(st["lt"], st.get("active_id"))
-            st["suggested_products"] = picks
-            if picks:
-                top_id = picks[0]["id"]
-                if top_id not in seen_top_ids:
-                    seen_top_ids.add(top_id)
-                    if picks[0]["price_vnd"]:
-                        est_total += int(picks[0]["price_vnd"])
-
-    return sessions, est_total

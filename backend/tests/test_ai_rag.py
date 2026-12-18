@@ -18,7 +18,7 @@ from app.ai.service import (
     _keep_known_citations,
     handle_chat,
 )
-from app.ai.solver import load_kb
+from app.ai.active_kb import load_kb
 
 
 def _intent(text: str) -> str:
@@ -65,10 +65,9 @@ def test_explicit_routine_requests_still_build_a_routine():
     assert _intent("Routine tối giản cho người mới da dầu mụn") == "routine_advisory"
 
 
-def test_question_answered_from_documents_has_no_routine_card(client):
+def test_question_answered_from_documents_cites_them(client):
     body = client.post("/ai/chat", json={"message": "How do I repair a damaged skin barrier?"}).json()
     assert body["intent"] == "knowledge_qa"
-    assert body["routine_card"] is None and body["frame"] is None
     assert any(c["doc_id"].startswith("KB-TRBL-01") for c in body["citations"])
 
 
@@ -225,7 +224,7 @@ def test_descriptions_of_skin_still_get_a_routine(text):
 def test_what_does_it_do_is_a_question_not_a_routine_request():
     assert _intent("Collagen bôi có tác dụng gì?") != "routine_advisory"
     res = handle_chat(AiChatRequest(message="Collagen bôi có tác dụng gì?"), session=None)
-    assert res.intent == "active_qa" and res.routine_card is None
+    assert res.intent == "active_qa"
 
 
 def test_amounts_are_budgets_not_actives():
@@ -336,9 +335,9 @@ def test_questions_about_a_product_type_are_not_product_searches(text):
     assert _intent(text) != "product_handoff"
 
 
-def test_paused_routine_offers_next_steps_for_the_skin_type(client):
+def test_routine_request_offers_next_steps_for_the_skin_type(client):
     body = client.post("/ai/chat", json={"message": "Da mình là da dầu, muốn tư vấn routine"}).json()
-    assert body["intent"] == "routine_advisory" and body["routine_card"] is None
+    assert body["intent"] == "routine_advisory" and body["builder_handoff_url"] == "/builder"
     values = [o["value"] for o in body["inline_prompt"]["options"]]
     assert "Gợi ý sữa rửa mặt cho da dầu" in values
     # Each suggested step is itself answered by a product search.
@@ -477,19 +476,6 @@ def test_product_handoff_uses_message_fungal_and_barrier_flags(client):
     r_fa = client.post("/ai/chat", json={"message": "Tìm kem dưỡng cho da bị mụn nấm Malassezia"}).json()
     assert r_fa["intent"] == "product_handoff" and len(r_fa["products"]) >= 1
     assert all(p["texture"] != "oil" for p in r_fa["products"])
-
-
-def test_lt_to_category_matches_solver_and_picks_clay_for_lt16(client, monkeypatch):
-    from app.ai import products_tool, solver
-    from tests.test_ai import _enable_routine_builder
-
-    assert products_tool.LT_TO_CATEGORY == solver.LT_TO_CATEGORY
-    _enable_routine_builder(monkeypatch)
-    r = client.post(
-        "/ai/solve",
-        json={"active_goal": 6, "skin_type": "oily", "weather": "hot_humid", "sensitivity": "low", "experience": "pro", "level": 3},
-    ).json()
-    assert r["gate_action"] == "PROCEED"
 
 
 def test_medical_negation_past_tense_burns_scalp_and_redness_fixes(client):

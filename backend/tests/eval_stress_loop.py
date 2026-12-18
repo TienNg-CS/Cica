@@ -43,7 +43,7 @@ from app.ai import react_agent, service  # noqa: E402
 from app.ai.knowledge import classify_intent, detect_actives, detect_medical_stop, extract_profile_signals  # noqa: E402
 from app.ai.rag_store import get_rag_store  # noqa: E402
 from app.ai.service import AiChatRequest, ChatTurn, handle_chat, stream_chat_events  # noqa: E402
-from app.ai.solver import load_kb  # noqa: E402
+from app.ai.active_kb import load_kb  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.db import Base, ProductRow, UserRow, UserStateRow  # noqa: E402
 from app.models import Concern, Product, Profile, Routine, Sensitivity, SkinType, UserProductIn  # noqa: E402

@@ -32,7 +32,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { toast } from "sonner";
 
 import { AiProductCards } from "@/components/AiProductCards";
-import { AiRoutineCard } from "@/components/AiRoutineCard";
 import { AiSkinQuizDialog } from "@/components/AiSkinQuizDialog";
 import { CicaFloatingCompanion } from "@/components/CicaFloatingCompanion";
 import { Disclaimer } from "@/components/SiteChrome";
@@ -351,8 +350,6 @@ export function AiClient({
         role: "assistant",
         text: res.reply,
         hardStop: res.hard_stop,
-        routineCard: res.routine_card,
-        frame: res.frame,
         builderHandoffUrl: res.builder_handoff_url,
         interactions: res.interactions,
         citations: res.citations,
@@ -1032,12 +1029,6 @@ export function AiClient({
                           onToggleKey={(key) => setActiveCitationKey((prev) => (prev === key ? null : key))}
                           t={t}
                         />
-                      )}
-
-                      {m.routineCard && (
-                        <div className="w-full">
-                          <AiRoutineCard card={m.routineCard} frame={m.frame ?? null} />
-                        </div>
                       )}
 
                       {m.role === "assistant" && streamingMsgId !== m.id && (

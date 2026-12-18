@@ -15,7 +15,7 @@ import re
 from typing import Any
 
 from ..scoring.kb import fold_vietnamese
-from .solver import KnowledgeBase, load_kb
+from .active_kb import KnowledgeBase, load_kb
 
 ACTIVE_ALIASES: list[tuple[str, int]] = [
     ("tazarotene", 6),
