@@ -8,8 +8,6 @@ import type {
   AiFeedbackRequest,
   AiFeedbackResponse,
   AiMeta,
-  AiSolveRequest,
-  AiSolveResponse,
   AuthResponse,
   CatalogQuery,
   DeviceSession,
@@ -286,8 +284,6 @@ export const api = {
     }
     return finalResponse;
   },
-  aiSolve: (payload: AiSolveRequest, signal?: AbortSignal) =>
-    request<AiSolveResponse>("/ai/solve", { method: "POST", body: JSON.stringify(payload), signal }),
   aiFeedback: (payload: AiFeedbackRequest) =>
     request<AiFeedbackResponse>("/ai/feedback", { method: "POST", body: JSON.stringify(payload) }),
 

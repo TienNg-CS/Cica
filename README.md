@@ -6,7 +6,7 @@
 - **Công cụ build routine**: tìm sản phẩm (gõ không dấu vẫn tìm được), thêm vào buổi sáng/tối, sắp xếp thứ tự.
 - **Chấm điểm động**: đổi một sản phẩm hay một mục trong profile, điểm tính lại ngay, kèm lý do và cảnh báo.
 - **Tài khoản**: đăng ký / đăng nhập bằng email và mật khẩu; profile và routine được lưu theo tài khoản, mở trên máy khác vẫn còn.
-- **Trợ lý AI** (`/ai`): hỏi đáp có trích nguồn từ kho kiến thức (RAG) và lên khung routine bằng bộ giải OR-Tools CP-SAT; khung mở thẳng trong Routine builder qua `POST /frames`.
+- **Trợ lý AI** (`/ai`): hỏi đáp có trích nguồn từ kho kiến thức (RAG), kiểm tra tương tác hoạt chất, tìm và so sánh sản phẩm; yêu cầu lên routine được chuyển sang Routine builder.
 
 Phạm vi: chăm sóc da thông thường. Mang thai, cho con bú, thuốc da liễu kê đơn hoặc bệnh da nền nặng nằm ngoài phạm vi; app chỉ khuyến cáo gặp bác sĩ da liễu.
 
@@ -200,7 +200,7 @@ Trang `/ai` (`POST /ai/chat`) trả lời từ `backend/app/ai/`:
 - **Kho kiến thức**: 10 tài liệu markdown trong `data/kb_docs/` (chia theo mục `##`) và hồ sơ 55 hoạt chất. Mọi câu trả lời kèm nguồn `[DOC-…]` / `[ACT-…]`; câu hỏi ngoài chăm sóc da bị từ chối thay vì bịa.
 - **Tìm kiếm lai**: BM25 + n-gram ký tự (chạy offline, gõ không dấu vẫn tìm được), thêm embedding OpenRouter khi có key; trộn bằng Reciprocal Rank Fusion. Câu hỏi tiếng Anh được nối sang từ tiếng Việt của tài liệu.
 - **Tìm sản phẩm**: câu nhắc tới một loại sản phẩm kèm giá, loại da hoặc từ hỏi chọn ("Toner cho da nhạy cảm", "Có kem dưỡng ẩm nào dưới 200k không?", "Recommend a sunscreen for oily skin") được tìm trong kho 989 sản phẩm, lọc theo hồ sơ da và dị ứng. Câu hỏi kiến thức về loại sản phẩm đó ("kem chống nắng bôi mấy lần", "vật lý và hóa học khác nhau thế nào") vẫn trả lời từ tài liệu. Mặt nạ chỉ được gợi ý khi người dùng hỏi mặt nạ; "tẩy tế bào chết" chỉ trả sản phẩm tẩy da chết. Nếu model viết một giá hay thương hiệu không có trong dữ liệu kho thì câu trả lời bị thay bằng bản dựng sẵn.
-- **Lên routine**: mô tả làn da/mục tiêu (hoặc nói rõ "lên routine") thì bộ giải CP-SAT chọn hoạt chất và lịch skin cycling, kiểm 22 luật an toàn. Câu hỏi dạng "… là sao?", "how do I …" được trả lời từ tài liệu, không tự tạo routine. Tính năng này đang tạm đóng (`AI_ROUTINE_BUILDER_ENABLED=false`): khi đó `POST /ai/solve` trả 503, còn chat báo tạm đóng và đưa nút gợi ý sữa rửa mặt, kem dưỡng, kem chống nắng theo loại da người dùng đã nói.
+- **Lên routine**: khi người dùng xin lên routine, trợ lý mở Routine builder (nơi ghép sản phẩm và chấm điểm, `backend/app/scoring/`), kèm nút gợi ý sữa rửa mặt, kem dưỡng, kem chống nắng theo loại da người dùng đã nói. Câu hỏi dạng "… là sao?", "how do I …" được trả lời từ tài liệu.
 - Hỏi "Niacinamide là gì?" trả hồ sơ hoạt chất bằng lời dễ hiểu (mức Dịu/Tiêu chuẩn/Mạnh, có hợp da mụn nấm không). Mục "Nguồn trích dẫn (PubMed)" của tài liệu chỉ đứng đầu khi người dùng hỏi về nguồn hay nghiên cứu.
 - Mang thai/cho con bú, mụn nang, bệnh da nền: dừng và khuyên gặp bác sĩ. Câu phủ định ("mình không mang thai", "không phải mụn nang") không bị chặn; câu còn lưỡng lự ("không biết có phải mụn nang không") vẫn bị chặn.
 - **Hỏi nối tiếp trong cùng cuộc trò chuyện** (`backend/app/ai/followup.py`): trình duyệt gửi kèm 10 tin nhắn gần nhất (và id các sản phẩm đã hiện), không lưu gì giữa các cuộc trò chuyện. Câu ngắn không có chủ đề riêng được hiểu theo câu trước:
@@ -216,7 +216,6 @@ Không có key OpenRouter thì trợ lý vẫn chạy: trả nguyên đoạn tà
 | `AI_CHAT_MODEL` | `google/gemini-3.8-flash` | Model viết câu trả lời |
 | `AI_EMBEDDING_MODEL` | `google/gemini-embedding-2` | Để trống để chỉ dùng tìm kiếm offline. Lỗi embedding thì tự quay về offline và 10 phút sau mới thử lại (kể cả embedding của câu hỏi). Độ giống embedding chỉ được tính là bằng chứng khi câu hỏi có từ vựng chăm sóc da |
 | `AI_RERANK_ENABLED` | `false` | Cho model xếp lại thứ tự các đoạn tìm được |
-| `AI_ROUTINE_BUILDER_ENABLED` | `false` | Bật lại trợ lý tự lên routine (chat và `POST /ai/solve`) |
 | `AI_CHAT_LLM_PER_DAY` | `500` | Số câu trả lời được gọi model trong 24 giờ cho cả hệ thống (`/ai/chat` không cần đăng nhập); quá mức thì trả lời offline |
 
 Đánh giá chất lượng tìm kiếm: `cd backend && python tests/eval_rag_52.py` (bộ câu gốc, bộ câu diễn đạt khác + tiếng Anh, và câu lạc đề).

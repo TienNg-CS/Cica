@@ -29,7 +29,7 @@ class Experience(str, Enum):
 
 
 class Weather(str, Enum):
-    """Where the person spends most of the day. Same values as the AI advisor's solver."""
+    """Where the person spends most of the day. Same values as the AI advisor."""
 
     hot_humid = "hot_humid"
     ac_office = "ac_office"

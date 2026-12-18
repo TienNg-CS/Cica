@@ -301,7 +301,7 @@ def resolve_product_followup(
         parts.append(ctx.category_cue)
     if followup and ctx.topic_actives and not detect_actives(message):
         from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS
-        from .solver import load_kb
+        from .active_kb import load_kb
 
         kb = load_kb()
         # Only actives the catalog can filter by ('kem chống nắng' also reads as the UV-filter active).

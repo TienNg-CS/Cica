@@ -1,15 +1,4 @@
-"""Tests for the AI Skincare Advisor (7-Layer Hybrid RAG + OR-Tools CP-SAT + 407-pair KB + /frames handoff)."""
-
-
-def _enable_routine_builder(monkeypatch):
-    """Turn the paused AI routine builder back on for both the chat flow and the /ai/solve route."""
-    from dataclasses import replace
-
-    from app import main as app_main
-    from app.ai import service as ai_service
-
-    monkeypatch.setattr(ai_service, "settings", replace(ai_service.settings, ai_routine_builder_enabled=True))
-    monkeypatch.setattr(app_main, "settings", replace(app_main.settings, ai_routine_builder_enabled=True))
+"""Tests for the AI Skincare Advisor (7-Layer Hybrid RAG + 407-pair KB + Routine builder hand-off)."""
 
 
 def test_ai_meta(client):
@@ -33,8 +22,6 @@ def test_ai_chat_medical_hard_stops_including_history(client):
         body = r.json()
         assert body["hard_stop"] is True
         assert body["intent"] == "medical_stop"
-        assert body["frame"] is None
-        assert body["routine_card"] is None
 
     # Turn 2 follow-up after user said pregnant in Turn 1 MUST still hard-stop!
     r_hist = client.post(
@@ -78,7 +65,6 @@ def test_ai_chat_hybrid_rag_knowledge_and_refusal(client):
         assert r.status_code == 200
         body = r.json()
         assert body["intent"] == "knowledge_qa", f"Wrong intent for {q}: {body['intent']}"
-        assert body["routine_card"] is None
         assert any(expected_doc in c["doc_id"] for c in body["citations"]), f"Missing {expected_doc} in {body['citations']}"
 
     # Out-of-corpus refusal (anti-hallucination gate)
@@ -89,17 +75,14 @@ def test_ai_chat_hybrid_rag_knowledge_and_refusal(client):
     assert b_off["citations"] == []
 
 
-def test_ai_chat_product_handoff_and_tham_mun_bugfix(client, monkeypatch):
-    from dataclasses import replace
-    from app.ai import service as ai_service
-
+def test_ai_chat_product_handoff_and_routine_request_goes_to_the_builder(client):
     # Branded product audit -> product_handoff to Routine Builder
     r_prod = client.post("/ai/chat", json={"message": "Sữa rửa mặt CeraVe với BHA Paula's Choice dùng chung được không?"})
     assert r_prod.status_code == 200
     assert r_prod.json()["intent"] == "product_handoff"
     assert r_prod.json()["builder_handoff_url"] == "/builder"
 
-    # Default paused state: routine_advisory hands off cleanly to /builder without spawning a routine_card
+    # A routine request hands off to the Routine builder, with the basic product searches
     r_paused = client.post(
         "/ai/chat",
         json={"message": "Da mình hỗn hợp thiên khô, chữ T dầu 2 má khô, mình muốn mờ thâm mụn với ngân sách 1 triệu"},
@@ -107,77 +90,7 @@ def test_ai_chat_product_handoff_and_tham_mun_bugfix(client, monkeypatch):
     assert r_paused.status_code == 200
     b_paused = r_paused.json()
     assert b_paused["intent"] in ("routine_advisory", "knowledge_qa")
-    assert b_paused["routine_card"] is None
     assert b_paused["builder_handoff_url"] == "/builder"
-
-    # When re-enabled via config flag, "mờ thâm mụn" still solves for PIH (#9 / idx=8), NOT acne (#4 / idx=3)!
-    monkeypatch.setattr(ai_service, "settings", replace(ai_service.settings, ai_routine_builder_enabled=True))
-    r_pih = client.post(
-        "/ai/chat",
-        json={"message": "Da mình hỗn hợp thiên khô, chữ T dầu 2 má khô, mình muốn mờ thâm mụn với ngân sách 1 triệu"},
-    )
-    assert r_pih.status_code == 200
-    b_pih = r_pih.json()
-    assert b_pih["intent"] == "routine_advisory"
-    assert b_pih["routine_card"]["eff_goal_idx"] == 8  # #9 Thâm đen/nâu (PIH)
-    assert b_pih["frame"] is not None
-
-    fr = client.get(f"/frames/{b_pih['frame']['id']}")
-    assert fr.status_code == 200
-    assert fr.json()["source"] == "rag-cpsat"
-
-
-def test_ai_chat_negated_active_not_treated_as_existing(client, monkeypatch):
-    from dataclasses import replace
-    from app.ai import service as ai_service
-
-    monkeypatch.setattr(ai_service, "settings", replace(ai_service.settings, ai_routine_builder_enabled=True))
-    r = client.post(
-        "/ai/chat",
-        json={"message": "Da mình dầu, muốn trị mụn ẩn, mình đang dùng B5 nhưng dị ứng BHA không dùng được BHA"},
-    )
-    assert r.status_code == 200
-    card = r.json()["routine_card"]
-    for steps in card["sessions"].values():
-        assert all(s["active_id"] != 7 for s in steps), "Negated BHA (#7) leaked into routine!"
-    frame_res = client.get(f"/frames/{r.json()['frame']['id']}")
-    assert frame_res.status_code == 200
-    assert "bha" in frame_res.json()["profile"]["avoid_actives"]
-
-
-def test_ai_solve_fungal_acne_and_barrier(client, monkeypatch):
-    _enable_routine_builder(monkeypatch)
-    r1 = client.post(
-        "/ai/solve",
-        json={
-            "active_goal": 5,
-            "skin_type": "combo_oily",
-            "weather": "hot_humid",
-            "sensitivity": "med",
-            "experience": "mid",
-            "level": 2,
-            "has_fungal_acne": True,
-        },
-    )
-    assert r1.status_code == 200
-    assert r1.json()["routine_card"]["fa_lock"] is True
-
-    r2 = client.post(
-        "/ai/solve",
-        json={
-            "active_goal": 10,
-            "skin_type": "dry",
-            "weather": "ac_office",
-            "sensitivity": "high",
-            "experience": "mid",
-            "level": 2,
-            "has_barrier_damage": True,
-        },
-    )
-    assert r2.status_code == 200
-    d2 = r2.json()
-    assert d2["routine_card"]["eff_goal_idx"] == 0
-    assert len(d2["routine_card"]["rec_nights"]) == 4
 
 
 def test_ai_chat_compare_qa_active_qa_and_multiturn_followup(client):
@@ -186,7 +99,6 @@ def test_ai_chat_compare_qa_active_qa_and_multiturn_followup(client):
     assert r_cmp.status_code == 200
     b_cmp = r_cmp.json()
     assert b_cmp["intent"] == "compare_qa"
-    assert b_cmp["routine_card"] is None
     assert len(b_cmp["interactions"]) == 1
     assert any(c["doc_id"] == "ACT-01" for c in b_cmp["citations"])
     assert any(c["doc_id"] == "ACT-02" for c in b_cmp["citations"])
@@ -239,7 +151,6 @@ def test_ai_chat_chitchat_direct_and_metadata_filtered_qa(client):
         assert b["intent"] == "chitchat", f"Expected chitchat for '{msg}', got {b['intent']}"
         assert b["refusal"] is False
         assert b["citations"] == []
-        assert b["routine_card"] is None
 
     # 2. Metadata filter & 18-chapter canonical KB coverage check
     for q, expected_doc in [
@@ -293,8 +204,8 @@ def test_ai_skin_quiz_intent_and_llm_sanitizer(client):
     assert _sanitize_llm_output("Thinking Process:\n1. Analyze user") is None
 
 
-def test_ai_live_catalog_search_routine_picks_and_inci_audit(client, monkeypatch):
-    """Verify Cách 3 (Full): Live DB search, Routine step product picks, and Full-INCI review."""
+def test_ai_live_catalog_search_and_inci_audit(client):
+    """Live DB search and Full-INCI review."""
     # Cách 1: Live DB search with category + price + fragrance-free filter
     r1 = client.post(
         "/ai/chat",
@@ -319,27 +230,6 @@ def test_ai_live_catalog_search_routine_picks_and_inci_audit(client, monkeypatch
     assert all(p["category"] == "cleanser" for p in b1["products"])
     assert all("fragrance" not in p["flags"] for p in b1["products"])
 
-    # Cách 2: Routine solve attaches real verified products onto steps + estimated_total_vnd
-    _enable_routine_builder(monkeypatch)
-    r2 = client.post(
-        "/ai/solve",
-        json={
-            "active_goal": 3,
-            "skin_type": "oily",
-            "weather": "hot_humid",
-            "sensitivity": "med",
-            "experience": "new",
-            "level": 1,
-            "save_frame": True,
-        },
-    )
-    assert r2.status_code == 200
-    b2 = r2.json()
-    assert b2["gate_action"] == "PROCEED"
-    am_steps = b2["routine_card"]["sessions"]["AM"]
-    assert any(len(step.get("suggested_products", [])) >= 1 for step in am_steps)
-    assert b2["routine_card"]["estimated_total_vnd"] > 0
-
     # Cách 3: Full-INCI product review detects allergen/avoid hits against user profile
     r3 = client.post(
         "/ai/chat",
@@ -363,12 +253,13 @@ def test_ai_live_catalog_search_routine_picks_and_inci_audit(client, monkeypatch
     assert isinstance(b3["products"], list)
 
 
-def test_ai_solve_is_closed_while_routine_builder_paused(client):
-    r = client.post(
-        "/ai/solve",
-        json={"active_goal": 3, "skin_type": "oily", "weather": "hot_humid", "sensitivity": "med", "experience": "new", "level": 1},
-    )
-    assert r.status_code == 503
+def test_the_routine_solver_endpoint_is_gone(client):
+    # The CP-SAT routine solver was removed; routines are built and scored in the Routine builder.
+    r = client.post("/ai/solve", json={"active_goal": 3})
+    assert r.status_code in (404, 405)
+    body = client.post("/ai/chat", json={"message": "Lên routine cho da dầu mụn giúp mình"}).json()
+    assert body["intent"] == "routine_advisory" and body["builder_handoff_url"] == "/builder"
+    assert "routine_card" not in body and "frame" not in body
 
 
 def test_product_query_detects_the_extra_catalog_actives():

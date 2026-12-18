@@ -45,13 +45,13 @@ def test_the_assistant_analyses_every_catalog_product_like_the_builder():
 
 
 def test_every_active_of_the_55_table_is_known_to_the_builder():
-    # #1-#55 of the AI advisor's table each have an active class, the same in the solver and in
+    # #1-#55 of the AI advisor's table each have an active class, the same in the AI and in
     # product search, so the builder, the catalog and the assistant speak about the same actives.
     import csv
     from pathlib import Path
 
     from app.ai.products_tool import SOLVER_ID_TO_ACTIVE_CLASS
-    from app.ai.solver import ACTIVE_ID_TO_CLASS
+    from app.ai.active_kb import ACTIVE_ID_TO_CLASS
 
     path = Path(__file__).resolve().parents[1] / "app" / "ai" / "data" / "metadata_55_hoat_chat.csv"
     ids = [int(row["ID"]) for row in csv.DictReader(open(path, encoding="utf-8-sig"))]

@@ -1,6 +1,6 @@
 """The AI advisor's 55-active table (#1 ... #55), as active classes.
 
-One mapping for everyone: the scorer reads the interaction matrix through it, the AI solver and
+One mapping for everyone: the scorer reads the interaction matrix through it, the AI chat and
 product search use it to turn table ids into the classes the builder and catalog know.
 """
 

@@ -368,7 +368,7 @@ export interface Facets {
   max_price: number | null;
 }
 
-// ---------------------------------------------------------------- AI assistant (Hybrid RAG + CP-SAT)
+// ---------------------------------------------------------------- AI assistant (Hybrid RAG)
 
 export type AiWeather = "hot_humid" | "ac_office" | "cold_dry";
 
@@ -411,43 +411,6 @@ export interface AiProductCardData {
   price_savings_vnd?: number | null;
 }
 
-export interface AiRoutineStep {
-  stage: number;
-  lt: string;
-  active_id: number | null;
-  label: string;
-  notes: string[];
-  suggested_products?: AiProductCardData[];
-}
-
-export interface AiSynergy {
-  pair: string[];
-  mechanism: string;
-  guide: string;
-}
-
-export interface AiDroppedItem {
-  active: string;
-  reason: string;
-}
-
-export interface AiRoutineCardData {
-  eff_goal_name: string;
-  eff_goal_idx: number;
-  archetype: number;
-  max_ring: number;
-  sandwich_mode: boolean;
-  fa_lock: boolean;
-  skip_sunscreen_mode: boolean;
-  rec_nights: string[];
-  solve_ms: number;
-  sessions: Record<string, AiRoutineStep[]>;
-  synergies: AiSynergy[];
-  kept_existing: string[];
-  dropped_existing: AiDroppedItem[];
-  estimated_total_vnd?: number;
-}
-
 export interface AiInteractionFact {
   active_a: string;
   active_b: string;
@@ -468,20 +431,11 @@ export interface AiCitation {
   source_urls?: string[];
 }
 
-export interface AiFrameLink {
-  id: string;
-  builder_path: string;
-}
-
 export interface AiChatRequest {
   message: string;
   history: AiChatTurn[];
   profile?: Profile | null;
   routine?: Routine | null;
-  weather?: AiWeather;
-  level?: number;
-  existing_actives?: number[];
-  tolerated_existing_actives?: number[];
   has_barrier_damage?: boolean;
   has_fungal_acne?: boolean;
 }
@@ -491,8 +445,6 @@ export interface AiChatResponse {
   reply: string;
   hard_stop: boolean;
   refusal: boolean;
-  routine_card: AiRoutineCardData | null;
-  frame: AiFrameLink | null;
   builder_handoff_url: string | null;
   interactions: AiInteractionFact[];
   citations: AiCitation[];
@@ -502,32 +454,6 @@ export interface AiChatResponse {
   llm_used: boolean;
 }
 
-export interface AiSolveRequest {
-  active_goal: number;
-  skin_type: "oily" | "combo_oily" | "combo_dry" | "dry";
-  weather: AiWeather;
-  sensitivity: "low" | "med" | "high";
-  experience: "new" | "mid" | "pro";
-  level: number;
-  budget_vnd?: number | null;
-  existing_actives?: number[];
-  has_barrier_damage?: boolean;
-  has_fungal_acne?: boolean;
-  has_eye_concern?: boolean;
-  profile?: Profile | null;
-  allergies?: string[];
-  avoid_actives?: string[];
-  avoid_ingredients?: string[];
-  save_frame?: boolean;
-}
-
-export interface AiSolveResponse {
-  gate_action: string;
-  reason: string | null;
-  routine_card: AiRoutineCardData | null;
-  frame: AiFrameLink | null;
-}
-
 export interface AiMeta {
   ai_llm_enabled: boolean;
   ai_embedding_enabled: boolean;
@@ -535,7 +461,6 @@ export interface AiMeta {
   dense_index_ready?: boolean;
   ai_rerank_enabled?: boolean;
   ai_rerank_provider?: string;
-  ai_routine_builder_enabled?: boolean;
   kb_chunks_count: number;
   catalog_count?: number | null;
   goals: { idx: number; label: string }[];
@@ -554,8 +479,6 @@ export interface AiChatStoredMessage {
   role: "user" | "assistant";
   text: string;
   hardStop?: boolean;
-  routineCard?: AiRoutineCardData | null;
-  frame?: AiFrameLink | null;
   builderHandoffUrl?: string | null;
   interactions?: AiInteractionFact[];
   citations?: AiCitation[];

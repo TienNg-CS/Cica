@@ -568,7 +568,7 @@ def get_frame(frame_id: str, session: Session = Depends(get_session)) -> StoredF
     return frame
 
 
-# ---------------------------------------------------------------- AI assistant (Hybrid RAG + CP-SAT)
+# ---------------------------------------------------------------- AI assistant (Hybrid RAG)
 
 
 @app.get("/ai/meta", response_model=ai.AiMetaResponse)
@@ -716,23 +716,6 @@ def ai_ml_auto_retrain(
     if result.get("status") == "busy":
         raise HTTPException(status_code=409, detail=result["detail"])
     return result
-
-
-@app.post("/ai/solve", response_model=ai.AiSolveResponse)
-def ai_solve(
-    request: ai.AiSolveRequest,
-    session: Session = Depends(get_session),
-) -> ai.AiSolveResponse:
-    """Direct deterministic OR-Tools CP-SAT routine solver that persists a RoutineFrame."""
-    if not settings.ai_routine_builder_enabled:
-        raise HTTPException(
-            status_code=503,
-            detail=T(
-                "Tính năng AI tự lên routine đang tạm đóng.",
-                "The AI routine builder is temporarily paused.",
-            ),
-        )
-    return ai.handle_solve(request, session)
 
 
 # ---------------------------------------------------------------- saved AI chats

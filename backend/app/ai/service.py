@@ -1,10 +1,10 @@
-"""AI Skincare Assistant orchestration service (7-Layer Hybrid RAG + OR-Tools CP-SAT + OpenRouter LLM).
+"""AI Skincare Assistant orchestration service (7-Layer Hybrid RAG + OpenRouter LLM).
 
 Architecture guarantees:
 - Layer 1 Hard Guardrail scans BOTH current message AND conversation history.
 - Layer 2 Router dispatches cleanly to: medical_stop | product_handoff | interaction_qa |
-  active_qa | knowledge_qa (Hybrid RAG + Citations + Refusal) | routine_advisory (CP-SAT).
-- All routine outputs are generated deterministically by CP-SAT + 22-Invariant Auditor.
+  active_qa | knowledge_qa (Hybrid RAG + Citations + Refusal) | routine_advisory.
+- Routine requests hand off to the Routine builder, which builds and scores routines (app/scoring).
 - All knowledge Q&A answers cite retrieved [doc_id] chunks and refuse cleanly on out-of-corpus queries.
 """
 
@@ -28,7 +28,7 @@ from .. import repository, user_products
 from ..db import AiFeedbackRow, ProductRow, UserStateRow
 from ..config import settings
 from ..i18n import Lang, T, use_lang
-from ..models import ActiveClass, AllergenGroup, Concern, Experience, Makeup, Product, Profile, Routine, Sensitivity, SkinType
+from ..models import Experience, Product, Profile, Routine, Sensitivity, SkinType
 from ..scoring import score as score_user_routine
 from ..scoring.kb import fold_vietnamese
 from .active_learning import get_ml_health_summary
@@ -67,16 +67,9 @@ from .llm_router import (
     should_invoke_llm_router,
     verify_medical_stop_with_llm,
 )
-from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
+from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, handle_product_query
 from .product_semantic import get_product_semantic_ranker
-from .solver import (
-    KnowledgeBase,
-    SolverProfile,
-    banned_ids,
-    load_kb,
-    solve_routine,
-    to_routine_frame,
-)
+from .active_kb import KnowledgeBase, load_kb
 
 log = logging.getLogger(__name__)
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
@@ -130,48 +123,6 @@ class AiProductCardOut(BaseModel):
     price_savings_vnd: int | None = None
 
 
-class RoutineStepOut(BaseModel):
-    stage: float
-    lt: str
-    active_id: int | None = None
-    label: str
-    notes: list[str] = Field(default_factory=list)
-    suggested_products: list[AiProductCardOut] = Field(default_factory=list)
-
-
-class SynergyOut(BaseModel):
-    pair: list[str]
-    mechanism: str
-    guide: str
-
-
-class DroppedItemOut(BaseModel):
-    active: str
-    reason: str
-
-
-class RoutineCardOut(BaseModel):
-    eff_goal_name: str
-    eff_goal_idx: int
-    archetype: int
-    max_ring: int
-    sandwich_mode: bool
-    fa_lock: bool
-    skip_sunscreen_mode: bool
-    rec_nights: list[str]
-    solve_ms: float
-    sessions: dict[str, list[RoutineStepOut]]
-    synergies: list[SynergyOut] = Field(default_factory=list)
-    kept_existing: list[str] = Field(default_factory=list)
-    dropped_existing: list[DroppedItemOut] = Field(default_factory=list)
-    estimated_total_vnd: int = 0
-
-
-class FrameLinkOut(BaseModel):
-    id: str
-    builder_path: str
-
-
 # Plain words for the interaction table's relation codes ('X TRÁNH', '! TÁCH', '++ HỢP', 'OK').
 _RELATION_WORDS: dict[str, tuple[str, str]] = {
     "X": ("tránh dùng chung", "avoid using together"),
@@ -223,10 +174,6 @@ class AiChatRequest(BaseModel):
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
     profile: Profile | None = None
     routine: Routine | None = None
-    weather: Literal["hot_humid", "ac_office", "cold_dry"] = "hot_humid"
-    level: int = Field(default=2, ge=1, le=3)
-    existing_actives: list[int] = Field(default_factory=list)
-    tolerated_existing_actives: list[int] = Field(default_factory=list)
     has_barrier_damage: bool = False
     has_fungal_acne: bool = False
 
@@ -236,8 +183,6 @@ class AiChatResponse(BaseModel):
     reply: str
     hard_stop: bool = False
     refusal: bool = False
-    routine_card: RoutineCardOut | None = None
-    frame: FrameLinkOut | None = None
     builder_handoff_url: str | None = None
     interactions: list[InteractionFactOut] = Field(default_factory=list)
     citations: list[CitationOut] = Field(default_factory=list)
@@ -245,40 +190,6 @@ class AiChatResponse(BaseModel):
     inline_prompt: InlinePrompt | None = None
     tools_used: list[str] = Field(default_factory=list)
     llm_used: bool = False
-
-
-class AiSolveRequest(BaseModel):
-    active_goal: int = Field(ge=0, le=14)
-    skin_type: Literal["oily", "combo_oily", "combo_dry", "dry"] = "combo_oily"
-    weather: Literal["hot_humid", "ac_office", "cold_dry"] = "hot_humid"
-    sensitivity: Literal["low", "med", "high"] = "med"
-    experience: Literal["new", "mid", "pro"] = "new"
-    level: int = Field(default=2, ge=1, le=3)
-    budget_vnd: int | None = Field(default=None, ge=0)
-    queued_goals: list[int] = Field(default_factory=list)
-    existing_actives: list[int] = Field(default_factory=list)
-    tolerated_existing_actives: list[int] = Field(default_factory=list)
-    allergies: list[str] = Field(default_factory=list)
-    avoid_actives: list[ActiveClass] = Field(default_factory=list)
-    avoid_ingredients: list[str] = Field(default_factory=list, max_length=30)
-    pregnant_or_nursing: bool = False
-    acne_severity: int = Field(default=0, ge=0, le=3)
-    skin_disease_or_allergy: bool = False
-    has_barrier_damage: bool = False
-    has_fungal_acne: bool = False
-    wants_skip_sunscreen: bool = False
-    uses_makeup_or_waterproof_uv: bool = False
-    has_eye_concern: bool = False
-    has_dry_lips: bool = False
-    profile: Profile | None = None
-    save_frame: bool = True
-
-
-class AiSolveResponse(BaseModel):
-    gate_action: str
-    reason: str | None = None
-    routine_card: RoutineCardOut | None = None
-    frame: FrameLinkOut | None = None
 
 
 class AiMetaResponse(BaseModel):
@@ -290,7 +201,6 @@ class AiMetaResponse(BaseModel):
     ai_rerank_enabled: bool = False
     ai_rerank_provider: str = "off"
     rag_cache: dict[str, int] = Field(default_factory=dict)
-    ai_routine_builder_enabled: bool = False
     kb_chunks_count: int
     catalog_count: int | None = None
     ml_models: dict[str, Any] = Field(default_factory=dict)
@@ -325,54 +235,6 @@ class AiFeedbackSummaryResponse(BaseModel):
 # ---------------------------------------------------------------------------
 # Helpers
 # ---------------------------------------------------------------------------
-
-CONCERN_TO_DEFAULT_GOAL: dict[Concern, int] = {
-    Concern.redness: 7,
-    Concern.acne: 3,
-    Concern.oiliness: 6,
-    Concern.dark_spots: 8,
-    Concern.dullness: 9,
-    Concern.dehydration: 2,
-    Concern.pores: 12,
-    Concern.aging: 14,
-}
-
-
-def _actives_named(ingredients: list[str]) -> list[int]:
-    """Actives among the free-text ingredient names a person wants to avoid."""
-    return [aid for name in ingredients for aid in detect_actives(name)]
-
-
-def _repo_profile_to_solver_defaults(p: Profile | None) -> dict[str, Any]:
-    if p is None:
-        return {}
-    skin_map = {
-        SkinType.oily: "oily",
-        SkinType.dry: "dry",
-        SkinType.combination: "combo_oily",
-        SkinType.normal: "combo_oily",
-    }
-    sens_map = {Sensitivity.low: "low", Sensitivity.medium: "med", Sensitivity.high: "high"}
-    exp_map = {Experience.beginner: "new", Experience.intermediate: "mid", Experience.advanced: "pro"}
-    goals = [CONCERN_TO_DEFAULT_GOAL[c] for c in p.concerns if c in CONCERN_TO_DEFAULT_GOAL]
-    allergies = []
-    if "essential_oil" in [a.value for a in p.allergens]:
-        allergies.append("essential_oil")
-    if "bha" in [a.value for a in p.avoid_actives]:
-        allergies.append("salicylate")
-    return {
-        "avoid_active_ids": banned_ids(p.avoid_actives, _actives_named(p.avoid_ingredients)),
-        "skin_type": skin_map[p.skin_type],
-        "sensitivity": sens_map[p.sensitivity],
-        "experience": exp_map[p.experience],
-        "budget_vnd": p.budget_vnd,
-        "goals": goals,
-        "allergies": allergies,
-        # The skin profile's weather and makeup are the same facts the solver asks about.
-        "weather": p.weather.value,
-        "uses_makeup": p.makeup in (Makeup.daily, Makeup.heavy),
-    }
-
 
 class _DailyBudget:
     """In-memory cap on paid model calls in any 24 hours (POST /ai/chat needs no sign-in)."""
@@ -939,50 +801,6 @@ def _product_answer_is_grounded(answer: str, facts: str, user_message: str, cata
     return True
 
 
-def _to_routine_card(
-    solved: dict[str, Any],
-    *,
-    db_session: Session | None = None,
-    profile: Profile | None = None,
-    solver_skin_type: str = "combo_oily",
-    solver_sensitivity: str = "med",
-    budget_vnd: int | None = None,
-    has_barrier_damage: bool = False,
-    has_fungal_acne: bool = False,
-    lang: Lang = "vi",
-) -> RoutineCardOut:
-    raw_sessions = {k: [dict(s) for s in v] for k, v in solved["sessions"].items()}
-    est_total = 0
-    if db_session is not None:
-        raw_sessions, est_total = attach_products_to_routine_card(
-            raw_sessions,
-            db_session,
-            profile=profile,
-            solver_skin_type=solver_skin_type,
-            solver_sensitivity=solver_sensitivity,
-            budget_vnd=budget_vnd,
-            has_barrier_damage=has_barrier_damage,
-            has_fungal_acne=has_fungal_acne,
-            lang=lang,
-        )
-    return RoutineCardOut(
-        eff_goal_name=solved["eff_goal_name"],
-        eff_goal_idx=solved["eff_goal_idx"],
-        archetype=solved["archetype"],
-        max_ring=solved["max_ring"],
-        sandwich_mode=solved["sandwich_mode"],
-        fa_lock=solved["fa_lock"],
-        skip_sunscreen_mode=solved["skip_sunscreen_mode"],
-        rec_nights=solved["rec_nights"],
-        solve_ms=solved["solve_ms"],
-        sessions={k: [RoutineStepOut(**s) for s in v] for k, v in raw_sessions.items()},
-        synergies=[SynergyOut(**s) for s in solved["synergies"]],
-        kept_existing=solved["kept_existing"],
-        dropped_existing=[DroppedItemOut(**d) for d in solved["dropped_existing"]],
-        estimated_total_vnd=est_total,
-    )
-
-
 # Words of an eating/drinking question that don't name the food itself.
 _DIET_QUESTION_WORDS = {
     "uong", "an", "nuoc", "co", "dep", "da", "khong", "bi", "nhieu", "noi", "mun", "tot", "hai", "lam",
@@ -1532,7 +1350,6 @@ def ai_meta(
         ai_rerank_enabled=rerank_provider != "off",
         ai_rerank_provider=rerank_provider,
         rag_cache=rag_cache_stats(),
-        ai_routine_builder_enabled=bool(settings.ai_routine_builder_enabled),
         kb_chunks_count=len(rag.chunks),
         catalog_count=_catalog_count(session),
         ml_models=get_ml_health_summary(session=session),
@@ -1546,65 +1363,12 @@ def get_ml_health(session: Session | None = None) -> dict[str, Any]:
     return get_ml_health_summary(session=session)
 
 
-def handle_solve(request: AiSolveRequest, session: Session, kb: KnowledgeBase | None = None) -> AiSolveResponse:
-    kb = kb or load_kb()
-    prof = SolverProfile(
-        active_goal=request.active_goal,
-        skin_type=request.skin_type,
-        weather=request.weather,
-        sensitivity=request.sensitivity,
-        experience=request.experience,
-        level=request.level,
-        budget_vnd=request.budget_vnd,
-        queued_goals=request.queued_goals,
-        existing_actives=request.existing_actives,
-        tolerated_existing_actives=request.tolerated_existing_actives,
-        allergies=request.allergies,
-        avoid_active_ids=banned_ids(request.avoid_actives, _actives_named(request.avoid_ingredients)),
-        pregnant_or_nursing=request.pregnant_or_nursing,
-        acne_severity=request.acne_severity,
-        skin_disease_or_allergy=request.skin_disease_or_allergy,
-        has_barrier_damage=request.has_barrier_damage,
-        has_fungal_acne=request.has_fungal_acne,
-        wants_skip_sunscreen=request.wants_skip_sunscreen,
-        uses_makeup_or_waterproof_uv=request.uses_makeup_or_waterproof_uv,
-        has_eye_concern=request.has_eye_concern,
-        has_dry_lips=request.has_dry_lips,
-    )
-    solved = solve_routine(prof, kb)
-    if solved["gate_action"] != "PROCEED":
-        return AiSolveResponse(gate_action=solved["gate_action"], reason=solved["reason"])
-
-    frame_out: FrameLinkOut | None = None
-    if request.save_frame:
-        frame = to_routine_frame(prof, solved, kb, base_profile=request.profile)
-        # Keep the avoid list on the frame, so the builder warns about products that contain them.
-        frame.profile = Profile.model_validate(
-            {
-                **frame.profile.model_dump(),
-                "allergens": [AllergenGroup.essential_oil] if "essential_oil" in request.allergies else [],
-                "avoid_actives": request.avoid_actives,
-                "avoid_ingredients": request.avoid_ingredients,
-            }
-        )
-        fid = repository.create_frame(session, frame)
-        frame_out = FrameLinkOut(id=fid, builder_path=f"/builder?frame={fid}")
-
-    return AiSolveResponse(
-        gate_action="PROCEED",
-        routine_card=_to_routine_card(
-            solved,
-            db_session=session,
-            profile=request.profile,
-            solver_skin_type=request.skin_type,
-            solver_sensitivity=request.sensitivity,
-            budget_vnd=request.budget_vnd,
-            has_barrier_damage=request.has_barrier_damage,
-            has_fungal_acne=request.has_fungal_acne,
-        ),
-        frame=frame_out,
-    )
-
+# The saved skin profile's type, in the words the chat's skin-type detector uses.
+_PROFILE_SKIN_WORD: dict[SkinType, str] = {
+    SkinType.oily: "oily",
+    SkinType.dry: "dry",
+    SkinType.combination: "combo_oily",
+}
 
 _SKIN_TYPE_WORDS: dict[str, tuple[str, str]] = {
     "oily": ("da dầu", "oily skin"),
@@ -1614,11 +1378,11 @@ _SKIN_TYPE_WORDS: dict[str, tuple[str, str]] = {
 }
 
 
-def _paused_routine_next_steps(request: AiChatRequest, combined_text: str) -> InlinePrompt:
-    """While the routine builder is paused, offer the core product searches for the user's skin type."""
-    skin = extract_profile_signals(combined_text).get("skin_type") or _repo_profile_to_solver_defaults(
-        request.profile
-    ).get("skin_type")
+def _routine_next_steps(request: AiChatRequest, combined_text: str) -> InlinePrompt:
+    """A routine request goes to the Routine builder; offer the core product searches for the skin type."""
+    skin = extract_profile_signals(combined_text).get("skin_type") or (
+        _PROFILE_SKIN_WORD.get(request.profile.skin_type) if request.profile else None
+    )
     vi_skin, en_skin = _SKIN_TYPE_WORDS.get(skin or "", ("", ""))
     vi_for = f" cho {vi_skin}" if vi_skin else ""
     en_for = f" for {en_skin}" if en_skin else ""
@@ -2615,7 +2379,6 @@ def _handle_chat_inner(
     if product_followup_query is not None or own_pinned:
         intent = "product_handoff"
 
-    routine_on = settings.ai_routine_builder_enabled
     llm_pinned_ids: list[str] = []
     llm_forced_single_intent = False
     if (
@@ -2625,7 +2388,6 @@ def _handle_chat_inner(
             message=request.message,
             history=request.history,
             rule_intent=intent,
-            routine_on=routine_on,
             mentioned_actives=mentioned_now,
         )
     ):
@@ -2677,13 +2439,6 @@ def _handle_chat_inner(
                 intent = decision.intent
                 product_followup = None
                 product_followup_query = None
-
-    # Multi-turn continuity: if user just replied to an inline_prompt with only skin_type/goal, keep in routine_advisory
-    # (only while the routine builder can answer; otherwise the reply would be a dead end).
-    if routine_on and request.history and any(k in signals_now for k in ("skin_type", "goals")) and intent not in ("interaction_qa", "compare_qa", "product_handoff"):
-        last_asst = next((t.text for t in reversed(request.history) if t.role == "assistant"), "")
-        if "loại da" in last_asst.lower() or "mục tiêu" in last_asst.lower() or "skin type" in last_asst.lower():
-            intent = "routine_advisory"
 
     # 2. Skin Quiz intent -> Open interactive 6-step Skin Quiz modal directly (no RAG!)
     if intent == "skin_quiz":
@@ -3305,166 +3060,18 @@ def _handle_chat_inner(
                 ),
             )
 
-    # 6. Routine Advisory (when AI auto routine-frame builder is off, hand off cleanly to Routine Builder & step-by-step product search)
-    if not routine_on:
-        return AiChatResponse(
-            intent="routine_advisory",
-            builder_handoff_url="/builder",
-            inline_prompt=_paused_routine_next_steps(request, combined_text),
-            reply=T(
-                "Bạn có thể mở **Routine builder** bên dưới để tự ghép sản phẩm và chấm điểm tương khắc Full INCI theo hồ sơ da của mình!\n\n"
-                "Hoặc nhắn ngay tại đây để mình hỗ trợ:\n"
-                f"- **Tìm/gợi ý từng sản phẩm từ kho {catalog_count} SKU** *(VD: \"Gợi ý sữa rửa mặt cho da dầu dưới 300k\")*\n"
-                "- **So sánh 2 chai**, **tìm bản dupe**, **check tương khắc hoạt chất**, **khám routine hiện tại**, hay hỏi **thứ tự thoa chuẩn** nhé!",
-                "Open the **Routine builder** below to assemble your products and check Full INCI conflicts against your skin profile!\n\n"
-                f"Or ask me right here to **search/compare our {catalog_count}-SKU catalog**, **find dupes**, **audit your current routine**, **check active conflicts**, or answer **skincare & layering questions**!",
-            ),
-        )
-
-    # 6B. Full Routine Advisory (CP-SAT + 22-Invariant Auditor + /frames)
-    base = _repo_profile_to_solver_defaults(request.profile)
-    signals_all = extract_profile_signals(combined_text)
-
-    skin_type = signals_all.get("skin_type") or base.get("skin_type")
-    goals = signals_all.get("goals") or base.get("goals") or []
-
-    if not skin_type and not goals:
-        return AiChatResponse(
-            intent="routine_advisory",
-            reply=T(
-                "Để mình lên khung routine chuẩn nhất cho bạn, cho mình biết nhanh loại da của bạn trước nhé:",
-                "To build the best routine frame for you, tell me your skin type first:",
-            ),
-            inline_prompt=InlinePrompt(
-                question=T("Loại da của bạn là gì?", "What is your skin type?"),
-                field="skin_type",
-                options=[
-                    InlineChoice(label=T("Da dầu", "Oily"), value="Da mình là da dầu, muốn tư vấn routine"),
-                    InlineChoice(label=T("Hỗn hợp thiên dầu", "Combo oily"), value="Da mình hỗn hợp thiên dầu, muốn tư vấn routine"),
-                    InlineChoice(label=T("Hỗn hợp thiên khô", "Combo dry"), value="Da mình hỗn hợp thiên khô, muốn tư vấn routine"),
-                    InlineChoice(label=T("Da khô", "Dry"), value="Da mình là da khô, muốn tư vấn routine"),
-                ],
-            ),
-        )
-
-    if not goals:
-        return AiChatResponse(
-            intent="routine_advisory",
-            reply=T(
-                "Mình đã ghi nhận loại da của bạn rồi! Bạn đang muốn ưu tiên cải thiện vấn đề nào nhất?",
-                "Got your skin type! Which skin concern would you like to focus on first?",
-            ),
-            inline_prompt=InlinePrompt(
-                question=T("Mục tiêu ưu tiên số 1?", "Top skincare goal?"),
-                field="goal",
-                options=[
-                    InlineChoice(label=T("Mụn ẩn / đầu đen", "Clogged pores / acne"), value="Mình muốn trị mụn ẩn và đầu đen"),
-                    InlineChoice(label=T("Mụn viêm đỏ", "Inflammatory acne"), value="Mình bị mụn viêm sưng đỏ mức nhẹ đến vừa"),
-                    InlineChoice(label=T("Mờ thâm mụn (PIH/PIE)", "Fade acne marks"), value="Mình muốn mờ thâm mụn"),
-                    InlineChoice(label=T("Phục hồi da yếu / khô", "Barrier repair"), value="Da mình đang yếu rát, muốn phục hồi hàng rào da"),
-                    InlineChoice(label=T("Thu gọn LCL / Căng bóng", "Pores / Glass skin"), value="Mình muốn thu nhỏ lỗ chân lông và mịn da"),
-                    InlineChoice(label=T("Chống lão hóa sớm", "Early anti-aging"), value="Mình muốn chống lão hóa sớm"),
-                ],
-            ),
-        )
-
-    eff_skin = skin_type or "combo_oily"
-    # Said in the chat > saved skin profile > the page's setting.
-    eff_weather = signals_all.get("weather") or base.get("weather") or request.weather
-    eff_sens = signals_all.get("sensitivity") or base.get("sensitivity") or "med"
-    eff_exp = signals_all.get("experience") or base.get("experience") or "new"
-    eff_level = signals_all.get("level") or request.level
-    eff_budget = signals_all.get("budget_vnd") or base.get("budget_vnd")
-
-    owned_from_text, negated_from_text = detect_owned_and_negated_actives(combined_text)
-    existing = [a for a in dict.fromkeys([*request.existing_actives, *owned_from_text]) if a not in negated_from_text]
-
-    allergies = list(dict.fromkeys([*base.get("allergies", []), *signals_all.get("allergies", [])]))
-    if 7 in negated_from_text or 13 in negated_from_text:
-        if "salicylate" not in allergies:
-            allergies.append("salicylate")
-
-    prof = SolverProfile(
-        active_goal=goals[0],
-        queued_goals=goals[1:3],
-        skin_type=eff_skin,
-        weather=eff_weather,
-        sensitivity=eff_sens,
-        experience=eff_exp,
-        level=eff_level,
-        budget_vnd=eff_budget,
-        existing_actives=existing,
-        tolerated_existing_actives=request.tolerated_existing_actives,
-        allergies=allergies,
-        avoid_active_ids=sorted({*base.get("avoid_active_ids", []), *banned_ids(active_ids=negated_from_text)}),
-        has_barrier_damage=request.has_barrier_damage or bool(signals_all.get("has_barrier_damage")),
-        has_fungal_acne=request.has_fungal_acne or bool(signals_all.get("has_fungal_acne")),
-        has_eye_concern=bool(signals_all.get("has_eye_concern")),
-        has_dry_lips=bool(signals_all.get("has_dry_lips")),
-        uses_makeup_or_waterproof_uv=bool(base.get("uses_makeup")),
-    )
-    solved = solve_routine(prof, kb)
-    if solved["gate_action"] != "PROCEED":
-        return AiChatResponse(intent="medical_stop", reply=solved["reason"], hard_stop=True)
-
-    frame = to_routine_frame(prof, solved, kb, base_profile=request.profile)
-    # Keep chat-detected avoid actives and allergies on the frame so Routine Builder enforces them too.
-    extra_avoid = [
-        SOLVER_ID_TO_ACTIVE_CLASS[aid]
-        for aid in prof.avoid_active_ids
-        if aid in SOLVER_ID_TO_ACTIVE_CLASS
-    ]
-    merged_avoid = list(dict.fromkeys([*frame.profile.avoid_actives, *extra_avoid]))
-    merged_allergens = list(frame.profile.allergens)
-    if "essential_oil" in allergies and AllergenGroup.essential_oil not in merged_allergens:
-        merged_allergens.append(AllergenGroup.essential_oil)
-    frame.profile = Profile.model_validate(
-        {
-            **frame.profile.model_dump(),
-            "avoid_fragrance": frame.profile.avoid_fragrance or ("fragrance" in allergies),
-            "allergens": merged_allergens,
-            "avoid_actives": merged_avoid,
-        }
-    )
-    frame_id = repository.create_frame(session, frame)
-    frame_link = FrameLinkOut(id=frame_id, builder_path=f"/builder?frame={frame_id}")
-
-    am_labels = ", ".join(s["label"] for s in solved["sessions"]["AM"])
-    pm1_labels = ", ".join(s["label"] for s in solved["sessions"]["PM1"])
-    rec_txt = ", ".join(n.replace("PM", "Tối ") for n in solved["rec_nights"])
-    budget_txt = f" • Ngân sách tham khảo: {eff_budget:,}đ".replace(",", ".") if eff_budget else ""
-    grounded_summary = (
-        f"[CP-SAT-SOLVER] Mục tiêu ưu tiên: {solved['eff_goal_name']} (Vòng an toàn tối đa: Ring {solved['max_ring']}, "
-        f"Sandwich: {'Bật' if solved['sandwich_mode'] else 'Tắt'}, "
-        f"FA-Safe: {'Bắt buộc' if solved['fa_lock'] else 'Thường'}{budget_txt}).\n"
-        f"Sáng: {am_labels}.\n"
-        f"Tối 1: {pm1_labels}. Các đêm nghỉ phục hồi thuần: {rec_txt}.\n"
-        f"Đã kiểm toán 22/22 luật an toàn & tạo khung routine mở thẳng trong Routine Builder."
-    )
-    polished = polish(grounded_summary, {"CP-SAT-SOLVER"})
-    default_reply = (
-        f"Mình đã tính toán xong khung routine tối ưu bằng bộ giải an toàn cho mục tiêu **{solved['eff_goal_name']}** "
-        f"(đã kiểm tra 22/22 luật tương khắc hoạt chất & chia lịch Skin Cycling — nghỉ phục hồi vào **{rec_txt}**).\n\n"
-        f"Bạn xem chi tiết lịch Sáng & 4 tối bên dưới, sau đó bấm **Mở khung này trong Routine builder** để chọn sản phẩm thật theo đúng ngân sách nhé!"
-        if lang == "vi"
-        else f"I generated an optimized, safety-verified routine frame for **{solved['eff_goal_name']}** "
-        f"(all 22 safety & conflict invariants passed, with recovery nights on **{rec_txt}**).\n\n"
-        f"Review the Morning & 4-night Skin Cycling card below, then click **Open frame in Routine builder** to pick real products!"
-    )
+    # 6. Routine Advisory: routines are built and scored in the Routine builder; hand off to it with
+    # step-by-step product searches.
     return AiChatResponse(
         intent="routine_advisory",
-        reply=polished or default_reply,
-        routine_card=_to_routine_card(
-            solved,
-            db_session=session,
-            profile=request.profile,
-            solver_skin_type=eff_skin,
-            solver_sensitivity=eff_sens,
-            budget_vnd=eff_budget,
-            has_barrier_damage=prof.has_barrier_damage,
-            has_fungal_acne=prof.has_fungal_acne,
-            lang=lang,
+        builder_handoff_url="/builder",
+        inline_prompt=_routine_next_steps(request, combined_text),
+        reply=T(
+            "Bạn có thể mở **Routine builder** bên dưới để tự ghép sản phẩm và chấm điểm tương khắc Full INCI theo hồ sơ da của mình!\n\n"
+            "Hoặc nhắn ngay tại đây để mình hỗ trợ:\n"
+            f"- **Tìm/gợi ý từng sản phẩm từ kho {catalog_count} SKU** *(VD: \"Gợi ý sữa rửa mặt cho da dầu dưới 300k\")*\n"
+            "- **So sánh 2 chai**, **tìm bản dupe**, **check tương khắc hoạt chất**, **khám routine hiện tại**, hay hỏi **thứ tự thoa chuẩn** nhé!",
+            "Open the **Routine builder** below to assemble your products and check Full INCI conflicts against your skin profile!\n\n"
+            f"Or ask me right here to **search/compare our {catalog_count}-SKU catalog**, **find dupes**, **audit your current routine**, **check active conflicts**, or answer **skincare & layering questions**!",
         ),
-        frame=frame_link,
-        llm_used=bool(polished),
     )

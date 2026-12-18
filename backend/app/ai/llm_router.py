@@ -86,7 +86,6 @@ def should_invoke_llm_router(
     message: str,
     history: list[Any],
     rule_intent: str,
-    routine_on: bool,
     mentioned_actives: list[int],
 ) -> bool:
     """Decide whether to escalate from 0ms Fast-Path regex routing to the Mini LLM Router."""
@@ -98,7 +97,7 @@ def should_invoke_llm_router(
         return True
     folded = fold_vietnamese(message)
     word_count = len(folded.split())
-    if rule_intent == "routine_advisory" and not routine_on:
+    if rule_intent == "routine_advisory":
         return True
     if word_count >= 16:
         return True
