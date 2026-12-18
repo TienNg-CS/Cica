@@ -61,6 +61,12 @@ from .rag_store import (
 )
 from .react_agent import run_react_agent
 from . import followup, own_products
+from .llm_router import (
+    is_ambiguous_medical_stop,
+    route_with_llm,
+    should_invoke_llm_router,
+    verify_medical_stop_with_llm,
+)
 from .products_tool import SOLVER_ID_TO_ACTIVE_CLASS, attach_products_to_routine_card, handle_product_query
 from .product_semantic import get_product_semantic_ranker
 from .solver import (
@@ -2545,6 +2551,11 @@ def _handle_chat_inner(
 
     # 1. Layer 1 Hard Safety Guardrail across BOTH current message AND conversation history!
     stop_code, stop_msg = detect_medical_stop(combined_text)
+    if stop_code and is_ambiguous_medical_stop(combined_text):
+        # Verify borderline hypothetical / past-resolved / third-person hits with Mini LLM Router
+        # (fail-safe: keeps hard_stop=True when offline or uncertain).
+        if not verify_medical_stop_with_llm(combined_text, stop_code, client=http_client):
+            stop_code, stop_msg = None, None
     if stop_code:
         return AiChatResponse(
             intent="medical_stop",
@@ -2605,6 +2616,68 @@ def _handle_chat_inner(
         intent = "product_handoff"
 
     routine_on = settings.ai_routine_builder_enabled
+    llm_pinned_ids: list[str] = []
+    llm_forced_single_intent = False
+    if (
+        offer_accepted is None
+        and not own_pinned
+        and should_invoke_llm_router(
+            message=request.message,
+            history=request.history,
+            rule_intent=intent,
+            routine_on=routine_on,
+            mentioned_actives=mentioned_now,
+        )
+    ):
+        last_shown_ids = next(
+            (list(t.product_ids) for t in reversed(request.history) if t.role == "assistant" and t.product_ids),
+            [],
+        )
+        decision = route_with_llm(
+            message=request.message,
+            history=request.history,
+            rule_intent=intent,
+            last_product_count=len(last_shown_ids),
+            client=http_client,
+        )
+        if decision is not None:
+            if decision.intent == "out_of_scope":
+                return AiChatResponse(
+                    intent="knowledge_qa",
+                    refusal=True,
+                    reply=T(
+                        "Xin lỗi bạn, câu hỏi này nằm ngoài phạm vi **kho kiến thức chăm sóc da chuẩn khoa học** của hệ thống (hoặc chưa có tài liệu đối chiếu đủ tin cậy).\n\n"
+                        "Bạn có thể hỏi mình về: *cơ chế & tương khắc 55 hoạt chất, phân biệt đẩy mụn/kích ứng, các loại mụn/thâm PIE-PIH, giải mã thành phần INCI, hoặc tìm kiếm & review "
+                        f"{catalog_count} sản phẩm* nhé!",
+                        "I don't have enough verified information in my skincare knowledge base to answer that reliably. "
+                        f"Feel free to ask about skincare actives, ingredient interactions, purging vs. irritation, INCI flags, or searching/auditing our {catalog_count}-SKU product catalog!",
+                    ),
+                )
+            if decision.intent == "product_handoff":
+                intent = "product_handoff"
+                if decision.pin_index is not None and 0 <= decision.pin_index < len(last_shown_ids):
+                    llm_pinned_ids = [last_shown_ids[decision.pin_index]]
+                    product_followup_query = f"review {request.message}"
+                elif decision.product_query:
+                    product_followup = None
+                    product_followup_query = decision.product_query
+            elif decision.intent == "interaction_qa" and len(mentioned_now) >= 2:
+                intent = "interaction_qa"
+                llm_forced_single_intent = True
+                product_followup = None
+                product_followup_query = None
+            elif decision.intent == "knowledge_qa":
+                intent = "knowledge_qa"
+                llm_forced_single_intent = True
+                product_followup = None
+                product_followup_query = None
+                if decision.search_query:
+                    rag_query = decision.search_query
+            elif decision.intent in ("compare_qa", "active_qa", "routine_advisory"):
+                intent = decision.intent
+                product_followup = None
+                product_followup_query = None
+
     # Multi-turn continuity: if user just replied to an inline_prompt with only skin_type/goal, keep in routine_advisory
     # (only while the routine builder can answer; otherwise the reply would be a dead end).
     if routine_on and request.history and any(k in signals_now for k in ("skin_type", "goals")) and intent not in ("interaction_qa", "compare_qa", "product_handoff"):
@@ -2633,7 +2706,7 @@ def _handle_chat_inner(
         )
 
     # 2-bis. Routine Doctor -> Audit user's current AM/PM routine (only when NOT a compound multi-tool query)
-    compound_tools = _detect_compound_tools(request.message, mentioned_now)
+    compound_tools = [] if llm_forced_single_intent else _detect_compound_tools(request.message, mentioned_now)
     if _is_routine_doctor_query(request.message) and not compound_tools:
         return _handle_routine_doctor(
             request,
@@ -2913,7 +2986,7 @@ def _handle_chat_inner(
             has_fungal_acne=eff_fungal,
             lang=lang,
             http_client=http_client,
-            pinned_product_ids=(product_followup.pinned_ids if product_followup else None) or own_pinned or None,
+            pinned_product_ids=llm_pinned_ids or (product_followup.pinned_ids if product_followup else None) or own_pinned or None,
         )
         cards_out = [AiProductCardOut(**c) for c in prod_res.get("products", [])]
         profile_ctx_prod = format_profile_context(eff_profile_global, lang)
