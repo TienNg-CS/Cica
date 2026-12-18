@@ -1449,3 +1449,90 @@ def test_interaction_qa_attaches_pair_55x55_citation_with_excerpt():
     assert pair_cites, "Expected PAIR-55x55 citation in res.citations"
     assert len(pair_cites[0].excerpt.strip()) >= 30
     assert "Retinol" in pair_cites[0].excerpt and "BHA" in pair_cites[0].excerpt
+
+
+def test_mini_llm_router_handles_multiturn_pin_oos_and_borderline_stop(monkeypatch):
+    from dataclasses import replace
+    from app.ai import llm_router
+    from app.ai.service import ChatTurn
+
+    llm_router.reset_llm_router_cooldown()
+    new_s = replace(
+        llm_router.settings,
+        openrouter_api_key="sk-or-router-test",
+        ai_router_model="openai/gpt-6-luna",
+    )
+    monkeypatch.setattr(llm_router, "settings", new_s)
+
+    seen_models = []
+
+    def mock_router_http(request: httpx.Request) -> httpx.Response:
+        body = json.loads(request.content)
+        seen_models.append(body["model"])
+        user_msg = body["messages"][1]["content"]
+        if "Triggered rule:" in user_msg:
+            return httpx.Response(
+                200,
+                json={"choices": [{"message": {"content": json.dumps({"medical_stop": False, "reason": "hypothetical"})}}]},
+            )
+        if "món đứng vị trí thứ 2" in user_msg:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "content": json.dumps(
+                                    {"intent": "product_handoff", "product_query": None, "pin_index": 1, "search_query": None}
+                                )
+                            }
+                        }
+                    ]
+                },
+            )
+        if "mọc tóc" in user_msg:
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {
+                            "message": {
+                                "content": json.dumps(
+                                    {"intent": "out_of_scope", "product_query": None, "pin_index": None, "search_query": None}
+                                )
+                            }
+                        }
+                    ]
+                },
+            )
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}]})
+
+    http = httpx.Client(transport=httpx.MockTransport(mock_router_http))
+
+    # 1. Borderline hypothetical burn question -> verified as NOT a medical stop
+    assert llm_router.is_ambiguous_medical_stop("dán miếng dán mụn đè lên retinol có bị bỏng da k zậy") is True
+    assert llm_router.verify_medical_stop_with_llm("dán miếng dán mụn đè lên retinol có bị bỏng da k zậy", "HARD_STOP_DISEASE", client=http) is False
+
+    # 2. Natural ordinal follow-up -> pin_index=1
+    hist = [
+        ChatTurn(role="user", text="Gợi ý kem dưỡng ẩm cho da dầu"),
+        ChatTurn(role="assistant", text="...", product_ids=["prod-a", "prod-b", "prod-c"]),
+    ]
+    dec_pin = llm_router.route_with_llm(
+        message="Cho mình hỏi kỹ hơn về mức giá của món đứng vị trí thứ 2 nhé",
+        history=hist,
+        rule_intent="routine_advisory",
+        last_product_count=3,
+        client=http,
+    )
+    assert dec_pin is not None and dec_pin.intent == "product_handoff" and dec_pin.pin_index == 1
+
+    # 3. Hair-growth out-of-scope -> out_of_scope
+    dec_oos = llm_router.route_with_llm(
+        message="Tư vấn giúp mình loại xịt dưỡng kích thích mọc tóc giảm hói đỉnh đầu",
+        history=[],
+        rule_intent="knowledge_qa",
+        client=http,
+    )
+    assert dec_oos is not None and dec_oos.intent == "out_of_scope"
+    assert all(m == "openai/gpt-6-luna" for m in seen_models)

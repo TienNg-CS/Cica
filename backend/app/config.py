@@ -70,6 +70,8 @@ class Settings:
     openrouter_api_key: str = os.getenv("OPENROUTER_API_KEY", "")
     label_reader_model: str = os.getenv("LABEL_READER_MODEL", "google/gemini-3.8-flash")
     ai_chat_model: str = os.getenv("AI_CHAT_MODEL", "google/gemini-3.8-flash")
+    # Mini LLM Router for ambiguous/multi-turn/long queries (leave empty or 'off' to use regex Fast-Path only).
+    ai_router_model: str = os.getenv("AI_ROUTER_MODEL", "openai/gpt-6-luna").strip()
     ai_embedding_model: str = os.getenv("AI_EMBEDDING_MODEL", "google/gemini-embedding-001")
     ai_rerank_enabled: bool = os.getenv("AI_RERANK_ENABLED", "false").lower() in ("1", "true", "yes")
     cohere_api_key: str = os.getenv("COHERE_API_KEY", "")
