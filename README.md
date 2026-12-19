@@ -1,3 +1,5 @@
+<p align="right"><strong>Tiếng Việt</strong> | <a href="README.en.md">English</a></p>
+
 <div align="center">
 
 <img src="frontend/public/landing/cica-logo.png" alt="Cica" width="96" />
