@@ -132,20 +132,6 @@ cd Group-Project-Intro-To-CS/frontend && npm install && npm run dev
 
 Open http://localhost:3000 and create an account. When email is not configured, verification codes are printed to the backend terminal.
 
-### AI Configuration (Optional)
-
-A single `OPENROUTER_API_KEY` in `backend/.env` powers all AI features (leave it empty to run offline):
-
-```env
-OPENROUTER_API_KEY=
-LABEL_READER_MODEL=google/gemini-4-hydrogen
-AI_CHAT_MODEL=deepseek/deepseek-v4.1-flash-1017
-AI_EMBEDDING_MODEL=cohere/embed-5-fast
-AI_RERANK_PROVIDER=openrouter
-AI_RERANK_MODEL=cohere/rerank-5-fast
-AI_RERANK_ENABLED=true
-```
-
 For Windows, Codespaces, PostgreSQL, Google Sign-In, rate limits, and full API reference, see [**Developer Docs**](docs/development.md). For Vercel, Render, and Supabase setup, see [docs/deploy.md](docs/deploy.md).
 
 ## Scope & Disclaimer
