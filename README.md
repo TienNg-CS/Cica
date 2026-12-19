@@ -69,6 +69,7 @@ flowchart LR
     R -- kiến thức --> K[Tìm trong 20 tài liệu<br/>+ 55 hồ sơ hoạt chất]
     R -- tìm sản phẩm --> P[Lọc kho 964 sản phẩm<br/>theo giá, loại da, dị ứng]
     R -- lạc đề --> X[Từ chối]
+    R -- xin lên routine --> BR[Mở Routine builder<br/>kèm gợi ý theo loại da]
     K --> A[Câu trả lời kèm nguồn]
     P --> A
 ```
