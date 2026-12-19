@@ -8,6 +8,8 @@
 
 *Build a skincare routine from products sold in Vietnam and see how well it suits your skin.*
 
+[**Live Demo**](https://cicalab.skin/) · [Tài liệu kỹ thuật](docs/development.md) · [Triển khai](docs/deploy.md)
+
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.11+-009688?logo=fastapi&logoColor=white)
