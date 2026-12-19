@@ -189,10 +189,10 @@ Once saved, the product appears in the "Your products" section of the Routine Bu
 1. Create a key at [openrouter.ai/keys](https://openrouter.ai/keys), **set a credit limit** on the key, and turn off the option that allows your data to be used for training in your OpenRouter account settings.
 2. Put the key in `OPENROUTER_API_KEY=` in `backend/.env` (never commit this file), then restart `uvicorn`.
 
-| Variable | Default | Meaning |
+| Variable | Recommended / Default | Meaning |
 |---|---|---|
 | `OPENROUTER_API_KEY` | empty | When empty the feature is off; users can still enter products by hand |
-| `LABEL_READER_MODEL` | `google/gemini-3.8-flash` | Vision model on OpenRouter (about USD 0.005 per read) |
+| `LABEL_READER_MODEL` | `google/gemini-4-hydrogen` | Vision model on OpenRouter (about USD 0.005 per read) |
 | `LABEL_READS_PER_DAY` | `20` | Photo reads per user per 24 hours |
 | `LABEL_READS_GLOBAL_PER_DAY` | `200` | System-wide cap per 24 hours |
 
@@ -221,14 +221,15 @@ With a key, two more things happen:
 - **Question router** (`backend/app/ai/llm_router.py`): clear-cut messages still follow the rules (no tokens spent). Only hard cases go to a small model: multi-turn conversations, messages of 16 words or more, messages ambiguous between routine request / product search / active question / off-topic, and messages caught by the medical guard that look hypothetical or are about someone else. If the model fails or times out, the rules take over, and the medical guard still applies.
 - **Skincare questions not covered by the documents** get a short answer from general dermatology knowledge, ending with a clear note that it has no verified source and carrying no citations. Questions unrelated to skin are still refused.
 
-| Variable | Default | Meaning |
+| Variable | Recommended / Default | Meaning |
 |---|---|---|
-| `AI_CHAT_MODEL` | `google/gemini-3.8-flash` | Model that writes the answers |
-| `AI_EMBEDDING_MODEL` | `google/gemini-embedding-001` | Leave empty to use offline retrieval only. On an embedding error the assistant falls back to offline retrieval and retries 10 minutes later (query embeddings included). Embedding similarity only counts as evidence when the question uses skincare vocabulary |
+| `AI_CHAT_MODEL` | `deepseek/deepseek-v4.1-flash-1017` | Model that writes the answers |
+| `AI_EMBEDDING_MODEL` | `cohere/embed-5-fast` | Leave empty to use offline retrieval only. On an embedding error the assistant falls back to offline retrieval and retries 10 minutes later (query embeddings included). Embedding similarity only counts as evidence when the question uses skincare vocabulary |
 | `AI_ROUTER_MODEL` | `openai/gpt-6-luna` | Small model that classifies hard cases; `off` or empty to use the rules only |
-| `AI_RERANK_PROVIDER` | `auto` | Reranker for retrieved passages: `auto` (Cohere, then Jina, then OpenRouter if `AI_RERANK_ENABLED=true`), `cohere`, `jina`, `openrouter`, `llm`, `off` |
-| `COHERE_API_KEY`, `JINA_API_KEY` | empty | Keys for the Cohere / Jina rerankers |
-| `AI_RERANK_ENABLED` | `false` | Allows OpenRouter reranking when `AI_RERANK_PROVIDER=auto` |
+| `AI_RERANK_PROVIDER` | `openrouter` (code default: `auto`) | Reranker for retrieved passages: `auto` (Cohere, then Jina, then OpenRouter if `AI_RERANK_ENABLED=true`), `openrouter`, `cohere`, `jina`, `llm`, `off` |
+| `AI_RERANK_MODEL` | `cohere/rerank-5-fast` | Cross-encoder reranker model (leave empty to use the provider's multilingual default) |
+| `COHERE_API_KEY`, `JINA_API_KEY` | empty | Optional direct keys for the Cohere / Jina rerankers (not needed when using `AI_RERANK_PROVIDER=openrouter`) |
+| `AI_RERANK_ENABLED` | `true` (code default: `false`) | Enables OpenRouter reranking |
 | `AI_CHAT_LLM_PER_DAY` | `500` | System-wide number of answers that may call the model per 24 hours (the `/ai/chat` API needs no sign-in); beyond that, answers are offline |
 | `AI_ML_ADMIN_KEY` | empty | Enables the active-learning admin API (header `X-Admin-Key`); when empty these endpoints return 503 |
 
