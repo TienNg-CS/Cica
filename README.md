@@ -5,7 +5,7 @@
 - **Quiz da**: loại da, độ nhạy cảm, mối lo, kinh nghiệm, ngân sách.
 - **Công cụ build routine**: tìm sản phẩm (gõ không dấu vẫn tìm được), thêm vào buổi sáng/tối, sắp xếp thứ tự.
 - **Chấm điểm động**: đổi một sản phẩm hay một mục trong profile, điểm tính lại ngay, kèm lý do và cảnh báo.
-- **Tài khoản**: đăng ký / đăng nhập bằng email và mật khẩu; profile và routine được lưu theo tài khoản, mở trên máy khác vẫn còn.
+- **Tài khoản**: đăng ký bằng email (xác minh bằng mã 6 số gửi qua email) hoặc đăng nhập Google; profile và routine được lưu theo tài khoản, mở trên máy khác vẫn còn. Mọi trang trừ đăng nhập, quên và đặt lại mật khẩu đều cần đăng nhập; người chưa đăng nhập được chuyển về `/login`.
 - **Trợ lý AI** (`/ai`): hỏi đáp có trích nguồn từ kho kiến thức (RAG) và lên khung routine bằng bộ giải OR-Tools CP-SAT; khung mở thẳng trong Routine builder qua `POST /frames`.
 
 Phạm vi: chăm sóc da thông thường. Mang thai, cho con bú, thuốc da liễu kê đơn hoặc bệnh da nền nặng nằm ngoài phạm vi; app chỉ khuyến cáo gặp bác sĩ da liễu.
@@ -22,7 +22,8 @@ backend/                 FastAPI + SQLAlchemy + Alembic (Python 3.11+)
     scorer.py            score(profile, routine, products) -> ScoreResult
   app/user_products.py   Sản phẩm người dùng tự thêm (riêng từng tài khoản)
   app/label_reader.py    Đọc nhãn sản phẩm từ 2 ảnh qua OpenRouter
-  app/data/products.seed.json   43 sản phẩm mẫu (chưa xác minh)
+  app/data/products.seed.json   964 sản phẩm (sản phẩm chưa đủ INCI có verified=false)
+  app/ai/                Trợ lý AI: RAG, bộ giải CP-SAT, tìm sản phẩm, router; dữ liệu trong ai/data/
   migrations/            Alembic
   tests/                 pytest
 frontend/                Next.js 16 (App Router) + Tailwind CSS v4 + shadcn/ui
@@ -32,12 +33,14 @@ frontend/                Next.js 16 (App Router) + Tailwind CSS v4 + shadcn/ui
   components/            Component của app: Builder, ScoreLabel, RoutineColumn, WeekPlan...
   lib/                   Gọi API, đăng nhập, lịch skin cycling, tỉnh/thành, kiểu dữ liệu
 docs/schema.md           Schema sản phẩm, hướng dẫn thu thập dữ liệu, contract với RAG
+docs/deploy.md           Triển khai lên Vercel + Render + Supabase + Resend
 docker-compose.yml       PostgreSQL 16
+render.yaml              Cấu hình Render cho backend
 ```
 
 ## Chạy dự án
 
-Cần Python 3.11+ và Node.js 20+. Không cần Docker: mặc định dùng SQLite (database là một file trong `backend/`).
+Cần Python 3.11+ và Node.js 20+. Không cần Docker: file `.env` mẫu dùng SQLite (database là một file trong `backend/`). Nếu không có `.env` và không đặt `DATABASE_URL`, backend sẽ tìm PostgreSQL ở `localhost:5432`.
 
 Trình duyệt chỉ nói chuyện với frontend (cổng 3000); frontend chuyển tiếp mọi request `/api/*` sang backend (cổng 8000). Vì vậy không cần mở cổng 8000 ra ngoài và không phải cấu hình CORS.
 
@@ -127,9 +130,9 @@ cd frontend && npm run typecheck && npm run build
 
 ## Giao diện
 
-- **Stack:** Tailwind CSS v4 + shadcn/ui (Radix, preset Nova), icon `lucide-react`, toast `sonner`. Font **Be Vietnam Pro** cài qua `@fontsource` (không cần mạng lúc build).
-- **Phong cách "phòng lab thành phần":** nền trắng ánh xanh, chữ xanh dầu đậm, màu chính xanh lô hội; màu trạng thái (tốt / ổn / lưu ý / nguy cơ) chỉ dùng cho điểm và cảnh báo. Điểm nhấn duy nhất là `components/ScoreLabel.tsx`: bảng điểm trình bày như nhãn thành phần trên bao bì.
-- **Đổi màu:** sửa các biến trong `:root` (và khối `prefers-color-scheme: dark`) ở `frontend/app/globals.css`. Chế độ tối tự theo cài đặt máy.
+- **Stack:** Tailwind CSS v4 + shadcn/ui (Radix, preset Nova), icon `lucide-react`, toast `sonner`. Font **Be Vietnam Pro** (chữ thường) và **Fraunces** (chữ có chân cho tiêu đề) cài qua `@fontsource` (không cần mạng lúc build).
+- **Phong cách "Editorial Botanical Lab":** nền kem, chữ xanh rêu đậm, màu chính xanh rừng (cica); màu trạng thái (tốt / ổn / lưu ý / nguy cơ) chỉ dùng cho điểm và cảnh báo. Điểm nhấn duy nhất là `components/ScoreLabel.tsx`: bảng điểm trình bày như nhãn thành phần trên bao bì.
+- **Đổi màu:** sửa các biến trong `:root` (và khối `:root[data-theme="dark"]`) ở `frontend/app/globals.css`. Chế độ tối theo tuỳ chọn giao diện trong Tài khoản (`system` / `light` / `dark`); `system` thì theo cài đặt máy.
 - **Thêm component shadcn:** trong thư mục `frontend/`:
 
 ```bash
@@ -197,9 +200,9 @@ Test không bao giờ gọi API thật (`httpx.MockTransport`).
 
 Trang `/ai` (`POST /ai/chat`) trả lời từ `backend/app/ai/`:
 
-- **Kho kiến thức**: 10 tài liệu markdown trong `data/kb_docs/` (chia theo mục `##`) và hồ sơ 55 hoạt chất. Mọi câu trả lời kèm nguồn `[DOC-…]` / `[ACT-…]`; câu hỏi ngoài chăm sóc da bị từ chối thay vì bịa.
+- **Kho kiến thức**: 20 tài liệu markdown trong `data/kb_docs/` (chia theo mục `##`) và hồ sơ 55 hoạt chất. Mọi câu trả lời kèm nguồn `[DOC-…]` / `[ACT-…]`; câu hỏi ngoài chăm sóc da bị từ chối thay vì bịa.
 - **Tìm kiếm lai**: BM25 + n-gram ký tự (chạy offline, gõ không dấu vẫn tìm được), thêm embedding OpenRouter khi có key; trộn bằng Reciprocal Rank Fusion. Câu hỏi tiếng Anh được nối sang từ tiếng Việt của tài liệu.
-- **Tìm sản phẩm**: câu nhắc tới một loại sản phẩm kèm giá, loại da hoặc từ hỏi chọn ("Toner cho da nhạy cảm", "Có kem dưỡng ẩm nào dưới 200k không?", "Recommend a sunscreen for oily skin") được tìm trong kho 989 sản phẩm, lọc theo hồ sơ da và dị ứng. Câu hỏi kiến thức về loại sản phẩm đó ("kem chống nắng bôi mấy lần", "vật lý và hóa học khác nhau thế nào") vẫn trả lời từ tài liệu. Mặt nạ chỉ được gợi ý khi người dùng hỏi mặt nạ; "tẩy tế bào chết" chỉ trả sản phẩm tẩy da chết. Nếu model viết một giá hay thương hiệu không có trong dữ liệu kho thì câu trả lời bị thay bằng bản dựng sẵn.
+- **Tìm sản phẩm**: câu nhắc tới một loại sản phẩm kèm giá, loại da hoặc từ hỏi chọn ("Toner cho da nhạy cảm", "Có kem dưỡng ẩm nào dưới 200k không?", "Recommend a sunscreen for oily skin") được tìm trong kho 964 sản phẩm, lọc theo hồ sơ da và dị ứng. Câu hỏi kiến thức về loại sản phẩm đó ("kem chống nắng bôi mấy lần", "vật lý và hóa học khác nhau thế nào") vẫn trả lời từ tài liệu. Mặt nạ chỉ được gợi ý khi người dùng hỏi mặt nạ; "tẩy tế bào chết" chỉ trả sản phẩm tẩy da chết. Nếu model viết một giá hay thương hiệu không có trong dữ liệu kho thì câu trả lời bị thay bằng bản dựng sẵn.
 - **Lên routine**: mô tả làn da/mục tiêu (hoặc nói rõ "lên routine") thì bộ giải CP-SAT chọn hoạt chất và lịch skin cycling, kiểm 22 luật an toàn. Câu hỏi dạng "… là sao?", "how do I …" được trả lời từ tài liệu, không tự tạo routine. Tính năng này đang tạm đóng (`AI_ROUTINE_BUILDER_ENABLED=false`): khi đó `POST /ai/solve` trả 503, còn chat báo tạm đóng và đưa nút gợi ý sữa rửa mặt, kem dưỡng, kem chống nắng theo loại da người dùng đã nói.
 - Hỏi "Niacinamide là gì?" trả hồ sơ hoạt chất bằng lời dễ hiểu (mức Dịu/Tiêu chuẩn/Mạnh, có hợp da mụn nấm không). Mục "Nguồn trích dẫn (PubMed)" của tài liệu chỉ đứng đầu khi người dùng hỏi về nguồn hay nghiên cứu.
 - Mang thai/cho con bú, mụn nang, bệnh da nền: dừng và khuyên gặp bác sĩ. Câu phủ định ("mình không mang thai", "không phải mụn nang") không bị chặn; câu còn lưỡng lự ("không biết có phải mụn nang không") vẫn bị chặn.
@@ -211,39 +214,55 @@ Trang `/ai` (`POST /ai/chat`) trả lời từ `backend/app/ai/`:
 
 Không có key OpenRouter thì trợ lý vẫn chạy: trả nguyên đoạn tài liệu phù hợp nhất. Có key thì model viết lại câu trả lời gọn hơn, chỉ từ các đoạn đã tìm được; trích dẫn nào không nằm trong các đoạn đó bị xoá.
 
+Khi có key, thêm hai việc:
+
+- **Router phân loại câu hỏi** (`backend/app/ai/llm_router.py`): câu rõ ràng vẫn đi theo luật (không tốn token). Chỉ câu khó mới hỏi một model nhỏ: hội thoại nhiều lượt, câu dài từ 16 từ, câu mơ hồ giữa lên routine / tìm sản phẩm / hỏi hoạt chất / lạc đề, và câu bị chặn y khoa nhưng có dấu hiệu giả định hoặc nói về người khác. Model lỗi hay quá thời gian thì quay về luật, và vẫn giữ chặn y khoa.
+- **Câu hỏi chăm sóc da chưa có trong tài liệu** được trả lời ngắn từ kiến thức da liễu chung, cuối câu ghi rõ là không có nguồn đã kiểm chứng và không kèm trích dẫn. Câu không liên quan tới da vẫn bị từ chối.
+
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `AI_CHAT_MODEL` | `google/gemini-3.8-flash` | Model viết câu trả lời |
-| `AI_EMBEDDING_MODEL` | `google/gemini-embedding-2` | Để trống để chỉ dùng tìm kiếm offline. Lỗi embedding thì tự quay về offline và 10 phút sau mới thử lại (kể cả embedding của câu hỏi). Độ giống embedding chỉ được tính là bằng chứng khi câu hỏi có từ vựng chăm sóc da |
-| `AI_RERANK_ENABLED` | `false` | Cho model xếp lại thứ tự các đoạn tìm được |
+| `AI_EMBEDDING_MODEL` | `google/gemini-embedding-001` | Để trống để chỉ dùng tìm kiếm offline. Lỗi embedding thì tự quay về offline và 10 phút sau mới thử lại (kể cả embedding của câu hỏi). Độ giống embedding chỉ được tính là bằng chứng khi câu hỏi có từ vựng chăm sóc da |
+| `AI_ROUTER_MODEL` | `openai/gpt-6-luna` | Model nhỏ phân loại các câu khó; `off` hoặc để trống để chỉ dùng luật |
+| `AI_RERANK_PROVIDER` | `auto` | Bộ xếp lại thứ tự đoạn tìm được: `auto` (Cohere, rồi Jina, rồi OpenRouter nếu `AI_RERANK_ENABLED=true`), `cohere`, `jina`, `openrouter`, `llm`, `off` |
+| `COHERE_API_KEY`, `JINA_API_KEY` | trống | Key cho bộ xếp lại Cohere / Jina |
+| `AI_RERANK_ENABLED` | `false` | Cho phép dùng OpenRouter để xếp lại khi `AI_RERANK_PROVIDER=auto` |
 | `AI_ROUTINE_BUILDER_ENABLED` | `false` | Bật lại trợ lý tự lên routine (chat và `POST /ai/solve`) |
-| `AI_CHAT_LLM_PER_DAY` | `500` | Số câu trả lời được gọi model trong 24 giờ cho cả hệ thống (`/ai/chat` không cần đăng nhập); quá mức thì trả lời offline |
+| `AI_CHAT_LLM_PER_DAY` | `500` | Số câu trả lời được gọi model trong 24 giờ cho cả hệ thống (API `/ai/chat` không cần đăng nhập); quá mức thì trả lời offline |
+| `AI_ML_ADMIN_KEY` | trống | Bật API quản trị active learning (header `X-Admin-Key`); để trống thì các API này trả 503 |
+
+Người dùng bấm 👍/👎 cho từng câu trả lời (`POST /ai/feedback`). API quản trị: `GET /ai/ml/queue` liệt kê các câu bị 👎 (đã che email, số điện thoại) kèm chẩn đoán nguyên nhân; `POST /ai/ml/overrides` duyệt một sửa đổi; `POST /ai/ml/auto-retrain` huấn luyện lại, chỉ nhận model mới khi kết quả trên tập kiểm tra tốt hơn. `GET /ai/ml/health` xem tình trạng các model. Lịch sử trò chuyện của từng tài khoản lưu ở `/me/ai-chats`.
 
 Đánh giá chất lượng tìm kiếm: `cd backend && python tests/eval_rag_52.py` (bộ câu gốc, bộ câu diễn đạt khác + tiếng Anh, và câu lạc đề).
 
-Đánh giá toàn bộ khung chat: `cd backend && python tests/eval_chat.py` chạy 135 ca qua `handle_chat` như trình duyệt gọi (câu không dấu, teencode, câu dài, tiếng Anh, an toàn y khoa, lạc đề, tìm sản phẩm có ràng buộc giá/loại da/thành phần, hội thoại nhiều lượt) và in tỉ lệ đạt từng nhóm, Hit@1/Hit@3/MRR của trích dẫn, tỉ lệ từ chối nhầm, chặn y khoa nhầm, cùng danh sách ca trượt. Ca nào gần trùng câu hỏi đã dùng để dựng index (`section_questions.json`) được liệt kê riêng và có chỉ số `pass_rate_no_leak` không tính chúng. `tests/test_eval_gate.py` (chạy cùng `pytest` và GitHub Actions) báo lỗi khi một chỉ số tụt quá 0,02 so với `tests/eval_baseline.json`; sau khi cải thiện có chủ đích thì chạy `python tests/eval_chat.py --update-baseline`. Ca vòng 1 đã được dùng để sửa lỗi nên không còn là câu "chưa thấy"; `fresh_pass_rate` chỉ chấm vòng 2 (viết sau đợt sửa, chưa chỉnh theo). Khi sửa theo một ca vòng 2 thì đánh dấu `tuned=True` và viết thêm vòng mới để vẫn có số đo khách quan.
+Đánh giá toàn bộ khung chat: `cd backend && python tests/eval_chat.py` chạy 171 ca qua `handle_chat` như trình duyệt gọi (câu không dấu, teencode, câu dài, tiếng Anh, an toàn y khoa, lạc đề, tìm sản phẩm có ràng buộc giá/loại da/thành phần, hội thoại nhiều lượt) và in tỉ lệ đạt từng nhóm, Hit@1/Hit@3/MRR của trích dẫn, tỉ lệ từ chối nhầm, chặn y khoa nhầm, cùng danh sách ca trượt. Ca nào gần trùng câu hỏi đã dùng để dựng index (`section_questions.json`) được liệt kê riêng và có chỉ số `pass_rate_no_leak` không tính chúng. `tests/test_eval_gate.py` (chạy cùng `pytest` và GitHub Actions) báo lỗi khi một chỉ số tụt quá 0,02 so với `tests/eval_baseline.json`; sau khi cải thiện có chủ đích thì chạy `python tests/eval_chat.py --update-baseline`. Ca vòng 1 đã được dùng để sửa lỗi nên không còn là câu "chưa thấy"; `fresh_pass_rate` chỉ chấm vòng 2 (viết sau đợt sửa, chưa chỉnh theo). Khi sửa theo một ca vòng 2 thì đánh dấu `tuned=True` và viết thêm vòng mới để vẫn có số đo khách quan.
 
 ## Tài khoản
 
-- `POST /auth/register`, `POST /auth/login`, `POST /auth/google` trả về `token`; gửi kèm header `Authorization: Bearer <token>`.
+- `POST /auth/register` tạo tài khoản chưa xác minh và gửi mã 6 số qua email (hiệu lực 10 phút, sai tối đa 5 lần); `POST /auth/verify-email` nhận mã và đăng nhập luôn; `POST /auth/resend-verification` gửi lại mã. Tài khoản chưa xác minh không đăng nhập được.
+- `POST /auth/verify-email`, `POST /auth/login`, `POST /auth/google` trả về `token` và đặt cookie `skincare_session` (httpOnly, 30 ngày); gọi API bằng cookie đó hoặc header `Authorization: Bearer <token>`.
 - `POST /auth/logout` thu hồi token; `GET /auth/me` trả về người dùng hiện tại.
-- `POST /auth/change-password`: đổi mật khẩu (hoặc đặt mật khẩu cho tài khoản chỉ có Google); các thiết bị khác bị đăng xuất.
+- `POST /auth/change-password/request-code` gửi mã 6 số qua email (sau khi kiểm tra mật khẩu hiện tại, nếu có); `POST /auth/change-password` nhận mã và mật khẩu mới để đổi mật khẩu (hoặc đặt mật khẩu cho tài khoản chỉ có Google); các thiết bị khác bị đăng xuất.
 - `POST /auth/forgot-password` gửi email có liên kết đặt lại (hiệu lực 30 phút, dùng một lần); `POST /auth/reset-password` đặt mật khẩu mới và đăng xuất mọi thiết bị.
 - `GET /me/state`, `PUT /me/state` đọc và lưu profile + routine của người dùng.
 - `PUT /me/avatar` (thân request là ảnh JPEG/PNG/WebP, tối đa 300KB), `DELETE /me/avatar`; ảnh được phục vụ ở `GET /avatars/{id}` (id ngẫu nhiên, đổi sau mỗi lần tải lên). Trình duyệt tự cắt vuông, thu về 256px và nén JPEG trước khi gửi, việc này cũng xoá thông tin vị trí GPS có trong ảnh chụp.
+- `GET /me/info`, `PUT /me/info`: thông tin cá nhân.
 - `PUT /me/profile` chỉ cập nhật hồ sơ da, giữ nguyên routine đã lưu (dùng ở trang Tài khoản và Quiz).
 - `GET /me/sessions` liệt kê thiết bị đang đăng nhập (trình duyệt, hệ điều hành, lần hoạt động gần nhất; thiết bị hiện tại đứng đầu). `DELETE /me/sessions/{id}` đăng xuất một thiết bị, `POST /me/sessions/revoke-others` đăng xuất mọi thiết bị khác. `id` chỉ là 16 ký tự đầu của bản băm token, không dùng để đăng nhập được.
 - `GET /me/preferences`, `PUT /me/preferences`: ngôn ngữ, giao diện (`system` / `light` / `dark`), giảm chuyển động, ô "Hôm nay dùng gì" ở trang chủ và email bảo mật. Trình duyệt áp dụng ngay (lưu trong localStorage) rồi đồng bộ lên tài khoản, nên thiết bị mới đăng nhập cũng nhận đúng lựa chọn.
 - Khi đổi hoặc đặt lại mật khẩu, backend gửi email báo (tắt được ở Tài khoản → Bảo mật).
 - `POST /me/delete` với `{confirm_email, password}` xoá tài khoản và mọi dữ liệu gắn với nó (hồ sơ, routine, ảnh, sản phẩm tự thêm, phiên đăng nhập). Tài khoản chỉ có Google không cần mật khẩu, chỉ cần nhập đúng email.
 
-Migration `0006` thêm cột `user_agent`, `last_used_at` cho phiên đăng nhập và `preferences` cho người dùng: chạy `alembic upgrade head` sau khi kéo code.
+Có 12 migration (mới nhất là `0012_active_learning`). Sau khi kéo code mới, chạy `alembic upgrade head`.
 
 Mật khẩu được mã hoá bằng scrypt (có salt riêng). Token đăng nhập và token đặt lại mật khẩu là chuỗi ngẫu nhiên, database chỉ lưu bản băm sha256. Khi đăng xuất, dữ liệu lưu trên trình duyệt cũng bị xoá.
 
 ### Gửi email đặt lại mật khẩu
 
-Khi chưa cấu hình mail, backend **in liên kết ra terminal** đang chạy `uvicorn` để bạn bấm thử. Để gửi email thật, điền các biến sau vào `backend/.env`:
+Khi chưa cấu hình mail, backend **in liên kết (và mã xác minh) ra terminal** đang chạy `uvicorn` để bạn thử. Để gửi email thật, dùng một trong hai cách:
+
+- **HTTP API** (dùng khi deploy, vì gói Free của Render chặn cổng SMTP): `RESEND_API_KEY` (được dùng trước nếu có), `BREVO_API_KEY`, hoặc `MAILJET_API_KEY` + `MAILJET_SECRET_KEY`. `SMTP_FROM` phải là địa chỉ đã xác minh ở dịch vụ đó. Xem [`docs/deploy.md`](docs/deploy.md).
+- **SMTP** (chạy trên máy): điền các biến sau vào `backend/.env`:
 
 | Biến | Ví dụ |
 |---|---|
