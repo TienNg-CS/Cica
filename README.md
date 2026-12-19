@@ -154,10 +154,6 @@ Cica is designed for everyday skincare and **does not replace a dermatologist**.
 
 Scoring thresholds and weights are team-defined heuristics informed by dermatology literature, not medical prescriptions. The avoid-list checks ingredient names only and is not a substitute for allergy testing. Product records without a complete INCI list are marked as unverified.
 
-## Team
-
-Group project for *Introduction to Computer Science*.
-
 ## License
 
 - **Source code:** released under the [MIT License](LICENSE).
