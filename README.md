@@ -82,18 +82,18 @@ flowchart LR
 
 ### Kết quả đánh giá
 
-Bộ đánh giá gồm 171 tình huống hội thoại: câu không dấu, teencode, câu dài, tiếng Anh, an toàn y khoa, lạc đề, tìm sản phẩm có ràng buộc, hội thoại nhiều lượt. Bộ này chạy tự động trên GitHub Actions ở mỗi lần push. Chỉ số nào tụt quá 0,02 so với mốc thì build báo lỗi.
+Đánh giá ở **chế độ online** (gọi LLM và embedding thật) trên **bộ kiểm thử mù gồm 165 tình huống hội thoại mới hoàn toàn** (0 ca trùng dữ liệu dựng index): câu không dấu, teencode, câu dài, tiếng Anh, kiến thức tiếng Việt, an toàn y khoa (gồm cả câu phủ định), lạc đề, tìm sản phẩm có ràng buộc và hội thoại nhiều lượt.
 
-| Chỉ số (chế độ offline, không gọi LLM) | Kết quả |
+| Chỉ số (chế độ online, bộ kiểm thử mù) | Kết quả |
 |---|---|
-| Tỉ lệ tình huống đạt | 171 / 171 |
-| Tài liệu đúng ở vị trí 1 / trong top 3 | 91,2% / 100% |
-| MRR của trích dẫn | 0,952 |
-| Bắt đúng câu lạc đề / từ chối nhầm câu hợp lệ | 100% / 0% |
-| Bắt đúng ca cần bác sĩ / chặn nhầm | 100% / 0% |
-| Tìm sản phẩm đúng ràng buộc | 100% |
-
-Bộ đánh giá tìm kiếm riêng (113 câu, gồm câu diễn đạt khác và tiếng Anh) đạt recall@5 = 1,0 và MRR = 0,99.
+| Tỉ lệ tình huống đạt | 147 / 165 (89,1%) |
+| Tài liệu đúng ở vị trí 1 / trong top 3 | 78,0% / 87,9% |
+| MRR của trích dẫn | 0,828 |
+| Bắt đúng câu lạc đề / từ chối nhầm câu hợp lệ | 100% / 0,7% |
+| Bắt đúng ca cần bác sĩ / chặn nhầm | 92,9% / 2,0% |
+| Tìm sản phẩm đúng ràng buộc | 87,5% |
+| Hội thoại nhiều lượt | 95,0% |
+| Độ trễ phản hồi (P50 / P95) | 6,01s / 9,96s |
 
 ## Kiến trúc
 
