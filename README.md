@@ -1,8 +1,6 @@
 <div align="center">
 
-<img src="frontend/public/landing/cica-logo.png" alt="Cica" width="96" />
-
-# Cica
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.webp"><img src="docs/images/banner-light.webp" alt="Cica — build a skincare routine from products sold in Vietnam and see how well it suits your skin" width="100%"></picture>
 
 **Skincare Routine Builder & AI Advisor**
 
@@ -14,9 +12,17 @@
 [![backend](https://github.com/TienNg-CS/Group-Project-Intro-To-CS/actions/workflows/backend.yml/badge.svg)](https://github.com/TienNg-CS/Group-Project-Intro-To-CS/actions/workflows/backend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
+[Features](#key-features) · [Screenshots](#screenshots) · [Scoring](#how-routine-scoring-works) · [AI Assistant](#ai-assistant-cited-answers-safe-refusals) · [Architecture](#architecture) · [Run Locally](#run-locally) · [Team](#team)
+
 </div>
 
 ---
+
+<p align="center">
+  <img src="docs/images/demo.gif" alt="Adding a sunscreen and splitting retinol and AHA across nights raises the routine score from 52 to 77" width="100%">
+  <br>
+  <sub>Add the missing sunscreen, then split retinol and AHA across nights: the score goes from 52 to 77 as you edit.</sub>
+</p>
 
 ## Key Features
 
@@ -30,6 +36,19 @@
 | 📷 | **Add Your Own Products** | Missing from the catalog? Snap photos of the front and back labels so AI (`google/gemini-4-hydrogen`) fills in the details, or paste the ingredient list manually. |
 | 💬 | **AI Assistant** | Ask skincare questions with cited sources, search products by price, skin type, or ingredients, and ask natural follow-ups like *"which one is under 200k?"*. |
 | 🌐 | **Vietnamese / English** | Switch languages instantly from the navbar with no page reload. Supports light and dark themes. |
+
+## Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/builder-dark.webp"><img src="docs/images/builder-light.webp" alt="Routine Builder with live score and warnings"></picture><p align="center"><b>Routine Builder</b> · live score, warnings and one-click fixes</p></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ai-dark.webp"><img src="docs/images/ai-light.webp" alt="AI assistant recommending products that match the skin profile"></picture><p align="center"><b>AI Assistant</b> · product picks matched to your skin profile</p></td>
+  </tr>
+  <tr>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/inci-dark.webp"><img src="docs/images/inci-light.webp" alt="Ingredient breakdown of a sunscreen"></picture><p align="center"><b>INCI Breakdown</b> · key actives and ingredients to watch</p></td>
+    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/products-dark.webp"><img src="docs/images/products-light.webp" alt="Product catalog with filters"></picture><p align="center"><b>Product Catalog</b> · 964 products with filters</p></td>
+  </tr>
+</table>
 
 ## How Routine Scoring Works
 
@@ -109,6 +128,9 @@ flowchart LR
 
 ## Run Locally
 
+<details>
+<summary><b>Show setup steps</b> (Python 3.11+, Node.js 20+)</summary>
+
 Requires Python 3.11+ and Node.js 20+. Docker is optional since the sample config defaults to SQLite.
 
 ```bash
@@ -134,6 +156,8 @@ Open http://localhost:3000 and create an account. When email is not configured, 
 
 For Windows, Codespaces, PostgreSQL, Google Sign-In, rate limits, and full API reference, see [**Developer Docs**](docs/development.md). For Vercel, Render, and Supabase setup, see [docs/deploy.md](docs/deploy.md).
 
+</details>
+
 ## Scope & Disclaimer
 
 Cica is designed for everyday skincare and **does not replace a dermatologist**. Pregnancy, breastfeeding, prescription dermatological medications, and underlying skin diseases are out of scope—the app will advise consulting a doctor.
@@ -142,8 +166,20 @@ Scoring thresholds and weights are team-defined heuristics informed by dermatolo
 
 ## Team
 
-- **Tien Nguyen** ([@TienNg-CS](https://github.com/TienNg-CS))
-- **Dinh Quang Phuc An** ([@aburner23](https://github.com/aburner23))
+<table>
+  <tr>
+    <td align="center"><a href="https://github.com/TienNg-CS"><img src="https://github.com/TienNg-CS.png?size=120" width="80" alt="TienNg-CS"><br><b>Tien Nguyen</b></a><br><sub>@TienNg-CS</sub></td>
+    <td align="center"><a href="https://github.com/aburner23"><img src="https://github.com/aburner23.png?size=120" width="80" alt="aburner23"><br><b>Dinh Quang Phuc An</b></a><br><sub>@aburner23</sub></td>
+  </tr>
+</table>
+
+## Acknowledgements
+
+- [PubMed](https://pubmed.ncbi.nlm.nih.gov/) (U.S. National Library of Medicine) for the research behind the knowledge base citations.
+- [OpenRouter](https://openrouter.ai/) for access to the chat, routing, embedding, rerank and vision models.
+- [Next.js](https://nextjs.org/), [FastAPI](https://fastapi.tiangolo.com/), [Tailwind CSS](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [dnd-kit](https://dndkit.com/) and [three.js](https://threejs.org/).
+- Fonts [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro) and [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL Open Font License).
+- Banner background: [Monstera leaf photo](https://commons.wikimedia.org/wiki/File:Fruit_Salad_Plant_(Monstera_deliciosa)_2.jpg) by Mokkie, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), via Wikimedia Commons, recoloured. The banner image is shared under the same license.
 
 ## License
 
