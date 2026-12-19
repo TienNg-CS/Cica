@@ -1,16 +1,12 @@
-<p align="right"><strong>Tiếng Việt</strong> | <a href="README.en.md">English</a></p>
-
-<div align="center">
+﻿<div align="center">
 
 <img src="frontend/public/landing/cica-logo.png" alt="Cica" width="96" />
 
 # Cica
 
-**Dựng routine chăm da từ sản phẩm có bán ở Việt Nam, và biết ngay routine đó hợp với da bạn đến đâu.**
+**Build a skincare routine from products sold in Vietnam and see how well it suits your skin.**
 
-*Build a skincare routine from products sold in Vietnam and see how well it suits your skin.*
-
-[**Live Demo**](https://cicalab.skin/) · [Tài liệu kỹ thuật](docs/development.md) · [Triển khai](docs/deploy.md)
+[**Live Demo**](https://cicalab.skin/) · [Developer Docs](docs/development.md) · [Deployment Guide](docs/deploy.md)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -22,161 +18,133 @@
 
 ---
 
-## Tính năng chính
+## Key Features
 
-| | Tính năng | Bạn làm được gì |
+| | Feature | What you can do |
 |---|---|---|
-| 🧪 | **Quiz da** | Trả lời vài câu về loại da, độ nhạy cảm, mối lo, kinh nghiệm, ngân sách và chất cần tránh. App lưu thành hồ sơ da. |
-| 🧴 | **Routine builder** | Tìm trong 964 sản phẩm (gõ không dấu vẫn ra), kéo thả vào buổi sáng / tối, sắp thứ tự. Sản phẩm hợp da nhất được xếp lên đầu. |
-| 📊 | **Chấm điểm tức thì** | Đổi một sản phẩm hay một câu trả lời trong hồ sơ, điểm 0–100 tính lại ngay, kèm lý do, cảnh báo và nút sửa nhanh. |
-| 🗓️ | **Lịch skin cycling** | Chọn ngày dùng cho từng sản phẩm buổi tối. App chỉ báo xung đột khi hai chất thật sự dùng chung một tối, và gợi ý lịch 4 đêm. |
-| 🔍 | **Đọc bảng thành phần** | Bấm vào sản phẩm để xem từng thành phần INCI làm gì, mức kích ứng, và chất nào trùng với danh sách bạn cần tránh. |
-| 📷 | **Thêm sản phẩm của bạn** | Không có trong kho? Chụp 2 mặt bao bì, AI đọc nhãn và điền sẵn, hoặc dán bảng thành phần. |
-| 💬 | **Trợ lý AI** | Hỏi đáp về chăm sóc da, mọi câu trả lời kèm nguồn. Tìm sản phẩm theo giá, loại da, thành phần, và hiểu câu hỏi nối tiếp như "cái nào dưới 200k?". |
-| 🌐 | **Tiếng Việt / English** | Đổi ngôn ngữ ngay trên thanh điều hướng, không tải lại trang. Có chế độ sáng / tối. |
+| 🧪 | **Skin Quiz** | Answer a few questions about skin type, sensitivity, concerns, experience, budget, and ingredients to avoid. Saved as your skin profile. |
+| 🧴 | **Routine Builder** | Search 964 products sold in Vietnam (accent-insensitive search), drag and drop into AM/PM routines, and reorder steps. Best-matching products rank first. |
+| 📊 | **Instant Scoring** | Swap a product or update your profile and get an instant 0–100 score with reasons, warnings, and one-click fixes. |
+| 🗓️ | **Skin Cycling Schedule** | Assign specific nights to each PM product. Conflicts are only flagged when two actives actually share a night, with a 4-night skin cycling template included. |
+| 🔍 | **INCI Breakdown** | Click any product to inspect what each INCI ingredient does, its irritation level, and any matches against your avoid list. |
+| 📷 | **Add Your Own Products** | Missing from the catalog? Snap photos of the front and back labels so AI fills in the details, or paste the ingredient list manually. |
+| 💬 | **AI Assistant** | Ask skincare questions with cited sources, search products by price, skin type, or ingredients, and ask natural follow-ups like *"which one is under 200k?"*. |
+| 🌐 | **Vietnamese / English** | Switch languages instantly from the navbar with no page reload. Supports light and dark themes. |
 
-<!--
-Ảnh chụp màn hình: đặt file vào docs/images/ rồi bỏ comment khối dưới.
+## How Routine Scoring Works
 
-<p align="center">
-  <img src="docs/images/builder.png" alt="Routine builder" width="49%" />
-  <img src="docs/images/score.png" alt="Bảng điểm" width="49%" />
-</p>
-<p align="center">
-  <img src="docs/images/ai.png" alt="Trợ lý AI" width="49%" />
-  <img src="docs/images/inci.png" alt="Giải thích thành phần" width="49%" />
-</p>
--->
+Scores are **not** guessed by AI. They are computed by a deterministic rule engine: the same profile and routine always produce the exact same score, and every deduction is traceable.
 
-## Điểm routine được tính thế nào
-
-Điểm không do AI đoán. Đây là một bộ quy tắc cố định: cùng hồ sơ và cùng routine thì luôn ra cùng một điểm, và lần ra được từng lý do.
-
-| Tiêu chí | Trọng số | Xem xét |
+| Criterion | Weight | What it evaluates |
 |---|---|---|
-| Độ hợp da | 25% | Kết cấu so với loại da; hương liệu, cồn khô với da nhạy cảm; chất dễ bít tắc với da dầu mụn |
-| Mức kích ứng | 20% | Tổng "tải kích ứng" mỗi buổi so với ngưỡng chịu được của bạn |
-| Xung đột hoạt chất | 20% | Retinoid + AHA/BHA/BPO, vitamin C + acid, trùng hoạt chất mạnh |
-| Độ đầy đủ | 15% | Có chống nắng buổi sáng, làm sạch và dưỡng ẩm buổi tối chưa |
-| Đáp ứng mối lo | 10% | Mỗi mối lo (mụn, thâm, lão hoá...) đã có hoạt chất phù hợp chưa |
-| Thứ tự & cấu trúc | 5% | Thứ tự các lớp, retinoid buổi sáng, trùng loại sản phẩm |
-| Ngân sách | 5% | Tổng giá so với ngân sách |
+| Skin Fit | 25% | Texture vs. skin type; fragrance/drying alcohol for sensitive skin; comedogenic ingredients for oily/acne-prone skin |
+| Irritation Load | 20% | Total irritation load per session compared to your tolerance threshold |
+| Active Conflicts | 20% | Retinoid + AHA/BHA/BPO, Vitamin C + acids, duplicate strong actives |
+| Completeness | 15% | Sunscreen in the morning, cleanser and moisturizer at night |
+| Concern Coverage | 10% | Whether each skin concern (acne, dark spots, aging, etc.) has a matching active |
+| Order & Structure | 5% | Layering order, morning retinoid usage, duplicate product categories |
+| Budget | 5% | Total routine cost compared to your target budget |
 
-Routine còn cảnh báo **nguy cơ** (ví dụ chứa chất bạn dị ứng) bị giới hạn trong khoảng 50–69 điểm. Routine còn **lưu ý** bị giới hạn trong khoảng 70–84. Mức "Rất phù hợp" chỉ dành cho routine không còn cảnh báo nào.
+Routines with a **critical risk** warning (e.g., containing a flagged allergen) are capped at 50–69. Routines with a **caution** warning are capped at 70–84. The *"Great fit"* tier is reserved for routines with zero warnings.
 
-## Trợ lý AI: trả lời có nguồn, biết từ chối
+## AI Assistant: Cited Answers, Safe Refusals
 
 ```mermaid
 flowchart LR
-    Q[Câu hỏi] --> G{Chặn y khoa}
-    G -- mang thai, mụn nang,<br/>bệnh da nền --> D[Khuyên gặp bác sĩ]
-    G -- an toàn --> R{Phân loại ý định}
-    R -- kiến thức --> K[Tìm trong 20 tài liệu<br/>+ 55 hồ sơ hoạt chất]
-    R -- tìm sản phẩm --> P[Lọc kho 964 sản phẩm<br/>theo giá, loại da, dị ứng]
-    R -- lạc đề --> X[Từ chối]
-    R -- xin lên routine --> BR[Mở Routine builder<br/>kèm gợi ý theo loại da]
-    K --> A[Câu trả lời kèm nguồn]
+    Q[User Query] --> G{Medical Guard}
+    G -- pregnancy, cystic acne,<br/>skin conditions --> D[Refer to Dermatologist]
+    G -- safe --> R{Intent Router}
+    R -- knowledge --> K[Search 20 KB Docs<br/>+ 55 Active Profiles]
+    R -- product search --> P[Filter 964 Products<br/>by price, skin type, allergies]
+    R -- out of scope --> X[Refuse]
+    R -- routine request --> BR[Open Routine Builder<br/>with skin-type picks]
+    K --> A[Cited Answer]
     P --> A
 ```
 
-- **Tìm kiếm lai.** Kết hợp BM25, n-gram ký tự (gõ không dấu, teencode vẫn hiểu) và embedding, rồi trộn kết quả bằng Reciprocal Rank Fusion. Không có mạng hay API key thì trợ lý vẫn trả lời bằng đoạn tài liệu phù hợp nhất.
-- **Không bịa.** Trích dẫn không có trong tài liệu tìm được sẽ bị xoá. Giá hay thương hiệu không có trong kho thì câu trả lời được thay bằng bản dựng sẵn. Câu hỏi về da mà tài liệu chưa có thì được trả lời ngắn và ghi rõ là không có nguồn đã kiểm chứng.
-- **An toàn trước.** Mang thai, cho con bú, mụn nang, bệnh da nền thì trợ lý dừng và khuyên gặp bác sĩ. Câu phủ định như "mình không mang thai" không bị chặn nhầm.
-- **Tự cải thiện.** Người dùng bấm 👍/👎 cho từng câu trả lời. Câu bị 👎 vào hàng chờ cho quản trị viên duyệt. Model chỉ được huấn luyện lại khi kết quả trên tập kiểm tra tốt hơn bản cũ.
+- **Hybrid Retrieval.** Combines BM25, character n-grams (handles accentless Vietnamese and teencode), and embeddings merged via Reciprocal Rank Fusion. Without internet or an API key, the assistant still falls back cleanly to the top retrieved passage.
+- **Grounded, No Hallucinations.** Citations not present in retrieved passages are stripped. Unverified prices or brands are replaced with structured catalog responses. Skincare questions outside the KB receive a brief answer explicitly labeled as unsourced.
+- **Safety First.** Pregnancy, breastfeeding, severe cystic acne, and underlying skin diseases trigger a hard stop recommending a dermatologist. Negated statements like *"I am not pregnant"* are not falsely blocked.
+- **Continuous Improvement.** Users can rate replies with 👍/👎. Downvoted answers enter an admin review queue, and models are only retrained when validation metrics outperform the previous version.
 
-### Kết quả đánh giá
+### Evaluation Results
 
-Đánh giá ở **chế độ online** (gọi LLM và embedding thật) trên **bộ kiểm thử mù gồm 165 tình huống hội thoại mới hoàn toàn** (0 ca trùng dữ liệu dựng index): câu không dấu, teencode, câu dài, tiếng Anh, kiến thức tiếng Việt, an toàn y khoa (gồm cả câu phủ định), lạc đề, tìm sản phẩm có ràng buộc và hội thoại nhiều lượt.
+Evaluated in **online mode** (live LLM and embeddings) on a **165-case blind conversation benchmark** (0 overlap with index-building data) covering accentless Vietnamese, teencode, long queries, English, Vietnamese dermatology Q&A, medical safety (including negated cases), out-of-scope refusals, constrained product search, and multi-turn conversations.
 
-| Chỉ số (chế độ online, bộ kiểm thử mù) | Kết quả |
+| Metric (online mode, blind test set) | Result |
 |---|---|
-| Tỉ lệ tình huống đạt | 147 / 165 (89,1%) |
-| Tài liệu đúng ở vị trí 1 / trong top 3 | 78,0% / 87,9% |
-| MRR của trích dẫn | 0,828 |
-| Bắt đúng câu lạc đề / từ chối nhầm câu hợp lệ | 100% / 0,7% |
-| Bắt đúng ca cần bác sĩ / chặn nhầm | 92,9% / 2,0% |
-| Tìm sản phẩm đúng ràng buộc | 87,5% |
-| Hội thoại nhiều lượt | 95,0% |
-| Độ trễ phản hồi (P50 / P95) | 6,01s / 9,96s |
+| Overall pass rate | 147 / 165 (89.1%) |
+| Correct doc at Rank 1 / Top 3 | 78.0% / 87.9% |
+| Citation MRR | 0.828 |
+| Out-of-scope refusal recall / false refusal | 100% / 0.7% |
+| Medical hard-stop recall / false stop | 92.9% / 2.0% |
+| Product constraint accuracy | 87.5% |
+| Multi-turn conversation pass rate | 95.0% |
+| Response latency (P50 / P95) | 6.01s / 9.96s |
 
-## Kiến trúc
+## Architecture
 
 ```mermaid
 flowchart LR
-    U[Trình duyệt] --> F[Next.js 16<br/>Vercel]
+    U[Browser] --> F[Next.js 16<br/>Vercel]
     F -- /api/* --> B[FastAPI<br/>Render]
-    B --> S[Bộ chấm điểm<br/>quy tắc thuần]
-    B --> AI[Trợ lý AI<br/>RAG]
+    B --> S[Deterministic<br/>Scoring Engine]
+    B --> AI[AI Assistant<br/>RAG]
     B --> DB[(PostgreSQL<br/>Supabase)]
-    AI -. tuỳ chọn .-> OR[OpenRouter]
+    AI -. optional .-> OR[OpenRouter]
     B -. email .-> M[Resend / Brevo / SMTP]
 ```
 
-| Lớp | Công nghệ |
+| Layer | Technology |
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, dnd-kit, three.js |
 | Backend | FastAPI, Pydantic 2, SQLAlchemy 2, Alembic |
-| Chấm điểm | Hàm Python thuần, không gọi database hay LLM |
-| AI | RAG lai (BM25 + n-gram + embedding, RRF), mô hình phân loại NumPy, LLM qua OpenRouter (tuỳ chọn) |
-| Dữ liệu | 964 sản phẩm có bán ở Việt Nam, 20 tài liệu kiến thức, 55 hồ sơ hoạt chất |
-| Triển khai | Vercel (frontend), Render (backend), Supabase (PostgreSQL), Resend (email) |
+| Scoring | Pure Python functions, zero database or LLM calls |
+| AI | Hybrid RAG (BM25 + n-gram + embeddings, RRF), NumPy classifier, optional LLM via OpenRouter |
+| Data | 964 products sold in Vietnam, 20 knowledge docs, 55 active ingredient profiles |
+| Deployment | Vercel (frontend), Render (backend), Supabase (PostgreSQL), Resend (email) |
 
-**Bảo mật tài khoản:** mật khẩu băm bằng scrypt. Email phải được xác minh bằng mã 6 số. Phiên đăng nhập dùng cookie httpOnly và database chỉ lưu bản băm của token. Người dùng xem và đăng xuất được từng thiết bị, và tự xoá được toàn bộ dữ liệu của mình.
+**Account Security:** passwords are hashed with `scrypt`, emails require 6-digit verification codes, sessions use `httpOnly` cookies with only token hashes stored in the database, and users can view/revoke individual devices or delete all their data.
 
-## Chạy thử trên máy
+## Run Locally
 
-Cần Python 3.11+ và Node.js 20+. Không cần Docker vì file cấu hình mẫu dùng SQLite.
+Requires Python 3.11+ and Node.js 20+. Docker is optional since the sample config defaults to SQLite.
 
 ```bash
 git clone https://github.com/TienNg-CS/Group-Project-Intro-To-CS.git
 ```
 
-**Backend** (terminal thứ nhất):
+**Backend** (terminal 1):
 
 ```bash
 cd Group-Project-Intro-To-CS/backend
-```
-
-```bash
 cp .env.example .env && python -m venv .venv && source .venv/bin/activate
-```
-
-```bash
 pip install -r requirements.txt && alembic upgrade head && python -m scripts.seed
-```
-
-```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
-**Frontend** (terminal thứ hai):
+**Frontend** (terminal 2):
 
 ```bash
 cd Group-Project-Intro-To-CS/frontend && npm install && npm run dev
 ```
 
-Mở http://localhost:3000 và đăng ký tài khoản. Khi chưa cấu hình email, mã xác minh được in ra terminal đang chạy backend.
+Open http://localhost:3000 and create an account. When email is not configured, verification codes are printed to the backend terminal.
 
-Cách chạy trên Windows, Codespaces, với PostgreSQL, bật đăng nhập Google, đọc nhãn bằng AI và toàn bộ API có trong [**Tài liệu cho nhà phát triển**](docs/development.md). Hướng dẫn triển khai lên Vercel, Render và Supabase có trong [docs/deploy.md](docs/deploy.md).
+For Windows, Codespaces, PostgreSQL, Google Sign-In, AI label reading, and full API reference, see [**Developer Docs**](docs/development.md). For Vercel, Render, and Supabase setup, see [docs/deploy.md](docs/deploy.md).
 
-## Phạm vi và lưu ý
+## Scope & Disclaimer
 
-Cica dành cho chăm sóc da thông thường. Cica **không thay thế bác sĩ da liễu**. Mang thai, cho con bú, thuốc da liễu kê đơn và bệnh da nền nằm ngoài phạm vi: app chỉ khuyên bạn gặp bác sĩ.
+Cica is designed for everyday skincare and **does not replace a dermatologist**. Pregnancy, breastfeeding, prescription dermatological medications, and underlying skin diseases are out of scope—the app will advise consulting a doctor.
 
-Các ngưỡng và trọng số chấm điểm là quy ước của nhóm, dựa trên tài liệu da liễu, không phải chỉ định y khoa. Danh sách chất cần tránh chỉ dò theo tên thành phần, không thay cho xét nghiệm dị ứng. Thông tin sản phẩm có thể chưa đầy đủ: sản phẩm chưa có đủ bảng thành phần được đánh dấu là chưa xác minh.
+Scoring thresholds and weights are team-defined heuristics informed by dermatology literature, not medical prescriptions. The avoid-list checks ingredient names only and is not a substitute for allergy testing. Product records without a complete INCI list are marked as unverified.
 
-## Nhóm phát triển
+## Team
 
-Dự án nhóm môn Nhập môn Khoa học Máy tính.
+Group project for *Introduction to Computer Science*.
 
-<!-- Điền tên thành viên và vai trò:
-| Thành viên | Vai trò |
-|---|---|
-| ... | ... |
--->
+## License
 
-## Giấy phép
-
-- **Mã nguồn:** phát hành theo giấy phép [MIT License](LICENSE).
-- **Dữ liệu PubMed:** tuân theo giấy phép riêng tại [.licenses/pubmed_database_LICENSE.txt](.licenses/pubmed_database_LICENSE.txt).
-- **Tên thương hiệu, thông tin và ảnh sản phẩm:** thuộc quyền sở hữu của các chủ sở hữu tương ứng; dự án chỉ sử dụng cho mục đích học tập, phi thương mại.
+- **Source code:** released under the [MIT License](LICENSE).
+- **PubMed data:** governed by its separate license at [.licenses/pubmed_database_LICENSE.txt](.licenses/pubmed_database_LICENSE.txt).
+- **Brand names, product details, and product images:** belong to their respective owners; used strictly for educational, non-commercial purposes.
