@@ -17,16 +17,6 @@
 
 ---
 
-## Vấn đề
-
-Mua mỹ phẩm thì dễ, ghép chúng thành một routine an toàn thì khó. Người mới thường gặp ba chuyện:
-
-- **Không biết thứ tự và tần suất.** Bôi retinol chung tối với AHA, quên kem chống nắng buổi sáng, dùng hoạt chất mạnh mỗi tối ngay từ tuần đầu.
-- **Không đọc được bảng thành phần.** Hương liệu, cồn khô, chất dễ bít tắc hay chất mình từng dị ứng nằm lẫn trong một dòng INCI dài bằng tiếng Anh.
-- **Lời khuyên trên mạng không theo da của mình.** Cùng một sản phẩm, da dầu mụn và da khô nhạy cảm cần cách dùng khác nhau.
-
-Cica giải quyết việc đó: bạn chọn sản phẩm, app chấm điểm cả routine theo đúng làn da của bạn, nói rõ chỗ nào chưa ổn và sửa giúp bằng một chạm.
-
 ## Tính năng chính
 
 | | Tính năng | Bạn làm được gì |
