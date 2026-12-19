@@ -1,84 +1,84 @@
-# Deploy SkinRoutine
+# Deploying Cica
 
-| Phần | Dịch vụ | Gói |
+| Part | Service | Plan |
 |---|---|---|
-| Frontend (Next.js, thư mục `frontend/`) | Vercel | Hobby (miễn phí) |
-| Backend (FastAPI, thư mục `backend/`) | Render, cấu hình sẵn trong `render.yaml` | Free |
+| Frontend (Next.js, `frontend/`) | Vercel | Hobby (free) |
+| Backend (FastAPI, `backend/`) | Render, preconfigured in `render.yaml` | Free |
 | Database (PostgreSQL) | Supabase | Free |
-| Email (mã xác minh, đặt lại mật khẩu) | Resend, gửi qua HTTP API, cần tên miền riêng | Free (100 email/ngày, 3.000/tháng) |
+| Email (verification codes, password resets) | Resend, sent over its HTTP API; needs your own domain | Free (100 emails/day, 3,000/month) |
 
-Deploy từ nhánh `main`. Làm theo đúng thứ tự dưới đây, vì bước sau cần địa chỉ của bước trước.
+Deploy from the `main` branch. Follow the steps in order, because each step needs the address from the one before.
 
-Trình duyệt chỉ nói chuyện với Vercel. Vercel chuyển mọi request `/api/*` sang backend trên Render, nên không phải cấu hình CORS hay cookie khác domain.
+The browser only talks to Vercel. Vercel forwards every `/api/*` request to the backend on Render, so there is no CORS or cross-domain cookie setup.
 
 ## 1. Supabase (database)
 
-1. Tạo project mới, chọn region **Southeast Asia (Singapore)**. Lưu lại mật khẩu database.
-2. Bấm **Connect** ở đầu trang project, chọn **Session pooler** và copy chuỗi kết nối, dạng:
-   `postgresql://postgres.<mã project>:[YOUR-PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`
-3. Thay `[YOUR-PASSWORD]` bằng mật khẩu thật. Nếu mật khẩu có ký tự đặc biệt (`@ : / # ?`…), mã hóa chúng (ví dụ `@` thành `%40`), hoặc đặt lại mật khẩu chỉ gồm chữ và số.
+1. Create a new project in the **Southeast Asia (Singapore)** region. Save the database password.
+2. Click **Connect** at the top of the project page, choose **Session pooler** and copy the connection string. It looks like:
+   `postgresql://postgres.<project-ref>:[YOUR-PASSWORD]@aws-0-ap-southeast-1.pooler.supabase.com:5432/postgres`
+3. Replace `[YOUR-PASSWORD]` with the real password. If the password has special characters (`@ : / # ?`…), percent-encode them (for example `@` becomes `%40`), or reset it to letters and digits only.
 
-Phải dùng **Session pooler**, không dùng *Direct connection*: kết nối trực tiếp của Supabase chỉ có IPv6, mà Render không gọi ra IPv6 được.
+Use the **Session pooler**, not *Direct connection*: Supabase's direct connection is IPv6-only, and Render cannot make outbound IPv6 connections.
 
-Không cần tạo bảng bằng tay: backend tự chạy migration và nạp danh mục sản phẩm mỗi lần khởi động.
+You don't need to create tables by hand. The backend runs the migrations and loads the product catalog every time it starts.
 
 ## 2. Resend (email)
 
-Cần một tên miền riêng (ví dụ `skinroutine.id.vn`). Không có tên miền, Resend chỉ gửi được tới email của chính chủ tài khoản.
+You need your own domain (for example `skinroutine.id.vn`). Without one, Resend can only send to the account owner's own address.
 
-1. Đăng ký tài khoản Resend.
-2. **Domains → Add Domain**: nhập tên miền. Nên chọn region gần Việt Nam nếu được hỏi.
-3. Resend hiện vài bản ghi DNS (`TXT` cho SPF và DKIM, `MX` cho tên miền phụ `send`). Vào trang **Quản lý DNS** ở nơi mua tên miền, thêm từng bản ghi với đúng **Type, Name (Host), Value** như Resend ghi.
-   - Ô Name: nếu Resend ghi `send` hay `resend._domainkey` thì nhập y vậy. Nhiều trang DNS tự thêm tên miền phía sau; đừng nhập cả tên miền nếu trang đã tự thêm.
-   - Bản ghi `MX` có ô Priority: nhập số Resend ghi (thường là 10).
-4. Quay lại Resend bấm **Verify**. Thường xong trong vài phút đến vài giờ; trạng thái chuyển **Verified** là được.
-5. **API Keys → Create API Key**, quyền **Sending access**. Copy key (bắt đầu bằng `re_`); key chỉ hiện một lần.
+1. Sign up for Resend.
+2. **Domains → Add Domain**: enter your domain. If asked for a region, pick one close to your users.
+3. Resend shows a few DNS records (`TXT` for SPF and DKIM, `MX` for the `send` subdomain). In the DNS settings of your domain registrar, add each record with exactly the **Type, Name (Host) and Value** that Resend shows.
+   - Name: if Resend says `send` or `resend._domainkey`, enter exactly that. Many DNS panels append the domain for you; don't type the full domain if the panel already adds it.
+   - The `MX` record has a Priority field: enter the number Resend shows (usually 10).
+4. Go back to Resend and click **Verify**. This takes a few minutes to a few hours; you're done when the status is **Verified**.
+5. **API Keys → Create API Key** with **Sending access**. Copy the key (it starts with `re_`); it is shown only once.
 
-Không dùng Gmail SMTP: gói Free của Render chặn các cổng SMTP (25, 465, 587), mail sẽ không đi. Resend gửi qua HTTPS nên không bị chặn.
+Don't use Gmail SMTP: Render's free plan blocks the SMTP ports (25, 465, 587), so the mail never leaves. Resend sends over HTTPS, which is not blocked.
 
-Code cũng hỗ trợ Brevo (`BREVO_API_KEY`) và Mailjet (`MAILJET_API_KEY` + `MAILJET_SECRET_KEY`); Resend được dùng trước nếu có key.
+The code also supports Brevo (`BREVO_API_KEY`) and Mailjet (`MAILJET_API_KEY` + `MAILJET_SECRET_KEY`). Resend is used first when its key is set.
 
 ## 3. Render (backend)
 
-1. **New → Blueprint**, chọn repo này. Render đọc `render.yaml` và tạo service `skinroutine-api` (nhánh `main`, thư mục `backend`, region Singapore).
-2. Điền các biến Render hỏi:
+1. **New → Blueprint**, then pick this repository. Render reads `render.yaml` and creates the `skinroutine-api` service (branch `main`, directory `backend`, region Singapore).
+2. Fill in the variables Render asks for:
 
-   | Biến | Giá trị |
+   | Variable | Value |
    |---|---|
-   | `DATABASE_URL` | Chuỗi Session pooler ở bước 1 |
-   | `RESEND_API_KEY` | Key ở bước 2 |
-   | `SMTP_FROM` | `SkinRoutine <no-reply@tên-miền-của-bạn>` (phải đúng tên miền đã Verified trong Resend) |
-   | `GOOGLE_CLIENT_ID` | Client ID của Google Sign-in (để trống thì tắt đăng nhập Google) |
-   | `OPENROUTER_API_KEY` | Không bắt buộc. Để trống thì AI vẫn trả lời từ tài liệu, chỉ không có AI viết lại câu trả lời và không đọc nhãn từ ảnh |
-   | `FRONTEND_URL`, `CORS_ORIGINS` | Tạm để trống, điền ở bước 5 |
+   | `DATABASE_URL` | The Session pooler string from step 1 |
+   | `RESEND_API_KEY` | The key from step 2 |
+   | `SMTP_FROM` | `Cica <no-reply@your-domain>` (must be on the domain verified in Resend) |
+   | `GOOGLE_CLIENT_ID` | Google Sign-In client ID (leave empty to turn Google sign-in off) |
+   | `OPENROUTER_API_KEY` | Optional. Without it the assistant still answers from the knowledge base, but no LLM rewrites the answers and label reading from photos is off |
+   | `FRONTEND_URL`, `CORS_ORIGINS` | Leave empty for now; set them in step 5 |
 
-3. Đợi deploy xong, mở `https://<tên-service>.onrender.com/health`: thấy `{"status":"ok"}` là được. Copy địa chỉ `https://<tên-service>.onrender.com`.
+3. When the deploy finishes, open `https://<service-name>.onrender.com/health`. You should see `{"status":"ok"}`. Copy the address `https://<service-name>.onrender.com`.
 
 ## 4. Vercel (frontend)
 
-1. **Add New → Project**, import repo này.
-2. **Root Directory**: `frontend`. Framework: Next.js (tự nhận).
-3. **Environment Variables**: `BACKEND_URL` = địa chỉ Render ở bước 3 (không có dấu `/` ở cuối).
-4. Deploy. **Production Branch** trong *Settings → Git* là `main`.
+1. **Add New → Project**, then import this repository.
+2. **Root Directory**: `frontend`. Framework: Next.js (detected automatically).
+3. **Environment Variables**: `BACKEND_URL` = the Render address from step 3 (no trailing `/`).
+4. Deploy. Under *Settings → Git*, the **Production Branch** is `main`.
 
-`BACKEND_URL` được đọc lúc build. Đổi biến này thì phải **Redeploy** mới có tác dụng.
+`BACKEND_URL` is read at build time. After changing it, **Redeploy** for it to take effect.
 
-## 5. Nối lại hai đầu
+## 5. Connect the two ends
 
-1. Render → service → **Environment**: đặt `FRONTEND_URL` và `CORS_ORIGINS` bằng địa chỉ Vercel, ví dụ `https://skinroutine.vercel.app`. Render tự deploy lại.
-2. Google Cloud Console → **APIs & Services → Credentials** → OAuth client của app → **Authorized JavaScript origins**: thêm địa chỉ Vercel. Thiếu bước này thì nút đăng nhập Google báo lỗi.
+1. Render → service → **Environment**: set `FRONTEND_URL` and `CORS_ORIGINS` to the Vercel address, for example `https://skinroutine.vercel.app`. Render redeploys on its own.
+2. Google Cloud Console → **APIs & Services → Credentials** → the app's OAuth client → **Authorized JavaScript origins**: add the Vercel address. Without this, the Google sign-in button shows an error.
 
-## 6. Kiểm tra
+## 6. Check
 
-- Mở trang Vercel, đăng ký tài khoản mới, nhận mã xác minh qua email (xem cả Spam).
-- Làm quiz, vào Routine builder, thử trang AI.
-- Đăng xuất rồi đăng nhập lại: routine vẫn còn, tức là database Supabase đang hoạt động.
+- Open the Vercel site, sign up with a new account and get the verification code by email (check Spam too).
+- Take the quiz, open the Routine Builder and try the AI page.
+- Sign out and sign back in. If your routine is still there, the Supabase database is working.
 
-Nếu không nhận được mail: Render → **Logs**, tìm dòng `Resend refused email`. Resend ghi rõ lý do, thường là tên miền chưa Verified, `SMTP_FROM` khác tên miền, hoặc key sai.
+If no email arrives: Render → **Logs**, look for the line `Resend refused email`. Resend states the reason; usually the domain is not verified yet, `SMTP_FROM` is on a different domain, or the key is wrong.
 
-## Lưu ý khi dùng gói miễn phí
+## Free-plan caveats
 
-- **Render Free ngủ** sau khoảng 15 phút không có request; lần mở đầu tiên sau đó phải chờ khoảng 1 phút. Trước khi demo, mở trang vài phút trước.
-- **Supabase Free tạm dừng project** nếu lâu không dùng; vào dashboard bấm *Restore* là chạy lại.
-- **Resend Free**: 100 email mỗi ngày, 3.000 mỗi tháng.
-- Backend chạy **một tiến trình** (lệnh khởi động trong `render.yaml`): AI giữ chỉ mục tìm kiếm và giới hạn số lần gọi mô hình mỗi ngày trong bộ nhớ. Đừng thêm `--workers`.
+- **Render Free sleeps** after about 15 minutes without requests; the first visit afterwards waits about a minute. Open the site a few minutes before a demo.
+- **Supabase Free pauses the project** after a long idle period; click *Restore* in the dashboard to bring it back.
+- **Resend Free**: 100 emails a day, 3,000 a month.
+- The backend runs **a single process** (see the start command in `render.yaml`): the assistant keeps its search index and its daily LLM call limit in memory. Don't add `--workers`.

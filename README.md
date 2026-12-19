@@ -1,4 +1,4 @@
-﻿<div align="center">
+<div align="center">
 
 <img src="frontend/public/landing/cica-logo.png" alt="Cica" width="96" />
 

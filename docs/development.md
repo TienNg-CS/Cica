@@ -1,62 +1,62 @@
-# Tài liệu cho nhà phát triển
+# Developer Docs
 
-Phần giới thiệu sản phẩm nằm ở [README](../README.md). Trang này ghi cách chạy, cấu hình và các API.
+The product overview is in the [README](../README.md). This page covers running the project, configuration and the API.
 
-**SkinRoutine**: build routine skincare từ sản phẩm có bán ở Việt Nam và chấm điểm theo làn da của người dùng.
+**Cica** builds skincare routines from products sold in Vietnam and scores them against the user's skin.
 
-- **Quiz da**: loại da, độ nhạy cảm, mối lo, kinh nghiệm, ngân sách.
-- **Công cụ build routine**: tìm sản phẩm (gõ không dấu vẫn tìm được), thêm vào buổi sáng/tối, sắp xếp thứ tự.
-- **Chấm điểm động**: đổi một sản phẩm hay một mục trong profile, điểm tính lại ngay, kèm lý do và cảnh báo.
-- **Tài khoản**: đăng ký bằng email (xác minh bằng mã 6 số gửi qua email) hoặc đăng nhập Google; profile và routine được lưu theo tài khoản, mở trên máy khác vẫn còn. Mọi trang trừ đăng nhập, quên và đặt lại mật khẩu đều cần đăng nhập; người chưa đăng nhập được chuyển về `/login`.
-- **Trợ lý AI** (`/ai`): hỏi đáp có trích nguồn từ kho kiến thức (RAG), kiểm tra tương tác hoạt chất, tìm và so sánh sản phẩm; yêu cầu lên routine được chuyển sang Routine builder.
+- **Skin quiz**: skin type, sensitivity, concerns, experience, budget.
+- **Routine Builder**: search products (accent-insensitive), add them to the morning or evening routine, reorder the steps.
+- **Live scoring**: change a product or a profile answer and the score is recalculated at once, with reasons and warnings.
+- **Accounts**: sign up by email (verified with a 6-digit code sent by email) or with Google. The profile and routine are stored per account, so they follow you to other devices. Every page except sign-in, forgot password and reset password requires sign-in; signed-out visitors are sent to `/login`.
+- **AI assistant** (`/ai`): questions answered with citations from the knowledge base (RAG), active-ingredient interaction checks, product search and comparison. Requests to build a routine are handed over to the Routine Builder.
 
-Phạm vi: chăm sóc da thông thường. Mang thai, cho con bú, thuốc da liễu kê đơn hoặc bệnh da nền nặng nằm ngoài phạm vi; app chỉ khuyến cáo gặp bác sĩ da liễu.
+Scope: everyday skincare. Pregnancy, breastfeeding, prescription dermatology medication and serious underlying skin conditions are out of scope; the app only advises seeing a dermatologist.
 
-## Cấu trúc
+## Structure
 
 ```
 backend/                 FastAPI + SQLAlchemy + Alembic (Python 3.11+)
-  app/models.py          Contract dữ liệu (Pydantic)
-  app/scoring/           Lõi chấm điểm: hàm thuần, không gọi DB hay LLM
-    kb.py                Kho tri thức thành phần (hoạt chất, chất dễ kích ứng...)
-    analysis.py          Phân tích một sản phẩm từ bảng INCI
-    rules.py             Quy tắc xung đột hoạt chất, thứ tự các bước
+  app/models.py          Data contract (Pydantic)
+  app/scoring/           Scoring core: pure functions, no DB or LLM calls
+    kb.py                Ingredient knowledge base (actives, irritants...)
+    analysis.py          Analyses one product from its INCI list
+    rules.py             Active-conflict rules, step order
     scorer.py            score(profile, routine, products) -> ScoreResult
-  app/user_products.py   Sản phẩm người dùng tự thêm (riêng từng tài khoản)
-  app/label_reader.py    Đọc nhãn sản phẩm từ 2 ảnh qua OpenRouter
-  app/data/products.seed.json   964 sản phẩm (sản phẩm chưa đủ INCI có verified=false)
-  app/ai/                Trợ lý AI: RAG, bảng 55 hoạt chất (active_kb.py), tìm sản phẩm, router; dữ liệu trong ai/data/
+  app/user_products.py   Products users add themselves (private to each account)
+  app/label_reader.py    Reads a product label from 2 photos via OpenRouter
+  app/data/products.seed.json   964 products (those with an incomplete INCI list have verified=false)
+  app/ai/                AI assistant: RAG, the 55-active tables (active_kb.py), product search, router; data in ai/data/
   migrations/            Alembic
   tests/                 pytest
 frontend/                Next.js 16 (App Router) + Tailwind CSS v4 + shadcn/ui
-  app/                   Các trang: /, /login, /builder, /products, /ai, /account, /quiz...
-  app/globals.css        Token màu (sáng/tối), font, tiện ích chung
-  components/ui/         Component shadcn/ui (sinh bằng CLI, sửa được trực tiếp)
-  components/            Component của app: Builder, ScoreLabel, RoutineColumn, WeekPlan...
-  lib/                   Gọi API, đăng nhập, lịch skin cycling, tỉnh/thành, kiểu dữ liệu
-docs/schema.md           Schema sản phẩm, hướng dẫn thu thập dữ liệu, contract với RAG
-docs/deploy.md           Triển khai lên Vercel + Render + Supabase + Resend
+  app/                   Pages: /, /login, /builder, /products, /ai, /account, /quiz...
+  app/globals.css        Colour tokens (light/dark), fonts, shared utilities
+  components/ui/         shadcn/ui components (generated by the CLI, edit them directly)
+  components/            App components: Builder, ScoreLabel, RoutineColumn, WeekPlan...
+  lib/                   API calls, auth, skin-cycling schedule, provinces, types
+docs/schema.md           Product schema, how to add catalog data, the /frames contract
+docs/deploy.md           Deploying to Vercel + Render + Supabase + Resend
 docker-compose.yml       PostgreSQL 16
-render.yaml              Cấu hình Render cho backend
+render.yaml              Render configuration for the backend
 ```
 
-## Chạy dự án
+## Running the project
 
-Cần Python 3.11+ và Node.js 20+. Không cần Docker: file `.env` mẫu dùng SQLite (database là một file trong `backend/`). Nếu không có `.env` và không đặt `DATABASE_URL`, backend sẽ tìm PostgreSQL ở `localhost:5432`.
+You need Python 3.11+ and Node.js 20+. Docker is not required: the sample `.env` uses SQLite (the database is a file in `backend/`). Without a `.env` file and without `DATABASE_URL`, the backend looks for PostgreSQL on `localhost:5432`.
 
-Trình duyệt chỉ nói chuyện với frontend (cổng 3000); frontend chuyển tiếp mọi request `/api/*` sang backend (cổng 8000). Vì vậy không cần mở cổng 8000 ra ngoài và không phải cấu hình CORS.
+The browser only talks to the frontend (port 3000); the frontend forwards every `/api/*` request to the backend (port 8000). So port 8000 never needs to be exposed and there is no CORS setup.
 
-### 1. Cấu hình một lần
+### 1. One-time configuration
 
-Copy file mẫu thành `backend/.env` rồi điền giá trị (ví dụ `GOOGLE_CLIENT_ID`). File này không được đưa lên Git.
+Copy the sample file to `backend/.env` and fill in the values (for example `GOOGLE_CLIENT_ID`). This file is not committed to Git.
 
 ```bash
 cp backend/.env.example backend/.env
 ```
 
-Trên Windows PowerShell dùng `copy backend\.env.example backend\.env`. Biến môi trường đặt bằng `export` / `$env:` vẫn được ưu tiên hơn file `.env`.
+On Windows PowerShell use `copy backend\.env.example backend\.env`. Variables set with `export` / `$env:` take precedence over the `.env` file.
 
-### 2. Backend (terminal thứ nhất)
+### 2. Backend (first terminal)
 
 ```bash
 cd backend
@@ -66,7 +66,7 @@ cd backend
 python -m venv .venv
 ```
 
-Kích hoạt môi trường: macOS, Linux, Codespaces dùng `source .venv/bin/activate`; Windows PowerShell dùng `.venv\Scripts\Activate.ps1`.
+Activate the environment: on macOS, Linux and Codespaces run `source .venv/bin/activate`; on Windows PowerShell run `.venv\Scripts\Activate.ps1`.
 
 ```bash
 pip install -r requirements.txt
@@ -80,9 +80,9 @@ alembic upgrade head && python -m scripts.seed
 uvicorn app.main:app --reload --port 8000
 ```
 
-Lần sau chỉ cần kích hoạt `.venv` rồi chạy lệnh `uvicorn`. Sau khi kéo code mới có migration, chạy lại `alembic upgrade head`. Khi file `app/data/products.seed.json` thay đổi, chạy lại `python -m scripts.seed`: lệnh này cập nhật sản phẩm và xoá những sản phẩm đã bị bỏ khỏi file (thêm `--keep-missing` nếu không muốn xoá). Sản phẩm khách tự thêm không bị ảnh hưởng.
+Next time, just activate `.venv` and run `uvicorn`. After pulling code with new migrations, run `alembic upgrade head` again. When `app/data/products.seed.json` changes, run `python -m scripts.seed` again: it updates the products and deletes those removed from the file (add `--keep-missing` to keep them). Products that users added themselves are not affected.
 
-### 3. Frontend (terminal thứ hai)
+### 3. Frontend (second terminal)
 
 ```bash
 cd frontend
@@ -96,31 +96,31 @@ npm install
 npm run dev
 ```
 
-Mở http://localhost:3000.
+Open http://localhost:3000.
 
-### Chạy trên GitHub Codespaces
+### Running on GitHub Codespaces
 
-Làm y như trên, không cần thêm gì. Sau khi chạy `npm run dev`, vào tab **PORTS**, bấm biểu tượng quả địa cầu ở dòng **3000** để mở app. Cổng 8000 để riêng tư cũng được.
+Follow the same steps; nothing else is needed. After `npm run dev`, open the **PORTS** tab and click the globe icon on the **3000** row to open the app. Port 8000 can stay private.
 
-Link trong email đặt lại mật khẩu tự dùng địa chỉ codespace. Với đăng nhập Google, thêm địa chỉ của cổng 3000 (dạng `https://<tên-codespace>-3000.app.github.dev`) vào "Authorized JavaScript origins" của OAuth client; xem địa chỉ bằng:
+Links in password-reset emails use the codespace address automatically. For Google sign-in, add the port-3000 address (`https://<codespace-name>-3000.app.github.dev`) to the OAuth client's "Authorized JavaScript origins". Print the address with:
 
 ```bash
 echo "https://${CODESPACE_NAME}-3000.${GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN}"
 ```
 
-### Dùng PostgreSQL thay SQLite
+### Using PostgreSQL instead of SQLite
 
 ```bash
 docker compose up -d db
 ```
 
-Rồi trong `backend/.env` đặt `DATABASE_URL=postgresql+psycopg://skincare:skincare@localhost:5432/skincare` (hoặc chuỗi kết nối Supabase/Neon), và chạy lại `alembic upgrade head && python -m scripts.seed`.
+Then set `DATABASE_URL=postgresql+psycopg://skincare:skincare@localhost:5432/skincare` in `backend/.env` (or a Supabase/Neon connection string), and run `alembic upgrade head && python -m scripts.seed` again.
 
-### Backend ở máy khác
+### Backend on another machine
 
-Frontend mặc định chuyển tiếp tới `http://127.0.0.1:8000`. Đổi bằng biến `BACKEND_URL` trong `frontend/.env.local` (xem `frontend/.env.example`), rồi khởi động lại frontend.
+By default the frontend forwards to `http://127.0.0.1:8000`. Change this with `BACKEND_URL` in `frontend/.env.local` (see `frontend/.env.example`), then restart the frontend.
 
-### Test
+### Tests
 
 ```bash
 cd backend && pytest
@@ -130,193 +130,193 @@ cd backend && pytest
 cd frontend && npm run typecheck && npm run build
 ```
 
-## Giao diện
+## UI
 
-- **Stack:** Tailwind CSS v4 + shadcn/ui (Radix, preset Nova), icon `lucide-react`, toast `sonner`. Font **Be Vietnam Pro** (chữ thường) và **Fraunces** (chữ có chân cho tiêu đề) cài qua `@fontsource` (không cần mạng lúc build).
-- **Phong cách "Editorial Botanical Lab":** nền kem, chữ xanh rêu đậm, màu chính xanh rừng (cica); màu trạng thái (tốt / ổn / lưu ý / nguy cơ) chỉ dùng cho điểm và cảnh báo. Điểm nhấn duy nhất là `components/ScoreLabel.tsx`: bảng điểm trình bày như nhãn thành phần trên bao bì.
-- **Đổi màu:** sửa các biến trong `:root` (và khối `:root[data-theme="dark"]`) ở `frontend/app/globals.css`. Chế độ tối theo tuỳ chọn giao diện trong Tài khoản (`system` / `light` / `dark`); `system` thì theo cài đặt máy.
-- **Thêm component shadcn:** trong thư mục `frontend/`:
+- **Stack:** Tailwind CSS v4 + shadcn/ui (Radix, Nova preset), `lucide-react` icons, `sonner` toasts. Fonts **Be Vietnam Pro** (body) and **Fraunces** (serif headings), installed through `@fontsource` (no network needed at build time).
+- **"Editorial Botanical Lab" style:** cream background, deep moss-green text, forest (cica) green as the primary colour. Status colours (good / okay / caution / risk) are used only for scores and warnings. The one visual highlight is `components/ScoreLabel.tsx`: the score panel is laid out like the ingredient label on a package.
+- **Changing colours:** edit the variables in `:root` (and the `:root[data-theme="dark"]` block) in `frontend/app/globals.css`. Dark mode follows the appearance setting in Account (`system` / `light` / `dark`); `system` follows the device setting.
+- **Adding a shadcn component:** from `frontend/`:
 
 ```bash
 npx shadcn@latest add accordion
 ```
 
-Component được chép vào `components/ui/` và sửa được như code của mình.
+The component is copied into `components/ui/` and can be edited like your own code.
 
-## Ngôn ngữ (Tiếng Việt / English)
+## Languages (Vietnamese / English)
 
-Nút **VI / EN** trên thanh điều hướng (trong menu trên điện thoại, và trong Tài khoản → Tuỳ chọn) đổi ngôn ngữ ngay, không cần tải lại trang. Lựa chọn được lưu trong trình duyệt; mặc định là tiếng Việt.
+The **VI / EN** button in the navbar (in the menu on phones, and in Account → Preferences) switches the language at once, without reloading. The choice is stored in the browser; the default is Vietnamese.
 
-- **Frontend:** chữ được viết ngay tại chỗ dùng, hai ngôn ngữ cạnh nhau: `t("Kho sản phẩm", "Products")` (`lib/i18n.tsx`, hook `useI18n()`). Hằng số đặt ngoài component dùng dạng `{ vi: "...", en: "..." }` và `pick(...)`.
-- **Backend:** mọi request gửi kèm `Accept-Language: vi|en` (hoặc `?lang=en`). `LanguageMiddleware` (`app/i18n.py`) ghi lại ngôn ngữ, và code ở đâu cũng gọi được `T("tiếng Việt", "English")`. Nhãn trong `GET /meta`, lý do và cảnh báo khi chấm điểm, giải thích thành phần INCI, thông báo lỗi và email đặt lại mật khẩu đều trả về theo ngôn ngữ đó. Điểm số không phụ thuộc ngôn ngữ.
-- Tên sản phẩm, thương hiệu và tên tỉnh/thành giữ nguyên như trên bao bì.
+- **Frontend:** strings are written where they are used, both languages side by side: `t("Kho sản phẩm", "Products")` (`lib/i18n.tsx`, hook `useI18n()`). Constants outside components use `{ vi: "...", en: "..." }` with `pick(...)`.
+- **Backend:** every request carries `Accept-Language: vi|en` (or `?lang=en`). `LanguageMiddleware` (`app/i18n.py`) records the language, and any code can call `T("tiếng Việt", "English")`. Labels in `GET /meta`, scoring reasons and warnings, INCI explanations, error messages and password-reset emails all come back in that language. Scores do not depend on the language.
+- Product names, brands and province names stay as printed on the packaging.
 
-Thêm câu mới: viết cả hai ngôn ngữ ở cùng một chỗ. `tests/test_i18n.py` kiểm tra kết quả chấm điểm và giải thích thành phần bằng tiếng Anh không còn sót chữ tiếng Việt.
+When adding a string, write both languages in the same place. `tests/test_i18n.py` checks that English scoring results and ingredient explanations contain no leftover Vietnamese.
 
-## Kho sản phẩm
+## Product catalog
 
-`GET /products` lọc và phân trang sản phẩm. Các tham số có thể lặp lại để chọn nhiều giá trị (`?category=serum&category=toner`):
+`GET /products` filters and paginates products. Parameters can be repeated to select several values (`?category=serum&category=toner`):
 
-| Tham số | Ý nghĩa |
+| Parameter | Meaning |
 | --- | --- |
-| `q` | Tìm theo tên, thương hiệu, thành phần (không cần dấu) |
-| `category`, `brand` | Loại sản phẩm, thương hiệu (lặp lại được) |
-| `skin_type` | Hợp loại da này (sản phẩm không ghi loại da được coi là hợp mọi da) |
-| `concern` | Mỗi vấn đề da được chọn phải có ít nhất một hoạt chất xử lý |
-| `active` | Phải chứa tất cả các nhóm hoạt chất được chọn |
-| `exclude` | Không chứa: `fragrance`, `drying_alcohol`, `essential_oil`, `comedogenic`, `harsh_surfactant` |
-| `min_price`, `max_price` | Khoảng giá (VND) |
+| `q` | Search by name, brand or ingredient (accents optional) |
+| `category`, `brand` | Product category, brand (repeatable) |
+| `skin_type` | Suits this skin type (products with no skin type listed count as suiting every skin type) |
+| `concern` | Every selected concern must be covered by at least one active |
+| `active` | Must contain every selected active group |
+| `exclude` | Must not contain: `fragrance`, `drying_alcohol`, `essential_oil`, `comedogenic`, `harsh_surfactant` |
+| `min_price`, `max_price` | Price range (VND) |
 | `sort` | `name`, `price_asc`, `price_desc` |
-| `limit`, `offset` | Phân trang; phản hồi có `total` |
+| `limit`, `offset` | Pagination; the response includes `total` |
 
-`GET /products/{id}/ingredients` trả về sản phẩm kèm giải thích từng thành phần INCI: nhóm công dụng (cấp ẩm, làm mềm, màng lọc UV, bảo quản…), mô tả ngắn tiếng Việt, hoạt chất và mức kích ứng ước tính, các lưu ý (hương liệu, chất tạo mùi dễ dị ứng, cồn khô, tinh dầu, chất dễ bít tắc, chất tẩy rửa mạnh). Mô tả nằm trong `backend/app/ingredients.py`, thêm thành phần mới bằng cách thêm một dòng `E(...)`; phần nhận diện hoạt chất và lưu ý dùng chung `scoring/kb.py` với bộ chấm điểm. Bấm vào sản phẩm trong kho hoặc trong Routine builder sẽ mở thông tin này trong một cửa sổ nhỏ ngay trên trang (`components/catalog/ProductInci.tsx`).
+`GET /products/{id}/ingredients` returns the product with an explanation of every INCI ingredient: its function group (humectant, emollient, UV filter, preservative…), a short description, the active and its estimated irritation level, and any flags (fragrance, fragrance allergens, drying alcohol, essential oils, comedogenic ingredients, harsh surfactants). Descriptions live in `backend/app/ingredients.py`; add an ingredient with one more `E(...)` line. Active detection and flags share `scoring/kb.py` with the scorer. Clicking a product in the catalog or in the Routine Builder opens this information in a dialog on the same page (`components/catalog/ProductInci.tsx`).
 
-`GET /products/facets` trả về số sản phẩm theo từng loại, thương hiệu, hoạt chất và khoảng giá để dựng bộ lọc. Trang `/products` giữ bộ lọc trên URL (chia sẻ link và nút Back đều đúng), có nút "Lọc theo hồ sơ da", và trên điện thoại bộ lọc mở trong một ngăn trượt.
+`GET /products/facets` returns product counts per category, brand, active and price range for building the filters. The `/products` page keeps its filters in the URL (shared links and the Back button both work), has a "filter by my skin profile" button, and on phones opens the filters in a slide-out drawer.
 
-`POST /products/for-me` là ô tìm kiếm trong Routine builder: gửi `{"profile": ...}` trong body, cùng `q`, `category`, `limit`, `offset` như trên. Sản phẩm hợp với làn da nhất đứng đầu, mỗi sản phẩm kèm `fit` (0-100, cùng con số "Độ hợp da" khi đã thêm vào routine), `fit_grade` và tối đa 3 lý do trong `fit_notes`. Trong builder, nút **Xếp theo: Hợp da nhất / Tên A–Z** đổi giữa hai cách xếp.
+`POST /products/for-me` powers the search box in the Routine Builder: send `{"profile": ...}` in the body, with `q`, `category`, `limit`, `offset` as above. Products that suit the skin best come first, each with `fit` (0-100, the same number as "Skin fit" once added to the routine), `fit_grade` and up to 3 reasons in `fit_notes`. In the builder, the sort toggle switches between best fit and name A–Z.
 
-## Sản phẩm tự thêm
+## User-added products
 
-Không tìm thấy sản phẩm đang dùng, người dùng bấm **"Thêm sản phẩm của bạn"** (dưới ô tìm của Routine builder, ở đầu trang Kho sản phẩm, hoặc ở Tài khoản → Sản phẩm của tôi). Có hai cách:
+When a product they use is missing, users can add it themselves (below the Routine Builder search box, at the top of the Products page, or in Account → My products). There are two ways:
 
-- **Chụp 2 mặt sản phẩm**: AI đọc nhãn và điền sẵn tên, hãng, loại, dung tích, bảng thành phần; người dùng xem lại rồi mới lưu. Hiện **chỉ đọc nhãn tiếng Anh** (bảng INCI); nhãn chỉ có tiếng Hàn, Nhật, Trung... thì nhập tay. Ảnh được thu nhỏ trên trình duyệt, gửi cho AI rồi bỏ đi, không lưu lại.
-- **Nhập tay**: dán bảng thành phần (cách nhau bằng dấu phẩy hoặc xuống dòng).
+- **Photograph both sides of the product**: AI reads the label and fills in the name, brand, category, size and ingredient list; the user reviews it before saving. For now it **only reads English labels** (the INCI list); labels only in Korean, Japanese, Chinese... must be entered by hand. Photos are downscaled in the browser, sent to the AI and then discarded, never stored.
+- **Enter by hand**: paste the ingredient list (separated by commas or line breaks).
 
-Sau khi lưu, sản phẩm hiện ở mục **"Sản phẩm của bạn"** trong ô tìm của Routine builder (bấm Sáng/Tối để thêm vào routine) và ở đầu trang Kho sản phẩm. Sản phẩm tự thêm chỉ người đó thấy (sửa hay xoá cũng chỉ ảnh hưởng tới người đó, không đổi kho chung), được chấm điểm và kiểm tra dị ứng giống hệt sản phẩm trong kho. Chi tiết API ở [`docs/schema.md`](schema.md#4-sản-phẩm-của-người-dùng).
+Once saved, the product appears in the "Your products" section of the Routine Builder search (click AM/PM to add it to the routine) and at the top of the Products page. A user-added product is visible to its owner only (edits and deletes affect only that user, never the shared catalog), and it is scored and allergy-checked exactly like catalog products. API details are in [`docs/schema.md`](schema.md#4-user-products).
 
-### Bật tính năng đọc ảnh (OpenRouter)
+### Turning on label reading (OpenRouter)
 
-1. Tạo key ở [openrouter.ai/keys](https://openrouter.ai/keys), **đặt hạn mức chi tiêu (credit limit)** cho key, và tắt tuỳ chọn cho phép dùng dữ liệu để huấn luyện trong cài đặt tài khoản OpenRouter.
-2. Ghi key vào `OPENROUTER_API_KEY=` trong `backend/.env` (không commit file này), rồi khởi động lại `uvicorn`.
+1. Create a key at [openrouter.ai/keys](https://openrouter.ai/keys), **set a credit limit** on the key, and turn off the option that allows your data to be used for training in your OpenRouter account settings.
+2. Put the key in `OPENROUTER_API_KEY=` in `backend/.env` (never commit this file), then restart `uvicorn`.
 
-| Biến | Mặc định | Ý nghĩa |
+| Variable | Default | Meaning |
 |---|---|---|
-| `OPENROUTER_API_KEY` | trống | Để trống thì tính năng tắt, người dùng vẫn nhập tay được |
-| `LABEL_READER_MODEL` | `google/gemini-3.8-flash` | Model có thị giác trên OpenRouter (khoảng 0,005 USD mỗi lần đọc) |
-| `LABEL_READS_PER_DAY` | `20` | Số lần đọc ảnh mỗi người trong 24 giờ |
-| `LABEL_READS_GLOBAL_PER_DAY` | `200` | Trần cho cả hệ thống trong 24 giờ |
+| `OPENROUTER_API_KEY` | empty | When empty the feature is off; users can still enter products by hand |
+| `LABEL_READER_MODEL` | `google/gemini-3.8-flash` | Vision model on OpenRouter (about USD 0.005 per read) |
+| `LABEL_READS_PER_DAY` | `20` | Photo reads per user per 24 hours |
+| `LABEL_READS_GLOBAL_PER_DAY` | `200` | System-wide cap per 24 hours |
 
-Test không bao giờ gọi API thật (`httpx.MockTransport`).
+Tests never call the real API (`httpx.MockTransport`).
 
-## Trợ lý AI
+## AI assistant
 
-Trang `/ai` (`POST /ai/chat`) trả lời từ `backend/app/ai/`:
+The `/ai` page (`POST /ai/chat`) answers from `backend/app/ai/`:
 
-- **Kho kiến thức**: 20 tài liệu markdown trong `data/kb_docs/` (chia theo mục `##`) và hồ sơ 55 hoạt chất. Mọi câu trả lời kèm nguồn `[DOC-…]` / `[ACT-…]`; câu hỏi ngoài chăm sóc da bị từ chối thay vì bịa.
-- **Tìm kiếm lai**: BM25 + n-gram ký tự (chạy offline, gõ không dấu vẫn tìm được), thêm embedding OpenRouter khi có key; trộn bằng Reciprocal Rank Fusion. Câu hỏi tiếng Anh được nối sang từ tiếng Việt của tài liệu.
-- **Tìm sản phẩm**: câu nhắc tới một loại sản phẩm kèm giá, loại da hoặc từ hỏi chọn ("Toner cho da nhạy cảm", "Có kem dưỡng ẩm nào dưới 200k không?", "Recommend a sunscreen for oily skin") được tìm trong kho 964 sản phẩm, lọc theo hồ sơ da và dị ứng. Câu hỏi kiến thức về loại sản phẩm đó ("kem chống nắng bôi mấy lần", "vật lý và hóa học khác nhau thế nào") vẫn trả lời từ tài liệu. Mặt nạ chỉ được gợi ý khi người dùng hỏi mặt nạ; "tẩy tế bào chết" chỉ trả sản phẩm tẩy da chết. Nếu model viết một giá hay thương hiệu không có trong dữ liệu kho thì câu trả lời bị thay bằng bản dựng sẵn.
-- **Lên routine**: khi người dùng xin lên routine, trợ lý mở Routine builder (nơi ghép sản phẩm và chấm điểm, `backend/app/scoring/`), kèm nút gợi ý sữa rửa mặt, kem dưỡng, kem chống nắng theo loại da người dùng đã nói. Câu hỏi dạng "… là sao?", "how do I …" được trả lời từ tài liệu.
-- Hỏi "Niacinamide là gì?" trả hồ sơ hoạt chất bằng lời dễ hiểu (mức Dịu/Tiêu chuẩn/Mạnh, có hợp da mụn nấm không). Mục "Nguồn trích dẫn (PubMed)" của tài liệu chỉ đứng đầu khi người dùng hỏi về nguồn hay nghiên cứu.
-- Mang thai/cho con bú, mụn nang, bệnh da nền: dừng và khuyên gặp bác sĩ. Câu phủ định ("mình không mang thai", "không phải mụn nang") không bị chặn; câu còn lưỡng lự ("không biết có phải mụn nang không") vẫn bị chặn.
-- **Hỏi nối tiếp trong cùng cuộc trò chuyện** (`backend/app/ai/followup.py`): trình duyệt gửi kèm 10 tin nhắn gần nhất (và id các sản phẩm đã hiện), không lưu gì giữa các cuộc trò chuyện. Câu ngắn không có chủ đề riêng được hiểu theo câu trước:
-  - "Vậy dùng chung với vitamin C được không?" ghép với hoạt chất nhắc ở tin trước (trừ hoạt chất người dùng nói là không dùng được); "Retinol là gì?" → "Dùng buổi sáng được không?" vẫn tìm tài liệu về retinol; "Tại sao KCN bị vón cục?" → "Khắc phục thế nào?" tìm theo câu hỏi trước.
-  - Sau khi gợi ý sản phẩm: "Cái nào dưới 200k?", "Có loại nào không hương liệu không?" giữ loại sản phẩm và loại da; "Còn kem dưỡng thì sao?" đổi loại nhưng giữ loại da; "Cái thứ 2 có hợp da nhạy cảm không?" kiểm tra đúng sản phẩm thứ 2 đã hiện; "Rẻ hơn nữa" chỉ lấy sản phẩm rẻ hơn cái rẻ nhất đã hiện, kho không có thì nói rõ và đưa các lựa chọn rẻ nhất.
-  - Loại da người dùng kể trước ("Da mình khô và nhạy cảm") được dùng cho lần tìm sản phẩm sau ("Gợi ý kem chống nắng").
-- Câu hỏi về ăn uống, viên uống ("uống collagen", "cà phê") chỉ được trả lời từ đoạn tài liệu nói về chế độ ăn; không có thì từ chối, không trả hồ sơ hoạt chất bôi ngoài da.
+- **Knowledge base**: 20 markdown documents in `data/kb_docs/` (split by `##` section) and profiles of 55 actives. Every answer carries its sources, `[DOC-…]` / `[ACT-…]`; questions outside skincare are refused instead of made up.
+- **Hybrid retrieval**: BM25 + character n-grams (works offline and without accents), plus OpenRouter embeddings when a key is set, merged with Reciprocal Rank Fusion. English questions are mapped onto the Vietnamese vocabulary of the documents.
+- **Product search**: a message that names a product type together with a price, a skin type or a request for picks ("Toner cho da nhạy cảm" — toner for sensitive skin, "Có kem dưỡng ẩm nào dưới 200k không?" — any moisturiser under 200k?, "Recommend a sunscreen for oily skin") is searched in the 964-product catalog, filtered by the skin profile and allergies. Knowledge questions about that product type ("how often should I reapply sunscreen", "what's the difference between physical and chemical sunscreen") are still answered from the documents. Masks are suggested only when the user asks for masks; "exfoliator" returns only exfoliating products. If the model writes a price or brand that is not in the catalog data, the answer is replaced with a templated one.
+- **Routine requests**: when the user asks for a routine, the assistant opens the Routine Builder (where products are combined and scored, `backend/app/scoring/`), with buttons suggesting a cleanser, moisturiser and sunscreen for the skin type the user mentioned. Questions like "what does … mean?" or "how do I …" are answered from the documents.
+- Asking "What is niacinamide?" returns the active's profile in plain language (Gentle/Standard/Strong level, whether it is safe for fungal acne). A document's "Sources (PubMed)" section comes first only when the user asks about sources or research.
+- Pregnancy/breastfeeding, cystic acne, underlying skin conditions: the assistant stops and advises seeing a doctor. Negations ("I'm not pregnant", "it's not cystic acne") are not blocked; uncertain statements ("not sure if it's cystic acne") are still blocked.
+- **Follow-up questions within a conversation** (`backend/app/ai/followup.py`): the browser sends the last 10 messages (and the ids of products already shown); nothing is stored between conversations. A short message with no topic of its own is read in light of the previous one:
+  - "Can I use it with vitamin C then?" is paired with the active from the previous message (except an active the user said they can't use); "What is retinol?" → "Can I use it in the morning?" still searches the retinol documents; "Why does my sunscreen pill?" → "How do I fix it?" searches using the previous question.
+  - After a product suggestion: "Which one is under 200k?" and "Any fragrance-free ones?" keep the product type and skin type; "What about moisturisers?" changes the type but keeps the skin type; "Does the second one suit sensitive skin?" checks exactly the second product shown; "Even cheaper" returns only products cheaper than the cheapest one shown, and if the catalog has none it says so and shows the cheapest options.
+  - A skin type mentioned earlier ("My skin is dry and sensitive") is used for a later product search ("Suggest a sunscreen").
+- Questions about diet or supplements ("drinking collagen", "coffee") are answered only from document sections about diet; if there are none the assistant refuses, and it never returns a topical active's profile instead.
 
-Không có key OpenRouter thì trợ lý vẫn chạy: trả nguyên đoạn tài liệu phù hợp nhất. Có key thì model viết lại câu trả lời gọn hơn, chỉ từ các đoạn đã tìm được; trích dẫn nào không nằm trong các đoạn đó bị xoá.
+Without an OpenRouter key the assistant still works: it returns the best-matching document passage verbatim. With a key, a model rewrites the answer more concisely, using only the retrieved passages; any citation not among those passages is removed.
 
-Khi có key, thêm hai việc:
+With a key, two more things happen:
 
-- **Router phân loại câu hỏi** (`backend/app/ai/llm_router.py`): câu rõ ràng vẫn đi theo luật (không tốn token). Chỉ câu khó mới hỏi một model nhỏ: hội thoại nhiều lượt, câu dài từ 16 từ, câu mơ hồ giữa lên routine / tìm sản phẩm / hỏi hoạt chất / lạc đề, và câu bị chặn y khoa nhưng có dấu hiệu giả định hoặc nói về người khác. Model lỗi hay quá thời gian thì quay về luật, và vẫn giữ chặn y khoa.
-- **Câu hỏi chăm sóc da chưa có trong tài liệu** được trả lời ngắn từ kiến thức da liễu chung, cuối câu ghi rõ là không có nguồn đã kiểm chứng và không kèm trích dẫn. Câu không liên quan tới da vẫn bị từ chối.
+- **Question router** (`backend/app/ai/llm_router.py`): clear-cut messages still follow the rules (no tokens spent). Only hard cases go to a small model: multi-turn conversations, messages of 16 words or more, messages ambiguous between routine request / product search / active question / off-topic, and messages caught by the medical guard that look hypothetical or are about someone else. If the model fails or times out, the rules take over, and the medical guard still applies.
+- **Skincare questions not covered by the documents** get a short answer from general dermatology knowledge, ending with a clear note that it has no verified source and carrying no citations. Questions unrelated to skin are still refused.
 
-| Biến | Mặc định | Ý nghĩa |
+| Variable | Default | Meaning |
 |---|---|---|
-| `AI_CHAT_MODEL` | `google/gemini-3.8-flash` | Model viết câu trả lời |
-| `AI_EMBEDDING_MODEL` | `google/gemini-embedding-001` | Để trống để chỉ dùng tìm kiếm offline. Lỗi embedding thì tự quay về offline và 10 phút sau mới thử lại (kể cả embedding của câu hỏi). Độ giống embedding chỉ được tính là bằng chứng khi câu hỏi có từ vựng chăm sóc da |
-| `AI_ROUTER_MODEL` | `openai/gpt-6-luna` | Model nhỏ phân loại các câu khó; `off` hoặc để trống để chỉ dùng luật |
-| `AI_RERANK_PROVIDER` | `auto` | Bộ xếp lại thứ tự đoạn tìm được: `auto` (Cohere, rồi Jina, rồi OpenRouter nếu `AI_RERANK_ENABLED=true`), `cohere`, `jina`, `openrouter`, `llm`, `off` |
-| `COHERE_API_KEY`, `JINA_API_KEY` | trống | Key cho bộ xếp lại Cohere / Jina |
-| `AI_RERANK_ENABLED` | `false` | Cho phép dùng OpenRouter để xếp lại khi `AI_RERANK_PROVIDER=auto` |
-| `AI_CHAT_LLM_PER_DAY` | `500` | Số câu trả lời được gọi model trong 24 giờ cho cả hệ thống (API `/ai/chat` không cần đăng nhập); quá mức thì trả lời offline |
-| `AI_ML_ADMIN_KEY` | trống | Bật API quản trị active learning (header `X-Admin-Key`); để trống thì các API này trả 503 |
+| `AI_CHAT_MODEL` | `google/gemini-3.8-flash` | Model that writes the answers |
+| `AI_EMBEDDING_MODEL` | `google/gemini-embedding-001` | Leave empty to use offline retrieval only. On an embedding error the assistant falls back to offline retrieval and retries 10 minutes later (query embeddings included). Embedding similarity only counts as evidence when the question uses skincare vocabulary |
+| `AI_ROUTER_MODEL` | `openai/gpt-6-luna` | Small model that classifies hard cases; `off` or empty to use the rules only |
+| `AI_RERANK_PROVIDER` | `auto` | Reranker for retrieved passages: `auto` (Cohere, then Jina, then OpenRouter if `AI_RERANK_ENABLED=true`), `cohere`, `jina`, `openrouter`, `llm`, `off` |
+| `COHERE_API_KEY`, `JINA_API_KEY` | empty | Keys for the Cohere / Jina rerankers |
+| `AI_RERANK_ENABLED` | `false` | Allows OpenRouter reranking when `AI_RERANK_PROVIDER=auto` |
+| `AI_CHAT_LLM_PER_DAY` | `500` | System-wide number of answers that may call the model per 24 hours (the `/ai/chat` API needs no sign-in); beyond that, answers are offline |
+| `AI_ML_ADMIN_KEY` | empty | Enables the active-learning admin API (header `X-Admin-Key`); when empty these endpoints return 503 |
 
-Người dùng bấm 👍/👎 cho từng câu trả lời (`POST /ai/feedback`). API quản trị: `GET /ai/ml/queue` liệt kê các câu bị 👎 (đã che email, số điện thoại) kèm chẩn đoán nguyên nhân; `POST /ai/ml/overrides` duyệt một sửa đổi; `POST /ai/ml/auto-retrain` huấn luyện lại, chỉ nhận model mới khi kết quả trên tập kiểm tra tốt hơn. `GET /ai/ml/health` xem tình trạng các model. Lịch sử trò chuyện của từng tài khoản lưu ở `/me/ai-chats`.
+Users rate each answer with 👍/👎 (`POST /ai/feedback`). Admin API: `GET /ai/ml/queue` lists 👎 answers (with emails and phone numbers masked) along with a diagnosis of the cause; `POST /ai/ml/overrides` approves a correction; `POST /ai/ml/auto-retrain` retrains and accepts the new model only if it does better on the validation set. `GET /ai/ml/health` shows the models' status. Each account's chat history is stored at `/me/ai-chats`.
 
-Đánh giá chất lượng tìm kiếm: `cd backend && python tests/eval_rag_52.py` (bộ câu gốc, bộ câu diễn đạt khác + tiếng Anh, và câu lạc đề).
+Retrieval evaluation: `cd backend && python tests/eval_rag_52.py` (the original questions, paraphrased + English questions, and off-topic questions).
 
-Đánh giá toàn bộ khung chat: `cd backend && python tests/eval_chat.py` chạy 171 ca qua `handle_chat` như trình duyệt gọi (câu không dấu, teencode, câu dài, tiếng Anh, an toàn y khoa, lạc đề, tìm sản phẩm có ràng buộc giá/loại da/thành phần, hội thoại nhiều lượt) và in tỉ lệ đạt từng nhóm, Hit@1/Hit@3/MRR của trích dẫn, tỉ lệ từ chối nhầm, chặn y khoa nhầm, cùng danh sách ca trượt. Ca nào gần trùng câu hỏi đã dùng để dựng index (`section_questions.json`) được liệt kê riêng và có chỉ số `pass_rate_no_leak` không tính chúng. `tests/test_eval_gate.py` (chạy cùng `pytest` và GitHub Actions) báo lỗi khi một chỉ số tụt quá 0,02 so với `tests/eval_baseline.json`; sau khi cải thiện có chủ đích thì chạy `python tests/eval_chat.py --update-baseline`. Ca vòng 1 đã được dùng để sửa lỗi nên không còn là câu "chưa thấy"; `fresh_pass_rate` chỉ chấm vòng 2 (viết sau đợt sửa, chưa chỉnh theo). Khi sửa theo một ca vòng 2 thì đánh dấu `tuned=True` và viết thêm vòng mới để vẫn có số đo khách quan.
+Full chat evaluation: `cd backend && python tests/eval_chat.py` runs 171 cases through `handle_chat` exactly as the browser calls it (no accents, teencode, long messages, English, medical safety, off-topic, product search with price/skin-type/ingredient constraints, multi-turn conversations). It prints the pass rate per group, Hit@1/Hit@3/MRR of citations, false refusal rate, false medical stops, and the list of failed cases. Cases that nearly duplicate questions used to build the index (`section_questions.json`) are listed separately, and `pass_rate_no_leak` excludes them. `tests/test_eval_gate.py` (run with `pytest` and on GitHub Actions) fails when a metric drops more than 0.02 below `tests/eval_baseline.json`; after an intentional improvement, run `python tests/eval_chat.py --update-baseline`. Round-1 cases were used to fix bugs, so they are no longer "unseen"; `fresh_pass_rate` scores only round 2 (written after those fixes and not tuned against). When you fix something based on a round-2 case, mark it `tuned=True` and write a new round so there is still an unbiased measurement.
 
-## Tài khoản
+## Accounts
 
-- `POST /auth/register` tạo tài khoản chưa xác minh và gửi mã 6 số qua email (hiệu lực 10 phút, sai tối đa 5 lần); `POST /auth/verify-email` nhận mã và đăng nhập luôn; `POST /auth/resend-verification` gửi lại mã. Tài khoản chưa xác minh không đăng nhập được.
-- `POST /auth/verify-email`, `POST /auth/login`, `POST /auth/google` trả về `token` và đặt cookie `skincare_session` (httpOnly, 30 ngày); gọi API bằng cookie đó hoặc header `Authorization: Bearer <token>`.
-- `POST /auth/logout` thu hồi token; `GET /auth/me` trả về người dùng hiện tại.
-- `POST /auth/change-password/request-code` gửi mã 6 số qua email (sau khi kiểm tra mật khẩu hiện tại, nếu có); `POST /auth/change-password` nhận mã và mật khẩu mới để đổi mật khẩu (hoặc đặt mật khẩu cho tài khoản chỉ có Google); các thiết bị khác bị đăng xuất.
-- `POST /auth/forgot-password` gửi email có liên kết đặt lại (hiệu lực 30 phút, dùng một lần); `POST /auth/reset-password` đặt mật khẩu mới và đăng xuất mọi thiết bị.
-- `GET /me/state`, `PUT /me/state` đọc và lưu profile + routine của người dùng.
-- `PUT /me/avatar` (thân request là ảnh JPEG/PNG/WebP, tối đa 300KB), `DELETE /me/avatar`; ảnh được phục vụ ở `GET /avatars/{id}` (id ngẫu nhiên, đổi sau mỗi lần tải lên). Trình duyệt tự cắt vuông, thu về 256px và nén JPEG trước khi gửi, việc này cũng xoá thông tin vị trí GPS có trong ảnh chụp.
-- `GET /me/info`, `PUT /me/info`: thông tin cá nhân.
-- `PUT /me/profile` chỉ cập nhật hồ sơ da, giữ nguyên routine đã lưu (dùng ở trang Tài khoản và Quiz).
-- `GET /me/sessions` liệt kê thiết bị đang đăng nhập (trình duyệt, hệ điều hành, lần hoạt động gần nhất; thiết bị hiện tại đứng đầu). `DELETE /me/sessions/{id}` đăng xuất một thiết bị, `POST /me/sessions/revoke-others` đăng xuất mọi thiết bị khác. `id` chỉ là 16 ký tự đầu của bản băm token, không dùng để đăng nhập được.
-- `GET /me/preferences`, `PUT /me/preferences`: ngôn ngữ, giao diện (`system` / `light` / `dark`), giảm chuyển động, ô "Hôm nay dùng gì" ở trang chủ và email bảo mật. Trình duyệt áp dụng ngay (lưu trong localStorage) rồi đồng bộ lên tài khoản, nên thiết bị mới đăng nhập cũng nhận đúng lựa chọn.
-- Khi đổi hoặc đặt lại mật khẩu, backend gửi email báo (tắt được ở Tài khoản → Bảo mật).
-- `POST /me/delete` với `{confirm_email, password}` xoá tài khoản và mọi dữ liệu gắn với nó (hồ sơ, routine, ảnh, sản phẩm tự thêm, phiên đăng nhập). Tài khoản chỉ có Google không cần mật khẩu, chỉ cần nhập đúng email.
+- `POST /auth/register` creates an unverified account and emails a 6-digit code (valid for 10 minutes, at most 5 wrong attempts); `POST /auth/verify-email` takes the code and signs the user in; `POST /auth/resend-verification` sends a new code. Unverified accounts cannot sign in.
+- `POST /auth/verify-email`, `POST /auth/login` and `POST /auth/google` return a `token` and set the `skincare_session` cookie (httpOnly, 30 days); call the API with that cookie or with the header `Authorization: Bearer <token>`.
+- `POST /auth/logout` revokes the token; `GET /auth/me` returns the current user.
+- `POST /auth/change-password/request-code` emails a 6-digit code (after checking the current password, if there is one); `POST /auth/change-password` takes the code and the new password to change the password (or to set one on a Google-only account). Other devices are signed out.
+- `POST /auth/forgot-password` emails a reset link (valid for 30 minutes, single use); `POST /auth/reset-password` sets the new password and signs out every device.
+- `GET /me/state`, `PUT /me/state` read and save the user's profile + routine.
+- `PUT /me/avatar` (the request body is a JPEG/PNG/WebP image, at most 300KB), `DELETE /me/avatar`; the image is served at `GET /avatars/{id}` (a random id that changes on every upload). The browser crops it square, scales it to 256px and compresses it as JPEG before sending, which also strips any GPS location in the photo.
+- `GET /me/info`, `PUT /me/info`: personal information.
+- `PUT /me/profile` updates only the skin profile and keeps the saved routine (used by the Account and Quiz pages).
+- `GET /me/sessions` lists signed-in devices (browser, OS, last activity; the current device first). `DELETE /me/sessions/{id}` signs out one device, `POST /me/sessions/revoke-others` signs out all other devices. The `id` is only the first 16 characters of the token hash and cannot be used to sign in.
+- `GET /me/preferences`, `PUT /me/preferences`: language, appearance (`system` / `light` / `dark`), reduced motion, the "What to use today" card on the home page, and security emails. The browser applies changes immediately (stored in localStorage) and then syncs them to the account, so a newly signed-in device gets the same choices.
+- When the password is changed or reset, the backend sends a notification email (can be turned off in Account → Security).
+- `POST /me/delete` with `{confirm_email, password}` deletes the account and all its data (profile, routine, avatar, user-added products, sessions). Google-only accounts need no password, just the correct email.
 
-Có 12 migration (mới nhất là `0012_active_learning`). Sau khi kéo code mới, chạy `alembic upgrade head`.
+There are 12 migrations (the latest is `0012_active_learning`). After pulling new code, run `alembic upgrade head`.
 
-Mật khẩu được mã hoá bằng scrypt (có salt riêng). Token đăng nhập và token đặt lại mật khẩu là chuỗi ngẫu nhiên, database chỉ lưu bản băm sha256. Khi đăng xuất, dữ liệu lưu trên trình duyệt cũng bị xoá.
+Passwords are hashed with scrypt (with a per-user salt). Sign-in and password-reset tokens are random strings, and the database stores only their sha256 hash. Signing out also clears the data stored in the browser.
 
-### Gửi email đặt lại mật khẩu
+### Sending email
 
-Khi chưa cấu hình mail, backend **in liên kết (và mã xác minh) ra terminal** đang chạy `uvicorn` để bạn thử. Để gửi email thật, dùng một trong hai cách:
+When email is not configured, the backend **prints the link (and the verification code) to the terminal** running `uvicorn` so you can try things out. To send real email, use one of these:
 
-- **HTTP API** (dùng khi deploy, vì gói Free của Render chặn cổng SMTP): `RESEND_API_KEY` (được dùng trước nếu có), `BREVO_API_KEY`, hoặc `MAILJET_API_KEY` + `MAILJET_SECRET_KEY`. `SMTP_FROM` phải là địa chỉ đã xác minh ở dịch vụ đó. Xem [`docs/deploy.md`](deploy.md).
-- **SMTP** (chạy trên máy): điền các biến sau vào `backend/.env`:
+- **HTTP API** (use this when deploying, since Render's free plan blocks SMTP ports): `RESEND_API_KEY` (used first if set), `BREVO_API_KEY`, or `MAILJET_API_KEY` + `MAILJET_SECRET_KEY`. `SMTP_FROM` must be an address verified with that service. See [`docs/deploy.md`](deploy.md).
+- **SMTP** (local runs): set these variables in `backend/.env`:
 
-| Biến | Ví dụ |
+| Variable | Example |
 |---|---|
 | `SMTP_HOST` | `smtp.gmail.com` |
 | `SMTP_PORT` | `587` |
-| `SMTP_USER` | địa chỉ gửi |
-| `SMTP_PASSWORD` | mật khẩu ứng dụng (Gmail: App Password) |
-| `SMTP_FROM` | `SkinRoutine <no-reply@ten-mien.vn>` |
-| `FRONTEND_URL` | địa chỉ frontend; để trống thì dùng `http://localhost:3000`, hoặc địa chỉ codespace khi chạy trên Codespaces |
+| `SMTP_USER` | sender address |
+| `SMTP_PASSWORD` | app password (Gmail: App Password) |
+| `SMTP_FROM` | `Cica <no-reply@your-domain>` |
+| `FRONTEND_URL` | frontend address; when empty, `http://localhost:3000` is used, or the codespace address on Codespaces |
 
-### Đăng nhập bằng Google
+### Google sign-in
 
-1. Vào Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID, chọn loại **Web application**.
-2. Ở "Authorized JavaScript origins" thêm `http://localhost:3000`, địa chỉ codespace nếu dùng Codespaces, và tên miền thật khi triển khai.
-3. Ghi Client ID nhận được vào dòng `GOOGLE_CLIENT_ID=` trong `backend/.env`, rồi khởi động lại `uvicorn`. Frontend tự lấy Client ID qua `GET /auth/config`, không cần cấu hình thêm.
+1. Go to Google Cloud Console → APIs & Services → Credentials → Create credentials → OAuth client ID, and choose **Web application**.
+2. Under "Authorized JavaScript origins" add `http://localhost:3000`, the codespace address if you use Codespaces, and the real domain when you deploy.
+3. Put the Client ID in the `GOOGLE_CLIENT_ID=` line of `backend/.env`, then restart `uvicorn`. The frontend fetches the Client ID through `GET /auth/config`; no extra setup is needed.
 
-Khi chưa có `GOOGLE_CLIENT_ID`, nút Google hiện ở trạng thái tắt. Đăng nhập Google với email đã đăng ký sẽ liên kết vào đúng tài khoản đó; tài khoản tạo mới qua Google có thể đặt thêm mật khẩu trong trang Tài khoản → Bảo mật.
+Without `GOOGLE_CLIENT_ID`, the Google button is shown disabled. Signing in with Google using an already registered email links to that same account; accounts created through Google can add a password in Account → Security.
 
-## Cách chấm điểm
+## Scoring
 
-Điểm routine (0-100) là trung bình có trọng số của 7 tiêu chí:
+The routine score (0-100) is a weighted average of 7 criteria:
 
-| Tiêu chí | Trọng số | Nội dung |
+| Criterion | Weight | Covers |
 |---|---|---|
-| Độ hợp da | 25% | Kết cấu so với loại da, hương liệu/tinh dầu/cồn khô với da nhạy cảm, chất dễ bít tắc với da dầu/mụn, hoạt chất mạnh với người mới |
-| Mức kích ứng | 20% | Tổng "tải kích ứng" mỗi buổi so với ngưỡng (theo kinh nghiệm và độ nhạy cảm) |
-| Xung đột hoạt chất | 20% | Retinoid + AHA/BHA/BPO, vitamin C + acid, trùng hoạt chất mạnh... (chỉ xét sản phẩm để trên da) |
-| Độ đầy đủ | 15% | Chống nắng buổi sáng, làm sạch và dưỡng ẩm buổi tối... |
-| Đáp ứng mối lo | 10% | Mỗi mối lo có hoạt chất phù hợp chưa |
-| Thứ tự & cấu trúc | 5% | Thứ tự các lớp, retinoid buổi sáng, trùng loại sản phẩm |
-| Ngân sách | 5% | Tổng giá so với ngân sách |
+| Skin fit | 25% | Texture vs. skin type, fragrance/essential oils/drying alcohol for sensitive skin, comedogenic ingredients for oily/acne-prone skin, strong actives for beginners |
+| Irritation load | 20% | Total "irritation load" per session vs. a threshold (based on experience and sensitivity) |
+| Active conflicts | 20% | Retinoid + AHA/BHA/BPO, vitamin C + acids, duplicate strong actives... (leave-on products only) |
+| Completeness | 15% | Morning sunscreen, evening cleansing and moisturising... |
+| Concern coverage | 10% | Whether each concern has a suitable active |
+| Order & structure | 5% | Layering order, retinoid in the morning, duplicate product types |
+| Budget | 5% | Total price vs. budget |
 
-Routine có vấn đề mức **nguy cơ** bị ép vào khoảng 50-69 điểm, có **lưu ý** thì vào khoảng 70-84. Điểm vẫn thay đổi theo từng chỉnh sửa, nhưng mức "Rất phù hợp" chỉ dành cho routine không còn cảnh báo. Mỗi sản phẩm cũng có điểm riêng trong routine: độ hợp da, mức tương thích với các bước khác, mức đáp ứng mối lo và giá so với ngân sách.
+A routine with a **risk** issue is held to 50-69 points; one with a **caution** issue to 70-84. The score still moves with every edit, but the "Great fit" tier is reserved for routines with no warnings left. Each product in the routine also gets its own scores: skin fit, compatibility with the other steps, concern coverage and price vs. budget.
 
-### Dị ứng và thành phần cần tránh
+### Allergies and ingredients to avoid
 
-Hồ sơ da có thêm mục "Dị ứng và thành phần cần tránh" (quiz, Tài khoản → Hồ sơ da, nút "Sửa" trên thanh hồ sơ trong builder):
+The skin profile has an "Allergies and ingredients to avoid" section (in the quiz, in Account → Skin profile, and via the edit button on the profile bar in the builder):
 
-- `avoid_fragrance`: hương liệu (như trước).
-- `allergens`: nhóm chất dễ gây dị ứng: tinh dầu, cồn khô, paraben, MI/MCI, chất giải phóng formaldehyde, lanolin, propylene glycol, cocamidopropyl betaine, sulfate tạo bọt, màng lọc UV hoá học (`app/scoring/allergens.py`).
-- `avoid_actives`: hoạt chất da bị kích ứng (retinoid, AHA, niacinamide, ...).
-- `avoid_ingredients`: tên thành phần tự nhập, khớp một phần tên INCI ("paraben" khớp Methylparaben). Tối đa 30, mỗi tên ít nhất 3 ký tự.
+- `avoid_fragrance`: fragrance (as before).
+- `allergens`: common allergen groups: essential oils, drying alcohol, parabens, MI/MCI, formaldehyde releasers, lanolin, propylene glycol, cocamidopropyl betaine, foaming sulfates, chemical UV filters (`app/scoring/allergens.py`).
+- `avoid_actives`: actives the skin reacts to (retinoid, AHA, niacinamide, ...).
+- `avoid_ingredients`: free-text ingredient names, matched against part of the INCI name ("paraben" matches Methylparaben). At most 30, each at least 3 characters.
 
-Sản phẩm chứa thứ trong danh sách bị trừ 50 điểm "Độ hợp da" và tạo cảnh báo **Nguy cơ** (`allergen`) kèm gợi ý một chạm "Bỏ khỏi routine" (`Fix.remove`). Vì là cảnh báo nguy cơ, tổng điểm routine bị kéo về khoảng 50–69. Kho sản phẩm lọc được bằng `allergen`, `avoid_active`, `avoid_ingredient` (nút "Lọc theo hồ sơ da" tự điền), và `GET /products/{id}/ingredients` nhận cùng các tham số đó để đánh dấu đỏ thành phần khớp. Hồ sơ cũ không có các trường này vẫn đọc được bình thường.
+A product containing anything on the list loses 50 "Skin fit" points and raises a **Risk** warning (`allergen`) with a one-tap "Remove from routine" fix (`Fix.remove`). Because it is a risk warning, the routine total is pulled into the 50–69 range. The catalog can filter by `allergen`, `avoid_active` and `avoid_ingredient` (filled in by the "filter by my skin profile" button), and `GET /products/{id}/ingredients` takes the same parameters to highlight matching ingredients in red. Older profiles without these fields still load normally.
 
-Danh sách chỉ dò theo tên thành phần, không thay cho xét nghiệm dị ứng; giao diện nhắc người dùng hỏi bác sĩ da liễu nếu từng bị dị ứng nặng.
+The list only matches ingredient names and is no substitute for allergy testing; the UI reminds users to ask a dermatologist if they have had a severe allergic reaction.
 
-### Xung đột hoạt chất và skin cycling
+### Active conflicts and skin cycling
 
-Buổi tối có thể đặt lịch theo tuần: `routine.pm_days` ghi mỗi sản phẩm dùng vào tối nào (0 = T2 … 6 = CN; không ghi = mọi tối). Điểm được chấm cho buổi sáng và cho từng nhóm tối giống nhau, nên xung đột chỉ tính khi hai chất thật sự dùng chung một tối.
+Evenings can follow a weekly schedule: `routine.pm_days` records which nights each product is used (0 = Mon … 6 = Sun; absent = every night). The morning and each group of identical nights are scored separately, so a conflict only counts when two actives are really used on the same night.
 
-- Mỗi xung đột (retinoid + AHA/BHA/BPO, vitamin C + acid, trùng hoạt chất mạnh...) kèm gợi ý `fix`: tách hai sản phẩm sang các tối khác nhau, hoặc chuyển sản phẩm từ sáng sang tối. Trong builder, sản phẩm xung đột được viền màu và có nút áp dụng gợi ý.
-- Số tối dùng hoạt chất mạnh mỗi tuần được so với mức hợp với da (người mới 3, đã có kinh nghiệm 5, quen dùng 7; trừ 1 hoặc 2 nếu da nhạy cảm). Vượt mức thì có cảnh báo và gợi ý lịch skin cycling.
-- Builder có nút "Lịch theo ngày" để chọn ngày cho từng sản phẩm, mẫu skin cycling 4 đêm (tẩy da chết T2, T6; retinoid T3, T7; còn lại phục hồi) và bảng lịch tuần.
+- Every conflict (retinoid + AHA/BHA/BPO, vitamin C + acids, duplicate strong actives...) comes with a suggested `fix`: move the two products to different nights, or move a product from morning to evening. In the builder, conflicting products get a coloured outline and a button that applies the fix.
+- The number of strong-active nights per week is compared with what suits the skin (beginner 3, some experience 5, experienced 7; minus 1 or 2 for sensitive skin). Going over raises a warning and suggests a skin-cycling schedule.
+- The builder has a per-day schedule button to pick the nights for each product, a 4-night skin-cycling template (exfoliation Mon and Fri; retinoid Tue and Sat; recovery the rest) and a weekly calendar.
 
-Các ngưỡng và điểm số là quy ước heuristic của nhóm (xem `kb.py`, `rules.py`, `scorer.py`), không phải chỉ định y khoa. Muốn thêm quy tắc mới, thêm dữ liệu vào `rules.py` hoặc `kb.py` kèm test trong `tests/test_scorer.py`.
+The thresholds and points are the team's heuristic conventions (see `kb.py`, `rules.py`, `scorer.py`), not medical advice. To add a rule, add data to `rules.py` or `kb.py` with a test in `tests/test_scorer.py`.
