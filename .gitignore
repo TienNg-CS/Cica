@@ -13,8 +13,8 @@ next-env.d.ts
 
 # Env files
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # OS / editors
 .DS_Store
@@ -26,3 +26,4 @@ next-env.d.ts
 
 # Embedding vectors the AI assistant caches locally
 backend/app/ai/data/.embeddings_cache.json
+backend/app/ai/data/.product_embeddings_cache.json

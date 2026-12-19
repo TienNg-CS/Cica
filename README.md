@@ -12,6 +12,7 @@
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.11+-009688?logo=fastapi&logoColor=white)
 [![backend](https://github.com/TienNg-CS/Group-Project-Intro-To-CS/actions/workflows/backend.yml/badge.svg)](https://github.com/TienNg-CS/Group-Project-Intro-To-CS/actions/workflows/backend.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 </div>
 
@@ -169,3 +170,9 @@ Dự án nhóm môn Nhập môn Khoa học Máy tính.
 |---|---|
 | ... | ... |
 -->
+
+## Giấy phép
+
+- **Mã nguồn:** phát hành theo giấy phép [MIT License](LICENSE).
+- **Dữ liệu PubMed:** tuân theo giấy phép riêng tại [.licenses/pubmed_database_LICENSE.txt](.licenses/pubmed_database_LICENSE.txt).
+- **Tên thương hiệu, thông tin và ảnh sản phẩm:** thuộc quyền sở hữu của các chủ sở hữu tương ứng; dự án chỉ sử dụng cho mục đích học tập, phi thương mại.
