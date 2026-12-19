@@ -4,7 +4,7 @@
 
 # Cica
 
-**Build a skincare routine from products sold in Vietnam and see how well it suits your skin.**
+**Skincare Routine Builder & AI Advisor**
 
 [**Live Demo**](https://cicalab.skin/) · [Developer Docs](docs/development.md) · [Deployment Guide](docs/deploy.md)
 
