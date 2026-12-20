@@ -52,16 +52,66 @@ Routines with a **critical risk** warning (e.g., containing a flagged allergen) 
 ## AI Assistant: Cited Answers, Safe Refusals
 
 ```mermaid
-flowchart LR
-    Q[User Query] --> G{Medical Guard}
-    G -- pregnancy, cystic acne,<br/>skin conditions --> D[Refer to Dermatologist]
-    G -- safe --> R{Hybrid Fast-Path<br/>+ Mini LLM Router}
-    R -- knowledge --> K[RAG + Cross-Encoder Rerank<br/>20 KB Docs · 55 Actives]
-    R -- product search --> P[Filter 964 Products<br/>by price, skin type, allergies]
-    R -- out of scope --> X[Refuse]
-    R -- routine request --> BR[Open Routine Builder<br/>with skin-type picks]
-    K --> A[Cited Answer]
-    P --> A
+flowchart TD
+    Q(["💬 <b>User message</b><br/>+ chat history · skin profile"])
+
+    subgraph SAFE["🛡️ 1 · Medical Safety Guard"]
+        direction LR
+        S1["<b>Rule scan</b><br/>current turn + full history"] -- "borderline:<br/>negated · past · 3rd person" --> S2["<b>LLM verifier</b><br/>stops if unsure"]
+    end
+
+    subgraph ROUTE["🧭 2 · Hybrid Router"]
+        direction LR
+        R1["<b>Fast path</b><br/>rules + NumPy classifier<br/>0 tokens"] -- "long · ambiguous<br/>multi-turn" --> R2["<b>Mini LLM router</b><br/>openai/gpt-6-luna"]
+    end
+
+    subgraph RAG["📚 3 · Hybrid RAG · 20 docs · 55 actives"]
+        direction TB
+        K1["<b>Query expansion</b><br/>VI ↔ EN bridge"] --> K2["<b>Sparse</b><br/>BM25 + char n-grams"] & K3["<b>Dense</b><br/>cohere/embed-5-fast"]
+        K2 & K3 --> K4["<b>RRF fusion</b><br/>learned weights"] --> K5["<b>Rerank</b><br/>cohere/rerank-5-fast"] --> K6["<b>Confidence gate</b><br/>score ≥ 0.15"]
+    end
+
+    DOC[["🩺 Refer to a dermatologist"]]
+    REF[["🚫 Polite refusal"]]
+    RB[["🧴 Open Routine Builder"]]
+    PROD["🛒 <b>Product search</b><br/>964 products · budget<br/>skin type · allergens<br/>dupe finder"]
+    MAT["⚗️ <b>Interaction matrix</b><br/>55 × 55 actives"]
+    GEN["✍️ <b>Grounded answer</b><br/>deepseek-v4.1-flash-1017<br/>only cites retrieved sources<br/>no invented prices"]
+    OUT(["✅ <b>Cited answer</b> + product cards"])
+    AL["🔁 <b>Active learning</b><br/>retrain only if<br/>held-out score improves"]
+
+    Q --> SAFE
+    SAFE -- "risk" --> DOC
+    SAFE -- "safe" --> ROUTE
+    ROUTE -- "off-topic" --> REF
+    ROUTE -- "build a routine" --> RB
+    ROUTE -- "knowledge" --> RAG
+    ROUTE -- "products" --> PROD
+    ROUTE -- "ingredient pairs" --> MAT
+    RAG & PROD & MAT --> GEN --> OUT
+    OUT -. "👍 / 👎" .-> AL
+
+    classDef safety fill:#fde8e6,stroke:#d9534f,color:#4a1512
+    classDef route fill:#ecebff,stroke:#6c63ff,color:#231d6b
+    classDef rag fill:#e2f6ec,stroke:#2e9e6e,color:#0f3d29
+    classDef tool fill:#e6f1fb,stroke:#3b82c4,color:#0f2f4d
+    classDef gen fill:#fff4d9,stroke:#d4a017,color:#4a3605
+    classDef stop fill:#f4f4f5,stroke:#9ca3af,color:#27272a
+    classDef io fill:#1f6f54,stroke:#1f6f54,color:#ffffff
+
+    class S1,S2 safety
+    class R1,R2 route
+    class K1,K2,K3,K4,K5,K6 rag
+    class PROD,MAT tool
+    class GEN,AL gen
+    class DOC,REF,RB stop
+    class Q,OUT io
+
+    style SAFE fill:#fff7f6,stroke:#d9534f,stroke-width:2px,color:#a33a35
+    style ROUTE fill:#f7f6ff,stroke:#6c63ff,stroke-width:2px,color:#4a43b8
+    style RAG fill:#f3fbf7,stroke:#2e9e6e,stroke-width:2px,color:#1f6f54
+
+    linkStyle default stroke:#8b949e,stroke-width:1.5px
 ```
 
 - **Hybrid Routing (Fast-Path + Mini LLM Router).** Clear queries take the zero-token rule path. Ambiguous, long, or multi-turn queries are routed and context-resolved by openai/gpt-6-luna.
