@@ -12,17 +12,11 @@
 [![backend](https://github.com/TienNg-CS/Group-Project-Intro-To-CS/actions/workflows/backend.yml/badge.svg)](https://github.com/TienNg-CS/Group-Project-Intro-To-CS/actions/workflows/backend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[Features](#key-features) · [Screenshots](#screenshots) · [Scoring](#how-routine-scoring-works) · [AI Assistant](#ai-assistant-cited-answers-safe-refusals) · [Architecture](#architecture) · [Run Locally](#run-locally) · [Team](#team)
+[Features](#key-features) · [Scoring](#how-routine-scoring-works) · [AI Assistant](#ai-assistant-cited-answers-safe-refusals) · [Architecture](#architecture) · [Run Locally](#run-locally) · [Team](#team)
 
 </div>
 
 ---
-
-<p align="center">
-  <img src="docs/images/demo.gif" alt="Adding a sunscreen and splitting retinol and AHA across nights raises the routine score from 52 to 77" width="100%">
-  <br>
-  <sub>Add the missing sunscreen, then split retinol and AHA across nights: the score goes from 52 to 77 as you edit.</sub>
-</p>
 
 ## Key Features
 
@@ -36,19 +30,6 @@
 | 📷 | **Add Your Own Products** | Missing from the catalog? Snap photos of the front and back labels so AI (`google/gemini-4-hydrogen`) fills in the details, or paste the ingredient list manually. |
 | 💬 | **AI Assistant** | Ask skincare questions with cited sources, search products by price, skin type, or ingredients, and ask natural follow-ups like *"which one is under 200k?"*. |
 | 🌐 | **Vietnamese / English** | Switch languages instantly from the navbar with no page reload. Supports light and dark themes. |
-
-## Screenshots
-
-<table>
-  <tr>
-    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/builder-dark.webp"><img src="docs/images/builder-light.webp" alt="Routine Builder with live score and warnings"></picture><p align="center"><b>Routine Builder</b> · live score, warnings and one-click fixes</p></td>
-    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/ai-dark.webp"><img src="docs/images/ai-light.webp" alt="AI assistant recommending products that match the skin profile"></picture><p align="center"><b>AI Assistant</b> · product picks matched to your skin profile</p></td>
-  </tr>
-  <tr>
-    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/inci-dark.webp"><img src="docs/images/inci-light.webp" alt="Ingredient breakdown of a sunscreen"></picture><p align="center"><b>INCI Breakdown</b> · key actives and ingredients to watch</p></td>
-    <td width="50%"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/products-dark.webp"><img src="docs/images/products-light.webp" alt="Product catalog with filters"></picture><p align="center"><b>Product Catalog</b> · 964 products with filters</p></td>
-  </tr>
-</table>
 
 ## How Routine Scoring Works
 
