@@ -72,18 +72,18 @@ flowchart LR
 
 ### Evaluation Results (Online · Blind Test Suite)
 
-Evaluated **100% online** via OpenRouter (`openai/gpt-6-luna` router + `deepseek/deepseek-v4.1-flash-1017` chat + `cohere/embed-5-fast` + `cohere/rerank-5-fast`) across **4 independent blind rounds** (`660` unseen conversation cases total, `0%` overlap with index-building data): accentless Vietnamese, teencode, long queries, English, Vietnamese dermatology Q&A, medical safety (including negated cases), out-of-scope refusals, constrained product search, and multi-turn conversations.
+Evaluated **100% online** via OpenRouter (`openai/gpt-6-luna` router + `deepseek/deepseek-v4.1-flash-1017` chat + `cohere/embed-5-fast` + `cohere/rerank-5-fast`) on a **165-case blind conversation benchmark** (`0%` overlap with index-building data): accentless Vietnamese, teencode, long queries, English, Vietnamese dermatology Q&A, medical safety (including negated cases), out-of-scope refusals, constrained product search, and multi-turn conversations.
 
-| Metric (165 blind cases / round) | v4 (Regex) | v5 (Regex) | v6 (Regex) | **v7 (Hybrid LLM Router)** |
-|---|:---:|:---:|:---:|:---:|
-| **Overall pass rate** | 76.4% (126/165) | 84.2% (139/165) | 83.0% (137/165) | **89.1% (147/165)** |
-| **Correct doc at Rank 1 / Top 3** | 71.6% / 77.9% | 78.0% / 82.4% | 75.0% / 80.4% | **78.0% / 87.9%** |
-| **Citation MRR** | 0.743 | 0.800 | 0.777 | **0.828** |
-| **Out-of-scope recall / false refusal** | 85.7% / 0% | 78.6% / 1.3% | 92.9% / 0% | **100% / 0.7%** |
-| **Medical hard-stop recall / false stop** | 85.7% / 2.0% | 100% / 1.3% | 100% / 2.0% | **92.9% / 2.0%** |
-| **Product constraint accuracy** | 58.3% | 87.5% | 79.2% | **87.5%** |
-| **Multi-turn conversation pass rate** | 80.0% | 80.0% | 60.0% | **95.0% (19/20)** |
-| **Response latency (P50 / P95)** | 4.10s / 6.20s | 4.21s / 7.26s | 4.28s / 7.37s | **6.01s / 9.96s** |
+| Metric (165 blind cases) | Result |
+|---|---|
+| **Overall pass rate** | **89.1% (147/165)** |
+| **Correct doc at Rank 1 / Top 3** | **78.0% / 87.9%** |
+| **Citation MRR** | **0.828** |
+| **Out-of-scope recall / false refusal** | **100% / 0.7%** |
+| **Medical hard-stop recall / false stop** | **92.9% / 2.0%** |
+| **Product constraint accuracy** | **87.5%** |
+| **Multi-turn conversation pass rate** | **95.0% (19/20)** |
+| **Response latency (P50 / P95)** | **6.01s / 9.96s** |
 
 ## Architecture
 
