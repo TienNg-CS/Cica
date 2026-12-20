@@ -69,6 +69,8 @@
 
 ## How Routine Scoring Works
 
+<p align="center"><img src="docs/images/scoring.gif" alt="Adding a sunscreen and splitting irritating products across nights raises the routine score from 52 to 77" width="100%" /></p>
+
 Scores are **not** guessed by AI. They are computed by a deterministic rule engine: the same profile and routine always produce the exact same score, and every deduction is traceable.
 
 | Criterion | Weight | What it evaluates |
@@ -84,6 +86,8 @@ Scores are **not** guessed by AI. They are computed by a deterministic rule engi
 Routines with a **critical risk** warning (e.g., containing a flagged allergen) are capped at 50–69. Routines with a **caution** warning are capped at 70–84. The *"Great fit"* tier is reserved for routines with zero warnings.
 
 ## AI Assistant: Cited Answers, Safe Refusals
+
+<p align="center"><img src="docs/images/ai-assistant.gif" alt="The AI assistant answers with cited sources, refuses an off-topic question and refers a pregnancy question to a dermatologist" width="100%" /></p>
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontFamily": "-apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif", "fontSize": "14px", "primaryColor": "#ffffff", "primaryBorderColor": "#cbd5e1", "primaryTextColor": "#0f172a", "lineColor": "#94a3b8", "clusterBkg": "#f8fafc", "clusterBorder": "#cbd5e1", "edgeLabelBackground": "#f1f5f9", "tertiaryTextColor": "#475569"}, "flowchart": {"curve": "basis", "nodeSpacing": 28, "rankSpacing": 40, "padding": 14}}}%%
