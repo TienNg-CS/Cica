@@ -9,3 +9,6 @@ httpx>=0.29
 google-auth>=2.63
 requests>=2.34
 python-dotenv>=1.2
+# The ML ranking, intent and dupe-finder models (app/ai/ml_*.py). It used to arrive only as a
+# dependency of ortools, so listing it here keeps a fresh install (Render, CI) working.
+numpy>=2.5
