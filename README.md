@@ -1,6 +1,8 @@
 <div align="center">
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.webp"><img src="docs/images/banner-light.webp" alt="Cica — build a skincare routine from products sold in Vietnam and see how well it suits your skin" width="100%"></picture>
+<img src="frontend/public/landing/cica-logo.png" alt="Cica" width="96" />
+
+# Cica
 
 **Skincare Routine Builder & AI Advisor**
 
@@ -160,7 +162,6 @@ Scoring thresholds and weights are team-defined heuristics informed by dermatolo
 - [OpenRouter](https://openrouter.ai/) for access to the chat, routing, embedding, rerank and vision models.
 - [Next.js](https://nextjs.org/), [FastAPI](https://fastapi.tiangolo.com/), [Tailwind CSS](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [dnd-kit](https://dndkit.com/) and [three.js](https://threejs.org/).
 - Fonts [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro) and [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL Open Font License).
-- Banner background: [Monstera leaf photo](https://commons.wikimedia.org/wiki/File:Fruit_Salad_Plant_(Monstera_deliciosa)_2.jpg) by Mokkie, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), via Wikimedia Commons, recoloured. The banner image is shared under the same license.
 
 ## License
 
