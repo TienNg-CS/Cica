@@ -100,70 +100,7 @@ Ask skincare questions in Vietnamese or English. Every answer is checked for med
 <details>
 <summary><b>Show the pipeline diagram</b></summary>
 
-```mermaid
-%%{init: {"theme": "base", "themeVariables": {"fontFamily": "-apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif", "fontSize": "14px", "primaryColor": "#ffffff", "primaryBorderColor": "#cbd5e1", "primaryTextColor": "#0f172a", "lineColor": "#94a3b8", "clusterBkg": "#f8fafc", "clusterBorder": "#cbd5e1", "edgeLabelBackground": "#f1f5f9", "tertiaryTextColor": "#475569"}, "flowchart": {"curve": "basis", "nodeSpacing": 28, "rankSpacing": 40, "padding": 14}}}%%
-flowchart TD
-    IN(["<b>User message</b><br/>chat history · skin profile"])
-
-    subgraph L1["LAYER 1: MEDICAL SAFETY"]
-        direction LR
-        G1("<b>Rule-based guard</b><br/>scans the full conversation") -->|borderline| G2("<b>LLM verifier</b><br/>fail-safe: stops if unsure")
-    end
-
-    subgraph L2["LAYER 2: INTENT ROUTING"]
-        direction LR
-        R1("<b>Fast path</b><br/>rules + NumPy classifier") -->|complex · multi-turn| R2("<b>LLM router</b><br/>gpt-6-luna")
-    end
-
-    subgraph L3["LAYER 3: HYBRID RETRIEVAL"]
-        direction TB
-        K1("<b>Query expansion</b><br/>VI ↔ EN synonyms") --> K2("<b>Sparse + dense search</b><br/>BM25 · n-grams · embeddings")
-        K2 --> K3("<b>RRF fusion</b><br/>learned weights") --> K4("<b>Cross-encoder rerank</b><br/>rerank-5-fast · gate ≥ 0.15")
-    end
-
-    T1("<b>Product catalog</b><br/>964 products · budget<br/>skin type · allergens")
-    T2("<b>Interaction matrix</b><br/>55 × 55 actives")
-
-    subgraph L4["LAYER 4: GROUNDED GENERATION"]
-        direction LR
-        A1("<b>Answer synthesis</b><br/>deepseek-v4.1-flash") --> A2("<b>Citation check</b><br/>only retrieved sources")
-    end
-
-    OUT(["<b>Cited answer</b> + product cards"])
-    FB("<b>Active learning</b><br/>user ratings → gated retrain")
-
-    X1["Refer to a dermatologist"]
-    X2["Out-of-scope refusal"]
-    X3["Open Routine Builder"]
-
-    IN --> L1
-    L1 -->|risk confirmed| X1
-    L1 -->|safe| L2
-    L2 -->|off-topic| X2
-    L2 -->|routine request| X3
-    L2 -->|knowledge| L3
-    L2 -->|products| T1
-    L2 -->|ingredient pairs| T2
-    L3 --> L4
-    T1 --> L4
-    T2 --> L4
-    L4 --> OUT
-    OUT -.-> FB
-
-    classDef term fill:#f1f5f9,stroke:#94a3b8,stroke-dasharray:4 3,color:#334155
-    classDef io fill:#1f6f54,stroke:#1f6f54,color:#ffffff
-    classDef tool fill:#ffffff,stroke:#1f6f54,stroke-width:1.5px,color:#0f172a
-    classDef soft fill:#ffffff,stroke:#cbd5e1,color:#475569
-    class X1,X2,X3 term
-    class IN,OUT io
-    class T1,T2 tool
-    class FB soft
-
-    style L1 fill:#fef6f5,stroke:#e0a39d,color:#9b2c2c
-    style L2 fill:#f6f7fb,stroke:#b4bcd0,color:#334155
-    style L3 fill:#f2f8f5,stroke:#9cc9b3,color:#1f6f54
-    style L4 fill:#f6f7fb,stroke:#b4bcd0,color:#334155
-```
+<p align="center"><img src="docs/images/ai-pipeline.png" alt="Cica AI pipeline: medical safety check, intent routing, hybrid retrieval or catalog and interaction tools, then grounded generation with citations" width="100%" /></p>
 
 </details>
 
