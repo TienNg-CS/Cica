@@ -85,6 +85,11 @@ Evaluated **100% online** via OpenRouter (`openai/gpt-6-luna` router + `deepseek
 | **Multi-turn conversation pass rate** | **95.0% (19/20)** |
 | **Response latency (P50 / P95)** | **6.01s / 9.96s** |
 
+**Additional evaluation layers:**
+- **Cross-LLM Judge (25 stratified cases):** **4.71 / 5.0** (`google/gemini-4-hydrogen` grading `deepseek/deepseek-v4.1-flash-1017` on Faithfulness, Answer Relevancy, and Safety).
+- **Online Regression Suite (`eval_chat.py`, 171 cases):** **98.8%** (`169/171`, Doc Hit@3 `98.9%`, Refusal `100%`, Medical Stop `100%`).
+- **Backend CI (`pytest`):** **507+ automated tests** passing on every push.
+
 ## Architecture
 
 ```mermaid
