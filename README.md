@@ -20,16 +20,54 @@
 
 ## Key Features
 
-| | Feature | What you can do |
-|---|---|---|
-| 🧪 | **Skin Quiz** | Answer a few questions about skin type, sensitivity, concerns, experience, budget, and ingredients to avoid. Saved as your skin profile. |
-| 🧴 | **Routine Builder** | Search 964 products sold in Vietnam (accent-insensitive search), drag and drop into AM/PM routines, and reorder steps. Best-matching products rank first. |
-| 📊 | **Instant Scoring** | Swap a product or update your profile and get an instant 0–100 score with reasons, warnings, and one-click fixes. |
-| 🗓️ | **Skin Cycling Schedule** | Assign specific nights to each PM product. Conflicts are only flagged when two actives actually share a night, with a 4-night skin cycling template included. |
-| 🔍 | **INCI Breakdown** | Click any product to inspect what each INCI ingredient does, its irritation level, and any matches against your avoid list. |
-| 📷 | **Add Your Own Products** | Missing from the catalog? Snap photos of the front and back labels so AI (google/gemini-4-hydrogen) fills in the details, or paste the ingredient list manually. |
-| 💬 | **AI Assistant** | Ask skincare questions with cited sources, search products by price, skin type, or ingredients, and ask natural follow-ups like *"which one is under 200k?"*. |
-| 🌐 | **Vietnamese / English** | Switch languages instantly from the navbar with no page reload. Supports light and dark themes. |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/builder-dark.webp">
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/builder-light.webp">
+        <img src="docs/images/builder-light.webp" alt="Routine Builder and Instant Scoring" width="100%">
+      </picture>
+      <br><br>
+      <b>Routine Builder, Instant Scoring &amp; Skin Cycling</b><br>
+      Drag and drop products into AM/PM routines and get an instant 0–100 score with traceable reasons, 4-night skin cycling schedules, and one-click conflict fixes.
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/products-dark.webp">
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/products-light.webp">
+        <img src="docs/images/products-light.webp" alt="964-Product Catalog and Skin Quiz" width="100%">
+      </picture>
+      <br><br>
+      <b>964-Product Catalog &amp; Skin Quiz</b><br>
+      Build your skin profile (type, sensitivity, concerns, budget, allergens) and search 964 products sold in Vietnam with accent-insensitive search and best-fit ranking.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/inci-dark.webp">
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/inci-light.webp">
+        <img src="docs/images/inci-light.webp" alt="INCI Breakdown and AI Label Scan" width="100%">
+      </picture>
+      <br><br>
+      <b>INCI Breakdown &amp; AI Label Scan</b><br>
+      Inspect every ingredient's role, irritation level, and avoid-list flags—or snap front and back photos so AI (google/gemini-4-hydrogen) adds your own product.
+    </td>
+    <td width="50%" valign="top">
+      <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="docs/images/ai-dark.webp">
+        <source media="(prefers-color-scheme: light)" srcset="docs/images/ai-light.webp">
+        <img src="docs/images/ai-light.webp" alt="Cited AI Assistant" width="100%">
+      </picture>
+      <br><br>
+      <b>Cited AI Assistant</b><br>
+      Ask skincare questions with cited sources, filter products by price, skin type, or ingredients, and ask natural follow-ups like <i>"which one is under 200k?"</i>.
+    </td>
+  </tr>
+</table>
+
+*Supports instant Vietnamese / English switching (no page reload) and Light / Dark themes.*
 
 ## How Routine Scoring Works
 
