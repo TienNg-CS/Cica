@@ -52,66 +52,68 @@ Routines with a **critical risk** warning (e.g., containing a flagged allergen) 
 ## AI Assistant: Cited Answers, Safe Refusals
 
 ```mermaid
+%%{init: {"theme": "base", "themeVariables": {"fontFamily": "-apple-system, BlinkMacSystemFont, Segoe UI, Noto Sans, Helvetica, Arial, sans-serif", "fontSize": "14px", "primaryColor": "#ffffff", "primaryBorderColor": "#cbd5e1", "primaryTextColor": "#0f172a", "lineColor": "#94a3b8", "clusterBkg": "#f8fafc", "clusterBorder": "#cbd5e1", "edgeLabelBackground": "#f1f5f9", "tertiaryTextColor": "#475569"}, "flowchart": {"curve": "basis", "nodeSpacing": 28, "rankSpacing": 40, "padding": 14}}}%%
 flowchart TD
-    Q(["💬 <b>User message</b><br/>+ chat history · skin profile"])
+    IN(["<b>User message</b><br/>chat history · skin profile"])
 
-    subgraph SAFE["🛡️ 1 · Medical Safety Guard"]
+    subgraph L1["LAYER 1 — MEDICAL SAFETY"]
         direction LR
-        S1["<b>Rule scan</b><br/>current turn + full history"] -- "borderline:<br/>negated · past · 3rd person" --> S2["<b>LLM verifier</b><br/>stops if unsure"]
+        G1("<b>Rule-based guard</b><br/>scans the full conversation") -->|borderline| G2("<b>LLM verifier</b><br/>fail-safe: stops if unsure")
     end
 
-    subgraph ROUTE["🧭 2 · Hybrid Router"]
+    subgraph L2["LAYER 2 — INTENT ROUTING"]
         direction LR
-        R1["<b>Fast path</b><br/>rules + NumPy classifier<br/>0 tokens"] -- "long · ambiguous<br/>multi-turn" --> R2["<b>Mini LLM router</b><br/>openai/gpt-6-luna"]
+        R1("<b>Fast path</b><br/>rules + NumPy classifier") -->|complex · multi-turn| R2("<b>LLM router</b><br/>gpt-6-luna")
     end
 
-    subgraph RAG["📚 3 · Hybrid RAG · 20 docs · 55 actives"]
+    subgraph L3["LAYER 3 — HYBRID RETRIEVAL"]
         direction TB
-        K1["<b>Query expansion</b><br/>VI ↔ EN bridge"] --> K2["<b>Sparse</b><br/>BM25 + char n-grams"] & K3["<b>Dense</b><br/>cohere/embed-5-fast"]
-        K2 & K3 --> K4["<b>RRF fusion</b><br/>learned weights"] --> K5["<b>Rerank</b><br/>cohere/rerank-5-fast"] --> K6["<b>Confidence gate</b><br/>score ≥ 0.15"]
+        K1("<b>Query expansion</b><br/>VI ↔ EN synonyms") --> K2("<b>Sparse + dense search</b><br/>BM25 · n-grams · embeddings")
+        K2 --> K3("<b>RRF fusion</b><br/>learned weights") --> K4("<b>Cross-encoder rerank</b><br/>rerank-5-fast · gate ≥ 0.15")
     end
 
-    DOC[["🩺 Refer to a dermatologist"]]
-    REF[["🚫 Polite refusal"]]
-    RB[["🧴 Open Routine Builder"]]
-    PROD["🛒 <b>Product search</b><br/>964 products · budget<br/>skin type · allergens<br/>dupe finder"]
-    MAT["⚗️ <b>Interaction matrix</b><br/>55 × 55 actives"]
-    GEN["✍️ <b>Grounded answer</b><br/>deepseek-v4.1-flash-1017<br/>only cites retrieved sources<br/>no invented prices"]
-    OUT(["✅ <b>Cited answer</b> + product cards"])
-    AL["🔁 <b>Active learning</b><br/>retrain only if<br/>held-out score improves"]
+    T1("<b>Product catalog</b><br/>964 products · budget<br/>skin type · allergens")
+    T2("<b>Interaction matrix</b><br/>55 × 55 actives")
 
-    Q --> SAFE
-    SAFE -- "risk" --> DOC
-    SAFE -- "safe" --> ROUTE
-    ROUTE -- "off-topic" --> REF
-    ROUTE -- "build a routine" --> RB
-    ROUTE -- "knowledge" --> RAG
-    ROUTE -- "products" --> PROD
-    ROUTE -- "ingredient pairs" --> MAT
-    RAG & PROD & MAT --> GEN --> OUT
-    OUT -. "👍 / 👎" .-> AL
+    subgraph L4["LAYER 4 — GROUNDED GENERATION"]
+        direction LR
+        A1("<b>Answer synthesis</b><br/>deepseek-v4.1-flash") --> A2("<b>Citation check</b><br/>only retrieved sources")
+    end
 
-    classDef safety fill:#fde8e6,stroke:#d9534f,color:#4a1512
-    classDef route fill:#ecebff,stroke:#6c63ff,color:#231d6b
-    classDef rag fill:#e2f6ec,stroke:#2e9e6e,color:#0f3d29
-    classDef tool fill:#e6f1fb,stroke:#3b82c4,color:#0f2f4d
-    classDef gen fill:#fff4d9,stroke:#d4a017,color:#4a3605
-    classDef stop fill:#f4f4f5,stroke:#9ca3af,color:#27272a
+    OUT(["<b>Cited answer</b> + product cards"])
+    FB("<b>Active learning</b><br/>user ratings → gated retrain")
+
+    X1["Refer to a dermatologist"]
+    X2["Out-of-scope refusal"]
+    X3["Open Routine Builder"]
+
+    IN --> L1
+    L1 -->|risk confirmed| X1
+    L1 -->|safe| L2
+    L2 -->|off-topic| X2
+    L2 -->|routine request| X3
+    L2 -->|knowledge| L3
+    L2 -->|products| T1
+    L2 -->|ingredient pairs| T2
+    L3 --> L4
+    T1 --> L4
+    T2 --> L4
+    L4 --> OUT
+    OUT -.-> FB
+
+    classDef term fill:#f1f5f9,stroke:#94a3b8,stroke-dasharray:4 3,color:#334155
     classDef io fill:#1f6f54,stroke:#1f6f54,color:#ffffff
+    classDef tool fill:#ffffff,stroke:#1f6f54,stroke-width:1.5px,color:#0f172a
+    classDef soft fill:#ffffff,stroke:#cbd5e1,color:#475569
+    class X1,X2,X3 term
+    class IN,OUT io
+    class T1,T2 tool
+    class FB soft
 
-    class S1,S2 safety
-    class R1,R2 route
-    class K1,K2,K3,K4,K5,K6 rag
-    class PROD,MAT tool
-    class GEN,AL gen
-    class DOC,REF,RB stop
-    class Q,OUT io
-
-    style SAFE fill:#fff7f6,stroke:#d9534f,stroke-width:2px,color:#a33a35
-    style ROUTE fill:#f7f6ff,stroke:#6c63ff,stroke-width:2px,color:#4a43b8
-    style RAG fill:#f3fbf7,stroke:#2e9e6e,stroke-width:2px,color:#1f6f54
-
-    linkStyle default stroke:#8b949e,stroke-width:1.5px
+    style L1 fill:#fef6f5,stroke:#e0a39d,color:#9b2c2c
+    style L2 fill:#f6f7fb,stroke:#b4bcd0,color:#334155
+    style L3 fill:#f2f8f5,stroke:#9cc9b3,color:#1f6f54
+    style L4 fill:#f6f7fb,stroke:#b4bcd0,color:#334155
 ```
 
 - **Hybrid Routing (Fast-Path + Mini LLM Router).** Clear queries take the zero-token rule path. Ambiguous, long, or multi-turn queries are routed and context-resolved by openai/gpt-6-luna.
