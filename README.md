@@ -89,7 +89,7 @@ Routines with a **critical risk** warning (e.g., containing a flagged allergen) 
 
 Ask skincare questions in Vietnamese or English. Every answer is checked for medical risk first, then answered from a curated knowledge base with its sources attached, or from the live product catalog.
 
-<video src="https://github.com/user-attachments/assets/0ceba3a6-7f99-4526-9573-78c21232724d" width="100%" controls muted></video>
+https://github.com/user-attachments/assets/0ceba3a6-7f99-4526-9573-78c21232724d
 
 - **Hybrid Routing (Fast-Path + Mini LLM Router).** Clear queries take the zero-token rule path. Ambiguous, long, or multi-turn queries are routed and context-resolved by openai/gpt-6-luna.
 - **Hybrid Retrieval + Cross-Encoder Rerank.** Combines BM25, character n-grams (handles accentless Vietnamese and teencode), and cohere/embed-5-fast embeddings via Reciprocal Rank Fusion, then reranks candidates with cohere/rerank-5-fast. Without internet or an API key, it falls back cleanly to offline retrieval.
