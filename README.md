@@ -105,17 +105,17 @@ Ask skincare questions in Vietnamese or English. Every answer is checked for med
 flowchart TD
     IN(["<b>User message</b><br/>chat history · skin profile"])
 
-    subgraph L1["LAYER 1 — MEDICAL SAFETY"]
+    subgraph L1["LAYER 1: MEDICAL SAFETY"]
         direction LR
         G1("<b>Rule-based guard</b><br/>scans the full conversation") -->|borderline| G2("<b>LLM verifier</b><br/>fail-safe: stops if unsure")
     end
 
-    subgraph L2["LAYER 2 — INTENT ROUTING"]
+    subgraph L2["LAYER 2: INTENT ROUTING"]
         direction LR
         R1("<b>Fast path</b><br/>rules + NumPy classifier") -->|complex · multi-turn| R2("<b>LLM router</b><br/>gpt-6-luna")
     end
 
-    subgraph L3["LAYER 3 — HYBRID RETRIEVAL"]
+    subgraph L3["LAYER 3: HYBRID RETRIEVAL"]
         direction TB
         K1("<b>Query expansion</b><br/>VI ↔ EN synonyms") --> K2("<b>Sparse + dense search</b><br/>BM25 · n-grams · embeddings")
         K2 --> K3("<b>RRF fusion</b><br/>learned weights") --> K4("<b>Cross-encoder rerank</b><br/>rerank-5-fast · gate ≥ 0.15")
@@ -124,7 +124,7 @@ flowchart TD
     T1("<b>Product catalog</b><br/>964 products · budget<br/>skin type · allergens")
     T2("<b>Interaction matrix</b><br/>55 × 55 actives")
 
-    subgraph L4["LAYER 4 — GROUNDED GENERATION"]
+    subgraph L4["LAYER 4: GROUNDED GENERATION"]
         direction LR
         A1("<b>Answer synthesis</b><br/>deepseek-v4.1-flash") --> A2("<b>Citation check</b><br/>only retrieved sources")
     end
@@ -245,7 +245,7 @@ For Windows, Codespaces, PostgreSQL, Google Sign-In, rate limits, and full API r
 
 ## Scope & Disclaimer
 
-Cica is designed for everyday skincare and **does not replace a dermatologist**. Pregnancy, breastfeeding, prescription dermatological medications, and underlying skin diseases are out of scope—the app will advise consulting a doctor.
+Cica is designed for everyday skincare and **does not replace a dermatologist**. Pregnancy, breastfeeding, prescription dermatological medications, and underlying skin diseases are out of scope; the app will advise consulting a doctor.
 
 Scoring thresholds and weights are team-defined heuristics informed by dermatology literature, not medical prescriptions. The avoid-list checks ingredient names only and is not a substitute for allergy testing. Product records without a complete INCI list are marked as unverified.
 
