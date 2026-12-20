@@ -1538,7 +1538,7 @@ def handle_product_query(
         return ("INCI sạch (không hương liệu/cồn khô/SLS)" if lang == "vi" else "Clean INCI (no fragrance/drying alcohol/SLS)")
 
     lines = [
-        f"- **{c['brand']} — {c['name']}** ({_format_vnd(c['price_vnd'])}, điểm hợp: {c['fit_score']}/100): {'; '.join(c['fit_reasons'])} | {_inci_status_txt(c)}"
+        f"- **{c['brand']} — {c['name']}** ({_format_vnd(c['price_vnd'])}, {'điểm hợp' if lang == 'vi' else 'fit score'}: {c['fit_score']}/100): {'; '.join(c['fit_reasons'])} | {_inci_status_txt(c)}"
         for c in top_cards
     ]
     filter_bits: list[str] = []
