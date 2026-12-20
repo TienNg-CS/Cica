@@ -67,8 +67,6 @@
   </tr>
 </table>
 
-*Supports instant Vietnamese / English switching (no page reload) and Light / Dark themes.*
-
 ## How Routine Scoring Works
 
 Scores are **not** guessed by AI. They are computed by a deterministic rule engine: the same profile and routine always produce the exact same score, and every deduction is traceable.
