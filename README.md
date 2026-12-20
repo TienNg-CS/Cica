@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/images/banner.webp" alt="Cica, skincare routine builder and AI advisor" width="100%" />
+<img src="docs/images/banner.gif" alt="Cica, skincare routine builder and AI advisor" width="100%" />
 
 **Skincare Routine Builder & AI Advisor**
 
