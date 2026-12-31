@@ -18,6 +18,8 @@
 
 ---
 
+Cica helps you build a skincare routine that suits your skin. Tell it your skin type, concerns and budget, then pick products from a catalog of 964 products sold in Vietnam. Cica scores your routine from 0 to 100, explains every point it takes off, and shows you how to fix it. For questions, its AI advisor answers from a knowledge base built on PubMed research, shows its sources, and tells you when it is time to see a dermatologist.
+
 ## Key Features
 
 <table>
@@ -87,42 +89,46 @@ Warnings limit how high a routine can score. A routine with a **critical** issue
 
 ## AI Assistant: Cited Answers, Safe Refusals
 
-Ask in Vietnamese or English. Every message is first checked for medical risk. Cica then answers from a curated knowledge base with the sources attached, or searches the product catalog.
+Ask in Vietnamese or English. Every message is first checked for medical risk. Then Cica either answers from its knowledge base, with the sources attached, or searches the product catalog for you.
 
 <p align="center"><img src="docs/images/ai-assistant.gif" alt="Cica answering a skincare question with citations, recommending cleansers from the catalog, and stopping a pregnancy question with a medical referral" width="100%" /></p>
 
-- **Fast, two-step routing.** Clear questions are routed by rules and a small classifier, with no LLM call. Ambiguous, long or follow-up questions go to a small LLM router (`openai/gpt-6-luna`), which also works out what "it" or "that one" refers to.
-- **Hybrid retrieval with reranking.** Keyword search (BM25), character n-grams (for Vietnamese typed without accents, and teencode) and embeddings (`cohere/embed-5-fast`) are merged with Reciprocal Rank Fusion, then reranked by `cohere/rerank-5-fast`. With no internet or API key, it falls back to offline search.
-- **Grounded answers.** `deepseek/deepseek-v4.1-flash-1017` writes answers only from the retrieved passages, and any citation that points outside them is removed. If a product answer names a price or brand that is not in the catalog, it is thrown away and replaced with a reply built directly from catalog data. Skincare questions the knowledge base does not cover get a short answer clearly marked as unsourced.
-- **Safety first.** Pregnancy, breastfeeding, severe cystic acne and skin diseases stop the conversation with advice to see a dermatologist. Negations such as *"I am not pregnant"* do not trigger the stop.
-- **Learns from feedback.** Users rate replies with 👍 or 👎. Downvoted answers go to an admin review queue, and a retrained model replaces the current one only if it scores better on held-out test data.
+- **Answers you can check.** Answers come from a knowledge base of 20 documents built on PubMed research, and answers cite their sources inline. Citations that don't match a retrieved source are removed before you see the reply. If the knowledge base doesn't cover a question, the short answer you get is clearly marked as unsourced.
+- **Product picks from real data.** Ask for *"a fragrance-free cleanser for oily skin under 300k"* and Cica searches the catalog with your skin profile in mind. Prices and brands always come from the catalog: if the AI names one that isn't there, its reply is replaced with one built from catalog data.
+- **Knows when to stop.** Pregnancy, breastfeeding, severe cystic acne and skin diseases end the conversation with advice to see a dermatologist. Saying *"I'm not pregnant"* does not trigger it.
+- **Understands how people type.** Vietnamese without accents, teencode, English and follow-ups like *"which one is under 200k?"* all work.
+- **Fast, even offline.** Clear questions are handled by rules and a small classifier, with no LLM call. Only ambiguous or follow-up questions go to an LLM router. Without internet or an API key, search falls back to an offline index.
+- **Gets better with feedback.** Users rate replies with 👍 or 👎. Downvoted answers go to an admin review queue, and a retrained model replaces the current one only if it scores better on held-out test data.
 
 <details>
 <summary><b>Show the pipeline diagram</b></summary>
 
 <p align="center"><img src="docs/images/ai-pipeline.png" alt="Cica AI pipeline: medical safety check, intent routing, then hybrid retrieval or the product catalog, then grounded generation with citations" width="100%" /></p>
 
+Retrieval combines keyword search (BM25), character n-grams and embeddings with Reciprocal Rank Fusion, then a cross-encoder reranks the results.
+
 </details>
 
-### Evaluation Results (Online · Blind Test Suite)
+### How Well It Works
 
-All tests ran online through OpenRouter, with the same models as production: `openai/gpt-6-luna` (router), `deepseek/deepseek-v4.1-flash-1017` (chat), `cohere/embed-5-fast` and `cohere/rerank-5-fast`. The benchmark has **165 blind conversations** that share nothing with the data used to build the index. It covers Vietnamese without accents, teencode, long questions, English, Vietnamese dermatology Q&A, medical safety (including negations), out-of-scope questions, product search with constraints, and multi-turn conversations.
+We tested the assistant online, with the same models as production, on **165 blind conversations** that share nothing with the data used to build the index. They cover Vietnamese without accents, teencode, long questions, English, dermatology Q&A, medical safety (including negations), off-topic questions, product search with constraints, and multi-turn conversations.
 
-| Metric (165 blind cases) | Result |
-|---|---|
-| **Overall pass rate** | **89.1% (147/165)** |
-| **Correct doc at Rank 1 / Top 3** | **78.0% / 87.9%** |
-| **Citation MRR** | **0.828** |
-| **Out-of-scope recall / false refusal** | **100% / 0.7%** |
-| **Medical hard-stop recall / false stop** | **92.9% / 2.0%** |
-| **Product constraint accuracy** | **87.5%** |
-| **Multi-turn conversation pass rate** | **95.0% (19/20)** |
-| **Response latency (P50 / P95)** | **6.01s / 9.96s** |
+| Metric | Result | What it means |
+|---|---|---|
+| **Overall pass rate** | **89.1%** (147/165) | Test conversations that passed |
+| Right source ranked 1st / in top 3 | 78.0% / 87.9% | How often search finds the right document |
+| Citation MRR | 0.828 | 1.0 would mean the right source is always cited first |
+| Off-topic refusal / false refusal | 100% / 0.7% | Off-topic questions declined / skincare questions wrongly declined |
+| Medical stop / false stop | 92.9% / 2.0% | Risky cases stopped / safe cases wrongly stopped |
+| Product constraint accuracy | 87.5% | Picks that respect budget, skin type and ingredient limits |
+| Multi-turn pass rate | 95.0% (19/20) | Follow-up conversations handled correctly |
+| Response time (median / 95th percentile) | 6.01 s / 9.96 s | Typical reply / slowest 5% of replies |
 
-**Additional evaluation layers:**
-- **Cross-LLM judge (25 stratified cases):** **4.71 / 5.0**. A different model (`google/gemini-4-hydrogen`) graded the chat model's answers on faithfulness, relevance and safety.
-- **Online regression suite (`eval_chat.py`, 171 cases):** **98.8%** (169/171). Correct document in the top 3: 98.9%; refusals: 100%; medical stops: 100%.
-- **Backend CI (pytest):** **507+ automated tests** run on every push.
+We also checked:
+
+- **A second AI as judge:** a different model (`google/gemini-4-hydrogen`) graded 25 stratified answers on faithfulness, relevance and safety, and gave **4.71 / 5**.
+- **Regression suite** (`eval_chat.py`, 171 cases): **98.8%** passed (169/171), with the right document in the top 3 for 98.9%, and every refusal and medical stop correct.
+- **Backend tests:** **507+ pytest tests** run on every push.
 
 ## Architecture
 
