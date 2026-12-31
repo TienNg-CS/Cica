@@ -62,7 +62,7 @@
       </picture>
       <br><br>
       <b>Cited AI Assistant</b><br>
-      Ask skincare questions with cited sources, filter products by price, skin type, or ingredients, and ask natural follow-ups like <i>"which one is under 200k?"</i>.
+      Ask skincare questions and get answers with cited sources, find products by price, skin type, or ingredients, and keep the conversation going with natural follow-up questions.
     </td>
   </tr>
 </table>
