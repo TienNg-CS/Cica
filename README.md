@@ -2,9 +2,9 @@
 
 <img src="docs/images/banner.gif" alt="Cica, skincare routine builder and AI advisor" width="100%" />
 
-**Build a skincare routine that fits your skin, and know why it works.**
+**Skincare Routine Builder & AI Advisor**
 
-[**Try Cica**](https://cicalab.skin/) · [Developer Docs](docs/development.md) · [Deployment Guide](docs/deploy.md)
+[**Live Demo**](https://cicalab.skin/) · [Developer Docs](docs/development.md) · [Deployment Guide](docs/deploy.md)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -12,17 +12,13 @@
 [![backend](https://github.com/TienNg-CS/Cica/actions/workflows/backend.yml/badge.svg)](https://github.com/TienNg-CS/Cica/actions/workflows/backend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-[Features](#what-cica-does) · [Scoring](#every-routine-gets-a-score) · [AI Advisor](#ask-cica-anything) · [Tech Stack](#under-the-hood) · [Run Locally](#run-it-yourself) · [Team](#team)
+[Features](#key-features) · [Scoring](#how-routine-scoring-works) · [AI Assistant](#ai-assistant-cited-answers-safe-refusals) · [Architecture](#architecture) · [Run Locally](#run-locally) · [Team](#team)
 
 </div>
 
 ---
 
-Most people put a skincare routine together from ads, friends and a lot of guesswork. Products clash, strong actives pile up on the same night, and it is hard to tell what is actually working.
-
-Cica takes the guesswork out. You tell it about your skin, pick products from a catalog of 964 products sold in Vietnam, and it scores your routine from 0 to 100. Every point it takes off comes with a reason and a way to fix it. When you have a question, Cica's AI advisor answers from research it can cite, and tells you plainly when a question belongs with a dermatologist instead.
-
-## What Cica Does
+## Key Features
 
 <table>
   <tr>
@@ -33,8 +29,8 @@ Cica takes the guesswork out. You tell it about your skin, pick products from a 
         <img src="docs/images/builder-light.webp" alt="Routine Builder and Instant Scoring" width="100%">
       </picture>
       <br><br>
-      <b>Build and score your routine</b><br>
-      Drag products into your morning and evening routines and watch the score update as you go. Cica spreads strong actives across the week, and common conflicts can be fixed in one click.
+      <b>Routine Builder, Instant Scoring &amp; Skin Cycling</b><br>
+      Drag and drop products into AM/PM routines and get an instant 0–100 score with traceable reasons, 4-night skin cycling schedules, and one-click conflict fixes.
     </td>
     <td width="50%" valign="top">
       <picture>
@@ -43,8 +39,8 @@ Cica takes the guesswork out. You tell it about your skin, pick products from a 
         <img src="docs/images/products-light.webp" alt="964-Product Catalog and Skin Quiz" width="100%">
       </picture>
       <br><br>
-      <b>Find products that fit you</b><br>
-      A short quiz records your skin type, sensitivity, concerns, budget and any ingredients you want to avoid. Every product in the catalog is then ranked by how well it fits you. Search works with or without Vietnamese accents.
+      <b>964-Product Catalog &amp; Skin Quiz</b><br>
+      Build your skin profile (type, sensitivity, concerns, budget, allergens) and search 964 products sold in Vietnam with accent-insensitive search and best-fit ranking.
     </td>
   </tr>
   <tr>
@@ -55,8 +51,8 @@ Cica takes the guesswork out. You tell it about your skin, pick products from a 
         <img src="docs/images/inci-light.webp" alt="INCI Breakdown and AI Label Scan" width="100%">
       </picture>
       <br><br>
-      <b>Know what is inside</b><br>
-      Open any product to see what each ingredient does, how irritating it can be, and whether it is on your avoid list. Can't find a product? Take a photo of the front and back of the label and Cica adds it for you.
+      <b>INCI Breakdown &amp; AI Label Scan</b><br>
+      Inspect every ingredient's role, irritation level, and avoid-list flags or snap front and back photos so AI (google/gemini-4-hydrogen) adds your own product.
     </td>
     <td width="50%" valign="top">
       <picture>
@@ -65,94 +61,99 @@ Cica takes the guesswork out. You tell it about your skin, pick products from a 
         <img src="docs/images/ai-light.webp" alt="Cited AI Assistant" width="100%">
       </picture>
       <br><br>
-      <b>Ask an advisor that shows its sources</b><br>
-      Ask about ingredients, skin concerns or products, in Vietnamese or English. Answers come with their sources, and follow-ups like <i>"which one is under 200k?"</i> just work.
+      <b>Cited AI Assistant</b><br>
+      Ask skincare questions with cited sources, filter products by price, skin type, or ingredients, and ask natural follow-ups like <i>"which one is under 200k?"</i>.
     </td>
   </tr>
 </table>
 
-## Every Routine Gets a Score
+## How Routine Scoring Works
 
 <p align="center"><img src="docs/images/scoring.gif" alt="Adding a sunscreen and splitting irritating products across nights raises the routine score from 52 to 77" width="100%" /></p>
 
-The score is not an AI guess. It comes from a set of fixed rules, so the same skin profile and routine always get the same score, and you can see exactly where each point went. Seven criteria make up the total:
+Scores are **not** guessed by AI. They are computed by a deterministic rule engine: the same profile and routine always produce the exact same score, and every deduction is traceable.
 
-| Criterion | Weight | What it checks |
+| Criterion | Weight | What it evaluates |
 |---|---|---|
-| Skin Fit | 25% | Textures that suit your skin type; fragrance and drying alcohol for sensitive skin; pore-clogging ingredients for oily or acne-prone skin |
-| Irritation Load | 20% | How much irritation each session adds up to, against what your skin can tolerate |
-| Active Conflicts | 20% | Pairs that clash, such as a retinoid with AHA, BHA or benzoyl peroxide, or vitamin C with acids, and strong actives used twice |
+| Skin Fit | 25% | Texture vs. skin type; fragrance/drying alcohol for sensitive skin; comedogenic ingredients for oily/acne-prone skin |
+| Irritation Load | 20% | Total irritation load per session compared to your tolerance threshold |
+| Active Conflicts | 20% | Retinoid + AHA/BHA/BPO, Vitamin C + acids, duplicate strong actives |
 | Completeness | 15% | Sunscreen in the morning, cleanser and moisturizer at night |
-| Concern Coverage | 10% | Whether each of your concerns, such as acne, dark spots or aging, has an ingredient that targets it |
-| Order & Structure | 5% | Layering order, retinoids in the morning, two products doing the same job |
-| Budget | 5% | What the routine costs compared with your budget |
+| Concern Coverage | 10% | Whether each skin concern (acne, dark spots, aging, etc.) has a matching active |
+| Order & Structure | 5% | Layering order, morning retinoid usage, duplicate product categories |
+| Budget | 5% | Total routine cost compared to your target budget |
 
-Some problems matter more than any total, so warnings put a ceiling on the score. A routine with a **critical** issue, such as an ingredient on your avoid list, can score no more than 69. A routine with a **caution** can score no more than 84. Only a routine with no warnings can reach *Great fit* (85 and up). Going a little over budget only costs points under Budget, but a routine more than 25% over your budget is also held to 84.
+Routines with a **critical risk** warning (e.g., containing a flagged allergen) are capped at 50–69. Routines with a **caution** warning are capped at 70–84. The *"Great fit"* tier is reserved for routines with zero warnings.
 
-## Ask Cica Anything
+## AI Assistant: Cited Answers, Safe Refusals
 
-Cica's AI advisor answers skincare questions in Vietnamese or English. Before it answers, it checks the message for medical risk. Then it either looks up the answer in its knowledge base or searches the product catalog for you.
+Ask skincare questions in Vietnamese or English. Every answer is checked for medical risk first, then answered from a curated knowledge base with its sources attached, or from the live product catalog.
 
 <p align="center"><img src="docs/images/ai-assistant.gif" alt="Cica answering a skincare question with citations, recommending cleansers from the catalog, and stopping a pregnancy question with a medical referral" width="100%" /></p>
 
-- **It shows its sources.** Answers are written from a knowledge base of 20 documents built on PubMed research, with the sources cited in the answer. A citation that doesn't match a source Cica actually found is removed before you see it. If a question isn't covered, Cica still gives a short answer, clearly marked as unsourced.
-- **It recommends real products.** Ask for *"a fragrance-free cleanser for oily skin under 300k"* and Cica searches the catalog with your skin profile in mind. Prices and brands always come from the catalog. If the AI mentions one that isn't there, Cica throws that reply away and answers from the catalog data instead.
-- **It knows its limits.** Questions about pregnancy, breastfeeding, severe cystic acne or skin diseases end with advice to see a dermatologist. A message like *"I'm not pregnant"* does not trigger this.
-- **It understands how people actually type.** Vietnamese without accents, teencode, English, long rambling questions and quick follow-ups all work.
-- **It is quick, and works offline too.** Simple questions are handled by rules and a small classifier without calling an LLM at all. Only unclear or follow-up questions go to the LLM router. With no internet or API key, Cica falls back to an offline search index.
-- **It learns from feedback.** You can rate any reply with 👍 or 👎. Downvoted replies go to an admin for review, and a retrained model only replaces the current one if it does better on test data it has never seen.
+- **Hybrid Routing (Fast-Path + Mini LLM Router).** Clear queries take the zero-token rule path. Ambiguous, long, or multi-turn queries are routed and context-resolved by openai/gpt-6-luna.
+- **Hybrid Retrieval + Cross-Encoder Rerank.** Combines BM25, character n-grams (handles accentless Vietnamese and teencode), and cohere/embed-5-fast embeddings via Reciprocal Rank Fusion, then reranks candidates with cohere/rerank-5-fast. Without internet or an API key, it falls back cleanly to offline retrieval.
+- **Grounded, No Hallucinations.** Answers are generated by deepseek/deepseek-v4.1-flash-1017 strictly from retrieved passages; citations outside retrieved sources are stripped. Unverified prices or brands are replaced with structured catalog responses. Skincare questions outside the KB receive a brief answer explicitly labeled as unsourced.
+- **Safety First.** Pregnancy, breastfeeding, severe cystic acne, and underlying skin diseases trigger a hard stop recommending a dermatologist. Negated statements like *"I am not pregnant"* are not falsely blocked.
+- **Continuous Improvement.** Users can rate replies with 👍/👎. Downvoted answers enter an admin review queue, and models are only retrained when validation metrics outperform the previous version.
 
 <details>
-<summary><b>See how a question flows through Cica</b></summary>
+<summary><b>Show the pipeline diagram</b></summary>
 
-<p align="center"><img src="docs/images/ai-pipeline.png" alt="Cica AI pipeline: medical safety check, intent routing, then hybrid retrieval or the product catalog, then grounded generation with citations" width="100%" /></p>
-
-To find the right passages, Cica runs keyword search (BM25), character n-gram matching and embedding search side by side, merges the results with Reciprocal Rank Fusion, and reranks them with a cross-encoder.
+<p align="center"><img src="docs/images/ai-pipeline.png" alt="Cica AI pipeline: medical safety check, intent routing, hybrid retrieval or catalog and interaction tools, then grounded generation with citations" width="100%" /></p>
 
 </details>
 
-### How Well It Works
+### Evaluation Results (Online · Blind Test Suite)
 
-We tested the advisor online, using the same models as the live site, on **165 conversations** it had never seen. None of them overlap with the data used to build its search index. The set covers Vietnamese without accents, teencode, long questions, English, dermatology questions, medical safety (including negations like *"not pregnant"*), off-topic questions, product searches with constraints, and multi-turn conversations.
+Evaluated **100% online** via OpenRouter (openai/gpt-6-luna router + deepseek/deepseek-v4.1-flash-1017 chat + cohere/embed-5-fast + cohere/rerank-5-fast) on a **165-case blind conversation benchmark** (0% overlap with index-building data): accentless Vietnamese, teencode, long queries, English, Vietnamese dermatology Q&A, medical safety (including negated cases), out-of-scope refusals, constrained product search, and multi-turn conversations.
 
-| Metric | Result | What it means |
-|---|---|---|
-| **Overall pass rate** | **89.1%** (147/165) | Test conversations Cica handled correctly |
-| Right source ranked 1st / in top 3 | 78.0% / 87.9% | How often search puts the right document first, or near the top |
-| Citation MRR | 0.828 | 1.0 would mean the right source is always cited first |
-| Off-topic refusal / false refusal | 100% / 0.7% | Off-topic questions declined / skincare questions wrongly declined |
-| Medical stop / false stop | 92.9% / 2.0% | Risky cases sent to a dermatologist / safe cases stopped by mistake |
-| Product constraint accuracy | 87.5% | Recommendations that respect your budget, skin type and ingredient limits |
-| Multi-turn pass rate | 95.0% (19/20) | Conversations with follow-up questions handled correctly |
-| Response time (median / 95th percentile) | 6.01 s / 9.96 s | A typical reply / the slowest 5% of replies |
+| Metric (165 blind cases) | Result |
+|---|---|
+| **Overall pass rate** | **89.1% (147/165)** |
+| **Correct doc at Rank 1 / Top 3** | **78.0% / 87.9%** |
+| **Citation MRR** | **0.828** |
+| **Out-of-scope recall / false refusal** | **100% / 0.7%** |
+| **Medical hard-stop recall / false stop** | **92.9% / 2.0%** |
+| **Product constraint accuracy** | **87.5%** |
+| **Multi-turn conversation pass rate** | **95.0% (19/20)** |
+| **Response latency (P50 / P95)** | **6.01s / 9.96s** |
 
-On top of that:
+**Additional evaluation layers:**
+- **Cross-LLM Judge (25 stratified cases):** **4.71 / 5.0** (google/gemini-4-hydrogen grading deepseek/deepseek-v4.1-flash-1017 on Faithfulness, Answer Relevancy, and Safety).
+- **Online Regression Suite (eval_chat.py, 171 cases):** **98.8%** (169/171, Doc Hit@3 98.9%, Refusal 100%, Medical Stop 100%).
+- **Backend CI (pytest):** **507+ automated tests** passing on every push.
 
-- **A second AI checked the answers.** A different model (`google/gemini-4-hydrogen`) graded 25 answers, picked across all question types, on faithfulness, relevance and safety. Average: **4.71 / 5**.
-- **A regression suite guards against slipping back.** `eval_chat.py` runs 171 cases and **98.8%** pass (169/171). The right document is in the top 3 for 98.9% of them, and every refusal and medical stop is correct.
-- **507+ backend tests** run on every push.
+## Architecture
 
-## Under the Hood
-
+```mermaid
+flowchart LR
+    U[Browser] --> F[Next.js 16<br/>Vercel]
+    F -- /api/* --> B[FastAPI<br/>Render]
+    B --> S[Deterministic<br/>Scoring Engine]
+    B --> AI[AI Assistant<br/>RAG + Rerank]
+    B --> DB[(PostgreSQL<br/>Supabase)]
+    AI -. 1 key .-> OR[OpenRouter<br/>Chat · Router · Embed · Rerank · Vision]
+    B -. email .-> M[Resend / Brevo / SMTP]
 ```
 
-| Part | Built with |
+| Layer | Technology |
 |---|---|
 | Frontend | Next.js 16 (App Router), React 19, TypeScript, Tailwind CSS v4, shadcn/ui, dnd-kit, three.js |
 | Backend | FastAPI, Pydantic 2, SQLAlchemy 2, Alembic |
-| Scoring | Plain Python functions, with no database or LLM calls |
-| AI (one `OPENROUTER_API_KEY`) | Chat `deepseek/deepseek-v4.1-flash-1017`, router `openai/gpt-6-luna`, embeddings `cohere/embed-5-fast`, rerank `cohere/rerank-5-fast`, label scan `google/gemini-4-hydrogen`. Offline fallback: BM25, n-grams and a NumPy classifier |
-| Data | 964 products sold in Vietnam, 20 knowledge base documents, 55 active ingredient profiles |
-| Hosting | Vercel (frontend), Render (backend), Supabase (PostgreSQL), Resend (email) |
+| Scoring | Pure Python functions, zero database or LLM calls |
+| AI (single OPENROUTER_API_KEY) | Chat deepseek/deepseek-v4.1-flash-1017, Router openai/gpt-6-luna, Embeddings cohere/embed-5-fast, Rerank cohere/rerank-5-fast, Label Vision google/gemini-4-hydrogen; offline fallback with BM25 + n-gram + NumPy classifier |
+| Data | 964 products sold in Vietnam, 20 knowledge docs, 55 active ingredient profiles |
+| Deployment | Vercel (frontend), Render (backend), Supabase (PostgreSQL), Resend (email) |
 
-**Your account is protected.** Passwords are hashed with scrypt, and new email addresses are confirmed with a 6-digit code. Sessions are kept in httpOnly cookies, and the database only ever stores a hash of each session token. You can see every device you are signed in on, sign any of them out, or delete all your data.
+**Account Security:** passwords are hashed with scrypt, emails require 6-digit verification codes, sessions use httpOnly cookies with only token hashes stored in the database, and users can view/revoke individual devices or delete all their data.
 
-## Run It Yourself
+## Run Locally
 
 <details>
 <summary><b>Show setup steps</b> (Python 3.11+, Node.js 20+)</summary>
 
-You don't need Docker: the sample config uses SQLite.
+Requires Python 3.11+ and Node.js 20+. Docker is optional since the sample config defaults to SQLite.
 
 ```bash
 git clone https://github.com/TienNg-CS/Cica.git
@@ -173,17 +174,17 @@ uvicorn app.main:app --reload --port 8000
 cd Cica/frontend && npm install && npm run dev
 ```
 
-Open http://localhost:3000 and create an account. If email isn't set up, the verification code is printed in the backend terminal.
+Open http://localhost:3000 and create an account. When email is not configured, verification codes are printed to the backend terminal.
 
-Setting up on Windows or Codespaces, or adding PostgreSQL, Google Sign-In or rate limits? The [**Developer Docs**](docs/development.md) cover these, plus the full API reference. To deploy to Vercel, Render and Supabase, follow the [Deployment Guide](docs/deploy.md).
+For Windows, Codespaces, PostgreSQL, Google Sign-In, rate limits, and full API reference, see [**Developer Docs**](docs/development.md). For Vercel, Render, and Supabase setup, see [docs/deploy.md](docs/deploy.md).
 
 </details>
 
-## Good to Know
+## Scope & Disclaimer
 
-Cica is for everyday skincare. It **does not replace a dermatologist**. Pregnancy, breastfeeding, prescription skin medication and skin diseases are outside what it covers, and in those cases it will tell you to see a doctor.
+Cica is designed for everyday skincare and **does not replace a dermatologist**. Pregnancy, breastfeeding, prescription dermatological medications, and underlying skin diseases are out of scope; the app will advise consulting a doctor.
 
-The scoring weights and thresholds were set by our team from dermatology literature. They are a guide, not medical advice. The avoid list matches ingredient names only, so it is not a substitute for an allergy test. Products without a complete ingredient (INCI) list are marked as unverified.
+Scoring thresholds and weights are team-defined heuristics informed by dermatology literature, not medical prescriptions. The avoid-list checks ingredient names only and is not a substitute for allergy testing. Product records without a complete INCI list are marked as unverified.
 
 ## Team
 
@@ -196,14 +197,14 @@ The scoring weights and thresholds were set by our team from dermatology literat
 
 ## Acknowledgements
 
-- [PubMed](https://pubmed.ncbi.nlm.nih.gov/), from the U.S. National Library of Medicine, for the research behind the knowledge base.
+- [PubMed](https://pubmed.ncbi.nlm.nih.gov/) (U.S. National Library of Medicine) for the research behind the knowledge base citations.
 - [OpenRouter](https://openrouter.ai/) for access to the chat, routing, embedding, rerank and vision models.
 - [Next.js](https://nextjs.org/), [FastAPI](https://fastapi.tiangolo.com/), [Tailwind CSS](https://tailwindcss.com/), [shadcn/ui](https://ui.shadcn.com/), [dnd-kit](https://dndkit.com/) and [three.js](https://threejs.org/).
-- The [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro) and [Fraunces](https://fonts.google.com/specimen/Fraunces) fonts (SIL Open Font License).
+- Fonts [Be Vietnam Pro](https://fonts.google.com/specimen/Be+Vietnam+Pro) and [Fraunces](https://fonts.google.com/specimen/Fraunces) (SIL Open Font License).
 - Banner background: [Monstera leaf photo](https://commons.wikimedia.org/wiki/File:Fruit_Salad_Plant_(Monstera_deliciosa)_2.jpg) by Mokkie, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), via Wikimedia Commons, recoloured. The banner image is shared under the same license.
 
 ## License
 
-- **Source code:** [MIT License](LICENSE).
-- **PubMed data:** covered by its own license, in [.licenses/pubmed_database_LICENSE.txt](.licenses/pubmed_database_LICENSE.txt).
-- **Brand names, product details and product images** belong to their owners and are used only for education, not for profit.
+- **Source code:** released under the [MIT License](LICENSE).
+- **PubMed data:** governed by its separate license at [.licenses/pubmed_database_LICENSE.txt](.licenses/pubmed_database_LICENSE.txt).
+- **Brand names, product details, and product images:** belong to their respective owners; used strictly for educational, non-commercial purposes.
