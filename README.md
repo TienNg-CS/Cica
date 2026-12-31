@@ -4,6 +4,8 @@
 
 **Skincare Routine Builder & AI Advisor**
 
+Build a skincare routine from products sold in Vietnam, see a clear score for it, and ask an AI that cites its sources.
+
 [**Live Demo**](https://cicalab.skin/) · [Developer Docs](docs/development.md) · [Deployment Guide](docs/deploy.md)
 
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
@@ -30,7 +32,7 @@
       </picture>
       <br><br>
       <b>Routine Builder, Instant Scoring &amp; Skin Cycling</b><br>
-      Drag products into your AM and PM routines and get an instant 0–100 score, with a reason for every point gained or lost. Strong actives are spread across a weekly skin-cycling schedule, and conflicts can be fixed in one click.
+      Drag products into your morning and evening routines and get a 0–100 score, with a reason for every point. Strong actives are spread across the week, and clashing products can be fixed in one click.
     </td>
     <td width="50%" valign="top">
       <picture>
@@ -40,7 +42,7 @@
       </picture>
       <br><br>
       <b>964-Product Catalog &amp; Skin Quiz</b><br>
-      Take a short quiz to set your skin type, sensitivity, concerns, budget and ingredients to avoid. Then browse 964 products sold in Vietnam, ranked by how well each one fits you. Search works with or without Vietnamese accents.
+      A short quiz records your skin type, concerns, budget and ingredients to avoid. Browse 964 products sold in Vietnam, ranked by how well each one fits you. Search works with or without Vietnamese accents.
     </td>
   </tr>
   <tr>
@@ -52,7 +54,7 @@
       </picture>
       <br><br>
       <b>INCI Breakdown &amp; AI Label Scan</b><br>
-      See what every ingredient does, how irritating it is, and whether it is on your avoid list. Missing a product? Photograph the front and back of the label and AI (<code>google/gemini-4-hydrogen</code>) adds it for you.
+      See what each ingredient does, how irritating it is, and whether it is on your avoid list. Product not listed? Take photos of the front and back of the label, and AI adds it for you.
     </td>
     <td width="50%" valign="top">
       <picture>
@@ -62,7 +64,7 @@
       </picture>
       <br><br>
       <b>Cited AI Assistant</b><br>
-      Get skincare answers with their sources attached, find products by price, skin type or ingredient, and ask follow-ups the way you would ask a friend, like <i>"which one is under 200k?"</i>.
+      Ask skincare questions and get answers with their sources. Find products by price, skin type or ingredient, and follow up naturally, like <i>"which one is under 200k?"</i>.
     </td>
   </tr>
 </table>
@@ -71,7 +73,7 @@
 
 <p align="center"><img src="docs/images/scoring.gif" alt="Adding a sunscreen and splitting irritating products across nights raises the routine score from 52 to 77" width="100%" /></p>
 
-Scores are **not** guessed by AI. A rule engine computes them, so the same profile and routine always get the same score, and every deduction comes with its reason.
+The score comes from fixed rules, **not** from AI. The same profile and routine always get the same score, and every point lost comes with a reason.
 
 | Criterion | Weight | What it evaluates |
 |---|---|---|
@@ -83,19 +85,19 @@ Scores are **not** guessed by AI. A rule engine computes them, so the same profi
 | Order & Structure | 5% | Layering order, morning retinoid usage, duplicate product categories |
 | Budget | 5% | Total routine cost compared to your target budget |
 
-Warnings limit how high a routine can score. A routine with a **critical** issue, such as an ingredient on your avoid list, scores at most 69. One with a **caution** scores at most 84. Only routines with no warnings can reach *"Great fit"* (85+). Going slightly over budget only lowers the Budget criterion, but a routine that costs more than 25% over your budget is held to 84 as well.
+Warnings also cap the score. A **critical** issue, such as an ingredient on your avoid list, keeps the routine at 69 or below. A **caution** keeps it at 84 or below, and so does going more than 25% over budget. Only a routine with no warnings can reach *"Great fit"* (85+).
 
 ## AI Assistant: Cited Answers, Safe Refusals
 
-Ask in Vietnamese or English. Every message is first checked for medical risk. Cica then answers from a curated knowledge base with the sources attached, or searches the product catalog.
+Ask in Vietnamese or English. Cica checks every message for medical risk first. It then answers from a knowledge base of 20 curated documents, with sources, or searches the product catalog.
 
 <p align="center"><img src="docs/images/ai-assistant.gif" alt="Cica answering a skincare question with citations, recommending cleansers from the catalog, and stopping a pregnancy question with a medical referral" width="100%" /></p>
 
-- **Fast, two-step routing.** Clear questions are routed by rules and a small classifier, with no LLM call. Ambiguous, long or follow-up questions go to a small LLM router (`openai/gpt-6-luna`), which also works out what "it" or "that one" refers to.
-- **Hybrid retrieval with reranking.** Keyword search (BM25), character n-grams (for Vietnamese typed without accents, and teencode) and embeddings (`cohere/embed-5-fast`) are merged with Reciprocal Rank Fusion, then reranked by `cohere/rerank-5-fast`. With no internet or API key, it falls back to offline search.
-- **Grounded answers.** `deepseek/deepseek-v4.1-flash-1017` writes answers only from the retrieved passages, and any citation that points outside them is removed. If a product answer names a price or brand that is not in the catalog, it is thrown away and replaced with a reply built directly from catalog data. Skincare questions the knowledge base does not cover get a short answer clearly marked as unsourced.
-- **Safety first.** Pregnancy, breastfeeding, severe cystic acne and skin diseases stop the conversation with advice to see a dermatologist. Negations such as *"I am not pregnant"* do not trigger the stop.
-- **Learns from feedback.** Users rate replies with 👍 or 👎. Downvoted answers go to an admin review queue, and a retrained model replaces the current one only if it scores better on held-out test data.
+- **Safety first.** Questions about pregnancy, breastfeeding, severe cystic acne or skin diseases get a referral to a dermatologist instead of advice. *"I'm not pregnant"* does not trigger it.
+- **Answers from sources, not from memory.** The AI may only use the passages it retrieved, and citations to anything else are removed. Product prices and brands must match the catalog.
+- **Understands how people type.** Search handles Vietnamese without accents, teencode and English. Follow-ups like *"which one is cheaper?"* keep the context of the conversation.
+- **Fast when it can be.** Simple questions are routed by rules, without calling a language model. Without an internet connection or API key, Cica still answers from offline search.
+- **Learns from feedback.** Replies rated 👎 go to a review queue. A retrained model is used only if it beats the current one on held-out tests.
 
 <details>
 <summary><b>Show the pipeline diagram</b></summary>
@@ -104,25 +106,25 @@ Ask in Vietnamese or English. Every message is first checked for medical risk. C
 
 </details>
 
-### Evaluation Results (Online · Blind Test Suite)
+### How Well It Works
 
-All tests ran online through OpenRouter, with the same models as production: `openai/gpt-6-luna` (router), `deepseek/deepseek-v4.1-flash-1017` (chat), `cohere/embed-5-fast` and `cohere/rerank-5-fast`. The benchmark has **165 blind conversations** that share nothing with the data used to build the index. It covers Vietnamese without accents, teencode, long questions, English, Vietnamese dermatology Q&A, medical safety (including negations), out-of-scope questions, product search with constraints, and multi-turn conversations.
+We tested the assistant online, with the same models as the live site, on **165 conversations it had never seen**. They cover Vietnamese with and without accents, teencode, English, medical safety, off-topic questions, product search and multi-turn chats.
 
-| Metric (165 blind cases) | Result |
+| What we measured | Result |
 |---|---|
-| **Overall pass rate** | **89.1% (147/165)** |
-| **Correct doc at Rank 1 / Top 3** | **78.0% / 87.9%** |
-| **Citation MRR** | **0.828** |
-| **Out-of-scope recall / false refusal** | **100% / 0.7%** |
-| **Medical hard-stop recall / false stop** | **92.9% / 2.0%** |
-| **Product constraint accuracy** | **87.5%** |
-| **Multi-turn conversation pass rate** | **95.0% (19/20)** |
-| **Response latency (P50 / P95)** | **6.01s / 9.96s** |
+| Conversations passed | **89.1%** (147/165) |
+| Right source ranked 1st / in the top 3 | **78.0% / 87.9%** |
+| Citation MRR (1.0 = right source always first) | **0.828** |
+| Off-topic questions refused / normal questions wrongly refused | **100% / 0.7%** |
+| Medical cases stopped / safe cases wrongly stopped | **92.9% / 2.0%** |
+| Product picks that meet every filter (budget, skin type…) | **87.5%** |
+| Multi-turn conversations passed | **95.0%** (19/20) |
+| Response time, median / 95th percentile | **6.01 s / 9.96 s** |
 
-**Additional evaluation layers:**
-- **Cross-LLM judge (25 stratified cases):** **4.71 / 5.0**. A different model (`google/gemini-4-hydrogen`) graded the chat model's answers on faithfulness, relevance and safety.
-- **Online regression suite (`eval_chat.py`, 171 cases):** **98.8%** (169/171). Correct document in the top 3: 98.9%; refusals: 100%; medical stops: 100%.
-- **Backend CI (pytest):** **507+ automated tests** run on every push.
+Other checks:
+- **Graded by a second AI:** **4.71 / 5** on 25 sample answers, for faithfulness to sources, relevance and safety.
+- **Regression suite** (`eval_chat.py`, 171 cases): **98.8%** passed (169/171), with 100% of refusals and medical stops correct.
+- **Automated tests:** 507+ backend tests run on every push.
 
 ## Architecture
 
