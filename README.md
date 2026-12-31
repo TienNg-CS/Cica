@@ -52,7 +52,7 @@
       </picture>
       <br><br>
       <b>INCI Breakdown &amp; AI Label Scan</b><br>
-      See each ingredient's role, irritation level, and avoid-list flags. Can't find a product? Snap the front and back of its label and it is added to My products.
+      Inspect every ingredient's role, irritation level, and avoid-list flags, or snap front and back photos to add your own product.
     </td>
     <td width="50%" valign="top">
       <picture>
