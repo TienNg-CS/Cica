@@ -9,7 +9,7 @@
 ![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![FastAPI](https://img.shields.io/badge/FastAPI-Python_3.11+-009688?logo=fastapi&logoColor=white)
-[![backend](https://github.com/TienNg-CS/Group-Project-Intro-To-CS/actions/workflows/backend.yml/badge.svg)](https://github.com/TienNg-CS/Group-Project-Intro-To-CS/actions/workflows/backend.yml)
+[![backend](https://github.com/TienNg-CS/Cica/actions/workflows/backend.yml/badge.svg)](https://github.com/TienNg-CS/Cica/actions/workflows/backend.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 [Features](#key-features) · [Scoring](#how-routine-scoring-works) · [AI Assistant](#ai-assistant-cited-answers-safe-refusals) · [Architecture](#architecture) · [Run Locally](#run-locally) · [Team](#team)
@@ -156,13 +156,13 @@ flowchart LR
 Docker is not needed: the sample config uses SQLite.
 
 ```bash
-git clone https://github.com/TienNg-CS/Group-Project-Intro-To-CS.git
+git clone https://github.com/TienNg-CS/Cica.git
 ```
 
 **Backend** (terminal 1):
 
 ```bash
-cd Group-Project-Intro-To-CS/backend
+cd Cica/backend
 cp .env.example .env && python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt && alembic upgrade head && python -m scripts.seed
 uvicorn app.main:app --reload --port 8000
@@ -171,7 +171,7 @@ uvicorn app.main:app --reload --port 8000
 **Frontend** (terminal 2):
 
 ```bash
-cd Group-Project-Intro-To-CS/frontend && npm install && npm run dev
+cd Cica/frontend && npm install && npm run dev
 ```
 
 Open http://localhost:3000 and create an account. When email is not configured, verification codes are printed to the backend terminal.
