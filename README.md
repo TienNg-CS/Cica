@@ -52,7 +52,7 @@
       </picture>
       <br><br>
       <b>INCI Breakdown &amp; AI Label Scan</b><br>
-      See each ingredient's role, irritation level, and avoid-list flags. Can't find a product? Snap the front and back of its label and AI (google/gemini-4-hydrogen) adds it to My products.
+      See each ingredient's role, irritation level, and avoid-list flags. Can't find a product? Snap the front and back of its label and it is added to My products.
     </td>
     <td width="50%" valign="top">
       <picture>
